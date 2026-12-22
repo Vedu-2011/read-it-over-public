@@ -53,14 +53,21 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
             covered_all = False
             continue
         content.operations = new_ops
-        page.replace_contents(content)
+        # A new stream object for every page: replace_contents would rewrite a stream other pages share.
+        page[NameObject("/Contents")] = writer._add_object(content)
         info = editor.add_page(n, page.indirect_reference, units, alts)
         report["pages_tagged"].append({"page": n, **info})
         report["formulas_written"].extend(ids[f] for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"}))
 
     catalog = writer._root_object
-    if "/MarkInfo" not in catalog and covered_all:
-        catalog[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
+    mark_info = catalog.get("/MarkInfo")
+    mark_info = mark_info.get_object() if mark_info is not None else None
+    already_marked = mark_info is not None and mark_info.get("/Marked") == True  # noqa: E712 (pypdf BooleanObject)
+    if covered_all and not already_marked:
+        if mark_info is None:
+            catalog[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
+        else:
+            mark_info[NameObject("/Marked")] = BooleanObject(True)
         report["marked_set"] = True
     out = io.BytesIO()
     writer.write(out)

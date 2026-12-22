@@ -24,14 +24,28 @@ class StructEditor:
             }))
             self.catalog[NameObject("/StructTreeRoot")] = root
             self.created_tree = True
-        self.root_ref = root if isinstance(root, IndirectObject) else self._add(root)
+        if not isinstance(root, IndirectObject):     # the spec wants it indirect; make it so, keep one copy
+            root = self._add(root)
+            self.catalog[NameObject("/StructTreeRoot")] = root
+        self.root_ref = root
         self.root = self.root_ref.get_object()
+        self._ensure_parent_tree()
         self.container_ref = self._container()
         self.page_numbers = {p.indirect_reference.idnum: n for n, p in enumerate(writer.pages, start=1)}
 
     # ------------------------------------------------------------------ helpers
     def _add(self, obj) -> IndirectObject:
         return self.w._add_object(obj)
+
+    def _ensure_parent_tree(self) -> None:
+        """Some files have a bare StructTreeRoot: no ParentTree, or one with neither /Nums nor /Kids."""
+        tree = self.root.get("/ParentTree")
+        if tree is None:
+            self.root[NameObject("/ParentTree")] = self._add(DictionaryObject({NameObject("/Nums"): ArrayObject()}))
+            return
+        tree = tree.get_object()
+        if "/Nums" not in tree and "/Kids" not in tree:
+            tree[NameObject("/Nums")] = ArrayObject()
 
     def _container(self) -> IndirectObject:
         """The element new page sections go into: the single Document element if there is one, else the root."""
@@ -51,6 +65,8 @@ class StructEditor:
 
     def _kids(self, elem: DictionaryObject) -> ArrayObject:
         k = elem.get("/K")
+        if isinstance(k, IndirectObject) and isinstance(k.get_object(), ArrayObject):
+            return k.get_object()                  # /K 12 0 R pointing at an array: add to that array
         if k is None:
             arr = ArrayObject()
         elif isinstance(k, ArrayObject):
@@ -73,6 +89,8 @@ class StructEditor:
         if isinstance(pg, IndirectObject):
             best = self.page_numbers.get(pg.idnum)
         k = obj.get("/K")
+        if isinstance(k, IndirectObject) and isinstance(k.get_object(), ArrayObject):
+            k = k.get_object()
         kids = k if isinstance(k, ArrayObject) else ([k] if k is not None else [])
         for kid in kids:
             p = self._first_page(kid, budget)
@@ -146,12 +164,12 @@ class StructEditor:
         return self._add(d)
 
     def _register_parents(self, page_ref: IndirectObject, mcid_owner: dict[int, IndirectObject]) -> int:
-        key = int(self.root.get("/ParentTreeNextKey", 0))
         tree = self.root["/ParentTree"].get_object()
         nums = tree.get("/Nums")
         used = _parent_keys(tree)
-        while key in used:
-            key += 1
+        # A new key above every key in use keeps a Kids-based tree sorted when the leaf goes at the end,
+        # and keeps ParentTreeNextKey greater than every key, as the spec asks.
+        key = max(int(self.root.get("/ParentTreeNextKey", 0)), max(used, default=-1) + 1)
         arr = ArrayObject([mcid_owner[m] for m in range(len(mcid_owner))])
         arr_ref = self._add(arr)
         if nums is not None:

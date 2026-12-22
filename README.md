@@ -43,7 +43,7 @@ The fixed file was then checked in five ways:
 - Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (86 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (92 pass, 1 known edge case marked xfail).
 
 ## Limits (read these)
 
