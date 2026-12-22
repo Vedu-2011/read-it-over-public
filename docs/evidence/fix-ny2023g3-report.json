@@ -35,6 +35,7 @@
       "struct_parents": 1,
       "paragraphs": 58,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 58
     },
     {
@@ -42,6 +43,7 @@
       "struct_parents": 2,
       "paragraphs": 23,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 23
     },
     {
@@ -49,6 +51,7 @@
       "struct_parents": 3,
       "paragraphs": 2,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 2
     },
     {
@@ -56,48 +59,55 @@
       "struct_parents": 4,
       "paragraphs": 8,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 10
     },
     {
       "page": 8,
       "struct_parents": 5,
-      "paragraphs": 19,
+      "paragraphs": 11,
       "formulas": 8,
-      "mcids": 35
+      "formulas_after_host_text": 8,
+      "mcids": 43
     },
     {
       "page": 9,
       "struct_parents": 6,
-      "paragraphs": 23,
+      "paragraphs": 18,
       "formulas": 5,
-      "mcids": 33
+      "formulas_after_host_text": 5,
+      "mcids": 34
     },
     {
       "page": 10,
       "struct_parents": 7,
       "paragraphs": 10,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 10
     },
     {
       "page": 11,
       "struct_parents": 8,
-      "paragraphs": 10,
+      "paragraphs": 9,
       "formulas": 1,
-      "mcids": 12
+      "formulas_after_host_text": 1,
+      "mcids": 13
     },
     {
       "page": 12,
       "struct_parents": 9,
-      "paragraphs": 9,
+      "paragraphs": 8,
       "formulas": 1,
-      "mcids": 11
+      "formulas_after_host_text": 1,
+      "mcids": 12
     },
     {
       "page": 13,
       "struct_parents": 10,
       "paragraphs": 1,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 1
     },
     {
@@ -105,6 +115,7 @@
       "struct_parents": 11,
       "paragraphs": 1,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 1
     },
     {
@@ -112,6 +123,7 @@
       "struct_parents": 12,
       "paragraphs": 2,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 2
     },
     {
@@ -119,6 +131,7 @@
       "struct_parents": 13,
       "paragraphs": 10,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 12
     },
     {
@@ -126,20 +139,23 @@
       "struct_parents": 14,
       "paragraphs": 11,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 11
     },
     {
       "page": 18,
       "struct_parents": 15,
-      "paragraphs": 20,
+      "paragraphs": 15,
       "formulas": 5,
-      "mcids": 30
+      "formulas_after_host_text": 5,
+      "mcids": 31
     },
     {
       "page": 19,
       "struct_parents": 16,
       "paragraphs": 8,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 8
     },
     {
@@ -147,6 +163,7 @@
       "struct_parents": 17,
       "paragraphs": 7,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 7
     },
     {
@@ -154,6 +171,7 @@
       "struct_parents": 18,
       "paragraphs": 4,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 4
     },
     {
@@ -161,6 +179,7 @@
       "struct_parents": 19,
       "paragraphs": 5,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 5
     },
     {
@@ -168,6 +187,7 @@
       "struct_parents": 20,
       "paragraphs": 7,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 7
     },
     {
@@ -175,6 +195,7 @@
       "struct_parents": 21,
       "paragraphs": 8,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 8
     },
     {
@@ -182,6 +203,7 @@
       "struct_parents": 22,
       "paragraphs": 4,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 4
     },
     {
@@ -189,20 +211,23 @@
       "struct_parents": 23,
       "paragraphs": 10,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 10
     },
     {
       "page": 27,
       "struct_parents": 24,
-      "paragraphs": 12,
+      "paragraphs": 11,
       "formulas": 2,
-      "mcids": 15
+      "formulas_after_host_text": 2,
+      "mcids": 17
     },
     {
       "page": 28,
       "struct_parents": 25,
       "paragraphs": 1,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 1
     },
     {
@@ -210,6 +235,7 @@
       "struct_parents": 26,
       "paragraphs": 47,
       "formulas": 0,
+      "formulas_after_host_text": 0,
       "mcids": 47
     }
   ],

@@ -20,8 +20,9 @@ MC_OPS = (b"BDC", b"BMC", b"EMC")
 class Unit:
     """One marked-content sequence we added: its MCID and who owns it."""
     mcid: int
-    owner: tuple          # ("f", formula_index) | ("t", text_block) | ("x", op_index) for a form XObject
+    owner: tuple          # ("f", formula) | ("t", text_block, part) | ("x", op_index) for a form XObject
     block: int            # BT...ET block number (-1 outside text)
+    then: tuple = ()      # formulas read right after this unit (their host glyph ends it)
 
 
 @dataclass
@@ -29,6 +30,7 @@ class PagePlan:
     owners: dict[int, int]                         # page glyph index -> formula index
     bars: dict[int, tuple[int, int]]               # path start op index -> (paint op index, formula index)
     form_names_with_text: set[str] = field(default_factory=set)
+    after: dict[int, list[int]] = field(default_factory=dict)  # host glyph index -> formulas read right after it
 
 
 class ExactFloat(FloatObject):
@@ -79,7 +81,8 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
     artifact = artifact_flags(ops)
     out: list = []
     units: list[Unit] = []
-    state = {"open": None, "block": -1, "next": 0}
+    state = {"open": None, "block": -1, "next": 0, "part": 0}
+    then_by_owner: dict[tuple, tuple] = {}
 
     def close():
         if state["open"] is not None:
@@ -105,14 +108,18 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
         elif op == b"BT":
             close()
             state["block"] += 1
+            state["part"] = 0
             out.append((operands, op))
         elif op == b"ET":
             close()
             out.append((operands, op))
         elif op in SHOW_OPS and index in by_op and not artifact[index]:
-            for owner, piece in _split_show(operands, op, by_op[index], plan.owners, state["block"]):
+            text_owner = _text_owners(by_op[index], plan, state, then_by_owner)
+            for owner, piece in _split_show(operands, op, by_op[index], plan.owners, text_owner):
                 open_(owner)
                 out.append(piece)
+                if owner in then_by_owner:     # this piece holds a host glyph: its formulas are read after it
+                    units[-1].then = units[-1].then + then_by_owner.pop(owner)
         elif index in plan.bars and not artifact[index]:
             close()
             end, formula = plan.bars[index]
@@ -136,11 +143,26 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
     return exact_numbers(out), units
 
 
-def _split_show(operands, op: bytes, glyphs: list, owners: dict[int, int], block: int) -> list[tuple]:
+def _text_owners(glyphs: list, plan: PagePlan, state: dict, then_by_owner: dict) -> dict[int, tuple]:
+    """Owner of each non-formula glyph: ("t", block, part). A host glyph closes its part, so the formula read
+    after it can sit between this text and the text that follows it in the same block."""
+    out: dict[int, tuple] = {}
+    for g in glyphs:
+        if g.i in plan.owners:
+            continue
+        owner = ("t", state["block"], state["part"])
+        out[g.i] = owner
+        if g.i in plan.after:
+            then_by_owner[owner] = then_by_owner.get(owner, ()) + tuple(plan.after[g.i])
+            state["part"] += 1
+    return out
+
+
+def _split_show(operands, op: bytes, glyphs: list, owners: dict[int, int], text_owner: dict[int, tuple]) -> list[tuple]:
     """Split one text-show operator into (owner, operator) pieces where the owner changes."""
-    who = _glyph_owners(glyphs, owners, block)
+    who = _glyph_owners(glyphs, owners, text_owner)
     if len(set(who.values())) <= 1:
-        owner = next(iter(who.values())) if who else ("t", block)
+        owner = next(iter(who.values()))
         return [(owner, (operands, op))]
     if op == b"TJ":
         return _split_tj(operands[0], glyphs, who)
@@ -155,9 +177,9 @@ def _split_show(operands, op: bytes, glyphs: list, owners: dict[int, int], block
     return out
 
 
-def _glyph_owners(glyphs: list, owners: dict[int, int], block: int) -> dict[int, tuple]:
+def _glyph_owners(glyphs: list, owners: dict[int, int], text_owner: dict[int, tuple]) -> dict[int, tuple]:
     """Owner of every glyph. A space between two glyphs of the same formula belongs to that formula."""
-    base = {g.i: (("f", owners[g.i]) if g.i in owners else ("t", block)) for g in glyphs}
+    base = {g.i: (("f", owners[g.i]) if g.i in owners else text_owner[g.i]) for g in glyphs}
     seq = [g for g in glyphs]
     for k, g in enumerate(seq):
         if g.i in owners or (g.ch is not None and g.ch.strip()):

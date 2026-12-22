@@ -7,6 +7,7 @@ from pypdf import PdfReader
 
 import engine
 from engine.dev.compare_pixels import compare
+from engine.dev.reading_order import reading_order
 from engine.dev.verify_fix import formulas_on_page, same_text
 from engine.fix import fix
 from engine.glyphs import read_pages
@@ -87,6 +88,20 @@ def test_split_on_a_half_pixel_moves_a_glyph(tmp_path):
     a.write_bytes(make_pdf(b"BT /F1 12 Tf 72 640 Td (Ann ate 12) Tj ET\n", FONTS))
     b.write_bytes(make_pdf(b"BT /F1 12 Tf 72 640 Td (Ann ate ) Tj (12) Tj ET\n", FONTS))
     assert compare(str(a), str(b))["same"]
+
+
+# The sentence is drawn first in one show; the fraction is drawn after it but sits between "to" and "?".
+SENTENCE_THEN_FRACTION = (b"BT /F1 12 Tf 72 600 Td (Which is equal to     ? Pick one.) Tj ET\n"
+                          + frac(180, 603, "4", "4"))   # "Which is equal to" ends at 174 pt, "?" starts at 204
+
+
+def test_formula_is_read_where_it_sits_not_where_it_is_drawn(tmp_path):
+    pdf, out, report, readings, a, b = fixed(SENTENCE_THEN_FRACTION, tmp_path)
+    assert [r["speech"] for r in readings] == ["four over four"]
+    assert compare(str(a), str(b))["same"]
+    order = reading_order(out, 1)["reading_order"]
+    assert order == ["Which is equal to", "[math] four over four", "? Pick one."]
+    assert report["pages_tagged"][0]["formulas_after_host_text"] == 1
 
 
 def test_answers_replace_or_rescue_words(tmp_path):

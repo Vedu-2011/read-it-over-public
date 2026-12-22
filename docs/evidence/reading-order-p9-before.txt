@@ -1,0 +1,29 @@
+page 9 — tagged: False — pypdf structure-tree walk + engine.glyphs text per MCID (not a screen reader)
+no tags on this page; text in content-stream order:
+  A rule was used to create the number pattern shown below.
+  ?   ,  9,     ?   ,  21,  27
+  What two numbers are missing from the pattern?
+  A3 and 12
+  B3 and 15
+  C6 and 12
+  D6 and 15
+  Which fraction is equivalent to  ?
+  4
+  4
+  A
+  2
+  1
+  B
+  2
+  2
+  C
+  4
+  1
+  D
+  4
+  2
+  15
+  16
+  Page 8
+  GO ON
+  Session 1

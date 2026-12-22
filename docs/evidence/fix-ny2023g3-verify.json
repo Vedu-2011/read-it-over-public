@@ -52,41 +52,41 @@
     {
       "alt": "four over four",
       "mcids": [
-        11,
         12,
-        13
+        13,
+        14
       ]
     },
     {
       "alt": "two over one",
       "mcids": [
-        15,
         16,
-        17
+        17,
+        18
       ]
     },
     {
       "alt": "two over two",
       "mcids": [
-        19,
         20,
-        21
+        21,
+        22
       ]
     },
     {
       "alt": "four over one",
       "mcids": [
-        23,
         24,
-        25
+        25,
+        26
       ]
     },
     {
       "alt": "four over two",
       "mcids": [
-        27,
         28,
-        29
+        29,
+        30
       ]
     }
   ],

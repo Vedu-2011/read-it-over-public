@@ -1,0 +1,21 @@
+page 9 — tagged: True — pypdf structure-tree walk + engine.glyphs text per MCID (not a screen reader)
+      P: A rule was used to create the number pattern shown below.
+      P: ?
+      P: ,  9,
+      P: ?
+      P: ,  21,  27
+      P: What two numbers are missing from the pattern?
+      P: A3 and 12B3 and 15C6 and 12D6 and 15
+      P: Which fraction is equivalent to
+        Formula  Alt="four over four": 4 4
+      P: ?
+      P: A
+        Formula  Alt="two over one": 2 1
+      P: B
+        Formula  Alt="two over two": 2 2
+      P: C
+        Formula  Alt="four over one": 4 1
+      P: D
+        Formula  Alt="four over two": 4 2
+      P: 15
+      P: 16Page 8

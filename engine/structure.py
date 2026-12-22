@@ -83,47 +83,64 @@ class StructEditor:
     # ------------------------------------------------------------------ main
     def add_page(self, page_number: int, page_ref: IndirectObject, units: list[Unit],
                  formula_alts: dict[int, str]) -> dict:
-        """Make a Div for the page: one P per text block, each Formula inside the P where it first appears."""
+        """Make a Div for the page with one P per text block. A Formula goes right after its host text (the words
+        just left of it on the same line), even when it is drawn later; with no host, into the P where its first
+        piece is drawn."""
         container = self.container_ref.get_object()
         div_ref = self._add(DictionaryObject({
             NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject("/Div"),
             NameObject("/P"): self.container_ref, NameObject("/Pg"): page_ref, NameObject("/K"): ArrayObject()}))
         div = div_ref.get_object()
+        hosted = {f for unit in units for f in unit.then}
+        formulas = {f: self._new_elem("/Formula", None, page_ref, alt=formula_alts[f])
+                    for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"})}
+        attached: set[int] = set()
         paragraphs: dict[tuple, IndirectObject] = {}
-        formulas: dict[int, IndirectObject] = {}
         mcid_owner: dict[int, IndirectObject] = {}
+
+        def paragraph(key) -> IndirectObject:
+            if key not in paragraphs:
+                paragraphs[key] = self._new_elem("/P", div_ref, page_ref)
+                div["/K"].append(paragraphs[key])
+            return paragraphs[key]
+
+        def attach(f: int, p_ref: IndirectObject) -> None:
+            if f in attached or f not in formulas:
+                return
+            formulas[f].get_object()[NameObject("/P")] = p_ref
+            p_ref.get_object()["/K"].append(formulas[f])
+            attached.add(f)
+
         for unit in units:
             kind = unit.owner[0]
-            if kind == "f" and unit.owner[1] in formulas:   # a later piece (e.g. the bottom) of a formula
-                formulas[unit.owner[1]].get_object()["/K"].append(NumberObject(unit.mcid))
-                mcid_owner[unit.mcid] = formulas[unit.owner[1]]
-                continue
             key = unit.owner if kind == "x" else ("t", unit.block)
-            p_ref = paragraphs.get(key)
-            if p_ref is None:
-                p_ref = self._new_elem("/P", div_ref, page_ref)
-                paragraphs[key] = p_ref
-                div["/K"].append(p_ref)
             if kind == "f":
                 f = unit.owner[1]
-                if f not in formulas:     # the Formula sits in the paragraph where its first piece is drawn
-                    formulas[f] = self._new_elem("/Formula", p_ref, page_ref, alt=formula_alts[f])
-                    p_ref.get_object()["/K"].append(formulas[f])
+                if f not in hosted and f not in attached:
+                    attach(f, paragraph(key))
                 formulas[f].get_object()["/K"].append(NumberObject(unit.mcid))
                 mcid_owner[unit.mcid] = formulas[f]
-            else:
-                p_ref.get_object()["/K"].append(NumberObject(unit.mcid))
-                mcid_owner[unit.mcid] = p_ref
+                continue
+            p_ref = paragraph(key)
+            p_ref.get_object()["/K"].append(NumberObject(unit.mcid))
+            mcid_owner[unit.mcid] = p_ref
+            for f in unit.then:
+                attach(f, p_ref)
+        for f in formulas:                      # host text never drawn: fall back to the end of the page
+            if f not in attached:
+                attach(f, paragraph(("late", f)))
         key = self._register_parents(page_ref, mcid_owner)
         kids = self._kids(container)
         kids.insert(self._insert_at(kids, page_number), div_ref)
         return {"struct_parents": key, "paragraphs": len(paragraphs), "formulas": len(formulas),
-                "mcids": len(mcid_owner)}
+                "formulas_after_host_text": len(hosted & attached), "mcids": len(mcid_owner)}
 
-    def _new_elem(self, role: str, parent: IndirectObject, page_ref: IndirectObject, alt: str | None = None):
+    def _new_elem(self, role: str, parent: IndirectObject | None, page_ref: IndirectObject, alt: str | None = None):
         d = DictionaryObject({
             NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject(role),
-            NameObject("/P"): parent, NameObject("/Pg"): page_ref, NameObject("/K"): ArrayObject()})
+            NameObject("/Pg"): page_ref, NameObject("/K"): ArrayObject()})
+        if parent is not None:
+            d[NameObject("/P")] = parent
         if alt is not None:
             d[NameObject("/Alt")] = TextStringObject(alt)
         return self._add(d)

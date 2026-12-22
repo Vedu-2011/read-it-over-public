@@ -89,8 +89,39 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
             bars[ln.start] = (ln.op.index, f)
         alts[f] = r["alt"]
         ids[f] = r["id"]
+    after: dict[int, list[int]] = {}
+    for f in alts:
+        host = _host_glyph(page_content, owners, readings[f]["bbox"])
+        if host is not None:
+            after.setdefault(host, []).append(f)
     forms = {path[0] for path in page_content.forms if any(g.op.stream[:1] == path[:1] for g in page_content.glyphs)}
-    return PagePlan(owners=owners, bars=bars, form_names_with_text=forms), alts, ids
+    return PagePlan(owners=owners, bars=bars, form_names_with_text=forms, after=after), alts, ids
+
+
+HOST_OVERLAP = 0.5     # share of the glyph's height that must sit inside the formula's height
+HOST_REACH = 3.0       # em: how far left of the formula the host glyph may end
+HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left edge
+
+
+def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
+    """The word glyph a formula is read after: the nearest visible, non-space, non-formula glyph of the page's
+    own content that ends just left of the formula on the same line. None if the formula starts a line."""
+    fx0, fy0, fx1, fy1 = bbox
+    best = None
+    for g in page_content.glyphs:
+        if g.i in owners or g.op.stream != () or not g.visible or not g.ch or not g.ch.strip():
+            continue
+        x0, y0, x1, y1 = g.bbox
+        height = max(y1 - y0, 1e-6)
+        overlap = min(y1, fy1) - max(y0, fy0)
+        if overlap < HOST_OVERLAP * height:
+            continue
+        em = max(g.size, 1.0)
+        if x1 > fx0 + HOST_SLACK * em or fx0 - x1 > HOST_REACH * em:
+            continue
+        if best is None or x1 > best.bbox[2]:
+            best = g
+    return None if best is None else best.i
 
 
 def _bar_lines(tree: dict) -> list[int]:
