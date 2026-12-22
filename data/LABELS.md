@@ -121,3 +121,13 @@ I kept the original labels, including the mismatches. The comparisons identify o
 ## Frozen A counting
 
 The frozen run goes through `bench.score --frozen --ma-counts-only` using the committed TRAIN/DEV rule. It emits per-file counts only and records the run in [bench/RUNS.md](../bench/RUNS.md).
+
+| Document | Alt tags | Kept | Dropped |
+|---|---:|---:|---:|
+| ma2025g3 | 72 | 36 | 36 |
+| ma2025g4 | 80 | 36 | 44 |
+| ma2025g5 | 78 | 41 | 37 |
+| ma2025g6 | 71 | 31 | 40 |
+| ma2025g7 | 99 | 63 | 36 |
+| ma2025g8 | 89 | 39 | 50 |
+| ma2025g10 | 181 | 82 | 99 |

@@ -191,7 +191,9 @@ def log_run(run_id, event, mode):
         ["git", "rev-parse", "HEAD"], cwd=RUNS.parent.parent, text=True
     ).strip()
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    needs_break = RUNS.exists() and "\n- " not in RUNS.read_text(encoding="utf-8")
+    needs_break = RUNS.exists() and not any(
+        line.startswith("- ") for line in RUNS.read_text(encoding="utf-8").splitlines()
+    )
     with RUNS.open("a", encoding="utf-8") as stream:
         if needs_break:
             stream.write("\n")
