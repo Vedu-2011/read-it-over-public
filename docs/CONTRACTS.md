@@ -4,7 +4,7 @@
 { "doc": "ny2023g3", "page": 9, "id": "p9-e1", "bbox": [x0,y0,x1,y1],   // PDF points, origin bottom-left
   "glyphs": [{"i":0,"ch":"4","bbox":[..],"size":11.0,"font":".."}],
   "tree": {...},                 // see below
-  "speech": "four over four",    // normal form: lowercase words
+  "speech": "four fourths",      // spoken style, see "Spoken style"; lowercase words
   "mathml": "<math>...</math>",
   "status": "ok" | "cant_tell",
   "why": null | "low_confidence" | "glyph_unused" | "layout_mismatch" | "unknown_symbol" | "picture_only",
@@ -14,7 +14,16 @@ Tree nodes: {"t":"num"|"id"|"op"|"text","v":"4","g":[0]} · {"t":"row","c":[..]}
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
-Massachusetts house style ("seven over four", "48 divided by 6 equals n") is the target style. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
+Massachusetts writes "seven over four" and "48 divided by 6 equals n". That is only the scoring form; it is not what the app says. "seven fourths" and "seven over four" score as equal. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
+
+## Spoken style (changed Dec 22, 4 PM: a professor of education who studies STEM for blind students told us to read fractions the way a teacher does)
+What the app SAYS, everywhere (Alt text, web copy, site, extension, video):
+- Whole number over whole number, bottom 2 to 20 or 100: ordinal words. 4/4 "four fourths", 1/2 "one half", 2/2 "two halves", 3/4 "three fourths" (never "quarters"), 5/12 "five twelfths", 1/8 "one eighth".
+- Mixed numbers: "two and three fourths".
+- Bottom of 1 or 0, any other bottom, decimals, letters or longer parts: keep "over". 2/1 "two over one", x/4 "x over four". Our own call, not the professor's.
+- The checker must read the words back to the SAME tree. If the ordinal reading could mean two things, say "over" instead.
+- Option `fraction_style`: "teacher" (default) or "over", for teachers who want the Massachusetts wording.
+MathML and page pixels don't change.
 
 ## Engine API (Python 3.12+, only numpy + pypdf at run time, so the same code runs in the browser through Pyodide)
 Why pypdf: checked Dec 22, pikepdf has no browser build (not in Pyodide's package list, no wasm wheel on PyPI). pypdf 7.4.2 is pure Python, BSD license. pikepdf/qpdf are fine for tests on the Mac.
@@ -22,8 +31,8 @@ engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, ans
 CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
 
 ## Data split (decided before any model exists)
-- TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2019–2023 (their own Alt text = label).
-- DEV: MCAS 2024. Tune only here.
+- TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).
+- DEV: MCAS 2024 Grade 10 (the grades 3–8 files that year are information sheets) + the five Q16 fractions in NY 2023 Grade 3. Tune only here.
 - FROZEN A: MCAS 2025, grades 3–8 and 10, English (doe.mass.edu/mcas/2025/release/gN-math.pdf). Same publisher, unseen year.
 - FROZEN B: other publishers with no labels: New York 2024 + 2025 grades 3–8 released math, plus at least 2 other sources (another state, or openly licensed worksheets made in Word / Google Docs).
   Labels: two separate AI labelers read page IMAGES without seeing our output; disagreements go to a third pass; keep the raw labels. Call it what it is: AI-labeled, not human-labeled.
