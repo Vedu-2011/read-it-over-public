@@ -16,7 +16,8 @@ Tree nodes: {"t":"num"|"id"|"op"|"text","v":"4","g":[0]} · {"t":"row","c":[..]}
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
 Massachusetts house style ("seven over four", "48 divided by 6 equals n") is the target style. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
 
-## Engine API (Python 3.12+, only numpy + pikepdf at run time, so the same code runs in the browser through Pyodide)
+## Engine API (Python 3.12+, only numpy + pypdf at run time, so the same code runs in the browser through Pyodide)
+Why pypdf: checked Dec 22, pikepdf has no browser build (not in Pyodide's package list, no wasm wheel on PyPI). pypdf 7.4.2 is pure Python, BSD license. pikepdf/qpdf are fine for tests on the Mac.
 engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, answers={}) -> (pdf_bytes, report)
 CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
 
