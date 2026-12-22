@@ -1,0 +1,54 @@
+doc,publisher,grade,year,language,split,url,release_page,accessed,sha256,bytes,status
+ma2021g3,Massachusetts DESE,3,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr3-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g4,Massachusetts DESE,4,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr4-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g5,Massachusetts DESE,5,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr5-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g6,Massachusetts DESE,6,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr6-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g7,Massachusetts DESE,7,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr7-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g8,Massachusetts DESE,8,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr8-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2021g10,Massachusetts DESE,10,2021,English,train,https://www.doe.mass.edu/mcas/2021/release/gr10-math.pdf,https://www.doe.mass.edu/mcas/2021/release/,,,,pending
+ma2022g3,Massachusetts DESE,3,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr3-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g4,Massachusetts DESE,4,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr4-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g5,Massachusetts DESE,5,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr5-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g6,Massachusetts DESE,6,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr6-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g7,Massachusetts DESE,7,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr7-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g8,Massachusetts DESE,8,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr8-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2022g10,Massachusetts DESE,10,2022,English,train,https://www.doe.mass.edu/mcas/2022/release/gr10-math.pdf,https://www.doe.mass.edu/mcas/2022/release/,,,,pending
+ma2023g3,Massachusetts DESE,3,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g3-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g4,Massachusetts DESE,4,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g4-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g5,Massachusetts DESE,5,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g5-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g6,Massachusetts DESE,6,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g6-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g7,Massachusetts DESE,7,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g7-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g8,Massachusetts DESE,8,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g8-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2023g10,Massachusetts DESE,10,2023,English,train,https://www.doe.mass.edu/mcas/2023/release/g10-math.pdf,https://www.doe.mass.edu/mcas/2023/release/,,,,pending
+ma2024g3,Massachusetts DESE,3,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g3-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g4,Massachusetts DESE,4,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g4-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g5,Massachusetts DESE,5,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g5-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g6,Massachusetts DESE,6,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g6-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g7,Massachusetts DESE,7,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g7-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g8,Massachusetts DESE,8,2024,English,information,https://www.doe.mass.edu/mcas/2024/release/g8-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2024g10,Massachusetts DESE,10,2024,English,dev,https://www.doe.mass.edu/mcas/2024/release/g10-math.pdf,https://www.doe.mass.edu/mcas/2024/release/,,,,pending
+ma2025g3,Massachusetts DESE,3,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g3-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g4,Massachusetts DESE,4,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g4-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g5,Massachusetts DESE,5,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g5-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g6,Massachusetts DESE,6,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g6-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g7,Massachusetts DESE,7,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g7-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g8,Massachusetts DESE,8,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g8-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ma2025g10,Massachusetts DESE,10,2025,English,frozen_a,https://www.doe.mass.edu/mcas/2025/release/g10-math.pdf,https://www.doe.mass.edu/mcas/2025/release/,,,,pending
+ny2023g3,New York State Education Department,3,2023,English,dev,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g3.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2023g4,New York State Education Department,4,2023,English,audit,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g4.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2023g5,New York State Education Department,5,2023,English,audit,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g5.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2023g6,New York State Education Department,6,2023,English,audit,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g6.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2023g7,New York State Education Department,7,2023,English,audit,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g7.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2023g8,New York State Education Department,8,2023,English,audit,https://www.nysedregents.org/ei/math/2023/2023-released-items-math-g8.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g3,New York State Education Department,3,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g3.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g4,New York State Education Department,4,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g4.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g5,New York State Education Department,5,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g5.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g6,New York State Education Department,6,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g6.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g7,New York State Education Department,7,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g7.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2024g8,New York State Education Department,8,2024,English,frozen_b,https://www.nysedregents.org/ei/math/2024/2024-released-items-math-g8.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g3,New York State Education Department,3,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g3.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g4,New York State Education Department,4,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g4.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g5,New York State Education Department,5,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g5.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g6,New York State Education Department,6,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g6.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g7,New York State Education Department,7,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g7.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
+ny2025g8,New York State Education Department,8,2025,English,frozen_b,https://www.nysedregents.org/ei/math/2025/2025-released-items-math-g8.pdf,https://www.nysedregents.org/ei/ei-math.html,,,,pending
