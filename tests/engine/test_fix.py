@@ -1,0 +1,128 @@
+"""engine.fix() must add Formula tags with Alt text and change nothing anyone can see."""
+import io
+from pathlib import Path
+
+import pytest
+from pypdf import PdfReader
+
+import engine
+from engine.dev.compare_pixels import compare
+from engine.dev.verify_fix import formulas_on_page, same_text
+from engine.fix import fix
+from engine.glyphs import read_pages
+
+from .pdfmaker import make_pdf, simple_font
+from .test_rules import FONTS, frac
+
+DATA = Path.home() / "Hackathons/_data/forge"
+
+# Words and math inside ONE text show: "Is 3 + 4 = 7 true" puts the sum and the words in the same Tj.
+WORDS_AND_FRACTION = (b"BT /F1 12 Tf 72 700 Td (Shade this part of the shape.) Tj ET\n"
+                      + frac(100, 600, "3", "8")
+                      + b"BT /F1 12 Tf 72 500 Td [(Which is bigger:) -250 (A or B?)] TJ ET\n")
+# Glyphs 556 units wide (Helvetica's digit width): "Ann ate 12" ends at 72 + 10 * 6.672 = 138.7 pt.
+FONTS_556 = {"/F1": lambda w: simple_font(w, width=556)}
+MIXED_RUN = (b"BT /F1 12 Tf 72 640 Td (Ann ate 12) Tj ET\n" + frac(139, 643, "1", "4", size=10)
+             + b"BT /F1 12 Tf 160 640 Td (pies.) Tj ET\n")
+
+
+def fixed(content: bytes, tmp_path, answers=None, fonts=FONTS):
+    pdf = make_pdf(content, fonts)
+    readings = engine.read(pdf, "test")
+    out, report = fix(pdf, readings, answers or {})
+    a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    a.write_bytes(pdf)
+    b.write_bytes(out)
+    return pdf, out, report, readings, a, b
+
+
+def test_fraction_gets_formula_with_alt_and_page_looks_the_same(tmp_path):
+    pdf, out, report, readings, a, b = fixed(WORDS_AND_FRACTION, tmp_path)
+    assert [r["speech"] for r in readings] == ["three over eight"]
+    assert report["formulas_written"] == ["p1-e1"] and report["struct_tree_created"]
+    assert compare(str(a), str(b))["same"]
+    text = same_text(pdf, out)
+    assert text["pages_with_text_changes"] == []
+    (formula,) = formulas_on_page(str(b), 1)
+    assert formula["alt"] == "three over eight" and len(formula["mcids"]) == 3   # top, bottom, bar
+
+
+def test_new_tree_is_valid(tmp_path):
+    _, out, _, _, _, b = fixed(WORDS_AND_FRACTION, tmp_path)
+    reader = PdfReader(io.BytesIO(out))
+    root = reader.trailer["/Root"]
+    tree = root["/StructTreeRoot"]
+    assert root["/MarkInfo"]["/Marked"] == True  # noqa: E712 (pypdf BooleanObject)
+    page = reader.pages[0]
+    nums = tree["/ParentTree"]["/Nums"]
+    key = page["/StructParents"]
+    parents = dict(zip(nums[::2], nums[1::2]))[key].get_object()
+    # every MCID on the page has exactly one parent entry, and that parent points back to the page
+    mcids = sorted({g.mcid for g in read_pages(out)[0].glyphs if g.mcid is not None})
+    assert mcids and len(parents) >= max(mcids) + 1
+    for m in mcids:
+        elem = parents[m].get_object()
+        assert m in [k for k in (elem["/K"] if isinstance(elem["/K"], list) else [elem["/K"]])]
+    assert tree["/ParentTreeNextKey"] == key + 1
+
+
+def test_mixed_number_inside_a_sentence(tmp_path):
+    pdf, out, report, readings, a, b = fixed(MIXED_RUN, tmp_path, fonts=FONTS_556)
+    assert [r["speech"] for r in readings] == ["twelve and one over four"]
+    assert compare(str(a), str(b))["same"]
+    assert same_text(pdf, out)["pages_with_text_changes"] == []
+    (formula,) = formulas_on_page(str(b), 1)
+    assert formula["alt"] == "twelve and one over four"
+    # "Ann ate " stays outside the formula: the show was split, so the formula owns only "1", "2" and the fraction
+    glyphs = read_pages(out)[0].glyphs
+    inside = {g.mcid for g in glyphs if g.ch in "1 2 4".split()}
+    words = {g.mcid for g in glyphs if g.ch.isalpha()}
+    assert inside <= set(formula["mcids"]) and not (words & set(formula["mcids"]))
+
+
+@pytest.mark.xfail(strict=True, reason="known PDFium edge case: when every glyph is exactly 500 units wide at "
+                   "12 pt, glyphs sit on half pixels at 150 dpi and splitting one Tj into two moves the '1' by a pixel")
+def test_split_on_a_half_pixel_moves_a_glyph(tmp_path):
+    a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    a.write_bytes(make_pdf(b"BT /F1 12 Tf 72 640 Td (Ann ate 12) Tj ET\n", FONTS))
+    b.write_bytes(make_pdf(b"BT /F1 12 Tf 72 640 Td (Ann ate ) Tj (12) Tj ET\n", FONTS))
+    assert compare(str(a), str(b))["same"]
+
+
+def test_answers_replace_or_rescue_words(tmp_path):
+    _, _, report, readings, _, b = fixed(WORDS_AND_FRACTION, tmp_path, {"p1-e1": "three eighths"})
+    assert formulas_on_page(str(b), 1)[0]["alt"] == "three eighths"
+
+
+def test_cant_tell_is_skipped_not_guessed(tmp_path):
+    pdf = make_pdf(WORDS_AND_FRACTION, FONTS)
+    readings = [{**r, "status": "cant_tell", "why": "low_confidence"} for r in engine.read(pdf, "t")]
+    out, report = fix(pdf, readings)
+    assert report["formulas_written"] == []
+    assert report["formulas_skipped"] == [{"id": "p1-e1", "why": "low_confidence"}]
+
+
+def test_already_tagged_page_is_left_alone(tmp_path):
+    pdf = make_pdf(WORDS_AND_FRACTION, FONTS)
+    once, _ = fix(pdf, engine.read(pdf, "t"))
+    twice, report = fix(once, engine.read(once, "t"))
+    assert report["pages_already_tagged"] == [1]
+    assert report["formulas_skipped"][0]["why"] == "page_already_tagged"
+
+
+def test_pixel_check_does_catch_a_real_change(tmp_path):
+    a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    a.write_bytes(make_pdf(frac(100, 600, "3", "8"), FONTS))
+    b.write_bytes(make_pdf(frac(100, 600, "3", "9"), FONTS))
+    assert not compare(str(a), str(b))["same"]
+
+
+@pytest.mark.skipif(not (DATA / "ny2023g3.pdf").exists(), reason="dev PDF not on this computer")
+def test_page9_dev_fix(tmp_path):
+    pdf = (DATA / "ny2023g3.pdf").read_bytes()
+    out, report = fix(pdf, engine.read(pdf, "ny2023g3", pages=[9]))
+    b = tmp_path / "fixed.pdf"
+    b.write_bytes(out)
+    assert [f["alt"] for f in formulas_on_page(str(b), 9)] == [
+        "four over four", "two over one", "two over two", "four over one", "four over two"]
+    assert same_text(pdf, out)["pages_with_text_changes"] == []

@@ -1,0 +1,219 @@
+{
+  "input": "ny2023g3.pdf",
+  "output": "ny.fixed.pdf",
+  "readings": 22,
+  "ok": 22,
+  "version": "rules-1",
+  "formulas_written": [
+    "p8-e1",
+    "p8-e2",
+    "p8-e3",
+    "p8-e4",
+    "p8-e5",
+    "p8-e6",
+    "p8-e7",
+    "p8-e8",
+    "p9-e1",
+    "p9-e2",
+    "p9-e3",
+    "p9-e4",
+    "p9-e5",
+    "p11-e1",
+    "p12-e1",
+    "p18-e1",
+    "p18-e2",
+    "p18-e3",
+    "p18-e4",
+    "p18-e5",
+    "p27-e1",
+    "p27-e2"
+  ],
+  "formulas_skipped": [],
+  "pages_tagged": [
+    {
+      "page": 2,
+      "struct_parents": 1,
+      "paragraphs": 58,
+      "formulas": 0,
+      "mcids": 58
+    },
+    {
+      "page": 3,
+      "struct_parents": 2,
+      "paragraphs": 23,
+      "formulas": 0,
+      "mcids": 23
+    },
+    {
+      "page": 5,
+      "struct_parents": 3,
+      "paragraphs": 2,
+      "formulas": 0,
+      "mcids": 2
+    },
+    {
+      "page": 6,
+      "struct_parents": 4,
+      "paragraphs": 8,
+      "formulas": 0,
+      "mcids": 10
+    },
+    {
+      "page": 8,
+      "struct_parents": 5,
+      "paragraphs": 19,
+      "formulas": 8,
+      "mcids": 35
+    },
+    {
+      "page": 9,
+      "struct_parents": 6,
+      "paragraphs": 23,
+      "formulas": 5,
+      "mcids": 33
+    },
+    {
+      "page": 10,
+      "struct_parents": 7,
+      "paragraphs": 10,
+      "formulas": 0,
+      "mcids": 10
+    },
+    {
+      "page": 11,
+      "struct_parents": 8,
+      "paragraphs": 10,
+      "formulas": 1,
+      "mcids": 12
+    },
+    {
+      "page": 12,
+      "struct_parents": 9,
+      "paragraphs": 9,
+      "formulas": 1,
+      "mcids": 11
+    },
+    {
+      "page": 13,
+      "struct_parents": 10,
+      "paragraphs": 1,
+      "formulas": 0,
+      "mcids": 1
+    },
+    {
+      "page": 14,
+      "struct_parents": 11,
+      "paragraphs": 1,
+      "formulas": 0,
+      "mcids": 1
+    },
+    {
+      "page": 15,
+      "struct_parents": 12,
+      "paragraphs": 2,
+      "formulas": 0,
+      "mcids": 2
+    },
+    {
+      "page": 16,
+      "struct_parents": 13,
+      "paragraphs": 10,
+      "formulas": 0,
+      "mcids": 12
+    },
+    {
+      "page": 17,
+      "struct_parents": 14,
+      "paragraphs": 11,
+      "formulas": 0,
+      "mcids": 11
+    },
+    {
+      "page": 18,
+      "struct_parents": 15,
+      "paragraphs": 20,
+      "formulas": 5,
+      "mcids": 30
+    },
+    {
+      "page": 19,
+      "struct_parents": 16,
+      "paragraphs": 8,
+      "formulas": 0,
+      "mcids": 8
+    },
+    {
+      "page": 20,
+      "struct_parents": 17,
+      "paragraphs": 7,
+      "formulas": 0,
+      "mcids": 7
+    },
+    {
+      "page": 21,
+      "struct_parents": 18,
+      "paragraphs": 4,
+      "formulas": 0,
+      "mcids": 4
+    },
+    {
+      "page": 22,
+      "struct_parents": 19,
+      "paragraphs": 5,
+      "formulas": 0,
+      "mcids": 5
+    },
+    {
+      "page": 23,
+      "struct_parents": 20,
+      "paragraphs": 7,
+      "formulas": 0,
+      "mcids": 7
+    },
+    {
+      "page": 24,
+      "struct_parents": 21,
+      "paragraphs": 8,
+      "formulas": 0,
+      "mcids": 8
+    },
+    {
+      "page": 25,
+      "struct_parents": 22,
+      "paragraphs": 4,
+      "formulas": 0,
+      "mcids": 4
+    },
+    {
+      "page": 26,
+      "struct_parents": 23,
+      "paragraphs": 10,
+      "formulas": 0,
+      "mcids": 10
+    },
+    {
+      "page": 27,
+      "struct_parents": 24,
+      "paragraphs": 12,
+      "formulas": 2,
+      "mcids": 15
+    },
+    {
+      "page": 28,
+      "struct_parents": 25,
+      "paragraphs": 1,
+      "formulas": 0,
+      "mcids": 1
+    },
+    {
+      "page": 29,
+      "struct_parents": 26,
+      "paragraphs": 47,
+      "formulas": 0,
+      "mcids": 47
+    }
+  ],
+  "pages_already_tagged": [],
+  "struct_tree_created": false,
+  "marked_set": true
+}

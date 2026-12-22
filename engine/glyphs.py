@@ -52,6 +52,7 @@ class OpRef:
     index: int               # position in pypdf ContentStream(...).operations of that stream
     item: int = 0            # element of a TJ array (0 for Tj, ', ")
     char: int = 0            # glyph number inside that string
+    code_bytes: int = 1      # bytes per character code in that string (2 for Identity-H fonts)
 
 
 @dataclass(frozen=True)
@@ -375,7 +376,8 @@ class _Walker:
                 i=self.glyph_count, ch=gc.ch, code=gc.code, bbox=_bbox(corners), size=eff_size,
                 font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
                 advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
-                op=OpRef(ref.stream, ref.index, ref.item, char_no), mcid=mcid, visible=visible,
+                op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
+                visible=visible,
                 tight=gc.box is not None,
             ))
             self.glyph_count += 1

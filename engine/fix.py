@@ -1,0 +1,109 @@
+"""engine.fix(): write Formula tags with Alt text into a PDF without changing how any page looks."""
+from __future__ import annotations
+
+import io
+
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ContentStream, DictionaryObject, NameObject, BooleanObject
+
+from .glyphs import read_pages
+from .marking import PagePlan, mark_page
+from .structure import StructEditor
+
+FIX_VERSION = "rules-1"
+
+
+def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None = None) -> tuple[bytes, dict]:
+    """readings: from engine.read(). answers: {reading id: words a person confirmed}; these are written even for
+    readings the engine could not tell, and replace the engine's words for readings it could."""
+    answers = answers or {}
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    writer = PdfWriter(clone_from=reader)
+    writer.pdf_header = reader.pdf_header        # pypdf would write %PDF-1.3 otherwise
+    pages = read_pages(pdf_bytes)
+    report = {"version": FIX_VERSION, "formulas_written": [], "formulas_skipped": [], "pages_tagged": [],
+              "pages_already_tagged": [], "struct_tree_created": False, "marked_set": False}
+
+    by_page: dict[int, list[dict]] = {}
+    for r in readings:
+        words = answers.get(r["id"]) or (r["speech"] if r["status"] == "ok" else None)
+        if not words:
+            report["formulas_skipped"].append({"id": r["id"], "why": r.get("why") or "no words"})
+            continue
+        by_page.setdefault(r["page"], []).append({**r, "alt": words})
+
+    editor = StructEditor(writer)
+    report["struct_tree_created"] = editor.created_tree
+    covered_all = True
+    for page_content in pages:
+        n = page_content.page
+        page = writer.pages[n - 1]
+        if "/StructParents" in page or any(g.mcid is not None for g in page_content.glyphs):
+            if n in by_page:
+                report["pages_already_tagged"].append(n)
+                for r in by_page[n]:
+                    report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged"})
+            continue
+        if not page_content.glyphs:
+            continue
+        plan, alts, ids = _plan(page_content, by_page.get(n, []), report)
+        content = ContentStream(page.get_contents(), writer)
+        new_ops, units = mark_page(list(content.operations), page_content, plan)
+        if not units:
+            covered_all = False
+            continue
+        content.operations = new_ops
+        page.replace_contents(content)
+        info = editor.add_page(n, page.indirect_reference, units, alts)
+        report["pages_tagged"].append({"page": n, **info})
+        report["formulas_written"].extend(ids[f] for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"}))
+
+    catalog = writer._root_object
+    if "/MarkInfo" not in catalog and covered_all:
+        catalog[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
+        report["marked_set"] = True
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue(), report
+
+
+def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, dict[int, str], dict[int, str]]:
+    owners: dict[int, int] = {}
+    bars: dict[int, tuple[int, int]] = {}
+    alts: dict[int, str] = {}
+    ids: dict[int, str] = {}
+    for f, r in enumerate(readings):
+        glyph_ids = [g["i"] for g in r["glyphs"]]
+        line_ids = _bar_lines(r["tree"])
+        glyphs = [page_content.glyphs[i] for i in glyph_ids]
+        lines = [page_content.lines[k] for k in line_ids]
+        if any(g.op.stream != () for g in glyphs) or any(ln.op.stream != () for ln in lines):
+            report["formulas_skipped"].append({"id": r["id"], "why": "inside_form_xobject"})
+            continue
+        if any(i in owners for i in glyph_ids):
+            report["formulas_skipped"].append({"id": r["id"], "why": "glyph_in_two_formulas"})
+            continue
+        for i in glyph_ids:
+            owners[i] = f
+        for ln in lines:
+            bars[ln.start] = (ln.op.index, f)
+        alts[f] = r["alt"]
+        ids[f] = r["id"]
+    forms = {path[0] for path in page_content.forms if any(g.op.stream[:1] == path[:1] for g in page_content.glyphs)}
+    return PagePlan(owners=owners, bars=bars, form_names_with_text=forms), alts, ids
+
+
+def _bar_lines(tree: dict) -> list[int]:
+    out = []
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node["t"] == "frac" and "line" in node:
+            out.append(node["line"])
+        for key in ("n", "d", "b", "e", "s", "c", "w", "f", "i"):
+            child = node.get(key)
+            if isinstance(child, dict):
+                stack.append(child)
+        if node["t"] == "row":
+            stack.extend(node["c"])
+    return out
