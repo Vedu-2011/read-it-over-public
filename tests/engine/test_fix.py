@@ -141,3 +141,29 @@ def test_page9_dev_fix(tmp_path):
     assert [f["alt"] for f in formulas_on_page(str(b), 9)] == [
         "four over four", "two over one", "two over two", "four over one", "four over two"]
     assert same_text(pdf, out)["pages_with_text_changes"] == []
+
+
+ROOT_FONTS = {**FONTS, "/F2": lambda w: simple_font(w, width=550, differences=[33, "radical"])}
+ROOT_IN_SENTENCE = (b"BT /F1 12 Tf 72 600 Td (Find ) Tj ET\n"
+                    b"BT /F2 12 Tf 100 600 Td (!) Tj ET\n"          # code 33 = radical sign
+                    b"106.6 609.5 13 0.6 re f\n"                     # its top bar
+                    b"BT /F1 12 Tf 107.5 600 Td (16) Tj ET\n"
+                    b"BT /F1 12 Tf 125 600 Td (now.) Tj ET\n")
+POWER_IN_SENTENCE = b"BT /F1 12 Tf 72 600 Td (So 5) Tj /F1 7 Tf 24 5 Td (2) Tj /F1 12 Tf 6 -5 Td ( is big.) Tj ET\n"
+
+
+def test_square_root_bar_goes_inside_the_formula(tmp_path):
+    pdf, out, report, readings, a, b = fixed(ROOT_IN_SENTENCE, tmp_path, fonts=ROOT_FONTS)
+    assert [(r["speech"], r["status"]) for r in readings] == [("square root of sixteen", "ok")]
+    assert compare(str(a), str(b))["same"]
+    (formula,) = formulas_on_page(str(b), 1)
+    assert len(formula["mcids"]) == 3                       # radical, bar, digits
+    assert reading_order(out, 1)["reading_order"] == ["Find", "[math] square root of sixteen", "now."]
+
+
+def test_power_inside_one_text_block(tmp_path):
+    pdf, out, report, readings, a, b = fixed(POWER_IN_SENTENCE, tmp_path)
+    assert [(r["speech"], r["status"]) for r in readings] == [("five squared", "ok")]
+    assert compare(str(a), str(b))["same"]
+    assert same_text(pdf, out)["pages_with_text_changes"] == []
+    assert reading_order(out, 1)["reading_order"] == ["So", "[math] five squared", "is big."]

@@ -129,7 +129,7 @@ def _bar_lines(tree: dict) -> list[int]:
     stack = [tree]
     while stack:
         node = stack.pop()
-        if node["t"] == "frac" and "line" in node:
+        if node["t"] in ("frac", "root") and "line" in node:
             out.append(node["line"])
         for key in ("n", "d", "b", "e", "s", "c", "w", "f", "i"):
             child = node.get(key)

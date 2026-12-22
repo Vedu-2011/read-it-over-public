@@ -343,7 +343,8 @@ class RegionParser:
             box = _span(pm.box, inside + [rad])
             g = pm.g(rad)
             items.append((box, {"t": "root", "c": child, "i": None, "g": [rad],
-                                "bar": list(pm.page.lines[overbar].bbox) if overbar is not None else None},
+                                "bar": list(pm.page.lines[overbar].bbox) if overbar is not None else None,
+                                **({"line": overbar} if overbar is not None else {})},
                           g.origin[1], g.size))
         for bar in sorted(bar_pool, key=lambda k: -pm.page.lines[k].bbox[2] + pm.page.lines[k].bbox[0]):
             if bar not in bar_pool:
