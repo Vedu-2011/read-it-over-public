@@ -1,0 +1,24 @@
+link: Skip to main content
+banner: 
+navigation: Main
+link: Read It Over
+link: Fix a worksheet
+link: How it works
+main: 
+heading 1: Makes a math worksheet say “four over four” to a student who can’t see it.
+region: Question 16 from New York’s released 2023 Grade 3 math test
+heading 2: Question 16 from New York’s released 2023 Grade 3 math test
+MathMLMath: 
+MathMLMath: 
+MathMLMath: 
+MathMLMath: 
+MathMLMath: 
+button: Hear it today
+button: Hear it fixed
+heading 3: Today, the file's text says
+heading 3: After Read It Over, it says
+region: Have a worksheet like this?
+heading 2: Have a worksheet like this?
+link: Fix my worksheet
+contentinfo: 
+link: What it can’t do yet

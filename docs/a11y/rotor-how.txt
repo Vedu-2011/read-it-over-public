@@ -1,0 +1,29 @@
+link: Skip to main content
+banner: 
+navigation: Main
+link: Read It Over
+link: Fix a worksheet
+link: How it works
+main: 
+heading 1: How it works
+region: Four steps, all inside your browser
+heading 2: Four steps, all inside your browser
+heading 3: Find the marks
+heading 3: Decide how they fit
+heading 3: Check the answer
+heading 3: Write it back
+region: The reader
+heading 2: The reader
+region: The checker
+heading 2: The checker
+region: “Can’t tell”
+heading 2: “Can’t tell”
+MathMLMath: 
+region: Test results
+heading 2: Test results
+region: Sources
+heading 2: Sources
+region: What it can’t do yet
+heading 2: What it can’t do yet
+contentinfo: 
+link: What it can’t do yet

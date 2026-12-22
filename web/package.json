@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "sync-engine": "node scripts/sync-engine.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

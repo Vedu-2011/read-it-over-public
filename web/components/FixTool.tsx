@@ -389,7 +389,7 @@ function UnsureRow({ r, crop, choice, onChoose }: { r: Reading; crop?: string; c
             <input
               type="text"
               aria-label="What this expression says, in words"
-              className="ml-11 min-h-11 max-w-md rounded-[8px] bg-white px-3 text-[1rem] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)]"
+              className="ml-11 min-h-11 max-w-md rounded-[8px] bg-white px-3 text-[1rem] shadow-[inset_0_0_0_2px_var(--ink-2)]"
               value={typed}
               placeholder="for example: seven over four"
               onChange={(e) => onChoose({ kind: "typed", text: e.target.value })}

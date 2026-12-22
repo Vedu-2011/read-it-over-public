@@ -1,0 +1,15 @@
+link: Skip to main content
+banner: 
+navigation: Main
+link: Read It Over
+link: Fix a worksheet
+link: How it works
+main: 
+heading 1: Fix a worksheet
+status: 
+region: Choose a worksheet
+heading 2: Choose a worksheet
+button: Choose a PDF
+button: Use the New York page
+contentinfo: 
+link: What it can’t do yet
