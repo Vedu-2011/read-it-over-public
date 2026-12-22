@@ -1,0 +1,123 @@
+# Massachusetts math labels
+
+Run `python -m data.labels_ma` from the repo with the packages in [requirements.txt](requirements.txt). Generated files are in `~/Hackathons/_data/forge/labels/`. Each JSONL row has `doc`, `split`, one-based `page`, `id`, PDF-point `bbox`, stored-order `glyphs`, publisher `speech` and `kind`. The local audit JSON contains each Alt decision and the per-file counts.
+
+The extractor follows the PDF structure tree, resolves inherited page references and marked-content IDs, and collects the corresponding positioned glyphs. The expression box also includes vector drawing bounds when the same marks contain them. Some publisher tags cover only part of a visible expression. The extractor preserves that scope and the decoded publisher wording in the JSONL.
+
+A tag can be labeled when the Alt text describes one expression. The rule accepts math-only tokens such as numbers, variable letters, operators, groups and roots. It requires a math operator or a numeric or symbolic `/Formula` tag. It drops charts, geometry descriptions, pictures, links, prose, lists of several expressions and math with no usable glyphs or an ambiguous page association. Each kept row gets one kind. An equality takes precedence, followed by a root, power, mixed number, fraction or other math. The file sample includes 2021–2023 TRAIN and Grade 10 MCAS 2024 DEV. Grade 3–8 MCAS 2024 contains release information only.
+
+## TRAIN and DEV counts
+
+| Document | Split | Alt tags | Kept | Dropped | Prose or picture | List or description | No math operator | No glyphs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| ma2021g10 | TRAIN | 173 | 86 | 87 | 48 | 36 | 0 | 3 |
+| ma2021g3 | TRAIN | 90 | 52 | 38 | 22 | 16 | 0 | 0 |
+| ma2021g4 | TRAIN | 77 | 24 | 53 | 23 | 30 | 0 | 0 |
+| ma2021g5 | TRAIN | 62 | 32 | 30 | 21 | 9 | 0 | 0 |
+| ma2021g6 | TRAIN | 77 | 33 | 44 | 33 | 8 | 3 | 0 |
+| ma2021g7 | TRAIN | 103 | 58 | 45 | 36 | 9 | 0 | 0 |
+| ma2021g8 | TRAIN | 100 | 43 | 57 | 28 | 18 | 6 | 5 |
+| ma2022g10 | TRAIN | 195 | 97 | 98 | 61 | 27 | 10 | 0 |
+| ma2022g3 | TRAIN | 72 | 34 | 38 | 15 | 23 | 0 | 0 |
+| ma2022g4 | TRAIN | 76 | 27 | 49 | 31 | 18 | 0 | 0 |
+| ma2022g5 | TRAIN | 89 | 67 | 22 | 19 | 3 | 0 | 0 |
+| ma2022g6 | TRAIN | 54 | 16 | 38 | 31 | 5 | 2 | 0 |
+| ma2022g7 | TRAIN | 61 | 17 | 44 | 22 | 16 | 6 | 0 |
+| ma2022g8 | TRAIN | 98 | 36 | 62 | 35 | 23 | 4 | 0 |
+| ma2023g10 | TRAIN | 167 | 82 | 85 | 49 | 33 | 1 | 2 |
+| ma2023g3 | TRAIN | 81 | 44 | 37 | 24 | 12 | 1 | 0 |
+| ma2023g4 | TRAIN | 60 | 21 | 39 | 27 | 12 | 0 | 0 |
+| ma2023g5 | TRAIN | 87 | 30 | 57 | 23 | 13 | 20 | 1 |
+| ma2023g6 | TRAIN | 75 | 46 | 29 | 21 | 7 | 1 | 0 |
+| ma2023g7 | TRAIN | 72 | 39 | 33 | 26 | 7 | 0 | 0 |
+| ma2023g8 | TRAIN | 103 | 46 | 57 | 36 | 13 | 4 | 4 |
+| ma2024g10 | DEV | 213 | 103 | 110 | 60 | 45 | 1 | 4 |
+
+Total across 22 PDFs is **1033 kept** of **2185 Alt tags**. I dropped **1152**.
+
+## 30 kept expressions
+
+| Document, PDF page | Kind | Alt text |
+|---|---|---|
+| ma2021g10, 9 | equation | y equals minus 1 over 2 x |
+| ma2021g3, 6 | equation | 8 multiplied by question equals 48 |
+| ma2021g4, 6 | fraction | 1 over 10 plus 7 over 10 |
+| ma2021g5, 8 | fraction | 1 over 10 |
+| ma2021g6, 6 | fraction | 45 over n plus 10 |
+| ma2021g7, 6 | fraction | 2 over 5 |
+| ma2021g8, 6 | equation | x to the power of 3 end power equals 27 |
+| ma2022g10, 6 | equation | x equals minus 1 |
+| ma2022g3, 7 | equation | 36 divided by 9 equals p |
+| ma2022g4, 6 | equation | 3 over 5 plus 2 over 6 equals 5 over 11 |
+| ma2022g5, 6 | other | 6 plus 4 plus 3 |
+| ma2022g6, 21 | equation | 0.34 plus 5.2 equals 8.6 |
+| ma2022g7, 6 | fraction | one over two |
+| ma2022g8, 6 | root | square root of 20 |
+| ma2023g10, 6 | exponent | 6x to the power of 2 end power plus 15 x |
+| ma2023g3, 8 | equation | 13 multiplied by 8 equals c |
+| ma2023g4, 9 | fraction | 5 over 6 |
+| ma2023g5, 8 | fraction | 1 over 100 |
+| ma2023g6, 6 | equation | 6 y minus 18 equals 42 |
+| ma2023g7, 6 | equation | 1 over 5 equals 12 over w |
+| ma2023g8, 10 | exponent | 9.938 multiplied by 10 to the power of 6 end power |
+| ma2024g10, 6 | equation | f of n equals 3 n plus 1 |
+| ma2021g10, 10 | equation | y equals 2 |
+| ma2021g3, 6 | fraction | 7 over 8 |
+| ma2021g4, 7 | equation | b equals 1 multiplied by 2 |
+| ma2021g5, 18 | fraction | 3 over 4 |
+| ma2021g6, 7 | other | 7110 divided by 90 |
+| ma2021g7, 7 | fraction | minus 35 dot left parenthesis 5 over 7 right parenthesis |
+| ma2021g8, 6 | fraction | 1 over 3 |
+| ma2022g10, 8 | exponent | 8 x squared + 16 x + 24 |
+
+## 30 dropped descriptions
+
+The dropped column shows short opening fragments.
+
+| Document, PDF page | Rule | Alt text fragment |
+|---|---|---|
+| ma2021g10, 1 | picture or prose | Logo for Massachusetts Department… |
+| ma2021g3, 2 | picture or prose | Seal for Massachusetts. |
+| ma2021g4, 4 | picture or prose | Crossed out calculator icon. |
+| ma2021g5, 5 | picture or prose | Sample answer grids showing… |
+| ma2021g6, 6 | picture or prose | vert 4 vert greater… |
+| ma2021g7, 6 | picture or prose | Circle divided into 5… |
+| ma2021g8, 7 | picture or prose | Empty answer grid. |
+| ma2022g10, 1 | picture or prose | Logo of Massachusetts Department… |
+| ma2022g3, 2 | picture or prose | Seal for Massachusetts |
+| ma2022g4, 2 | picture or prose | Logo for the Commonwealth… |
+| ma2022g5, 6 | list or description | Technical illustration of a… |
+| ma2022g6, 1 | picture or prose | Massachusetts Department of Elementary… |
+| ma2022g7, 2 | picture or prose | Massachusetts State Seal |
+| ma2022g8, 6 | list or description | Matrix showing a horizontal… |
+| ma2023g10, 2 | list or description | Logo for D E… |
+| ma2023g3, 7 | picture or prose | Illustration of a bucket… |
+| ma2023g4, 6 | picture or prose | Diagram showing cookies arranged… |
+| ma2023g5, 6 | picture or prose | 11 multiplied by fraction… |
+| ma2023g6, 6 | picture or prose | vert minus 24 vert |
+| ma2023g7, 7 | list or description | Spinner diagram showing a… |
+| ma2023g8, 6 | picture or prose | Diagram of a cylinder… |
+| ma2024g10, 7 | list or description | Line diagram showing two… |
+| ma2021g10, 6 | list or description | Coordinate plane diagram showing… |
+| ma2021g3, 6 | list or description | Row 1 blank, rows… |
+| ma2021g4, 6 | list or description | Diagram showing a circle… |
+| ma2021g5, 7 | list or description | Illustration of a plate… |
+| ma2021g6, 6 | picture or prose | vert minus 4 vert… |
+| ma2021g7, 7 | list or description | -35, 5 over 7 |
+| ma2021g8, 11 | picture or prose | overline 83 4.0 |
+| ma2022g10, 2 | picture or prose | Seal of the Republic… |
+
+## Publisher wording and tag scope checked against the page image
+
+| Document, PDF page, label ID | Finding |
+|---|---|
+| ma2023g4, 25, `p25-ma1` | The printed fraction is 2/8. Its Alt says “2 over 3.” |
+| ma2022g10, 20, `p20-ma1` through `p20-ma5` | The printed function notation uses `f(x)` or `g(x)`. The five Alt strings say “right parenthesis x left parenthesis.” |
+| ma2021g8, 6, `p6-ma1` | The Alt correctly includes “equals 27.” Its marked glyphs cover only the printed `x³`. |
+| ma2022g4, 25, `p25-ma2` and `p25-ma4` | The rendered fractions match their Alt. In each case the marked glyphs omit the numerator. |
+
+I kept the original labels, including the mismatches. The comparisons identify observed cases and give no estimate of the publisher error rate.
+
+## Frozen A counting
+
+The frozen run goes through `bench.score --frozen --ma-counts-only` using the committed TRAIN/DEV rule. It emits per-file counts only and records the run in [bench/RUNS.md](../bench/RUNS.md).
