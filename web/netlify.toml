@@ -1,0 +1,4 @@
+# Netlify draft previews only (never --prod). Static export of the Next.js site.
+[build]
+  command = "npm run build"
+  publish = "out"
