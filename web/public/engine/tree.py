@@ -1,0 +1,82 @@
+"""Expression tree helpers (node shapes are fixed by docs/CONTRACTS.md)."""
+from __future__ import annotations
+
+LEAF_TYPES = ("num", "id", "op", "text")
+
+OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "/": "\u00f7"}
+
+
+def leaf(t: str, v: str, glyph_ids: list[int]) -> dict:
+    return {"t": t, "v": v, "g": list(glyph_ids)}
+
+
+def row(children: list[dict]) -> dict:
+    if len(children) == 1:
+        return children[0]
+    return {"t": "row", "c": list(children)}
+
+
+def children(node: dict) -> list[dict]:
+    t = node["t"]
+    if t == "row":
+        return list(node["c"])
+    if t == "frac":
+        return [node["n"], node["d"]]
+    if t == "sup":
+        return [node["b"], node["e"]]
+    if t == "sub":
+        return [node["b"], node["s"]]
+    if t == "root":
+        return [node["c"]] + ([node["i"]] if node.get("i") else [])
+    if t == "mixed":
+        return [node["w"], node["f"]]
+    return []
+
+
+def glyph_ids(node: dict) -> list[int]:
+    """Every glyph index the tree uses, with repeats (so the checker can catch double use)."""
+    out = list(node.get("g", [])) if node["t"] in LEAF_TYPES or node["t"] == "root" else []
+    for child in children(node):
+        out.extend(glyph_ids(child))
+    return out
+
+
+def canonical(node: dict):
+    """Structure only: no glyph ids or boxes; numbers by value; ops by meaning. Used to compare trees."""
+    t = node["t"]
+    if t == "num":
+        v = node["v"].replace(",", "")
+        return ("num", v)
+    if t == "id":
+        return ("id", node["v"].lower())
+    if t == "op":
+        return ("op", OP_CANON.get(node["v"], node["v"]))
+    if t == "text":
+        return ("text", node["v"].lower())
+    if t == "row":
+        flat = []
+        for child in node["c"]:
+            c = canonical(child)
+            if c[0] == "row":
+                flat.extend(c[1])
+            else:
+                flat.append(c)
+        return flat[0] if len(flat) == 1 else ("row", tuple(flat))
+    if t == "root":
+        return ("root", canonical(node["c"]), canonical(node["i"]) if node.get("i") else None)
+    if t == "sup":
+        return ("sup", _strip_parens(canonical(node["b"])), canonical(node["e"]))
+    return (t,) + tuple(canonical(c) for c in children(node))
+
+
+def _strip_parens(c):
+    """(a + b) squared and a + b with the base drawn in parentheses mean the same: compare without them."""
+    if c[0] == "row" and len(c[1]) >= 3 and c[1][0] == ("op", "(") and c[1][-1] == ("op", ")"):
+        inner = c[1][1:-1]
+        return inner[0] if len(inner) == 1 else ("row", inner)
+    return c
+
+
+def is_simple(node: dict) -> bool:
+    """A single number or letter: can be spoken without begin/end markers."""
+    return node["t"] in ("num", "id")

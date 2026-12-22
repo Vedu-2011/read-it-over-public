@@ -1,0 +1,275 @@
+@import "tailwindcss";
+
+/* Palette: docs/DESIGN-DIRECTION.md. One job per color. */
+:root {
+  --paper: #f5f2ec;
+  --paper-2: #ece6db;
+  --paper-3: #e3dbcc;
+  --ink: #15171c;
+  --ink-2: #4a4d57;
+  --cobalt: #2340e0;
+  --cobalt-deep: #1a30ab;
+  --persimmon: #ff6a3d;
+  --persimmon-soft: #ffd9cb;
+  --glow: #ffc7a8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-cobalt: var(--cobalt);
+  --color-persimmon: var(--persimmon);
+  --font-display: var(--font-schibsted);
+  --font-sans: var(--font-lexend);
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  min-height: 100dvh;
+  /* house style: warm glow from the corners, never a flat gradient field */
+  background:
+    radial-gradient(60rem 40rem at 100% 0%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 70%),
+    radial-gradient(50rem 36rem at 0% 100%, color-mix(in oklab, var(--glow) 35%, transparent), transparent 70%),
+    var(--paper);
+  background-attachment: fixed;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-schibsted), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+math {
+  font-family: "STIX Two Math", math;
+}
+
+/* Focus: always visible, cobalt, thick */
+:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Buttons: 8px radius, never pills. Press = scale(0.97). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.85rem 1.4rem;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    box-shadow 160ms var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn[disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.btn-cobalt {
+  background: var(--cobalt);
+  color: #fff;
+  box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--cobalt) 70%, transparent);
+}
+.btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn-quiet {
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-cobalt:hover {
+    background: var(--cobalt-deep);
+  }
+  .btn-ink:hover {
+    background: #2a2d36;
+  }
+  .btn-quiet:hover {
+    background: var(--paper-3);
+  }
+}
+
+.surface {
+  background: color-mix(in oklab, var(--paper-2) 85%, white);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.06),
+    0 24px 60px -40px rgb(21 23 28 / 0.35);
+}
+
+.link {
+  color: var(--cobalt);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+
+/* Spoken-word highlight */
+.word {
+  border-radius: 4px;
+  padding: 0 0.08em;
+  transition: background-color 90ms linear, color 90ms linear;
+}
+.word-now-today {
+  background: var(--persimmon);
+  color: var(--ink);
+}
+.word-now-fixed {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+/* The signature move: "4? 4" in a row snapping into a stacked fraction */
+.snap {
+  position: relative;
+  display: inline-block;
+  width: 2.15em;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+.snap > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: 1;
+  transition:
+    transform 420ms var(--ease-move),
+    opacity 300ms var(--ease-out),
+    color 200ms linear;
+  will-change: transform;
+}
+.snap .bar {
+  top: 0.5em;
+  width: 0.72em;
+  height: 0.075em;
+  background: currentColor;
+  border-radius: 0.04em;
+  transform-origin: 50% 50%;
+}
+/* stacked (how the page looks) */
+.snap[data-state="stacked"] .top {
+  transform: translate(0.05em, -0.52em) scale(0.82);
+}
+.snap[data-state="stacked"] .bot {
+  transform: translate(0.05em, 0.52em) scale(0.82);
+}
+.snap[data-state="stacked"] .bar {
+  transform: translateX(0) scaleX(1);
+}
+.snap[data-state="stacked"] .q {
+  transform: translateX(0.86em);
+}
+/* flat (how the file stores it: 4? 4) */
+.snap[data-state="flat"] .top {
+  transform: translate(0, 0);
+}
+.snap[data-state="flat"] .q {
+  transform: translateX(0.6em);
+}
+.snap[data-state="flat"] .bot {
+  transform: translate(1.42em, 0);
+}
+.snap[data-state="flat"] .bar {
+  transform: translateX(0) scaleX(0);
+  opacity: 0;
+}
+.snap[data-tone="today"] > span {
+  color: var(--ink);
+}
+.snap[data-tone="today"][data-state="flat"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.06em -0.12em;
+  background: var(--persimmon-soft);
+  border-radius: 0.12em;
+  z-index: -1;
+}
+.snap[data-tone="fixed"] > span {
+  color: var(--cobalt);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Drop zone */
+.drop {
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--paper-2) 80%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--cobalt) 25%, transparent);
+  transition: box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.drop[data-over="true"] {
+  box-shadow: inset 0 0 0 3px var(--cobalt);
+  background: color-mix(in oklab, var(--cobalt) 8%, var(--paper));
+}
+
+.crop {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.progress-track {
+  height: 0.6rem;
+  border-radius: 6px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--cobalt);
+  transform-origin: left center;
+  transition: transform 300ms var(--ease-out);
+}

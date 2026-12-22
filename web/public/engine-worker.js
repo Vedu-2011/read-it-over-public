@@ -1,0 +1,84 @@
+/* Runs the Read It Over engine (Python) inside this browser with Pyodide. The PDF never leaves the computer:
+   the only network requests are for code (Pyodide from jsDelivr, the engine and pypdf from this site). */
+const PYODIDE_VERSION = "314.0.8"; // the version fh1's browser check passed with (engine/browser_check)
+const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const PYPDF_WHEEL = "/py/pypdf-7.4.2-py3-none-any.whl";
+
+let pyodideReady = null;
+
+function progress(id, step, total, label) {
+  self.postMessage({ id, type: "progress", step, total, label });
+}
+
+async function boot(id) {
+  const total = 3;
+  progress(id, 1, total, "Downloading the Python runtime");
+  importScripts(PYODIDE_URL + "pyodide.js");
+  const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
+  progress(id, 2, total, "Installing the PDF library");
+  await pyodide.loadPackage(new URL(PYPDF_WHEEL, self.location.href).href);
+  progress(id, 3, total, "Loading the math reader");
+  const manifest = await (await fetch("/engine/manifest.json")).json();
+  pyodide.FS.mkdirTree("/home/pyodide/engine");
+  await Promise.all(
+    manifest.files.map(async (f) => {
+      const res = await fetch("/engine/" + f);
+      if (!res.ok) throw new Error("Could not load the engine file " + f);
+      pyodide.FS.writeFile("/home/pyodide/engine/" + f, await res.text());
+    }),
+  );
+  await pyodide.runPythonAsync(`
+import sys, json
+sys.path.insert(0, "/home/pyodide")
+import engine
+from engine.fix import fix as _fix
+`);
+  return { pyodide, engineSha: manifest.sha };
+}
+
+function ensureBoot(id) {
+  if (!pyodideReady) {
+    pyodideReady = boot(id).catch((err) => {
+      pyodideReady = null;
+      throw err;
+    });
+  }
+  return pyodideReady;
+}
+
+async function handle(msg) {
+  const { id, cmd } = msg;
+  const { pyodide, engineSha } = await ensureBoot(id);
+  if (cmd === "load") return { engineSha };
+  if (cmd === "read") {
+    pyodide.globals.set("pdf_js", msg.bytes);
+    pyodide.globals.set("doc_name", msg.name || "");
+    const out = await pyodide.runPythonAsync(`json.dumps(engine.read(bytes(pdf_js.to_py()), doc=doc_name), ensure_ascii=False)`);
+    return { readings: JSON.parse(out), engineSha };
+  }
+  if (cmd === "fix") {
+    pyodide.globals.set("pdf_js", msg.bytes);
+    pyodide.globals.set("readings_json", JSON.stringify(msg.readings));
+    pyodide.globals.set("answers_json", JSON.stringify(msg.answers || {}));
+    await pyodide.runPythonAsync(`
+_out_bytes, _out_report = _fix(bytes(pdf_js.to_py()), json.loads(readings_json), json.loads(answers_json))
+_out_report_json = json.dumps(_out_report, ensure_ascii=False)
+`);
+    const proxy = pyodide.globals.get("_out_bytes");
+    const bytes = proxy.toJs();
+    proxy.destroy();
+    const report = JSON.parse(pyodide.globals.get("_out_report_json"));
+    return { bytes, report, engineSha };
+  }
+  throw new Error("Unknown command " + cmd);
+}
+
+self.onmessage = async (event) => {
+  const msg = event.data;
+  try {
+    const result = await handle(msg);
+    self.postMessage({ id: msg.id, type: "done", result });
+  } catch (err) {
+    self.postMessage({ id: msg.id, type: "error", message: String((err && err.message) || err) });
+  }
+};
