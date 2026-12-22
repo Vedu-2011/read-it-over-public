@@ -1,0 +1,39 @@
+# CONTRACTS (planner, Dec 22 2026). fh1 may extend; tell the other lanes in docs/PROGRESS.md. Never rename a field.
+
+## Reading (one per math expression; JSON lines)
+{ "doc": "ny2023g3", "page": 9, "id": "p9-e1", "bbox": [x0,y0,x1,y1],   // PDF points, origin bottom-left
+  "glyphs": [{"i":0,"ch":"4","bbox":[..],"size":11.0,"font":".."}],
+  "tree": {...},                 // see below
+  "speech": "four over four",    // normal form: lowercase words
+  "mathml": "<math>...</math>",
+  "status": "ok" | "cant_tell",
+  "why": null | "low_confidence" | "glyph_unused" | "layout_mismatch" | "unknown_symbol" | "picture_only",
+  "confidence": 0.0-1.0 }
+Tree nodes: {"t":"num"|"id"|"op"|"text","v":"4","g":[0]} · {"t":"row","c":[..]} · {"t":"frac","n":node,"d":node,"bar":[..]} · {"t":"sup","b":node,"e":node} ·
+{"t":"sub","b":node,"s":node} · {"t":"root","c":node,"i":node|null} · {"t":"mixed","w":node,"f":node}
+
+## Speech normal form (used by the scorer for every system)
+Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
+Massachusetts house style ("seven over four", "48 divided by 6 equals n") is the target style. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
+
+## Engine API (Python 3.12+, only numpy + pikepdf at run time, so the same code runs in the browser through Pyodide)
+engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, answers={}) -> (pdf_bytes, report)
+CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
+
+## Data split (decided before any model exists)
+- TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2019–2023 (their own Alt text = label).
+- DEV: MCAS 2024. Tune only here.
+- FROZEN A: MCAS 2025, grades 3–8 and 10, English (doe.mass.edu/mcas/2025/release/gN-math.pdf). Same publisher, unseen year.
+- FROZEN B: other publishers with no labels: New York 2024 + 2025 grades 3–8 released math, plus at least 2 other sources (another state, or openly licensed worksheets made in Word / Google Docs).
+  Labels: two separate AI labelers read page IMAGES without seeing our output; disagreements go to a third pass; keep the raw labels. Call it what it is: AI-labeled, not human-labeled.
+- NY 2023 grade 3 (the demo page) is DEV, never reported as a test result.
+- Alt text is only used as a label when it describes math (numbers, operators, "over"), not pictures or charts. Log how many were kept and dropped, and why.
+
+## Baselines (scored the same way)
+1. What the file gives today: its own Alt/ActualText if present, else its text in stored order. 2. Layout text (pdfminer/pdftotext -layout). 3. OpenDataLoader (free auto-tagger), if it installs within the disk rule.
+4. Rules only: our pipeline with simple position rules instead of the trained model. If the model doesn't beat this, say so.
+For FROZEN A, baseline 1 must have the Alt text removed (it IS the answer key); say this in every table.
+
+## Fixed PDF: done means
+Pixels identical before/after at 150 dpi · opens in Chrome, Preview, Acrobat Reader if present · every "ok" expression is a Formula element with Alt = speech, in reading order ·
+no text lost or added · veraPDF PDF/UA shows no NEW failure types (never use the number of failures as a score; a PDF expert warned against that).

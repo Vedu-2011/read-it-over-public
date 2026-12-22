@@ -1,0 +1,9 @@
+.claude/worktrees/
+
+node_modules
+.next
+.env*
+__pycache__
+.venv
+*.pdf
+!web/public/samples/*.pdf
