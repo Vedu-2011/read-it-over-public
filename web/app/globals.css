@@ -137,9 +137,7 @@ math {
 .surface {
   background: color-mix(in oklab, var(--paper-2) 85%, white);
   border-radius: 14px;
-  box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.06),
-    0 24px 60px -40px rgb(21 23 28 / 0.35);
+  box-shadow: 0 24px 60px -40px rgb(21 23 28 / 0.35);
 }
 
 .link {
@@ -272,4 +270,81 @@ math {
   background: var(--cobalt);
   transform-origin: left center;
   transition: transform 300ms var(--ease-out);
+}
+
+/* /how: the four-step diagram. A real ordered list, drawn as a flow. */
+.flow {
+  display: grid;
+  gap: 1.25rem;
+  counter-reset: none;
+}
+@media (min-width: 900px) {
+  .flow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.flow-step {
+  position: relative;
+  padding: 0 0 0 3.4rem;
+}
+.flow-step::before {
+  /* the track: a thick line joining the steps */
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: 2.4rem;
+  bottom: -1.25rem;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--paper-3);
+}
+.flow-step:last-child::before {
+  display: none;
+}
+.flow-num {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.flow-step:nth-child(3) .flow-num {
+  background: var(--cobalt);
+}
+.flow-step:nth-child(3) h3 {
+  color: var(--cobalt);
+}
+@media (min-width: 900px) {
+  .flow-step {
+    padding: 3.4rem 1.5rem 0 0;
+  }
+  .flow-step::before {
+    left: 2.4rem;
+    right: -1rem;
+    top: 1.05rem;
+    bottom: auto;
+    width: auto;
+    height: 4px;
+  }
+}
+.check-item {
+  padding-left: 1rem;
+  box-shadow: inset 4px 0 0 var(--cobalt);
+}
+.results th,
+.results td {
+  padding: 0.6rem 0.8rem;
+}
+.results thead th {
+  background: var(--paper-3);
+}
+.results tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--paper-2) 60%, white);
 }
