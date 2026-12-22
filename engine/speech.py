@@ -1,0 +1,318 @@
+"""Tree -> spoken words, and spoken words -> tree (the checker reads its own speech back).
+
+Style follows the Massachusetts answer-key Alt text ("seven over four", "48 divided by 6 equals n"), written in the
+normal form of docs/CONTRACTS.md: lowercase, numbers as words. A fraction of two plain numbers or letters is read
+"a over b"; anything bigger gets "begin fraction ... over ... end fraction" so the reading is never ambiguous.
+"""
+from __future__ import annotations
+
+from .tree import OP_CANON, leaf, row
+
+ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+        "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+SCALES = [(10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand")]
+
+OP_WORDS = {
+    "+": "plus", "\u2212": "minus", "\u00d7": "multiplied by", "\u00f7": "divided by", "=": "equals",
+    "<": "is less than", ">": "is greater than", "\u2264": "is less than or equal to",
+    "\u2265": "is greater than or equal to", "\u2260": "is not equal to", "(": "open parenthesis",
+    ")": "close parenthesis", "[": "open bracket", "]": "close bracket", ".": "point", "%": "percent",
+    "$": "dollars", "\u00b0": "degrees", ",": "comma",
+}
+# reading back: longest phrases first; "times" is an accepted synonym of "multiplied by"
+PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op not in ".,"] +
+                    [(["times"], "\u00d7")], key=lambda p: -len(p[0]))
+
+
+class SpeechError(ValueError):
+    pass
+
+
+# ------------------------------------------------------------------ numbers
+
+def number_words(text: str) -> str:
+    """'48' -> 'forty eight', '2.5' -> 'two point five', '1,200' -> 'one thousand two hundred'."""
+    text = text.replace(",", "")
+    if not text or not all(c.isdigit() or c == "." for c in text) or text.count(".") > 1 or text == ".":
+        raise SpeechError(f"not a number: {text!r}")
+    whole, _, frac = text.partition(".")
+    if whole and len(whole) > 1 and whole.startswith("0"):
+        words = [ONES[int(c)] for c in whole]      # "007" is read digit by digit
+    else:
+        words = _int_words(int(whole)) if whole else ["zero"]
+    if "." in text:
+        words.append("point")
+        words.extend(ONES[int(c)] for c in frac)
+    return " ".join(words)
+
+
+def _int_words(n: int) -> list[str]:
+    if n < 20:
+        return [ONES[n]]
+    if n < 100:
+        return [TENS[n // 10]] + ([ONES[n % 10]] if n % 10 else [])
+    if n < 1000:
+        return [ONES[n // 100], "hundred"] + (_int_words(n % 100) if n % 100 else [])
+    for value, name in SCALES:
+        if n >= value:
+            if n // value >= 1000:
+                raise SpeechError("number too large")
+            return _int_words(n // value) + [name] + (_int_words(n % value) if n % value else [])
+    raise SpeechError("unreachable")
+
+
+_UNIT = {w: k for k, w in enumerate(ONES)}
+_TEN = {w: 10 * k for k, w in enumerate(TENS) if w}
+
+
+def read_number(words: list[str], k: int) -> tuple[str, int] | None:
+    """Read the longest number starting at words[k]. Returns (digits, next index) or None."""
+    start = k
+    total, group, last = 0, 0, None   # last: kind of the previous word, to refuse "two three"
+    scale_used = 10 ** 12
+    while k < len(words):
+        w = words[k]
+        if w in _UNIT and _UNIT[w] < 10 and last in (None, "ten", "hundred", "scale"):
+            if last == "ten" and group % 10:
+                break
+            group += _UNIT[w]
+            last = "unit"
+        elif w in _UNIT and last in (None, "hundred", "scale"):
+            group += _UNIT[w]
+            last = "teen"
+        elif w in _TEN and last in (None, "hundred", "scale"):
+            group += _TEN[w]
+            last = "ten"
+        elif w == "hundred" and last in ("unit",) and 0 < group < 10:
+            group *= 100
+            last = "hundred"
+        elif w in ("thousand", "million", "billion") and last not in (None, "scale"):
+            value = {"thousand": 1000, "million": 10 ** 6, "billion": 10 ** 9}[w]
+            if value >= scale_used or group == 0:
+                break
+            total += group * value
+            group = 0
+            scale_used = value
+            last = "scale"
+        else:
+            break
+        k += 1
+    if k == start:
+        return None
+    if words[start] == "zero" and k == start + 1:
+        digits = "0"
+    else:
+        digits = str(total + group)
+    if k + 1 < len(words) and words[k] == "point" and words[k + 1] in _UNIT and _UNIT[words[k + 1]] < 10:
+        k += 1
+        decimals = ""
+        while k < len(words) and words[k] in _UNIT and _UNIT[words[k]] < 10:
+            decimals += str(_UNIT[words[k]])
+            k += 1
+        digits += "." + decimals
+    return digits, k
+
+
+# ------------------------------------------------------------------ tree -> words
+
+def to_speech(node: dict) -> str:
+    return " ".join(_words(node)).strip()
+
+
+def _words(node: dict) -> list[str]:
+    t = node["t"]
+    if t == "num":
+        return number_words(node["v"]).split()
+    if t == "id":
+        return [node["v"].lower()]
+    if t == "text":
+        return [node["v"].lower()]
+    if t == "op":
+        op = OP_CANON.get(node["v"], node["v"])
+        if op not in OP_WORDS:
+            raise SpeechError(f"no words for symbol {node['v']!r}")
+        return OP_WORDS[op].split()
+    if t == "row":
+        out: list[str] = []
+        for child in node["c"]:
+            out.extend(_words(child))
+        return out
+    if t == "frac":
+        if _plain(node["n"]) and _plain(node["d"]):
+            return _words(node["n"]) + ["over"] + _words(node["d"])
+        return ["begin", "fraction"] + _words(node["n"]) + ["over"] + _words(node["d"]) + ["end", "fraction"]
+    if t == "mixed":
+        return _words(node["w"]) + ["and"] + _words(node["f"])
+    if t == "sup":
+        e = node["e"]
+        base = _words(node["b"])
+        if not _plain(node["b"]) and not _parenthesised(node["b"]):
+            base = ["open", "parenthesis"] + base + ["close", "parenthesis"]
+        if e["t"] == "num" and e["v"] == "2":
+            return base + ["squared"]
+        if e["t"] == "num" and e["v"] == "3":
+            return base + ["cubed"]
+        tail = [] if _plain(e) else ["end", "power"]
+        return base + ["to", "the", "power", "of"] + _words(e) + tail
+    if t == "sub":
+        return _words(node["b"]) + ["sub"] + _words(node["s"]) + ([] if _plain(node["s"]) else ["end", "sub"])
+    if t == "root":
+        idx = node.get("i")
+        if idx is None:
+            head = ["square", "root", "of"]
+        elif idx["t"] == "num" and idx["v"] == "3":
+            head = ["cube", "root", "of"]
+        else:
+            head = ["root", "index"] + _words(idx) + ["of"]
+        return head + _words(node["c"]) + ([] if _plain(node["c"]) else ["end", "root"])
+    raise SpeechError(f"unknown node type {t!r}")
+
+
+def _plain(node: dict) -> bool:
+    return node["t"] in ("num", "id")
+
+
+def _parenthesised(node: dict) -> bool:
+    c = node.get("c") or []
+    return node["t"] == "row" and len(c) >= 2 and c[0] == {**c[0], "t": "op", "v": "("} and \
+        c[-1] == {**c[-1], "t": "op", "v": ")"}
+
+
+# ------------------------------------------------------------------ words -> tree
+
+def parse_speech(text: str) -> dict:
+    """Read speech made by to_speech back into a tree (no glyph ids). Raises SpeechError if it can't."""
+    words = [w for w in text.lower().replace(",", " ").split() if w != "the"]
+    p = _Parser(words)
+    node = p.row(stop=set())
+    if p.k != len(words):
+        raise SpeechError(f"could not read past word {p.k}: {' '.join(words[p.k:p.k + 4])!r}")
+    return node
+
+
+class _Parser:
+    def __init__(self, words: list[str]):
+        self.w = words
+        self.k = 0
+
+    def peek(self, n: int = 1) -> list[str]:
+        return self.w[self.k:self.k + n]
+
+    def take(self, *phrase: str) -> bool:
+        if self.peek(len(phrase)) == list(phrase):
+            self.k += len(phrase)
+            return True
+        return False
+
+    def row(self, stop: set[tuple[str, ...]]) -> dict:
+        items: list[dict] = []
+        while self.k < len(self.w):
+            if any(self.peek(len(s)) == list(s) for s in stop):
+                break
+            if self.peek() == ["over"]:
+                if not items:
+                    raise SpeechError("'over' with nothing before it")
+                self.k += 1
+                items.append({"t": "frac", "n": items.pop(), "d": self.atom(), "bar": []})
+                continue
+            if self.peek() == ["and"] and items and items[-1]["t"] == "num":
+                save = self.k
+                self.k += 1
+                f = self.atom_with_fraction()
+                if f is not None and f["t"] == "frac":
+                    items.append({"t": "mixed", "w": items.pop(), "f": f})
+                    continue
+                self.k = save
+                items.append(leaf("text", "and", []))
+                self.k += 1
+                continue
+            if self.take("squared"):
+                items.append({"t": "sup", "b": self._pop_base(items), "e": leaf("num", "2", [])})
+                continue
+            if self.take("cubed"):
+                items.append({"t": "sup", "b": self._pop_base(items), "e": leaf("num", "3", [])})
+                continue
+            if self.take("to", "power", "of"):
+                base = self._pop_base(items)
+                items.append({"t": "sup", "b": base, "e": self.group(("end", "power"))})
+                continue
+            if self.take("sub"):
+                base = self._pop_base(items)
+                items.append({"t": "sub", "b": base, "s": self.group(("end", "sub"))})
+                continue
+            items.append(self.atom())
+        return row(items) if items else {"t": "row", "c": []}
+
+    def _pop_base(self, items: list[dict]) -> dict:
+        if not items:
+            raise SpeechError("power or subscript with no base")
+        return items.pop()
+
+    def group(self, end: tuple[str, ...]) -> dict:
+        """A longer run closed by an end marker if there is one, else a single atom."""
+        save = self.k
+        if self._find(end, save) is not None:
+            inner = self.row(stop={end})
+            if self.take(*end) and not _plain(inner):
+                return inner
+            self.k = save
+        return self.atom()
+
+    def _ahead_is(self, phrase: tuple[str, ...]) -> bool:
+        return self.peek(len(phrase)) == list(phrase)
+
+    def _find(self, phrase: tuple[str, ...], start: int) -> int | None:
+        for k in range(start, len(self.w)):
+            if self.w[k:k + len(phrase)] == list(phrase):
+                return k
+        return None
+
+    def atom_with_fraction(self) -> dict | None:
+        try:
+            a = self.atom()
+        except SpeechError:
+            return None
+        if self.take("over"):
+            return {"t": "frac", "n": a, "d": self.atom(), "bar": []}
+        return a if a["t"] == "frac" else None
+
+    def atom(self) -> dict:
+        if self.k >= len(self.w):
+            raise SpeechError("ran out of words")
+        num = read_number(self.w, self.k)
+        if num is not None:
+            self.k = num[1]
+            return leaf("num", num[0], [])
+        if self.take("begin", "fraction"):
+            n = self.row(stop={("over",)})
+            if not self.take("over"):
+                raise SpeechError("fraction without 'over'")
+            d = self.row(stop={("end", "fraction")})
+            if not self.take("end", "fraction"):
+                raise SpeechError("fraction without 'end fraction'")
+            return {"t": "frac", "n": n, "d": d, "bar": []}
+        if self.take("square", "root", "of"):
+            return {"t": "root", "c": self.group(("end", "root")), "i": None}
+        if self.take("cube", "root", "of"):
+            return {"t": "root", "c": self.group(("end", "root")), "i": leaf("num", "3", [])}
+        if self.take("root", "index"):
+            idx = self.atom()
+            if not self.take("of"):
+                raise SpeechError("root index without 'of'")
+            return {"t": "root", "c": self.group(("end", "root")), "i": idx}
+        if self.peek(2) == ["open", "parenthesis"]:
+            # a parenthesised base followed by a power
+            save = self.k
+            self.k += 2
+            inner = self.row(stop={("close", "parenthesis")})
+            if self.take("close", "parenthesis") and \
+                    (self.peek() in (["squared"], ["cubed"]) or self.peek(3) == ["to", "power", "of"]):
+                return row([leaf("op", "(", []), inner, leaf("op", ")", [])])
+            self.k = save
+        for phrase, op in PHRASE_OPS:
+            if self.take(*phrase):
+                return leaf("op", op, [])
+        word = self.w[self.k]
+        self.k += 1
+        return leaf("id" if len(word) == 1 else "text", word, [])

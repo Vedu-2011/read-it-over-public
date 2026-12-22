@@ -69,6 +69,7 @@ class Glyph:
     op: OpRef
     mcid: int | None
     visible: bool
+    tight: bool = False   # True when bbox is the real ink box (Type3 d1); else ascent/descent box
 
     def to_contract(self) -> dict:
         return {"i": self.i, "ch": self.ch, "bbox": [round(v, 3) for v in self.bbox],
@@ -375,6 +376,7 @@ class _Walker:
                 font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
                 advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
                 op=OpRef(ref.stream, ref.index, ref.item, char_no), mcid=mcid, visible=visible,
+                tight=gc.box is not None,
             ))
             self.glyph_count += 1
             tx = (gc.width * size + gs.char_space + (gs.word_space if gc.is_space else 0.0)) * th
