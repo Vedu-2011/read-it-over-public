@@ -13,7 +13,8 @@ function progress(id, step, total, label) {
 async function boot(id) {
   const total = 3;
   progress(id, 1, total, "Downloading the Python runtime");
-  importScripts(PYODIDE_URL + "pyodide.js");
+  // Module worker: Pyodide 314's classic pyodide.js fails under importScripts, the ES module works.
+  const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
   progress(id, 2, total, "Installing the PDF library");
   await pyodide.loadPackage(new URL(PYPDF_WHEEL, self.location.href).href);

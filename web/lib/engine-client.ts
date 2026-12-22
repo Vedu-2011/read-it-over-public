@@ -19,7 +19,7 @@ const pending = new Map<number, Pending>();
 
 function getWorker(): Worker {
   if (worker) return worker;
-  worker = new Worker("/engine-worker.js");
+  worker = new Worker("/engine-worker.js", { type: "module" });
   worker.onmessage = (event: MessageEvent) => {
     const msg = event.data;
     const p = pending.get(msg.id);

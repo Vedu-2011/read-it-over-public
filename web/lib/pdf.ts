@@ -1,0 +1,82 @@
+"use client";
+import type { Reading } from "./types";
+import type { PageText } from "./webcopy";
+
+type PdfJs = typeof import("pdfjs-dist");
+type PdfDoc = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
+
+let lib: Promise<PdfJs> | null = null;
+function pdfjs(): Promise<PdfJs> {
+  if (!lib) {
+    lib = import("pdfjs-dist").then((m) => {
+      m.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      return m;
+    });
+  }
+  return lib;
+}
+
+export function looksLikePdf(bytes: Uint8Array): boolean {
+  const head = new TextDecoder().decode(bytes.slice(0, 1024));
+  return head.includes("%PDF-");
+}
+
+export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
+  const m = await pdfjs();
+  return m.getDocument({ data: bytes.slice() }).promise;
+}
+
+// Text of every page in PDF points (bottom-left origin), for the scan check and the web copy.
+export async function pageTexts(doc: PdfDoc): Promise<PageText[]> {
+  const out: PageText[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const tc = await page.getTextContent();
+    const items = [];
+    for (const it of tc.items) {
+      if (!("str" in it)) continue;
+      const [, , , d, e, f] = it.transform as number[];
+      items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d) });
+    }
+    out.push({ page: n, items });
+  }
+  return out;
+}
+
+const CROP_SCALE = 3;
+const PAD_PT = 5;
+
+// One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).
+export async function cropReadings(doc: PdfDoc, readings: Reading[]): Promise<Record<string, string>> {
+  const crops: Record<string, string> = {};
+  const pages = [...new Set(readings.map((r) => r.page))];
+  for (const n of pages) {
+    if (n < 1 || n > doc.numPages) continue;
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: CROP_SCALE });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) continue;
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    for (const r of readings.filter((x) => x.page === n)) {
+      const [x0, y0, x1, y1] = r.bbox;
+      const [ax, ay] = viewport.convertToViewportPoint(x0 - PAD_PT, y0 - PAD_PT) as number[];
+      const [bx, by] = viewport.convertToViewportPoint(x1 + PAD_PT, y1 + PAD_PT) as number[];
+      const rect = [ax, ay, bx, by];
+      const left = Math.max(0, Math.floor(Math.min(rect[0], rect[2])));
+      const top = Math.max(0, Math.floor(Math.min(rect[1], rect[3])));
+      const w = Math.min(canvas.width - left, Math.ceil(Math.abs(rect[2] - rect[0])));
+      const h = Math.min(canvas.height - top, Math.ceil(Math.abs(rect[3] - rect[1])));
+      if (w <= 0 || h <= 0) continue;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d")?.drawImage(canvas, left, top, w, h, 0, 0, w, h);
+      crops[r.id] = c.toDataURL("image/png");
+    }
+    page.cleanup();
+  }
+  return crops;
+}
