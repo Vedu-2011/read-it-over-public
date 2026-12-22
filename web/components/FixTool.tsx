@@ -51,6 +51,8 @@ export function FixTool() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState<"pdf" | "web" | null>(null);
   const [report, setReport] = useState<FixReport | null>(null);
+  const [fixError, setFixError] = useState<string | null>(null);
+  const runId = useRef(0); // only the newest file's results are shown if two are dropped quickly
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -67,8 +69,11 @@ export function FixTool() {
 
   const run = useCallback(
     async (name: string, bytes: Uint8Array) => {
+      const id = ++runId.current;
+      const stale = () => id !== runId.current;
       setDoc(null);
       setReport(null);
+      setFixError(null);
       setChoices({});
       if (bytes.length > MAX_BYTES) return fail("That file is bigger than 25 MB.", "Try a smaller worksheet, or split the PDF.");
       if (!looksLikePdf(bytes)) return fail("That file isn't a PDF.", "Save the worksheet as a PDF first, then drop it here.");
@@ -81,6 +86,7 @@ export function FixTool() {
         if (msg.includes("Password")) return fail("This PDF is locked with a password.", "Open it, save an unlocked copy, and try again.");
         return fail("I couldn't open this PDF.", "It may be damaged. Try saving it again from the program that made it.");
       }
+      if (stale()) return;
       const texts = await pageTexts(pdf);
       const textCount = texts.reduce((n, p) => n + p.items.filter((i) => i.str.trim()).length, 0);
       if (textCount === 0) {
@@ -95,6 +101,7 @@ export function FixTool() {
       let readings: Reading[];
       try {
         const res = await readPdf(bytes, name, (p) => {
+          if (stale()) return;
           setPhase({ kind: "loading", progress: p });
           setStatus(`Loading the math reader, step ${p.step} of ${p.total}: ${p.label}.`);
           if (p.step === p.total) {
@@ -104,6 +111,7 @@ export function FixTool() {
         });
         readings = res.readings;
       } catch (err) {
+        if (stale()) return;
         console.error("Read It Over engine error", err);
         const raw = String((err as Error)?.message || err);
         if (/fetch|network|importScripts|Failed to load/i.test(raw)) {
@@ -111,6 +119,7 @@ export function FixTool() {
         }
         return fail("Something in this PDF tripped me up.", "Try another file. If it keeps happening, the PDF may use a layout I don't handle yet.");
       }
+      if (stale()) return;
       setPhase({ kind: "reading" });
       setStatus("Cutting out a picture of each expression.");
       let crops: Record<string, string> = {};
@@ -119,12 +128,14 @@ export function FixTool() {
       } catch (err) {
         console.error("crop failed", err);
       }
+      if (stale()) return;
       setDoc({ name, bytes, readings: orderForReview(readings), crops, texts });
       const unsure = readings.filter((r) => r.status === "cant_tell").length;
       setStatus(
         readings.length === 0
           ? "Done. I didn't find any fractions, powers or roots in this file."
-          : `Done. I found ${readings.length} math ${readings.length === 1 ? "expression" : "expressions"}. ${unsure} ${unsure === 1 ? "needs" : "need"} your choice.`,
+          : `Done. I found ${readings.length} math ${readings.length === 1 ? "expression" : "expressions"}.` +
+              (unsure ? ` ${unsure} ${unsure === 1 ? "needs" : "need"} your choice.` : ""),
       );
       setPhase({ kind: "results" });
       void pdf.cleanup();
@@ -166,6 +177,7 @@ export function FixTool() {
   const downloadPdf = useCallback(async () => {
     if (!doc) return;
     setBusy("pdf");
+    setFixError(null);
     setStatus("Writing the fixed PDF.");
     try {
       const res = await fixPdf(doc.bytes, doc.readings, answers());
@@ -175,7 +187,7 @@ export function FixTool() {
       setStatus(`Fixed PDF ready: ${n} ${n === 1 ? "expression" : "expressions"} tagged. Check your downloads.`);
     } catch (err) {
       console.error("fix failed", err);
-      setStatus("I couldn't write the fixed PDF. Your original file is unchanged.");
+      setFixError("I couldn't write the fixed PDF. Your original file is unchanged. The accessible web copy still works.");
     } finally {
       setBusy(null);
     }
@@ -299,6 +311,11 @@ export function FixTool() {
                 Accessible web copy
               </button>
             </div>
+          )}
+          {fixError && (
+            <p role="alert" className="mt-4 max-w-[60ch] font-medium text-[var(--ink)]" data-testid="fix-error">
+              {fixError}
+            </p>
           )}
           {report && <ReportNote report={report} />}
         </section>
