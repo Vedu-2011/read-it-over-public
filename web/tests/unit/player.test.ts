@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
+import manifest from "../../public/engine/manifest.json";
+import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
+import { fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import type { Reading } from "../../lib/types";
+import type { PageText } from "../../lib/webcopy";
+
+const readings = baked.readings.teacher as unknown as Reading[];
+const q16 = readings[0];
+
+// The stored text of Question 16 in its own order (docs/evidence/reading-order-p9-before.txt), at the real positions.
+const page: PageText = {
+  page: 1,
+  items: [
+    { str: "Which fraction is equivalent to", x: 60, y: 480, w: 180, h: 12 },
+    { str: "?", x: 262, y: 480, w: 6, h: 12 },
+    { str: "4", x: 252, y: 487, w: 6, h: 10 },
+    { str: "4", x: 252, y: 475, w: 6, h: 10 },
+    { str: "A", x: 60, y: 440, w: 8, h: 12 },
+    { str: "2", x: 106, y: 446, w: 6, h: 10 },
+    { str: "1", x: 106, y: 433, w: 6, h: 10 },
+  ],
+};
+
+describe("baked New York result", () => {
+  it("was made by the engine this site ships", () => {
+    expect(baked.engine).toBe(manifest.sha);
+  });
+  it("holds both spoken styles", () => {
+    expect(baked.readings.teacher.map((r) => r.speech)).toEqual(["four fourths", "two over one", "two halves", "four over one", "four halves"]);
+    expect(baked.readings.over.map((r) => r.speech)[0]).toBe("four over four");
+  });
+});
+
+describe("scripts", () => {
+  it("today keeps the stored order and joins the marks of one fraction", () => {
+    const lines = todayScript([page], readings);
+    expect(lines.map((l) => l.text).join(" | ")).toBe("Which fraction is equivalent to ? 4 4 | A 2 1");
+    const math = lines[0].pieces.find((p) => p.mathId === "p1-e1");
+    expect(math?.text).toBe("4 4");
+  });
+  it("fixed reads top to bottom with the engine's words where the math sits", () => {
+    const lines = fixedScript([page], readings.slice(0, 2));
+    expect(lines.map((l) => l.text)).toEqual(["Which fraction is equivalent to four fourths ?", "A two over one"]);
+    expect(fixedScript([page], readings).length).toBe(5); // math with no text item around it is still read
+  });
+  it("a teacher's answer replaces the words, and an unanswered Can't tell keeps the file's text", () => {
+    const unsure = readings.map((r, i) => (i === 0 ? { ...r, status: "cant_tell" as const } : r));
+    expect(fixedScript([page], unsure)[0].text).toBe("Which fraction is equivalent to 4 4 ?");
+    expect(fixedScript([page], unsure)[0].pieces[1].unsure).toBe(true);
+    expect(fixedScript([page], unsure, { "p1-e1": "four out of four" })[0].text).toContain("four out of four");
+  });
+  it("the switch carries on at the same fraction", () => {
+    const today = todayScript([page], readings);
+    const fixed = fixedScript([page], readings);
+    const at = { line: 0, piece: today[0].pieces.findIndex((p) => p.mathId === "p1-e1") };
+    const to = matchSpot(today, at, fixed);
+    expect(fixed[to.line].pieces[to.piece].text).toBe("four fourths");
+    const back = matchSpot(fixed, to, today);
+    expect(today[back.line].pieces[back.piece].text).toBe("4 4");
+  });
+  it("finds the piece and word box for a character", () => {
+    const line = fixedScript([page], readings)[0];
+    expect(line.pieces[pieceAt(line, line.text.indexOf("four"))].mathId).toBe("p1-e1");
+    const r = wordRect(line.pieces[0], 0, 5);
+    expect(r[0]).toBe(60);
+    expect(r[2]).toBeCloseTo(60 + 180 * (5 / 31));
+  });
+});
+
+describe("explore by keyboard", () => {
+  const tree = q16.tree as MathNode;
+  it("goes in, moves top to bottom, and comes out", () => {
+    let s = step(tree, null, "Enter");
+    expect(s.say).toBe("Inside the fraction. top: four");
+    s = step(tree, s.path, "ArrowDown");
+    expect(s.say).toBe("bottom: four");
+    s = step(tree, s.path, "ArrowDown");
+    expect(s.say).toContain("last part");
+    s = step(tree, s.path, "ArrowUp");
+    expect(s.say).toBe("top: four");
+    s = step(tree, s.path, "Escape");
+    expect(s.path).toBeNull();
+    expect(s.say).toBe("Out of the fraction. four fourths");
+  });
+  it("lights only the marks of the part", () => {
+    const top = partRect(q16, [0]);
+    expect(top[1]).toBeGreaterThan(q16.tree && (q16.tree as MathNode).bar![1]);
+    expect(partRect(q16, null)).toEqual(q16.bbox);
+  });
+  it("says numbers and nested parts plainly", () => {
+    expect(numberWords("1,250")).toBe("one thousand two hundred fifty");
+    expect(numberWords("3.05")).toBe("three point zero five");
+    const mixed: MathNode = { t: "mixed", w: { t: "num", v: "2" }, f: { t: "frac", n: { t: "num", v: "3" }, d: { t: "num", v: "4" } } };
+    expect(sayNode(mixed)).toBe("two and three fourths");
+    expect(sayNode(mixed, "over")).toBe("two and three over four");
+    expect(announce(mixed, [1])).toBe("fraction: three fourths, a fraction. Enter to go inside");
+    const pow: MathNode = { t: "sup", b: { t: "id", v: "x" }, e: { t: "num", v: "2" } };
+    expect(sayNode(pow)).toBe("x squared");
+  });
+});
