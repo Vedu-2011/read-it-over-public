@@ -188,7 +188,7 @@ def score(labels, predictions, *, confidence_threshold=0.9, resamples=2000):
 
 def log_run(run_id, event, mode):
     commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=RUNS.parent.parent, text=True
+        ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent.parent, text=True
     ).strip()
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
     needs_break = RUNS.exists() and not any(
