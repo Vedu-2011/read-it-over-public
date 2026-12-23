@@ -18,6 +18,27 @@ fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: out, size: { width: W, height: H } } });
 const page = await ctx.newPage();
+// NO SOUND: headless Chromium speaks through the Mac's real speakers. This stand-in keeps a voice's timing and says nothing.
+await page.addInitScript(() => {
+  const MS_PER_CHAR = 74, GAP_MS = 400;
+  let timers = [], free = 0;
+  const fake = {
+    speaking: false, pending: false, paused: false,
+    getVoices: () => [], addEventListener() {}, removeEventListener() {}, pause() {}, resume() {},
+    cancel() { timers.forEach(clearTimeout); timers = []; free = 0; },
+    speak(u) {
+      const from = Math.max(0, free - performance.now());
+      const end = from + u.text.length * MS_PER_CHAR;
+      free = performance.now() + end + GAP_MS;
+      timers.push(setTimeout(() => u.onstart?.(new Event("start")), from + 20));
+      for (const m of u.text.matchAll(/\S+/g)) {
+        timers.push(setTimeout(() => u.onboundary?.(Object.assign(new Event("boundary"), { name: "word", charIndex: m.index })), from + 20 + m.index * MS_PER_CHAR));
+      }
+      timers.push(setTimeout(() => u.onend?.(new Event("end")), end + 20));
+    },
+  };
+  Object.defineProperty(window, "speechSynthesis", { value: fake, configurable: true });
+});
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 const t0 = Date.now();
