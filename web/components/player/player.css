@@ -293,7 +293,6 @@
   flex-direction: column;
   gap: 48px;
 }
-.pl-more > :not(.pl-finish),
 .pl-finish > :not(.pl-band, .pl-after) {
   max-width: 760px;
 }
@@ -629,6 +628,14 @@
   color: var(--night);
   background: var(--persimmon-soft);
 }
+.pl-drawing-tag[data-right] {
+  left: auto;
+  right: 0;
+}
+.pl-drawing-tag[data-inside] {
+  bottom: auto;
+  top: 4px;
+}
 
 /* one page of the file: its number, a card if I could not read it, then the page itself */
 .pl-leaf {
@@ -953,6 +960,9 @@
   flex-direction: column;
   gap: 10px;
 }
+.pl-needs > .pl-sub {
+  max-width: none;
+}
 .pl-need-list {
   display: flex;
   flex-direction: column;
@@ -962,11 +972,12 @@
   padding: 0;
 }
 .pl-need {
-  display: grid;
-  grid-template-columns: minmax(160px, 280px) 1fr;
-  gap: 20px;
-  padding: 18px;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: clamp(18px, 2.4vw, 32px);
+  border-radius: 14px;
   background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
   box-shadow: 0 0 0 0 transparent, 0 20px 40px -26px color-mix(in oklab, var(--persimmon) 70%, transparent);
   outline-offset: 4px;
@@ -975,38 +986,47 @@
   background: color-mix(in oklab, var(--cobalt) 7%, var(--paper));
   box-shadow: none;
 }
+/* the marks are the biggest thing on the card: nobody should have to lean in to answer */
 .pl-need-crop {
   display: grid;
   place-items: center;
-  align-self: start;
-  min-height: 80px;
-  padding: 8px;
-  border-radius: 8px;
+  min-height: 150px;
+  padding: clamp(6px, 1.6vw, 20px);
+  border-radius: 10px;
   background: var(--pl-white);
 }
 .pl-need-crop img {
   max-width: 100%;
   height: auto;
 }
-.pl-need-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
 .pl-need-tag {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--persimmon-ink);
 }
 .pl-need[data-done] .pl-need-tag {
   color: var(--cobalt-ink);
 }
-.pl-need-why,
-.pl-need-guess,
-.pl-need-answer {
+.pl-need-words {
   color: var(--ink);
+}
+.pl-need-words > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink-2);
+}
+.pl-need-words > strong {
+  display: block;
+  max-width: 34ch;
+  font-size: clamp(1.5rem, 2.6vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pl-need-why {
+  color: var(--ink-2);
 }
 .pl-need-actions {
   display: flex;
@@ -1016,41 +1036,63 @@
 .pl-need-type {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  margin-top: 4px;
+  gap: 8px;
 }
 .pl-need-type label {
-  font-size: 0.95rem;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .pl-need-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
 }
-.pl-need-row input {
-  flex: 1 1 180px;
+.pl-need-row textarea {
+  flex: 1 1 100%;
   min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
+  min-height: 58px;
+  padding: 14px 18px;
   border: 0;
   border-radius: 8px;
   font: inherit;
+  font-size: 1.2rem;
+  line-height: 30px;
   color: var(--ink);
   background: var(--pl-white);
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ink) 14%, transparent);
+  resize: none;
+  overflow: hidden;
 }
-.pl-need-row input::placeholder {
+.pl-need-row textarea::placeholder {
   color: var(--stone);
 }
-.pl-need-row input:focus-visible {
+.pl-need-row textarea:focus-visible {
   outline: 3px solid var(--cobalt);
   outline-offset: 1px;
 }
-@media (max-width: 520px) {
-  .pl-need {
-    grid-template-columns: 1fr;
+.pl-need-row > button {
+  flex: 1 1 auto;
+  min-height: 58px;
+}
+@media (max-width: 699px) {
+  /* nearly the whole width of the phone, so the marks are as big as they can be with the page still around them */
+  .pl-need-crop {
+    min-height: 110px;
+    margin-inline: -12px;
+  }
+  .pl-need-row > button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 900px) {
+  .pl-need-row textarea {
+    flex: 1 1 0;
+  }
+  /* the same width for both labels, so the box never moves while someone types in it */
+  .pl-need-row > button {
+    flex: 0 0 11em;
   }
 }
 

@@ -128,7 +128,7 @@ export function FixTool() {
       setStatus("Cutting out a picture of each expression.");
       let crops: Record<string, string> = {};
       try {
-        crops = await cropReadings(pdf, readings);
+        crops = Object.fromEntries(Object.entries(await cropReadings(pdf, readings)).map(([id, c]) => [id, c.src]));
       } catch (err) {
         console.error("crop failed", err);
       }

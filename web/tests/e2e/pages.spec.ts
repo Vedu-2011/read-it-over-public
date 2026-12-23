@@ -285,8 +285,17 @@ test("changing my mind while it speaks: the page never keeps the old words, and 
   const need = page.locator(`#pl-need-${id}`);
   const picture = need.locator("img");
   await expect(picture).toBeVisible();
-  // 3 dots a point: the marks alone would be under 300 dots wide here, so this one has the page around them too
-  expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
+  // at least three times what the first version of this card did, which was 1.2 pixels for each point of the page
+  const size = await picture.evaluate((i: HTMLImageElement) => ({ shown: i.getBoundingClientRect().width, tall: i.getBoundingClientRect().height, real: i.naturalWidth }));
+  const marksPt = await page.locator(`[data-box="${id}"]`).evaluate((el) => (parseFloat((el as HTMLElement).style.height) / 100) * 792);
+  expect(size.tall).toBeGreaterThan(3 * 1.2 * marksPt);
+  expect(size.real).toBeGreaterThanOrEqual(Math.floor(size.shown));
+
+  // one main button on the card, and Enter in an empty box never takes my guess by accident
+  await expect(need.locator(".pl-btn")).toHaveCount(1);
+  await expect(need.getByTestId("use-guess")).toBeVisible();
+  await need.getByTestId("type-answer").press("Enter");
+  await expect(need).toContainText("Can't tell");
 
   await need.getByTestId("type-answer").fill("zebra words that take a good long while to say out loud so I can press change");
   await need.getByTestId("done-typed").click();

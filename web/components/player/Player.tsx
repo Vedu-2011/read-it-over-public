@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { EngineStopped, OLD_WORK, fixOpen, openInEngine } from "@/lib/engine-client";
-import { cropReadings } from "@/lib/pdf";
+import { cropReadings, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
@@ -183,7 +183,7 @@ export function Player() {
   const [failedKey, setFailedKey] = useState("");
   const [cropState, setCropState] = useState<{
     doc: number;
-    crops: Record<string, string>;
+    crops: Record<string, Crop>;
   }>({ doc: 0, crops: {} });
   const [reduced] = useState(
     () => typeof window !== "undefined" && prefersReducedMotion(),
@@ -361,7 +361,10 @@ export function Player() {
   // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
   // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
   useEffect(() => {
-    const leave = () => (following.current = false);
+    const leave = () => {
+      following.current = false;
+      landing.current.until = 0; // the glide to the first math ends here too
+    };
     const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leave();
     const bar = (ev: PointerEvent) => ev.target === document.documentElement && leave(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
@@ -558,7 +561,7 @@ export function Player() {
     const el = document.getElementById(`pl-page-${firstMath}`);
     const busy = moved.current || window.scrollY > SCROLLED_PX || touched || !!document.activeElement?.closest(".pl-pages, .pl-more");
     if (firstMath < 2 || !el || busy) return;
-    landing.current = { page: firstMath, until: performance.now() + LANDING_MS };
+    landing.current = { page: firstMath, until: reduced ? 0 : performance.now() + LANDING_MS }; // no glide = already there
     scrollToEl(el, reduced);
   }, [allRead, docKey, firstMath, touched, reduced]);
 

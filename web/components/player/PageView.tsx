@@ -3,7 +3,7 @@ import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, drawingTags, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -129,6 +129,11 @@ function mathLabel(r: Reading, answer?: string): string {
 /** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
 const DRAW_AHEAD = "1200px 0px";
 
+/** How wide "A person needs to describe this drawing" is on a page this wide (its type grows with the page). */
+const tagWidth = (pageWidth: number) => Math.max(12, pageWidth * 0.017) * 20;
+const TAG_HEIGHT_PX = 28;
+const DRAWING_WORD: Record<string, string> = { table: "table", picture: "picture" };
+
 const LABEL_NOTE: Record<PageState, string> = { waiting: ", not read yet", read: "", picture: "", failed: "", blank: ", nothing on it" };
 
 export const PageView = memo(function PageView(p: PageViewProps) {
@@ -223,6 +228,11 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
     [mathBoxes, drawnWidth, sheetH, crop],
   );
+  const drawn = useMemo(() => {
+    const boxes = p.drawings.map((d) => boxOf(info, d.bbox, 6));
+    const tags = drawnWidth ? drawingTags(boxes, { width: (tagWidth(drawnWidth) / drawnWidth) * 100, height: (TAG_HEIGHT_PX / sheetH) * 100 }, crop ?? FULL_FRAME) : [];
+    return p.drawings.map((d, k) => ({ kind: d.kind, box: boxes[k], tag: tags[k] }));
+  }, [p.drawings, info, drawnWidth, sheetH, crop]);
   /** Crowded page: the marks are too close for a finger, so the big buttons sit under the page. */
   const onPaperTap = (e: React.MouseEvent<HTMLDivElement>) => {
     const at = e.currentTarget.getBoundingClientRect();
@@ -311,9 +321,13 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           </div>
         )}
 
-        {p.drawings.map((d, k) => (
-          <div key={k} className="pl-drawing" style={boxStyle(boxOf(info, d.bbox, 6))} data-testid="drawing">
-            <span className="pl-drawing-tag">A person needs to describe this {d.kind === "table" ? "table" : d.kind === "picture" ? "picture" : "drawing"}</span>
+        {drawn.map(({ kind, box, tag }, k) => (
+          <div key={k} className="pl-drawing" style={boxStyle(box)} data-testid="drawing">
+            {tag && tag.count > 0 && (
+              <span className="pl-drawing-tag" data-right={tag.fromRight || undefined} data-inside={tag.inside || undefined}>
+                A person needs to describe {tag.count > 1 ? "these" : `this ${DRAWING_WORD[kind] ?? "drawing"}`}
+              </span>
+            )}
           </div>
         ))}
 

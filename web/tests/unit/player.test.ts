@@ -3,7 +3,7 @@ import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
 import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
-import { cropBox } from "../../lib/pdf";
+import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
 
@@ -161,6 +161,22 @@ describe("page camera", () => {
   });
 });
 
+describe("tags on drawings", () => {
+  const view = { left: 0, top: 0, width: 100, height: 100 };
+  const room = { width: 40, height: 4 };
+  it("a crowd of drawings shares one tag, a drawing far away gets its own", async () => {
+    const { drawingTags } = await import("../../components/player/pages");
+    const box = (left: number, top: number) => ({ left, top, width: 15, height: 10 });
+    const tags = drawingTags([box(10, 20), box(30, 20), box(10, 60)], room, view);
+    expect(tags.map((t) => t.count)).toEqual([2, 0, 1]);
+  });
+  it("a tag never runs off the right side or the top of what is on show", async () => {
+    const { drawingTags } = await import("../../components/player/pages");
+    const [t] = drawingTags([{ left: 70, top: 1, width: 20, height: 10 }], room, view);
+    expect(t).toMatchObject({ fromRight: true, inside: true });
+  });
+});
+
 describe("finish statement", () => {
   it("says plainly where the page stands", async () => {
     const { statement } = await import("../../components/player/Finish");
@@ -168,6 +184,21 @@ describe("finish statement", () => {
     expect(statement(5, 1)).toBe("One piece of math still needs you.");
     expect(statement(5, 3)).toBe("3 pieces of math still need you.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+});
+
+describe("trimming the picture on a can't tell card", () => {
+  const ink = (s: string) => [...s].map((c) => c === "#");
+  it("drops empty paper, keeps a word that is whole", () => {
+    //                 0         1         2
+    expect(trimCut(ink("......##....###........."), 12, 15, 2, 1)).toEqual([5, 16]);
+  });
+  it("leaves out a word or a line the edge has cut in two", () => {
+    expect(trimCut(ink("##...##....###...##...##"), 11, 14, 2, 1)).toEqual([4, 20]);
+  });
+  it("keeps what runs up to the math without a gap, and never cuts into the frame", () => {
+    expect(trimCut(ink("#.#.#.#.###.#.#"), 8, 11, 2, 1)).toEqual([0, 15]);
+    expect(trimCut(ink("...............".slice(0, 15)), 4, 9, 2, 0)).toEqual([4, 9]);
   });
 });
 

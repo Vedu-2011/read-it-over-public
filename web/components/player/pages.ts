@@ -221,3 +221,33 @@ export function cropBox(canvas: HTMLCanvasElement, b: Box): string | null {
   c.getContext("2d")?.drawImage(canvas, x, y, w, h, 0, 0, w, h);
   return c.toDataURL("image/png");
 }
+
+export interface DrawingTag {
+  /** how many drawings this tag speaks for; 0 = this one is covered by a neighbour's tag */
+  count: number;
+  /** hangs from the right edge of the drawing, so it never runs off the page */
+  fromRight: boolean;
+  /** no room above the drawing: it sits inside the top edge */
+  inside: boolean;
+}
+
+/** Drawings in one crowd (a picture made of parts, answer choices in a grid) share the first one's tag, so tags never pile
+ *  up on each other or cover a neighbour. `room` is the size of a tag and `view` the part of the page on show, both in % of the page. */
+export function drawingTags(boxes: Box[], room: { width: number; height: number }, view: Box): DrawingTag[] {
+  const over = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const crowds: { tag: DrawingTag; covers: Box[] }[] = [];
+  return boxes.map((b) => {
+    const fromRight = b.left + room.width > view.left + view.width;
+    const inside = b.top - room.height < view.top;
+    const at: Box = { left: fromRight ? b.left + b.width - room.width : b.left, top: inside ? b.top : b.top - room.height, ...room };
+    const crowd = crowds.find((c) => c.covers.some((x) => over(at, x)));
+    if (crowd) {
+      crowd.tag.count++;
+      crowd.covers.push(b);
+      return { count: 0, fromRight, inside };
+    }
+    const tag = { count: 1, fromRight, inside };
+    crowds.push({ tag, covers: [at, b] });
+    return tag;
+  });
+}
