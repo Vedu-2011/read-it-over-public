@@ -253,3 +253,38 @@ def test_a_curve_stroked_beside_the_text_is_followed_not_cut_short():
 def test_thin_stroked_boxes_over_the_upright_of_a_plus_are_never_ok():
     box = f"1 G 1.2 w {HYPHEN_X + 3.504 - 0.6:.3f} 600.96 0 2.76 re {HYPHEN_X + 3.504 - 0.6:.3f} 604.8 0 2.64 re S\n"
     never_ok(page(text("Solve 3x + 7 = 22 for x.") + box), WRONG)
+
+
+# --- paint of unknown or see-through colour under the text --------------------------------------------------------
+
+def _black_shading(w, p):
+    fn = DictionaryObject({NameObject("/FunctionType"): NumberObject(2),
+                           NameObject("/Domain"): ArrayObject([NumberObject(0), NumberObject(1)]),
+                           NameObject("/C0"): ArrayObject([FloatObject(0)]), NameObject("/C1"): ArrayObject([FloatObject(0)]),
+                           NameObject("/N"): NumberObject(1)})
+    sh = DictionaryObject({NameObject("/ShadingType"): NumberObject(2), NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+                           NameObject("/Coords"): ArrayObject([FloatObject(v) for v in (0, 0, 612, 0)]),
+                           NameObject("/Function"): fn})
+    p["/Resources"][NameObject("/Shading")] = DictionaryObject({NameObject("/Sh0"): sh})
+
+
+def test_text_on_a_shading_is_never_ok_whatever_the_fill_colour_says():
+    # the fill colour is white, but the shading under the second 2 is black, so the black 2 cannot be seen
+    c = f"q 1 g {D - 1} 598 10 14 re W n /Sh0 sh Q\n" + PRE + "0 g " + TWO + POST
+    never_ok_22(edit(page(c), _black_shading))
+
+
+def test_black_text_on_a_see_through_black_box_is_never_ok():
+    def alpha(w, p):
+        p["/Resources"][NameObject("/ExtGState")] = DictionaryObject({
+            NameObject("/A"): DictionaryObject({NameObject("/ca"): FloatObject(0.9)})})
+    c = f"q /A gs 0 g {D - 1} 598 10 14 re f Q\n" + PRE + TWO + POST
+    never_ok_22(edit(page(c), alpha))
+
+
+def test_black_text_on_a_see_through_yellow_highlight_still_reads():
+    def alpha(w, p):
+        p["/Resources"][NameObject("/ExtGState")] = DictionaryObject({
+            NameObject("/A"): DictionaryObject({NameObject("/ca"): FloatObject(0.5)})})
+    c = "q /A gs 1 1 0 rg 60 590 200 25 re f Q\n" + PRE + TWO + POST
+    assert ("ok", WRONG) in speeches(edit(page(c), alpha))

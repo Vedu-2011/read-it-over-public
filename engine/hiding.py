@@ -3,7 +3,8 @@ engine say something wrong:
 
 - A small box painted over only part of a letter: two white specks over the upright of a + leave a minus sign.
 - A pen line drawn across only part of a letter: a short white stroke over the upright of a + does the same.
-- A letter painted in the same colour as the band under it: grey text on a grey band cannot be seen.
+- A letter painted in the same colour as the band under it: grey text on a grey band cannot be seen. When the band's
+  colour cannot be worked out (a shading, a pattern, a blend), the letter may not show either.
 
 Each one only makes the reader unsure of a letter; none of them changes what is read.
 """
@@ -19,6 +20,7 @@ PART_MIN = 0.1        # paint over at least this share of a letter's width and o
 GRID = 7              # sample points across a letter's ink box when the paint is not a plain rectangle
 CONTRAST = 0.2        # text this close in lightness (0 black, 1 white) to the band under it cannot be seen
 BAND_MIN = 3.0        # a filled area smaller than this (points) is not a band text can sit on
+UNKNOWN = -1.0        # the lightness of paint nobody can work out (a shading, a pattern): text on it may not show
 
 
 def part_hidden(paint: Box, polys, even_odd: bool, letter: Box) -> bool:
@@ -44,13 +46,13 @@ def same_colour(text_lum: dict[int, float], centres: dict[int, tuple[float, floa
         return set()
     seq = np.array([f[0] for f in fills])
     box = np.array([f[1] for f in fills], dtype=float)
-    lum = np.array([np.nan if f[2] is None else f[2] for f in fills], dtype=float)
+    lum = np.array([f[2] for f in fills], dtype=float)
     out = set()
     for i, t in text_lum.items():
         cx, cy = centres[i]
         hit = np.nonzero((seq <= i) & (box[:, 0] <= cx) & (box[:, 2] >= cx) & (box[:, 1] <= cy) & (box[:, 3] >= cy))[0]
         under = next((lum[k] for k in hit[::-1] if _holds(fills[k], cx, cy)), np.nan)
-        if not np.isnan(under) and abs(under - t) < CONTRAST:
+        if not np.isnan(under) and (under == UNKNOWN or abs(under - t) < CONTRAST):
             out.add(i)
     return out
 

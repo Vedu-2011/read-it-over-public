@@ -381,7 +381,7 @@ class _Walker:
                 elif op == b"sh":
                     if not self.layer_off:    # a shading fills the whole clip (or page) like a filled box
                         self._cover(gs.clip or self.out.mediabox, gs, part=True)
-                        self._fill_under(gs.clip or self.out.mediabox, None, gs)
+                        self._fill_under(gs.clip or self.out.mediabox, None, gs, known=False)
                         self._paint_clip_glyphs(gs, OpRef(stream, index))
                 # ---- XObjects and images
                 elif op == b"Do":
@@ -598,14 +598,18 @@ class _Walker:
     def _image(self, box, ref: OpRef, gs: _GState) -> None:
         self.out.images.append(Image(box, ref))
         self._cover(box, gs, part=True)
-        self._fill_under(box, None, gs)
+        self._fill_under(box, None, gs, known=False)
         self._paint_clip_glyphs(gs, ref)
 
-    def _fill_under(self, box, outline, gs: _GState) -> None:
-        """Keep the filled areas text may later be printed on, with their lightness when it is known and solid."""
+    def _fill_under(self, box, outline, gs: _GState, known: bool = True) -> None:
+        """Keep the filled areas text may later be printed on, with how light they look (hiding.UNKNOWN when nobody
+        can say: a shading, a pattern, a blend or a soft mask). A see-through fill is mixed with a white page."""
         if box[2] - box[0] < hiding.BAND_MIN or box[3] - box[1] < hiding.BAND_MIN or gs.fill_alpha <= FAINT:
             return
-        lum = gs.fill_lum if not gs.blend and gs.fill_alpha >= 1 - FAINT and not gs.soft_mask else None
+        if not known or gs.fill_lum is None or gs.blend or gs.soft_mask:
+            lum = hiding.UNKNOWN
+        else:
+            lum = gs.fill_alpha * gs.fill_lum + (1 - gs.fill_alpha)
         polys, even_odd = outline if outline is not None else (None, False)
         if outline is not None and polys is not None and ink.is_plain_rect([list(p) for p in polys]):
             polys = None
