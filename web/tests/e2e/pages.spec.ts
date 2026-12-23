@@ -123,6 +123,54 @@ test("keyboard only on a longer file: jump to what I can't tell, type the words,
   for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
 });
 
+/** How far a page's label sits from the top of the screen. */
+const labelTop = (page: Page, n: number) => page.locator(`#pl-page-${n}`).evaluate((el) => el.getBoundingClientRect().top);
+
+for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-preference"], [1440, "reduce"]] as const) {
+  test(`a test with a cover: the first page with math comes to me, and Play starts there (${width}px, motion ${reducedMotion})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await stubSpeech(page);
+    await page.goto("/fix/");
+    await drop(page, "cover.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - 120), { timeout: 5_000 }).toBeLessThan(6);
+    await expect(page.getByTestId("result-status")).toContainText("The first is on page 4.");
+    await expect(page.getByTestId("headline")).toBeFocused(); // the eye moved, the keyboard did not
+    await expect(page.locator('.pl-leaf[data-state="picture"]')).toHaveCount(1); // still there, still listed
+    await expect(page.getByTestId("note-picture")).toContainText("Page 3 is a picture.");
+
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const first = (await spoken(page))[0];
+    expect(first).not.toMatch(/Practice Test|Directions|picture/);
+
+    // back up to the cover: it reads the cover when that is what I am looking at
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click(); // a paused voice is let go
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    const heard = (await spoken(page)).length;
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await expect.poll(async () => (await spoken(page))[heard], { timeout: 15_000 }).toContain("Practice Test");
+  });
+}
+
+test("I scrolled while it was reading: the page stays where I put it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.locator(".pl-leaf")).toHaveCount(5, { timeout: 30_000 });
+  await page.mouse.move(1000, 500);
+  await page.mouse.wheel(0, 300);
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1500);
+  const y = await page.evaluate(() => window.scrollY);
+  expect(y).toBeGreaterThan(40);
+  expect(y).toBeLessThan(420);
+});
+
 /** Drops a file on the open page, the way a teacher does with a second worksheet. */
 async function dropOver(page: Page, name: string) {
   await page.evaluate(([b64, n]) => {

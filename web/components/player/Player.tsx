@@ -100,6 +100,11 @@ function scrollToEl(el: HTMLElement, reduced: boolean) {
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
 
+/** Past this the page has been scrolled by someone, so I leave it where they put it. */
+const SCROLLED_PX = 40;
+/** How long the page takes to glide to the first math, with room to spare: a Play pressed on the way starts there too. */
+const LANDING_MS = 1200;
+
 /** The page the teacher is looking at: the last one that starts above the middle of the screen. */
 function pageInView(): number {
   let n = 1;
@@ -148,6 +153,9 @@ export function Player() {
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [playing, setPlaying] = useState(false);
   const following = useRef(true); // the page scrolls along with the voice
+  const moved = useRef(false); // the page has been scrolled since this file opened
+  const landing = useRef({ page: 0, until: 0 }); // the glide to the first math
+  const landedOn = useRef(0); // the file that has had its glide, so it never happens twice
   const [cursor, setCursor] = useState<Played | null>(null);
   const [pressed, setPressed] = useState<{
     id: string;
@@ -197,6 +205,7 @@ export function Player() {
     return Object.fromEntries(Object.entries(picks).map(([id, p]) => [id, (p.guess && guesses.get(id)) || p.text]));
   }, [picks, all]);
   const count = doc?.count ?? 0;
+  const firstMath = all[0]?.page ?? 0;
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
     const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
@@ -250,8 +259,10 @@ export function Player() {
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
-      // start with the page on the screen, or the last one that is ready before it
-      const at = Math.min(pageInView(), ready);
+      // start with the page on the screen, or the last one that is ready before it. Nobody has scrolled yet = the first math,
+      // not the cover.
+      const gliding = performance.now() < landing.current.until ? landing.current.page : 0;
+      const at = Math.min(gliding || (moved.current ? 0 : firstMath) || pageInView(), ready);
       return Math.max(0, lines.current[mode].findIndex((l) => l.page >= at));
     };
     const spot =
@@ -261,7 +272,7 @@ export function Player() {
           ? matchSpot(lines.current[cursor.mode], cursor, lines.current[mode])
           : { line: startAt(), piece: 0 };
     playFrom(mode, spot);
-  }, [playing, stop, cursor, mode, playFrom, count, ready]);
+  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath]);
 
   // the demo: flip mid-play and carry on from the same place on the page
   const onMode = useCallback(
@@ -505,7 +516,10 @@ export function Player() {
     stopVoice.current = null;
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
+    getLenis()?.scrollTo(0, { immediate: true, force: true }); // ends any glide left over from the file before
     window.scrollTo(0, 0);
+    moved.current = false;
+    landing.current = { page: 0, until: 0 };
     const from = flipFrom.current;
     flipFrom.current = null;
     const el = document.querySelector<HTMLElement>(".pl-page");
@@ -527,6 +541,26 @@ export function Player() {
       tween.kill();
     };
   }, [docKey]);
+
+  // A state test opens on its cover. Once every page is read, the first page with math comes into view by itself, unless
+  // the person has already scrolled, pressed play or picked something on a page.
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > SCROLLED_PX) moved.current = true;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const allRead = !!docKey && engine === "ready" && ready >= count;
+  useEffect(() => {
+    if (!allRead || landedOn.current === docKey) return;
+    landedOn.current = docKey;
+    const el = document.getElementById(`pl-page-${firstMath}`);
+    const busy = moved.current || window.scrollY > SCROLLED_PX || touched || !!document.activeElement?.closest(".pl-pages, .pl-more");
+    if (firstMath < 2 || !el || busy) return;
+    landing.current = { page: firstMath, until: performance.now() + LANDING_MS };
+    scrollToEl(el, reduced);
+  }, [allRead, docKey, firstMath, touched, reduced]);
 
   useEffect(() => {
     if (!e.problem) return;
@@ -551,7 +585,6 @@ export function Player() {
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
   const left = stands.left;
-  const firstMath = all[0]?.page ?? 0;
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
@@ -577,7 +610,7 @@ export function Player() {
           : `There were no fractions, powers or roots ${many ? "in this file" : "on this page"}.`;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : `${title} ${left ? `${left} ${left === 1 ? "needs" : "need"} your choice.` : ""}`.trim();
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
