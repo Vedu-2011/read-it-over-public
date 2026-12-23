@@ -1,176 +1,88 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import data from "@/data/how-story.json";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { BAR, BEATS, type Beat, MARKS, S, VIEW, WORD_AT, WORD_MARKS, copiedText, gaps, lowestInExpr, problems, storedMarks, wordX } from "@/lib/how-stage";
+import { setTone, type Tone } from "@/lib/motion/tone";
+import { More } from "./More";
 
-/* One real expression, read the way the engine reads it. Every number, box and word on this stage comes from
+/* One real expression, read the way the engine reads it. Every mark, number and word on this stage comes from
    web/data/how-story.json, which web/scripts/how-story.py writes by running the engine on the real file. */
 
-type Box4 = [number, number, number, number];
-interface Mark { i: number; ch: string; bbox: Box4; score: number | null; math: boolean }
-interface TreeNode { t: string; v?: string; g?: number[]; c?: TreeNode[]; n?: TreeNode; d?: TreeNode }
-interface Story {
-  source: string;
-  window: Box4;
-  image: { src: string; w: number; h: number };
-  marks: Mark[];
-  bars: { k: number; bbox: Box4 }[];
-  finderCut: number;
-  expr: { glyphs: number[]; bbox: Box4; tree: TreeNode; speech: string; stored: string; pdfiumText: string };
-  check: { good: { status: string; problems: string[] }; wrong: { status: string; problems: string[]; speech: string } };
-  fixed: { alt: string; mcids: number[]; formulasOnPage: number; formulasInFile: number };
-}
-
-const S = data.story as unknown as Story;
-const [WX0, , WX1, WY1] = S.window;
-const VIEW_W = WX1 - WX0;
-const VIEW_H = S.window[3] - S.window[1];
-const SLOT_EM = 1.3;
-const FRAC_LIFT_EM = 0.62;
-
-type Beat = 0 | 1 | 2 | 3 | 4;
-const BEATS: Beat[] = [0, 1, 2, 3, 4];
-const CAPTIONS = ["What the file stores, in its order", "Finder score: how likely each mark is math", "Joined by the rules", "The checker: Can’t tell", "Inside the fixed PDF"];
-
-const byI = new Map(S.marks.map((m) => [m.i, m]));
-const exprMarks = [...S.expr.glyphs].sort((a, b) => a - b).map((i) => byI.get(i)!).filter(Boolean);
-const storedSlot = new Map(exprMarks.map((m, k) => [m.i, k]));
-const bar = S.bars[0];
-
-interface Place { slot: number; lift: number }
-/** Where each mark sits when the tree is read left to right: a fraction's top and bottom share one slot. */
-function placesOf(tree: TreeNode, swap: boolean): { places: Map<number, Place>; barSlot: number } {
-  const places = new Map<number, Place>();
-  let barSlot = -1;
-  (tree.c ?? []).forEach((node, slot) => {
-    if (node.t === "frac" && node.n?.g && node.d?.g) {
-      const [top, bottom] = swap ? [node.d, node.n] : [node.n, node.d];
-      top.g!.forEach((i) => places.set(i, { slot, lift: -FRAC_LIFT_EM }));
-      bottom.g!.forEach((i) => places.set(i, { slot, lift: FRAC_LIFT_EM }));
-      barSlot = slot;
-    } else node.g?.forEach((i) => places.set(i, { slot, lift: 0 }));
-  });
-  return { places, barSlot };
-}
-const RIGHT = placesOf(S.expr.tree, false);
-const SWAPPED = placesOf(S.expr.tree, true);
-const fracIds = new Set((S.expr.tree.c ?? []).filter((n) => n.t === "frac").flatMap((n) => [...(n.n?.g ?? []), ...(n.d?.g ?? [])]));
-
+const TONES: Record<Beat, Tone> = { 0: "night", 1: "flat", 2: "flat", 3: "flat", 4: "cobalt" };
+const STAGGER_MS = 45;
 const two = (p: number | null) => (p == null ? "–" : p.toFixed(2));
-const stripStored = exprMarks.map((m) => m.ch).join(" ");
-const chromeText = S.expr.pdfiumText.replace(/\s+/g, " ").trim();
-const wordX = S.marks.find((m) => m.ch === "x" && !m.math);
-/** Rounded down, so "or more" stays true. */
-const lowestInExpr = Math.floor(Math.min(...exprMarks.map((m) => m.score ?? 0)) * 100) / 100;
 const [fixedFrom, fixedTo] = [S.fixed.mcids[0], S.fixed.mcids[S.fixed.mcids.length - 1]];
-
-function rectOf(b: Box4) {
-  return { x: b[0] - WX0, y: WY1 - b[3], width: b[2] - b[0], height: b[3] - b[1] };
-}
-
-function markFill(m: Mark, beat: Beat): { fill: string; opacity: number } {
-  if (beat === 0) return m.math ? { fill: "var(--persimmon)", opacity: 0.34 } : { fill: "var(--persimmon)", opacity: 0 };
-  if (beat === 1) return { fill: "var(--cobalt)", opacity: (m.score ?? 0) * 0.5 };
-  if (beat === 3 && fracIds.has(m.i)) return { fill: "var(--persimmon)", opacity: 0.5 };
-  return { fill: "var(--cobalt)", opacity: m.math ? (beat === 4 ? 0 : 0.32) : 0 };
-}
+const at = (wide: string, phone: string, delay = 0) => ({ "--at": wide, "--at-phone": phone, transitionDelay: `${delay}ms` }) as CSSProperties;
 
 function Stage({ beat }: { beat: Beat }) {
-  const layout = beat === 3 ? SWAPPED : RIGHT;
-  const ordered = beat >= 2;
-  const exprRect = rectOf(S.expr.bbox);
-  const pad = 2.2;
   return (
     <div className={`story-stage beat-${beat}`} aria-hidden="true">
-      <div className="story-crop" style={{ aspectRatio: `${S.image.w} / ${S.image.h}` }}>
-        <img src={S.image.src} width={S.image.w} height={S.image.h} alt="" loading="lazy" decoding="async" />
-        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="none">
-          {S.marks.map((m) => {
-            const r = rectOf(m.bbox);
-            const f = markFill(m, beat);
-            return <rect key={m.i} {...r} x={r.x - 0.4} width={r.width + 0.8} rx={1.2} fill={f.fill} fillOpacity={f.opacity} className="story-mark" />;
+      <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="ss-svg">
+        <g className="ss-all">
+          {MARKS.map((m, k) => {
+            const spot = beat < 2 ? [m.row, m.rowPhone] : beat === 3 ? [m.swapped, m.swapped] : [m.home, m.home];
+            return <path key={m.i} d={m.d} className={`ss-m${m.frac ? " is-frac" : ""}`} style={at(spot[0], spot[1], k * STAGGER_MS)} />;
           })}
-          {bar && <rect {...rectOf(bar.bbox)} y={rectOf(bar.bbox).y - 0.6} height={rectOf(bar.bbox).height + 1.2} rx={0.6} fill="var(--cobalt)" fillOpacity={beat === 2 ? 0.9 : 0} className="story-mark" />}
-          <rect x={exprRect.x - pad} y={exprRect.y - pad} width={exprRect.width + 2 * pad} height={exprRect.height + 2 * pad} rx={3.5} fill="var(--cobalt)" fillOpacity={beat === 4 ? 0.16 : 0} stroke="var(--cobalt)" strokeWidth={1.4} strokeOpacity={beat === 4 ? 1 : 0} className="story-mark" />
-        </svg>
-      </div>
-
-      <p className="story-cap">{CAPTIONS[beat]}</p>
-      <div className="story-chips" style={{ width: `${(exprMarks.length - 1) * SLOT_EM + 1.2}em` }}>
-        {exprMarks.map((m) => {
-          const p = ordered ? layout.places.get(m.i) : { slot: storedSlot.get(m.i)!, lift: 0 };
-          const slot = p?.slot ?? 0;
-          const lift = p?.lift ?? 0;
-          const bad = beat === 3 && fracIds.has(m.i);
-          return (
-            <span key={m.i} className={`story-chip${bad ? " is-bad" : ""}${beat >= 1 && (m.score ?? 0) >= S.finderCut ? " is-math" : ""}`} style={{ transform: `translate(${slot * SLOT_EM}em, ${lift}em)` }}>
-              <span className="story-order">{(storedSlot.get(m.i) ?? 0) + 1}</span>
-              {m.ch}
-              <span className="story-score tnum">{two(m.score)}</span>
-            </span>
-          );
-        })}
-        <span className={`story-bar${beat === 3 ? " is-bad" : ""}`} style={{ transform: `translateX(${Math.max(layout.barSlot, 0) * SLOT_EM}em)` }} />
-      </div>
-
+          <g style={at(BAR.home, BAR.home)} className="ss-m is-frac"><path d={BAR.d} className="ss-bar" /></g>
+          {MARKS.map((m, k) => (
+            <g key={m.i} style={at(m.scoreAt, m.scoreAtPhone)} className="ss-m">
+              <text className="ss-score" textAnchor="middle" style={{ transitionDelay: `${k * STAGGER_MS}ms` }}>{m.score}</text>
+            </g>
+          ))}
+        </g>
+        <g className="ss-word">
+          <g className="ss-m" style={at(WORD_AT.wide, WORD_AT.phone)}>
+            {WORD_MARKS.map((m) => <path key={m.i} d={m.d} className={m.i === wordX.i ? "is-x" : undefined} />)}
+          </g>
+        </g>
+      </svg>
       <div className="story-foot">
-        {beat === 0 && (
-          <p>
-            PDFium, Chrome&rsquo;s PDF engine, copies it out as <q className="story-q">{chromeText}</q>
-          </p>
-        )}
-        {beat === 1 && wordX && (
-          <p>
-            The x in &ldquo;x-intercept&rdquo; scores <b className="tnum">{two(wordX.score)}</b>. <b className="tnum">{S.finderCut}</b> or more counts as math.
-          </p>
-        )}
-        {beat === 2 && <p className="story-say">&ldquo;{S.expr.speech}&rdquo;</p>}
+        {beat === 0 && <p>Copied out by PDFium: <b className="story-q">{copiedText}</b></p>}
+        {beat === 2 && <p className="story-say">{S.expr.speech}</p>}
         {beat === 3 && (
           <ul className="story-why">
-            {S.check.wrong.problems.map((p) => (
-              <li key={p}>{p.replace(/^layout_mismatch: /, "")}</li>
-            ))}
+            {gaps.map((g) => <li key={g.part}>{g.part}: gap <b className="tnum">{g.gap}</b></li>)}
           </ul>
         )}
-        {beat === 4 && (
-          <p className="story-tag">
-            <span>Formula</span> Alt &ldquo;{S.fixed.alt}&rdquo;
-          </p>
-        )}
+        {beat === 4 && <p className="story-tag"><span>Formula</span> {S.fixed.alt}</p>}
       </div>
     </div>
   );
 }
 
-const STEPS: { title: string; body: React.ReactNode }[] = [
+/** Each beat on screen is 25 words or fewer, counting the line under the marks. The rest is under More detail. */
+const STEPS: { title: string; line: React.ReactNode; more: React.ReactNode }[] = [
   {
     title: "The file stores marks, not math.",
-    body: (
+    line: "This is the order it keeps them in. The fraction’s 9 and 5 come last.",
+    more: (
       <>
         <p>
-          This is choice A of Question 20. The file keeps it as {exprMarks.length} loose marks in the order they were drawn:{" "}
-          <q className="story-q">{stripStored}</q>. The fraction&rsquo;s 9 and 5 come last.
+          This is choice A of Question 20. The file keeps it as {MARKS.length} loose marks in the order they were drawn:{" "}
+          <b className="story-q">{storedMarks}</b>. The fraction&rsquo;s 9 and 5 come last.
         </p>
         <p>
-          Copy it out with PDFium, the PDF engine inside Chrome, and you get <q className="story-q">{chromeText}</q>. The y and the x come out as nothing at all (more on that
-          below).
+          Copy it out with PDFium, the PDF engine inside Chrome, and you get <b className="story-q">{copiedText}</b>. The y and the x come
+          out as nothing at all (more on that below).
         </p>
       </>
     ),
   },
   {
     title: "A small finder scores every mark.",
-    body: (
+    line: <>{S.finderCut} or more counts as math. The x in &ldquo;x{"\u2011"}intercept&rdquo; scores {two(wordX.score)}, so it stays a word.</>,
+    more: (
       <p>
         A small trained network gives each mark a score from 0 to 1 for how likely it is to be math. It sees only characters, their places and
-        sizes, never tags or font names. All {exprMarks.length} marks in choice A score {two(lowestInExpr)} or more. The x in &ldquo;x-intercept&rdquo;
-        scores {two(wordX?.score ?? null)}, so it stays part of a word. Anything scoring {S.finderCut} or more counts as math. The points (9, 0) and (0, −5) in the
-        question light up too, except the bracket that closes (9, 0).
+        sizes, never tags or font names. All {MARKS.length} marks in choice A score {two(lowestInExpr)} or more. The x in &ldquo;x-intercept&rdquo;
+        scores {two(wordX.score)}, so it stays part of a word. Anything scoring {S.finderCut} or more counts as math. The points (9, 0) and
+        (0, −5) in the question light up too, except the bracket that closes (9, 0).
       </p>
     ),
   },
   {
     title: "Rules join them by where they sit.",
-    body: (
+    line: "9 above a short bar, 5 below it: a fraction.",
+    more: (
       <p>
         The 9 sits right above a short bar and the 5 right below it, so the rules make them a fraction. Then each piece is read left to right
         by its place on the page, not by the order it was stored. That gives &ldquo;{S.expr.speech}&rdquo;.
@@ -179,16 +91,15 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "The checker refuses a wrong one.",
-    body: (
+    line: <>I swapped the 9 and the 5. It says &ldquo;Can&rsquo;t{"\u00a0"}tell&rdquo;.</>,
+    more: (
       <>
         <p>
-          To test it, I swapped the top and bottom of the fraction, which would read &ldquo;{S.check.wrong.speech}&rdquo;.
-          The checker works out where each piece should sit and measures where the marks really are. It found:
+          To test it, I swapped the top and bottom of the fraction, which would read &ldquo;{S.check.wrong.speech}&rdquo;. The checker works
+          out where each piece should sit and measures where the marks really are. It found:
         </p>
-        <ul className="how-list">
-          {S.check.wrong.problems.map((p) => (
-            <li key={p}>{p.replace(/^layout_mismatch: /, "")}</li>
-          ))}
+        <ul>
+          {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
         <p>So it answers &ldquo;Can&rsquo;t tell&rdquo; and asks a person, instead of reading a wrong fraction out loud. The real tree passes every check.</p>
       </>
@@ -196,7 +107,8 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "The words go into the same PDF.",
-    body: (
+    line: "A Formula tag holds them. The page looks the same.",
+    more: (
       <p>
         The fixed file gets a Formula tag around these marks (marked content {fixedFrom} to {fixedTo}) holding the words &ldquo;{S.fixed.alt}&rdquo;.
         The page looks exactly the same. This page has {S.fixed.formulasOnPage} of these tags; the whole test has {S.fixed.formulasInFile}.
@@ -205,31 +117,32 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
-const WIDE_LINE = 0.55; // share of the screen height where a step becomes active when stage and text sit side by side
-const PHONE_GAP = 40; // px under the stage on a phone
+/** A beat starts when its top passes this share of the screen height. */
+const START_LINE = 0.55;
 
-/** The scroll story: a stage that stays in view while five short steps scroll past it. */
+/** The scroll story: the marks fill the screen and stay, while five short beats pass under them. */
 export function HowStory() {
   const [beat, setBeat] = useState<Beat>(0);
+  const root = useRef<HTMLDivElement>(null);
   const steps = useRef<(HTMLLIElement | null)[]>([]);
-  const pin = useRef<HTMLDivElement | null>(null);
 
-  // The active step is the last one whose top has passed a reading line. On a phone the stage sits on top of the text, so
-  // the line is just under the stage's real bottom; side by side (1024px and up) it is a little past the middle of the screen.
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 1024px)");
+    const el = root.current;
+    if (!el) return;
+    el.dataset.live = "yes";
+    const owner = {};
     let frame = 0;
     const update = () => {
       frame = 0;
-      const stage = pin.current;
-      const line = wide.matches || !stage ? window.innerHeight * WIDE_LINE : stage.getBoundingClientRect().bottom + PHONE_GAP;
+      const line = window.innerHeight * START_LINE;
       let next: Beat = 0;
-      for (const el of steps.current) if (el && el.getBoundingClientRect().top <= line) next = Number(el.dataset.beat) as Beat;
+      steps.current.forEach((li, b) => { if (li && li.getBoundingClientRect().top <= line) next = b as Beat; });
       setBeat(next);
+      const r = el.getBoundingClientRect();
+      const covers = r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5;
+      setTone(owner, covers ? TONES[next] : null);
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
@@ -237,21 +150,23 @@ export function HowStory() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
+      setTone(owner, null);
     };
   }, []);
 
   return (
-    <div className="story">
-      <div className="story-pin" ref={pin}>
-        <Stage beat={beat} />
-      </div>
+    <div className="story" data-beat-now={beat} ref={root}>
+      <Stage beat={beat} />
       <ol className="story-steps">
         {BEATS.map((b) => (
           <li key={b} ref={(el) => { steps.current[b] = el; }} data-beat={b} className={`story-step${beat === b ? " is-on" : ""}`}>
-            <h3 className="how-h3">
-              <span className="story-n tnum" aria-hidden="true">{b + 1}</span> {STEPS[b].title}
-            </h3>
-            {STEPS[b].body}
+            <div className="story-text">
+              <h3>{STEPS[b].title}</h3>
+              <div className="story-line">
+                <p>{STEPS[b].line}</p>
+                <More about={STEPS[b].title}>{STEPS[b].more}</More>
+              </div>
+            </div>
           </li>
         ))}
       </ol>

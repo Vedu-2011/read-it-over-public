@@ -5,7 +5,7 @@
 # Writes: lib/q16-shapes.json   Question 16's marks + fraction bars (NY 2023 grade 3, page 9)
 #         public/q16/page9.webp the whole page 9 with Question 16's marks and bars taken out (they are drawn as shapes on top)
 #         lib/reel-shapes.json  the expressions in lib/reel.json + the "Can't tell" one (V = 4/3 pi r^3)
-#         lib/how-shapes.json   the line on /how (NY 2023 grade 8, page 12) and the missing-letters line (grade 6, page 14)
+#         lib/how-shapes.json   the line on /how (NY 2023 grade 8, page 12)
 # Needs scikit-image + pypdfium2 + pillow, and the engine's own readings:
 #   for d in ny2023g5 ny2023g6 ny2023g8 ma2021g8: python -m engine read <data>/$d.pdf > <reads>/$d.jsonl
 #   usage: python web/scripts/trace-marks.py web <reads>

@@ -71,7 +71,8 @@ export function Motion() {
       html.dataset.head = y > last ? "away" : "back";
       last = y;
     };
-    onScroll();
+    // opened part-way down the page: show the header on its band, not bare over the text
+    html.dataset.head = last < HEAD_TOP_PX ? "top" : "back";
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
