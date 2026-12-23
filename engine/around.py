@@ -6,6 +6,7 @@ beside the math that nobody has used and nobody can explain makes the reading "c
 """
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from .glyphs import PageContent
@@ -32,14 +33,26 @@ LEADS = set("\u2022\u25cf\u25cb\u25e6\u25aa\u25ab\u25a0\u25a1\u25fb\u25fc\u2610\
 JOINS = set("+-\u2212\u00d7\u00f7=<>\u2264\u2265\u2260\u2248")          # signs that need something on their right
 # beside.py and check.py already know what to do when one of these is left over next to the math.
 KNOWN = set("+-\u2212\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u221a|~\u22c5\u2219")
-OPERATIONS = {"lim", "log", "ln", "sin", "cos", "tan", "sec", "csc", "cot", "max", "min", "mod", "gcd", "lcm", "gcf", "exp", "det"}
+OPERATIONS = {"lim", "log", "ln", "lg", "lb", "max", "min", "mod", "gcd", "lcm", "gcf", "hcf", "exp", "det", "sgn", "sign", "arg", "re", "im", "deg",
+              "dim", "ker", "sup", "inf", "cis", "erf", "tr", "abs", "sqrt", "cbrt", "floor", "ceil", "round", "trunc", "tg", "ctg", "sen", "nabla"}
+_TRIG = re.compile(r"(arc|ar|a)?(sin|cos|tan|sec|csc|cot|cosec|cotan|sinus|cosinus)h?")
+GREEK_NAMES = set("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega".split())
+RAISES = set("\u2211\u220f\u03a3\u03a0\u222b\u22c3\u22c2")      # a sum or product sign: what stands right under or over it is its limit
+SHAPES = set("\u25cb\u25ef\u25a1\u25fb\u2610\u25e6\u2022\u25cf\u25aa\u25ab\u25a0\u25fc\u25c7\u25c6\u2606\u2605")      # between two numbers these are a sign, or room for one
 DIVISION_SIGNS = {")", "\u27cc", "\u27ef", "|", "\u2320"}
+ODD_DASHES = set("\u2012\u2015\ufe63\uff0d")          # other dashes that may stand for a minus
 DATES = {"date", "due", "dated", "born", "updated", "revised"}
 
 
 def unknown_sign(ch: str | None) -> bool:
     """A maths sign, money sign, ready-made fraction or drawing that the reader has no words for."""
-    return bool(ch) and ch not in LEADS and ch not in KNOWN and unicodedata.category(ch[0]) in ("Sm", "Sc", "So", "No")
+    return bool(ch) and ch not in LEADS and ch not in KNOWN and (unicodedata.category(ch[0]) in ("Sm", "Sc", "So", "No") or ch in ODD_DASHES)
+
+
+def does_something(word: str) -> bool:
+    """The name of a function or of a Greek letter, typed as a word: it belongs to the math beside it."""
+    low = word.lower()
+    return low in OPERATIONS or low in GREEK_NAMES or _TRIG.fullmatch(low) is not None
 
 
 def around(page: PageContent, tree: dict) -> list[str]:
@@ -49,12 +62,18 @@ def around(page: PageContent, tree: dict) -> list[str]:
     printed = printed_lines(tree)
     for part in printed:
         out += _small_marks(page, part, used)
-        out += _bigger_fraction(page, part, used, lines)
+        out += _bigger_fraction(page, part, used, lines) + _limits(page, part, used)
     for node in _walk(tree):
         if node["t"] == "frac" and node["bar"]:
             out += _bigger_fraction(page, node, used, lines) + _long_division(page, node)
         elif node["t"] == "mixed" and node["f"]["bar"]:
             out += _high_fraction(page, node)
+        elif node["t"] == "id" and any(unicodedata.category(c) == "Lm" for c in node["v"]):
+            out.append(f"{node['v']!r} is a letter that is drawn small and raised or lowered")
+        elif node["t"] == "sup" and node["e"]["t"] == "row" and node["e"]["c"][0].get("v") == "[" and node["e"]["c"][-1].get("v") == "]":
+            out.append("a raised number in square brackets is the mark of a footnote")
+        elif node["t"] == "row":
+            out += _hyphen_fraction(page, node)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS for n in [*printed, *_walk(tree)]):
@@ -128,6 +147,31 @@ def _bigger_fraction(page: PageContent, node: dict, used: set[int], lines: set[i
         if x1 - x0 <= max(z - a, box.x1 - box.x0) + OVERHANG * size and abs((a + z) / 2 - (x0 + x1) / 2) <= CENTRED * size \
                 and abs(box.cx - (x0 + x1) / 2) <= CENTRED * size:
             return ["another line with something on its other side makes this only half of a bigger fraction"]
+    return []
+
+
+def _limits(page: PageContent, part: dict, used: set[int]) -> list[str]:
+    """i = 1 under a sum sign."""
+    from .rules import vbox
+    ext = _extent(page, part)
+    if ext is None:
+        return []
+    box, size = ext
+    for g in page.marks_near(box.y0 - 3 * size, box.y1 + 3 * size):
+        if g.ch in RAISES and g.i not in used and g.size >= 1.1 * size:
+            b = vbox(g)
+            if min(b.x1, box.x1) - max(b.x0, box.x0) > 0.3 * min(b.w, box.w) and max(b.y0 - box.y1, box.y0 - b.y1) <= 0.6 * g.size and not b.y0 < box.cy < b.y1:
+                return [f"this stands under or over a {g.ch!r}, so it is only a part of that"]
+    return []
+
+
+def _hyphen_fraction(page: PageContent, row: dict) -> list[str]:
+    """"2-1/2" typed without spaces is how many people write two and a half."""
+    for a, sign, b in zip(row["c"], row["c"][1:], row["c"][2:]):
+        if a["t"] == "num" and a["v"].isdigit() and sign.get("v") in MINUS - {"\u2212"} and b["t"] == "frac" and not b["bar"] and \
+                b["n"].get("v", "").isdigit() and b["d"].get("v", "").isdigit() and len(b["n"]["v"]) <= len(b["d"]["v"]) and int(b["n"]["v"]) < int(b["d"]["v"]) \
+                and _tight(page, [a, sign, b["n"]], max(page.glyphs[i].size for i in a["g"])):
+            return ["a whole number, a hyphen and a fraction with no spaces may be a mixed number"]
     return []
 
 
@@ -218,6 +262,8 @@ def signs_beside(near, away: float, second, gap: float) -> list[str]:
         return []
     if unknown_sign(near.text) or near.text in ("\u2192", "\u25a0", "\u25fc", "\u25aa") and second is not None and second.kind == "num" and gap <= NEAR_WORD:
         return [f"the sign {near.text!r} beside the math is one I do not know"]
+    if near.text in SHAPES and second is not None and gap <= NEAR_WORD and (second.kind == "num" or second.kind == "word" and len(second.text) == 1 or second.text in ("(", ")")):
+        return [f"{near.text!r} stands between the math and something else; it may be a sign, or room for one"]
     return []
 
 
