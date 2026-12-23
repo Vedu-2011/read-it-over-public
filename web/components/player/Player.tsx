@@ -405,7 +405,10 @@ export function Player() {
     }
     if (!following.current) return;
     const lenis = getLenis();
-    const target = window.scrollY + r.top - window.innerHeight * 0.38;
+    const lift = window.innerHeight * 0.38;
+    // near the top of its page: land the page at the top, so the end of the page before is out of sight
+    const leaf = el.closest<HTMLElement>(".pl-leaf")?.getBoundingClientRect();
+    const target = window.scrollY + (leaf && r.top - leaf.top < lift ? leaf.top - LAND_MARGIN_PX : r.top - lift);
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
     else
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });

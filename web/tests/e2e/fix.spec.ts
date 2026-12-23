@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
+import { silentVoice } from "../../lib/silent-voice";
 import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 /** Waits for the page's opening move and the glow-in to finish, so axe measures the resting layout. */
@@ -195,5 +196,51 @@ for (const width of [375, 1440]) {
     expect(await axeViolations(page)).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+/** Every box inside `inside` (or the window) that runs past its right or left side, as "class text" lines. */
+async function cutOff(page: Page, sel: string, within: string | null) {
+  return page.evaluate(
+    ({ sel, within }) => {
+      const vw = document.documentElement.clientWidth;
+      const out: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || getComputedStyle(el).visibility === "hidden") continue;
+        const box = within ? el.closest(within)?.getBoundingClientRect() : null;
+        const [left, right] = box ? [box.left, box.right] : [0, vw];
+        if (r.right > right + 1 || r.left < left - 1) out.push(`${el.className.split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+      }
+      return out;
+    },
+    { sel, within },
+  );
+}
+
+for (const [width, height] of [
+  [375, 812],
+  [1366, 768],
+  [1440, 810],
+  [1920, 1080],
+]) {
+  test(`at ${width}x${height} the headline fits the window and every lit tag stays on its paper`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(silentVoice, { pace: "calm" as const }); // slow enough that each lit bubble stays up to be measured
+    await page.goto("/fix/");
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length), { timeout: 10_000 }).toBe(0);
+    expect(await cutOff(page, ".pl-head, .pl-head *", null)).toEqual([]);
+
+    await page.getByTestId("sample").click();
+    await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
+    for (const mode of ["fixed", "today"]) {
+      if (mode === "today") await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click();
+      for (const math of await page.getByTestId("math").all()) {
+        await math.click();
+        await expect(page.locator(".pl-bubble")).toHaveCount(1);
+        await page.waitForTimeout(350); // the lit bubble grows in
+        expect(await cutOff(page, ".pl-tag, .pl-bubble", ".pl-page")).toEqual([]);
+      }
+    }
   });
 }
