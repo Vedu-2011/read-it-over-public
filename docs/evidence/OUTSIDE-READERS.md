@@ -14,7 +14,9 @@ text never give a formula's Alt, only its drawn letters, so they say no to every
 the fixed file; that is those readers, not the file. Page text kept every letter, page pictures in PDFium are
 identical, links, bookmarks, labels, language and title are the same; outside the formulas, the one change a reader
 shows is that Chromium now reads 21 picture labels the publisher had already written (two umsmp files, explained
-below). qpdf warnings went down from 4,076 to 0.
+below). qpdf warnings went down from 4,076 to 0. veraPDF finds fewer failed checks in total in every file, but
+in orcca-p1 and wallace-algebra our new Alt text has no language (a real gap, for the engine), and two other
+veraPDF rules count a little higher in three files (see Warnings).
 
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
@@ -185,18 +187,38 @@ Compared before and after for all 51 files:
   drawing commands are exactly the same once the tag marks (BDC/BMC/EMC) are left out (pypdf), so this is CoreGraphics
   smoothing glyph edges differently inside a mark, not a changed page.
 
-## Warnings: never more after than before
+## Warnings: fewer in total, but three veraPDF rules go up in three files
 
 - **qpdf `--check`: never more.** 28 files went from exit 3 (warnings) to exit 0; total warnings 4,076 → 0. No file
   has a warning after that it did not have before.
-- **veraPDF PDF/UA-1: failed rules never up in number**, failed checks never up in total, and on no rule up
-  (failed checks are saved per rule). NY files lose rule 6.2-1
-  (MarkInfo Marked); umsmp-8ch1 and 8ch7 lose 6.2-1 and 7.1-3. Two exceptions to read carefully:
-  - orcca-p1 and wallace-algebra each gain rule **7.2-22, "natural language for text in Alt attribute shall be
-    determined"**, while losing 6.2-1 and 7.1-11 (failed rules 8 → 7, failed checks 525,819 → 456,685 and 202,719 →
-    113,837). These two files have no document language (`/Lang` is missing in the original), so the language of our
-    new Alt text cannot be known. For the engine: put `/Lang` on the Formula (or its Div) when the catalog has none,
-    without touching the document's own language.
+- **veraPDF PDF/UA-1: in every file, the number of failed rules and the total of failed checks are never higher
+  after.** NY files lose rule 6.2-1 (MarkInfo Marked); umsmp-8ch1 and 8ch7 lose 6.2-1 and 7.1-3. But counted rule
+  by rule (failed checks are saved per rule), **three files have a rule with more failed checks after**:
+
+  | File | rule | before | after | what the rule says |
+  |---|---|---:|---:|---|
+  | orcca-p1 | 7.2-22 | 0 | 4,514 | language of Alt text must be known |
+  | orcca-p1 | 7.2-34 | 72,261 | 72,344 | language of page text must be known |
+  | orcca-p1 | 7.21.7-1 | 5 | 56 | every glyph needs a ToUnicode mapping |
+  | wallace-algebra | 7.2-22 | 0 | 6,762 | language of Alt text must be known |
+  | wallace-algebra | 7.2-34 | 94,108 | 95,070 | language of page text must be known |
+  | wallace-algebra | 7.21.7-1 | 22 | 770 | every glyph needs a ToUnicode mapping |
+  | ny2023g6 | 7.21.7-1 | 1 | 2 | every glyph needs a ToUnicode mapping |
+
+  In the same files 7.1-3 ("content tagged or marked as artifact") falls by far more (orcca 453,543 → 379,763,
+  wallace 108,584 → 11,232, ny2023g6 1,662 → 938), so the totals go down (orcca 525,819 → 456,685, wallace
+  202,719 → 113,837, ny2023g6 1,692 → 968). No other file has any rule go up.
+  - **7.2-22 is a real gap in our file.** orcca-p1 and wallace-algebra have no document language (no `/Lang` in
+    the original), so the language of each new Formula Alt cannot be known: one failed check per Formula (4,514 and
+    6,762, the number of readings written). For the engine: put `/Lang` on the Formula (or its Div) when the
+    catalog has none, without touching the document's own language.
+  - **7.21.7-1 looks like counting, not a lost mapping.** The fonts and their ToUnicode maps are byte-for-byte the
+    same before and after in all three files (pypdf). On ny2023g6 veraPDF flags the same glyph (FrutigerLTStd-Roman
+    code 31, page 24) once before and twice after; its report lists the glyph with a different mark id each time, so
+    once the text sits in separate marked pieces the same glyph is counted once per piece. I did not run the same
+    trace on orcca and wallace.
+  - **7.2-34** rises by 0.1 % (orcca) and 1 % (wallace) in files with no document language, where every text item
+    fails. Probably the same effect: text split into more marked pieces is more items. Not traced.
   - ma2024g4: veraPDF could not open the original ("unknown type of p…", a parse error). It opens the fixed file and
     finds the same 2 rules (5-1, 7.21.4.2-2) as every other MA 2024 file.
 

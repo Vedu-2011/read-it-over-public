@@ -10,7 +10,7 @@
   "PDFium": "PDFium 161.0.8216.0@sourcebuild-toolchained",
   "dpi": 150
  },
- "engine": "9e207c7db3b240f94cdc3e5d6218668b5f28eae5",
+ "engine": "f2de6f36dfb1087791510f79dbf652a91a38040d",
  "engine_ref": "worktree",
  "engine_tree": "2003ebb4e6d268ad7239872cddf3ce29da7b0f19",
  "versions": {
@@ -151,7 +151,9 @@
     "vera_failed_checks": [
      931,
      361
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -512,7 +514,9 @@
     "vera_failed_checks": [
      910,
      351
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -887,7 +891,9 @@
     "vera_failed_checks": [
      1327,
      660
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -1268,7 +1274,11 @@
     "vera_failed_checks": [
      1692,
      968
-    ]
+    ],
+    "vera_rules_up": [
+     "7.21.7-1"
+    ],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -1682,7 +1692,9 @@
     "vera_failed_checks": [
      1687,
      813
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -2116,7 +2128,9 @@
     "vera_failed_checks": [
      3344,
      2375
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -2576,7 +2590,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -2690,7 +2706,9 @@
     "vera_failed_checks": [
      2,
      2
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -2802,7 +2820,9 @@
     "vera_failed_checks": [
      36,
      36
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -2914,7 +2934,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3030,7 +3052,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3146,7 +3170,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3259,7 +3285,9 @@
     "vera_failed_checks": [
      5,
      5
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3385,7 +3413,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3499,7 +3529,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3612,7 +3644,9 @@
     "vera_failed_checks": [
      5,
      5
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3728,7 +3762,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3839,7 +3875,9 @@
     "vera_failed_checks": [
      5,
      5
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -3954,7 +3992,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4065,7 +4105,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4188,7 +4230,9 @@
     "vera_failed_checks": [
      6,
      6
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4300,7 +4344,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4414,7 +4460,9 @@
     "vera_failed_checks": [
      5,
      5
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4527,7 +4575,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4641,7 +4691,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4755,7 +4807,9 @@
     "vera_failed_checks": [
      7,
      7
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4870,7 +4924,9 @@
     "vera_failed_checks": [
      6,
      6
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -4992,7 +5048,9 @@
     "vera_failed_checks": [
      2,
      2
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5081,7 +5139,7 @@
     ],
     "qpdf_new_warnings": [],
     "vera_error": [
-     "{'exception': 'Caught unexpected exception during parsing', 'type': 'PARSE', 'duration': {'start': 1798059156828, 'finish': 1798059157093, 'difference': 265, 'duration': '00:00:00.265'}, 'exceptionMessage': 'Exception: Caught unexpected exception during parsing caused by exception: unknown type of p",
+     "{'exception': 'Caught unexpected exception during parsing', 'type': 'PARSE', 'duration': {'start': 1798062120895, 'finish': 1798062121088, 'difference': 193, 'duration': '00:00:00.193'}, 'executed': True, 'success': False, 'exceptionMessage': 'Exception: Caught unexpected exception during parsing ca",
      null
     ],
     "vera_failed_rules": [
@@ -5096,7 +5154,9 @@
     "vera_failed_checks": [
      null,
      2
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": false
    },
    "report": {
     "pages_tagged": [],
@@ -5197,7 +5257,9 @@
     "vera_failed_checks": [
      2,
      2
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5298,7 +5360,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5399,7 +5463,9 @@
     "vera_failed_checks": [
      3,
      3
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5502,7 +5568,9 @@
     "vera_failed_checks": [
      4,
      4
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5608,7 +5676,9 @@
     "vera_failed_checks": [
      14,
      14
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5730,7 +5800,9 @@
     "vera_failed_checks": [
      269,
      269
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5842,7 +5914,9 @@
     "vera_failed_checks": [
      514,
      514
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -5956,7 +6030,9 @@
     "vera_failed_checks": [
      228,
      228
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -6068,7 +6144,9 @@
     "vera_failed_checks": [
      251,
      251
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -6552,7 +6630,13 @@
     "vera_failed_checks": [
      525819,
      456685
-    ]
+    ],
+    "vera_rules_up": [
+     "7.2-22",
+     "7.2-34",
+     "7.21.7-1"
+    ],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -11488,7 +11572,9 @@
     "vera_failed_checks": [
      15,
      15
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -11589,7 +11675,9 @@
     "vera_failed_checks": [
      510,
      510
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -11690,7 +11778,9 @@
     "vera_failed_checks": [
      2687,
      2687
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -11793,7 +11883,9 @@
     "vera_failed_checks": [
      1085,
      1085
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -11900,7 +11992,9 @@
     "vera_failed_checks": [
      18,
      18
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -12005,7 +12099,9 @@
     "vera_failed_checks": [
      20,
      20
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -12110,7 +12206,9 @@
     "vera_failed_checks": [
      572,
      572
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -12215,7 +12313,9 @@
     "vera_failed_checks": [
      26,
      26
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -12316,7 +12416,9 @@
     "vera_failed_checks": [
      573,
      573
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [],
@@ -12559,7 +12661,9 @@
     "vera_failed_checks": [
      763,
      710
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -12736,7 +12840,9 @@
     "vera_failed_checks": [
      456,
      397
-    ]
+    ],
+    "vera_rules_up": [],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [
@@ -13022,7 +13128,13 @@
     "vera_failed_checks": [
      202719,
      113837
-    ]
+    ],
+    "vera_rules_up": [
+     "7.2-22",
+     "7.2-34",
+     "7.21.7-1"
+    ],
+    "vera_by_rule_saved": true
    },
    "report": {
     "pages_tagged": [

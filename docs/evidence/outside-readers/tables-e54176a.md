@@ -1,4 +1,4 @@
-Engine 9e207c7db3b240f94cdc3e5d6218668b5f28eae5 (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
+Engine f2de6f36dfb1087791510f79dbf652a91a38040d (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
 
 Sure readings: 15197. Written into the fixed files: 11466. Not written on purpose: 3731 (page_already_tagged).
 
@@ -555,14 +555,14 @@ Before vs after (anything not the same):
 - ny2023g3: macOS PDFKit text: same letters, different order on 1 pages [29]; CoreGraphics pictures differ: p2 55 px, p29 10 px; drawing commands without tag marks the same on those pages: {'2': True, '29': True}
 - ny2023g4: macOS PDFKit text: same letters, different order on 2 pages [21, 32]; CoreGraphics pictures differ: p2 55 px, p32 10 px; drawing commands without tag marks the same on those pages: {'2': True, '32': True}
 - ny2023g5: macOS PDFKit text: same letters, different order on 6 pages [10, 23, 26, 28, 29, 32]; CoreGraphics pictures differ: p2 55 px, p32 10 px; drawing commands without tag marks the same on those pages: {'2': True, '32': True}
-- ny2023g6: PDFium text: same letters, different order on 1 pages [14]; macOS PDFKit text: same letters, different order on 3 pages [7, 14, 34]; Chrome accessibility tree text: same letters, different order on 1 pages [14]; CoreGraphics pictures differ: p2 55 px, p34 1154 px; drawing commands without tag marks the same on those pages: {'2': True, '34': True}
+- ny2023g6: PDFium text: same letters, different order on 1 pages [14]; macOS PDFKit text: same letters, different order on 3 pages [7, 14, 34]; Chrome accessibility tree text: same letters, different order on 1 pages [14]; CoreGraphics pictures differ: p2 55 px, p34 1154 px; drawing commands without tag marks the same on those pages: {'2': True, '34': True}; veraPDF rules 5 → 4 (new [], gone ['6.2-1']), failed checks 1692 → 968, more failed checks on rules ['7.21.7-1']
 - ny2023g7: macOS PDFKit text: same letters, different order on 9 pages [8, 9, 10, 22, 24, 25, 28, 33, 35]; CoreGraphics pictures differ: p2 55 px, p35 526 px; drawing commands without tag marks the same on those pages: {'2': True, '35': True}
 - ny2023g8: PDFium text: same letters, different order on 2 pages [12, 25]; macOS PDFKit text: same letters, different order on 13 pages [8, 9, 10, 12, 13, 14, 15, 16, 23, 25]; Chrome accessibility tree text: same letters, different order on 2 pages [12, 25]; CoreGraphics pictures differ: p2 55 px, p36 399 px; drawing commands without tag marks the same on those pages: {'2': True, '36': True}
 - ma2024g4: veraPDF could not open the original ({'exception': 'Caught unexpected exception during parsing', ...); it opens the fixed file: 2 failed rules
-- orcca-p1: macOS PDFKit text: same letters, different order on 148 pages [14, 15, 16, 20, 22, 24, 26, 27, 28, 37]; CoreGraphics pictures differ: p378 1 px; drawing commands without tag marks the same on those pages: {'378': True}; veraPDF rules 8 → 7 (new ['7.2-22'], gone ['6.2-1', '7.1-11']), failed checks 525819 → 456685
+- orcca-p1: macOS PDFKit text: same letters, different order on 148 pages [14, 15, 16, 20, 22, 24, 26, 27, 28, 37]; CoreGraphics pictures differ: p378 1 px; drawing commands without tag marks the same on those pages: {'378': True}; veraPDF rules 8 → 7 (new ['7.2-22'], gone ['6.2-1', '7.1-11']), failed checks 525819 → 456685, more failed checks on rules ['7.2-22', '7.2-34', '7.21.7-1']
 - umsmp-8ch1: Chrome accessibility tree text: differs on 15 pages [26, 29, 34, 39, 40, 41, 42, 43, 45, 47] (same letters, new order on 0 of them)
 - umsmp-8ch7: Chrome accessibility tree text: differs on 1 pages [30] (same letters, new order on 0 of them)
-- wallace-algebra: PDFium text: same letters, different order on 14 pages [51, 186, 206, 255, 312, 368, 369, 377, 378, 414]; macOS PDFKit text: same letters, different order on 155 pages [8, 33, 34, 38, 39, 40, 41, 44, 47, 48]; Chrome accessibility tree text: same letters, different order on 14 pages [51, 186, 206, 255, 312, 368, 369, 377, 378, 414]; veraPDF rules 8 → 7 (new ['7.2-22'], gone ['6.2-1', '7.1-11']), failed checks 202719 → 113837
+- wallace-algebra: PDFium text: same letters, different order on 14 pages [51, 186, 206, 255, 312, 368, 369, 377, 378, 414]; macOS PDFKit text: same letters, different order on 155 pages [8, 33, 34, 38, 39, 40, 41, 44, 47, 48]; Chrome accessibility tree text: same letters, different order on 14 pages [51, 186, 206, 255, 312, 368, 369, 377, 378, 414]; veraPDF rules 8 → 7 (new ['7.2-22'], gone ['6.2-1', '7.1-11']), failed checks 202719 → 113837, more failed checks on rules ['7.2-22', '7.2-34', '7.21.7-1']
 - 40 of 51 files: everything the same.
 
 Warnings before → after:
