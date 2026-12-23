@@ -120,7 +120,8 @@ with the ParentTree updated. Anything it cannot prove safe is left as it was. Ex
   `nothing_drawn_in_the_tag` · `glyph_in_two_formulas` · `cut_on_a_pixel_edge` (cutting one text command could move a glyph that sits
   exactly on a whole or third of a pixel at 150 dpi by one step) · `drawing_next_to_the_math` (a picture, shading or drawn group would
   land behind the math's Alt) · `tag_number_used_twice` (two marked pieces on the page share one MCID) · `command_split_across_streams`
-  (a string or word starts in one content stream and ends in the next) · or the reading's own reason when the reading was not sure.
+  (a string or word starts in one content stream and ends in the next) · `would_change_a_table_or_list` (the math spans
+  table cells, list items or other fixed parts, or would land straight in a row or list) · or the reading's own reason when the reading was not sure.
 - For fh2: the site message for `pages_already_tagged` ("already had accessibility tags, so this version left it alone") is still true
   for the pages listed there. `pages_written_into_tags` can show "added k math descriptions to this page's existing tags".
 - Checked by `engine/dev/tag_walk.py` (pikepdf, written apart from the fixer) and `engine/dev/tagged_check.py` on every practice file:

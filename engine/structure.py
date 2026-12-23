@@ -12,6 +12,11 @@ from .marking import WORDS, Segment, Unit
 MAX_SEARCH = 4000   # struct elements visited when looking for where a page belongs
 MAX_UP = 64         # parents followed from an element up to the root
 MAX_LIFTS = 16      # tags a formula may be gathered up through
+# Tags whose place in a table, list, contents or ruby is fixed: one is never moved under a Formula (a TD under a
+# Formula is no longer a cell of its row), and a Formula is never put straight into one that may hold only set kinds.
+FIXED_PARTS = {"/Table", "/TR", "/TH", "/TD", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/Lbl", "/LBody", "/TOC",
+               "/TOCI", "/Caption", "/Ruby", "/RB", "/RT", "/RP", "/Warichu", "/WT", "/WP"}
+HOLD_SET_KINDS = {"/Table", "/TR", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/TOC", "/Ruby", "/Warichu"}
 # Words a person would say for math. A tag's Alt or ActualText with one of them already speaks the math.
 SPOKEN = re.compile(r"\b(over|plus|minus|times|equals?|divided|squared|cubed|power|root|percent|fraction|"
                     r"less than|greater than|negative|half|halves|thirds?|fourths?|fifths?|sixths?|"
@@ -370,7 +375,10 @@ class StructEditor:
                 mine = [n for n, e in enumerate(entries) if _is(e, f)]
                 if mine != list(range(mine[0], mine[-1] + 1)):
                     return "words_inside_the_math"
-                if self.role(refs[idnum].get_object()) != "/Figure":
+                role = self.role(refs[idnum].get_object())
+                if role in HOLD_SET_KINDS:
+                    return "would_change_a_table_or_list"
+                if role != "/Figure":
                     return idnum
                 if len(mine) != len(entries):
                     return "inside_a_figure"
@@ -387,6 +395,8 @@ class StructEditor:
         return "math_crosses_two_tags"
 
     def _lift(self, f: int, idnum: int, lists: dict, refs: dict) -> str | None:
+        if self.role(refs[idnum].get_object()) in FIXED_PARTS:
+            return "would_change_a_table_or_list"
         parent = refs[idnum].get_object().get("/P")
         if not isinstance(parent, IndirectObject) or parent.get_object().get("/Type") == "/StructTreeRoot":
             return "math_crosses_two_tags"

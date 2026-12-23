@@ -164,3 +164,27 @@ def test_reference_to_marked_content_with_no_type_skips_the_page(tmp_path):
         p.Root.StructTreeRoot.K[0].K[0].K = pikepdf.Array([pikepdf.Dictionary(MCID=0, Pg=p.pages[0].obj)])
     report, _ = fixed(tmp_path, edit(tagged_pdf(WORD_STYLE, [("P", [0])]), untyped), tags_readable=False)
     assert why(report) == ["tags_do_not_match"]
+
+
+SPLIT_CELLS = (b"/TD <</MCID 0>> BDC BT /F1 12 Tf 154.00 602.50 Td (3) Tj ET EMC\n"
+               b"/TD <</MCID 1>> BDC 150.00 600.00 8.00 0.75 re f BT /F1 12 Tf 154.00 590.10 Td (8) Tj ET EMC\n")
+
+
+def test_math_across_two_table_cells_never_moves_the_cells(tmp_path):
+    pdf = tagged_pdf(SPLIT_CELLS, [("Table", [("TR", [("TD", [0]), ("TD", [1])])])])
+    report, _ = fixed(tmp_path, pdf)
+    assert report["formulas_written"] == []
+    assert why(report) == ["would_change_a_table_or_list"]
+
+
+def test_formula_is_never_put_straight_into_a_table_row(tmp_path):
+    pdf = tagged_pdf(EAT + FRACTION + CAKE, [("Table", [("TR", [0])])])
+    report, _ = fixed(tmp_path, pdf)
+    assert why(report) == ["would_change_a_table_or_list"]
+
+
+def test_math_inside_one_table_cell_is_still_written(tmp_path):
+    pdf = tagged_pdf(EAT + FRACTION + CAKE, [("Table", [("TR", [("TD", [0])])])])
+    report, path = fixed(tmp_path, pdf)
+    assert report["formulas_written"] == ["p1-e1"]
+    assert formulas(path)[0]["parent"] == "/TD"
