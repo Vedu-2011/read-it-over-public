@@ -22,6 +22,48 @@ A typed ">=" or "<=" whose two signs touch is one op leaf "≥"/"≤" with both 
 are found by their own finder rule (engine/finder.py point_runs) and read "open parenthesis minus four comma eight close parenthesis".
 `"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
 and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
+Job 040 checks (fh1, Dec 23). New `why` value `"page_commands_broken"`: the page has drawing commands with the wrong number or
+type of operands, so viewers have to guess and no reading on that page is trusted. More `low_confidence` problems
+(`engine/doubts.py`): a whole number left out in front of a fraction; turned, mirrored or squashed text; a shape or picture painted
+over part of the math; a wide gap inside a number, or two numbers side by side with no sign; a number just above a fraction's top
+(a column sum); a fraction bar that runs on into another bar (a table border drawn cell by cell). Text that cannot show is not read
+at all: clipped away, render mode 3 or 7, white, or almost fully transparent. A font whose text map and its own glyph name disagree
+on a digit or sign (the shape is an 8, the map says 3) gives that glyph no character, so the reading is `unknown_symbol`. The
+Symbol font with no /Encoding now uses Symbol's own encoding (p is π, q is θ).
+Job 050 (fh1, Dec 23). A fraction typed with a slash, "1/2" or "4x/3", is now `{"t":"frac","n":..,"d":..,"bar":[],"g":[slash]}`: `bar`
+is empty and `g` holds the slash. It is spoken like any other fraction ("one half", "four x over three"). List labels are left
+out of the math (`engine/labels.py`): "4)", "(2)", "19.", "Problem 1 -", and a number alone in front of a problem when the page has its neighbours
+in the same column. When a number or dash could be a label or could be math, the reading is `low_confidence`. A mixed number set with a
+small fraction ("45½") is `mixed`; if the fraction sits so low that it could be a power too, it is `low_confidence`. More `glyph_unused`
+cases: the end of a cut expression ("4 cm x 60 = 240" is never "60 = 240") and a decimal that goes on ("0.333…").
+A font that carries its own code table (every LaTeX file) is now read by that table (`engine/fontfile.py`, also needed in the browser). A
+name the glyph list does not know, or a text map that disagrees on a digit or sign, still gives `unknown_symbol`. A mark lowered by a tenth of
+the letter size or more is `sub` ("y sub two"), and a small number level with a full-size line is `layout`, never ok.
+Job 050, steps 3 to 6 (fh1, Dec 23). No field was renamed; these are the same node types used in more places:
+- **Blank to fill in.** An answer line in a sum is `{"t":"text","v":"blank"}`, spoken "blank" ("x equals blank"). Typed underscores have their glyph
+  ids in `g`. A line that was drawn, not typed, has `"g": []` and `"line": k` (engine/answers.py).
+- **Words in the math.** A `text` leaf after a number can be a unit or a thing ("5 meters", "3 boys"), and a `text` leaf before "=" can name the value
+  ("Minimum = 4"). A rate is ONE text leaf with its slash, "km/mm", spoken "kilometers per millimeter" (engine/units.py). "6 meters / 144 mm" is a
+  `frac` whose `n` and `d` are rows of number and text, with `"g": [slash]` and `"bar": []`.
+- **Several lines, one reading.** Working that goes on under itself ("= 12", "= 3 x 4") is one row, and that row carries `"lines"`
+  (engine/chains.py). Anything that draws a box should use `bbox`, which covers all the lines.
+- **Roots.** A root can sit in the top or bottom of a fraction, and a fraction can sit under a root. `"i"` holds the small index of a root ("cube root of").
+- **Dollars.** The tree keeps the printed order ("$" then the number). The speech puts the word after the amount: "$339" is "three hundred
+  thirty nine dollars", "$1" is "one dollar". "$5x" stays "dollars five x".
+- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`,
+  `beside.py`. Copying all of
+  `engine/*.py` and `engine/model/*.json` is safest.
+
+Job 050, reviewer rounds (fh1, Dec 23). No new field and no new `why`. More `low_confidence` problems come from what stands beside the math on its
+printed line (`engine/beside.py`): a word next to it that can belong to the sum ("half of 3 + 4", "7 R 2"), parts that stand far apart, a sign with
+a line under it ("<" underlined is how some people type "less than or equal to"), a letter x that may be a times sign, "3rd" or a typed degree
+sign, a word cut in two, a word the engine does not know straight after or before a sum with "=" ("60 = 6 tens"), a list of answers ("x = 3 or -3"),
+a remainder, a very short drawn line inside a sum, and a sentence that goes on from the line above. In fonts, a character whose glyph name, text map
+and TrueType tables do not agree is now `unknown_symbol`, letters and signs included (it was digits and common signs only). Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
+Round 8 adds, also as `low_confidence`: the letter of the first choice after "=", "in" and capital units after a number, a lone letter or a letter ratio
+cut off before the math, a word and a dash before a number, "or less", "add 3", "half of" before a sum, a name typed against a bracket (GCF(12, 18)),
+fractions added in a column, a tall brace, and the letter O between numbers. Fonts of the kind Word and Chrome write are checked against their own file
+now (`unknown_symbol`).
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
@@ -44,6 +86,9 @@ report["pages_picture_only"]: page numbers that are one picture with no text. Th
 report["pages_not_fixed"] (fh1, job 040): `[{"page": n, "formulas": [ids], "why": "<plain words>"}]` for pages whose math was read but
 could not be tagged (today: math drawn inside a Form XObject, which the page may reuse). The app should tell the teacher these pages still
 have untagged math.
+It also lists pages whose drawing commands are broken (`why`: "some drawing commands on this page are malformed; rewriting them
+could change how the page looks, so nothing on it was tagged"); each formula there is in `formulas_skipped` with why
+`page_commands_broken`.
 
 report["pages_with_unread_drawings"] (fh1, job 040): `[{"page": n, "drawings": [{"bbox": [x0, y0, x1, y1], "kind": "table" | "diagram" |
 "picture", "marks": k}]}]` for pages that hold a drawing no reading covers: a coordinate plane, a shape, a number line, a table of
@@ -60,6 +105,11 @@ missed, so read it as "this page has at least these".
 - FROZEN A: MCAS 2025, grades 3–8 and 10, English (doe.mass.edu/mcas/2025/release/gN-math.pdf). Same publisher, unseen year.
 - FROZEN B: other publishers with no labels: New York 2024 + 2025 grades 3–8 released math, plus at least 2 other sources (another state, or openly licensed worksheets made in Word / Google Docs).
   Labels: two separate AI labelers read page IMAGES without seeing our output; disagreements go to a third pass; keep the raw labels. Call it what it is: AI-labeled, not human-labeled.
+- FROZEN C (fh4 job 030, Dec 23): 16 openly licensed worksheet and lesson PDFs (not state tests), split BY DOCUMENT from 33 with seed 20261231
+  (`python3 -m data.worksheets split`); the other 17 are DEV-3 (practice). Which document is on which side: `split` column of data/worksheets-files.csv.
+  Files and labels: ~/Hackathons/_data/forge/frozen/C. 40 pages by seed 20261232. Two separate AI labelers from page images, a third settles. Never run
+  the engine, the finder or plain_ai on FROZEN C, and never hand its cases to fh1; the planner orders one scored run after the engine freezes.
+  It is the unseen test for AI for Humanity. bench/score.py treats every FROZEN C document name as frozen.
 - NY 2023 grade 3 (the demo page) is DEV, never reported as a test result.
 - Alt text is only used as a label when it describes math (numbers, operators, "over"), not pictures or charts. Log how many were kept and dropped, and why.
 

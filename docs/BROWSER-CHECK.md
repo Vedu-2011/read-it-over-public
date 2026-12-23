@@ -80,3 +80,25 @@ Checks:
   change for model mode did not change the default output.
 
 Still not checked: Firefox and Safari, memory use, a cold-cache phone, and self-hosting Pyodide (it still comes from the CDN).
+
+## Speed on 60 page files (fh1, job 050, Wed Dec 23 2026)
+Goal: under 0.6 s a page in the browser, read and fix together. **Met on every file, in processor time.**
+
+`node engine/browser_check/speed_run.mjs out.json files...` reads and fixes each file once, one after the other. The
+Mac was busy with other jobs (load 55 to 110 on 8 cores), so clock time says more about the Mac than about the app.
+Processor seconds come from Chrome itself. Raw numbers: `docs/evidence/browser-speed.json`.
+
+| File | Pages | Readings | Processor s a page (read + fix) | Clock s a page on the busy Mac (read only) |
+|---|---|---|---|---|
+| New York 2023 grade 3 | 29 | 31 | 0.14 | 0.29 |
+| New York 2023 grade 8 | 36 | 36 | 0.16 | 0.43 |
+| New York pages | 60 | 65 | 0.13 | 0.24 |
+| Utah grade 8 book pages | 60 | 346 | 0.23 | 0.58 |
+| Algebra book, about 39 sums a page | 60 | 2,315 | 0.31 | 0.60 |
+| Another algebra book, the slowest pages | 60 | 1,171 | 0.47 | 1.00 |
+
+- An earlier run of the two algebra files gave 0.42 and 0.57 processor seconds a page. So the slowest file is close to
+  the goal, not far under it.
+- On a busy computer the slowest file takes longer than 0.6 s a page by the clock (1.0 s here).
+- Not timed: a phone, a school laptop, Safari, Firefox.
+- 43 of the 60 Utah pages already carry tag marks, so the app leaves them alone and writes no formula into that file.

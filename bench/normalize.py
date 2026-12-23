@@ -57,6 +57,43 @@ def _number(match: re.Match[str]) -> str:
     return " " + " ".join(words) + " "
 
 
+_BOTTOMS = {
+    "half": 2, "halves": 2, "third": 3, "thirds": 3, "fourth": 4, "fourths": 4,
+    "quarter": 4, "quarters": 4, "fifth": 5, "fifths": 5, "sixth": 6, "sixths": 6,
+    "seventh": 7, "sevenths": 7, "eighth": 8, "eighths": 8, "ninth": 9, "ninths": 9,
+    "tenth": 10, "tenths": 10, "eleventh": 11, "elevenths": 11, "twelfth": 12,
+    "twelfths": 12, "thirteenth": 13, "thirteenths": 13, "fourteenth": 14,
+    "fourteenths": 14, "fifteenth": 15, "fifteenths": 15, "sixteenth": 16,
+    "sixteenths": 16, "seventeenth": 17, "seventeenths": 17, "eighteenth": 18,
+    "eighteenths": 18, "nineteenth": 19, "nineteenths": 19, "twentieth": 20,
+    "twentieths": 20, "hundredth": 100, "hundredths": 100,
+}
+_DIGIT_WORDS = "one|two|three|four|five|six|seven|eight|nine"
+_TOP_WORDS = (
+    rf"(?:(?:{_DIGIT_WORDS}) hundred (?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
+    rf"(?: (?:{_DIGIT_WORDS}))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen"
+    rf"|eighteen|nineteen|(?:{_DIGIT_WORDS}))?"
+    rf"|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?: (?:{_DIGIT_WORDS}))?"
+    rf"|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+    rf"|{_DIGIT_WORDS})"
+)
+_ORDINAL_FRACTION = re.compile(
+    rf"(?<![a-z])({_TOP_WORDS}) ({'|'.join(sorted(_BOTTOMS, key=len, reverse=True))})(?![a-z])")
+
+
+def _ordinal_fraction(match: re.Match[str]) -> str:
+    """Read 'five twelfths' as 'five over twelve'.
+
+    Singular ordinals ("one third", "one half") only follow "one" and plural ones
+    only follow other tops, so "the twenty fifth term" is never read as 20/5.
+    """
+    top, bottom = match[1], match[2]
+    plural = bottom.endswith("s") or bottom == "halves"
+    if plural == (top == "one"):
+        return match[0]
+    return f"{top} over {_number(_NUMBER.match(str(_BOTTOMS[bottom])))[1:-1]}"
+
+
 def normalize_speech(speech: str) -> str:
     """Convert equivalent math speech to lowercase words without guessing layout."""
     text = _SUPERSCRIPT.sub(lambda m: "^" + unicodedata.normalize("NFKC", m[0]), speech)
@@ -74,11 +111,5 @@ def normalize_speech(speech: str) -> str:
                   lambda m: "to power of " + {"second": "two", "third": "three"}[m[1]], text)
     text = re.sub(r"\b(squared|cubed)\b",
                   lambda m: "to power of " + ("three" if m[0] == "cubed" else "two"), text)
-    text = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+"
-                  r"(half|halves|thirds|fourths|fifths|sixths|sevenths|eighths|ninths|tenths)\b",
-                  lambda m: m[1] + " over " + {
-                      "half": "two", "halves": "two", "thirds": "three", "fourths": "four",
-                      "fifths": "five", "sixths": "six", "sevenths": "seven", "eighths": "eight",
-                      "ninths": "nine", "tenths": "ten",
-                  }[m[2]], text)
+    text = _ORDINAL_FRACTION.sub(_ordinal_fraction, text)
     return " ".join(text.split())

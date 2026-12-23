@@ -74,7 +74,7 @@ def test_new_notation_that_could_mean_two_things_is_cant_tell(text):
 
 def test_typed_fractions_stay_together():
     assert said_ok(page((72, 700, 12, "Add 1/2 + 1/4 = 3/4"))) == [
-        "one divided by two plus one divided by four equals three divided by four"]
+        "one half plus one fourth equals three fourths"]
 
 
 def test_large_raised_power_is_a_power():

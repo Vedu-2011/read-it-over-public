@@ -24,22 +24,25 @@ longer answer.
 
 ## Pages without an answer key (New York 2023, grades 4 to 8)
 
-My app gives 150 confident readings there. Compared with Claude:
+My app gives 158 confident readings there. Compared with Claude:
 
 | Claude read | Same as my app |
 |---|---|
-| the picture | 150 of 150 |
-| the stored text | 104 of 150 |
+| the picture | 157 of 158 |
+| the stored text | 111 of 158 |
 
-- Most of the 46 are "can't tell" from Claude, because the file stores the letters broken. A few are wrong readings, such
+- This is counted on the readings my app gives. An earlier build gave 150 of them (150 and 104 matched), so the bottom number
+  moved because the app reads more now. Claude's answers are the same ones; nothing was asked again.
+- The one that is not in Claude's picture answers is "x equals blank" (grade 8, page 29, question 43). The page prints
+  "Answer x = ______". I looked at the page: my app's reading is right.
+- Most of the 47 are "can't tell" from Claude, because the file stores the letters broken. A few are wrong readings, such
   as a power put on the wrong part.
 - Two readers agreeing is good evidence, not proof. They could share a mistake.
 
 ## What my app misses
 
-From the pictures Claude listed 341 items on these five tests, and 193 of them are not in my app's list. Many are single
+From the pictures Claude listed 341 items on these five tests, and 189 of them are not in my app's list. Many are single
 letters or point names, which I leave out on purpose. Real misses are fractions, inequalities and roots:
 
 - on pages that are one big picture with no text (19 of 198 pages in the six tests)
 - inside drawn tables and diagrams
-- three square roots my app marks "can't tell"

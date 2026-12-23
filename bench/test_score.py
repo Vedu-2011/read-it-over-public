@@ -78,3 +78,13 @@ class ScoreTests(unittest.TestCase):
             self.assertIn("test-commit", log)
             self.assertIn("started", log.splitlines()[0])
             self.assertIn("failed", log.splitlines()[1])
+
+
+class FrozenCNames(unittest.TestCase):
+    def test_frozen_c_document_names_count_as_frozen(self):
+        from bench import score as s
+        self.assertTrue(s.FROZEN_C_DOCS, "data/worksheets-files.csv should list FROZEN C documents")
+        name = sorted(s.FROZEN_C_DOCS)[0]
+        self.assertTrue(s.frozen_marker(name))
+        self.assertFalse(s.frozen_marker("sm35-p9"))  # a DEV-3 document
+

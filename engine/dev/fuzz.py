@@ -17,9 +17,10 @@ import random
 import tempfile
 import time
 import traceback
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from pypdf import PdfWriter
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject
 
 from bench.score import frozen_path
@@ -192,27 +193,32 @@ def made_up(k: int) -> tuple[str, bytes]:
 
 
 def _run(pdf: bytes, doc: str, pages=None) -> tuple[float, int, str | None]:
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     try:
         readings = read(pdf, doc, pages)
         if pages is None:
             fix(pdf, readings)
     except Exception:  # noqa: BLE001 (the point of a fuzz run is to catch and list every crash)
-        return time.perf_counter() - t0, 0, traceback.format_exc(limit=6)
-    return time.perf_counter() - t0, len(readings), None
+        return time.process_time() - t0, 0, traceback.format_exc(limit=6)
+    return time.process_time() - t0, len(readings), None
 
 
-def fuzz_made_up(n: int) -> dict:
+def _one_made_up(k: int) -> tuple[int, str, float, str | None]:
+    kind, pdf = made_up(k)
+    took, _, err = _run(pdf, f"fz{k}")
+    return k, kind, took, err
+
+
+def fuzz_made_up(n: int, jobs: int = 1) -> dict:
     crashes, slow, times, kinds = [], [], [], {k: 0 for k in KINDS}
-    for k in range(n):
-        kind, pdf = made_up(k)
-        kinds[kind] += 1
-        took, _, err = _run(pdf, f"fz{k}")
-        times.append(took)
-        if err:
-            crashes.append({"page": k, "kind": kind, "error": err})
-        if took > SLOW:
-            slow.append({"page": k, "kind": kind, "seconds": round(took, 2)})
+    with ProcessPoolExecutor(jobs) as pool:
+        for k, kind, took, err in pool.map(_one_made_up, range(n), chunksize=25):
+            kinds[kind] += 1
+            times.append(took)
+            if err:
+                crashes.append({"page": k, "kind": kind, "error": err})
+            if took > SLOW:
+                slow.append({"page": k, "kind": kind, "seconds": round(took, 2)})
     times.sort()
     return {"pages": n, "kinds": kinds, "crashes": crashes, "slow": slow,
             "max_seconds": round(times[-1], 3), "median_seconds": round(times[len(times) // 2], 3)}
@@ -222,26 +228,39 @@ def real_files() -> list[Path]:
     return [p for p in sorted(DATA.glob("*.pdf")) if not frozen_path(p)]
 
 
-def fuzz_real() -> dict:
-    crashes, slow, worst, pages, fix_worst = [], [], (0.0, ""), 0, (0.0, "")
-    for path in real_files():
-        pdf = path.read_bytes()
-        count = len(read_pages(pdf))
-        for n in range(1, count + 1):
-            took, _, err = _run(pdf, path.stem, [n])
-            pages += 1
-            if err:
-                crashes.append({"doc": path.stem, "page": n, "error": err})
-            if took > SLOW:
-                slow.append({"doc": path.stem, "page": n, "seconds": round(took, 2)})
-            worst = max(worst, (took, f"{path.stem} p{n}"))
-        took, _, err = _run(pdf, path.stem)       # whole file: read + fix
+def _one_file(path: Path, most: int | None = None) -> dict:
+    """Every page of a file alone, then the whole file with fix(). most: only that many pages, spread over the file."""
+    pdf, crashes, slow, worst = path.read_bytes(), [], [], (0.0, "")
+    count = len(read_pages(pdf))
+    numbers = list(range(1, count + 1))
+    if most and count > most:
+        numbers = sorted({1 + k * (count - 1) // (most - 1) for k in range(most)})
+        writer, source = PdfWriter(), PdfReader(io.BytesIO(pdf))
+        for n in numbers:
+            writer.add_page(source.pages[n - 1])
+        out = io.BytesIO()
+        writer.write(out)
+        pdf = out.getvalue()
+    for k, n in enumerate(numbers, 1):
+        took, _, err = _run(pdf, path.stem, [k])
         if err:
-            crashes.append({"doc": path.stem, "page": "whole file", "error": err})
-        fix_worst = max(fix_worst, (took / count, path.stem))
-    return {"files": len(real_files()), "pages": pages, "crashes": crashes, "slow": slow,
-            "max_page_seconds": round(worst[0], 3), "max_page": worst[1],
-            "max_whole_file_seconds_per_page": round(fix_worst[0], 3), "max_whole_file": fix_worst[1]}
+            crashes.append({"doc": path.stem, "page": n, "error": err})
+        if took > SLOW:
+            slow.append({"doc": path.stem, "page": n, "seconds": round(took, 2)})
+        worst = max(worst, (took, f"{path.stem} p{n}"))
+    took, _, err = _run(pdf, path.stem)       # whole file: read + fix
+    if err:
+        crashes.append({"doc": path.stem, "page": "whole file", "error": err})
+    return {"pages": len(numbers), "crashes": crashes, "slow": slow, "worst": worst, "whole": (took / len(numbers), path.stem)}
+
+
+def fuzz_files(paths: list[Path], jobs: int = 1, most: int | None = None) -> dict:
+    with ProcessPoolExecutor(jobs) as pool:
+        rows = list(pool.map(_one_file, paths, [most] * len(paths)))
+    worst, whole = max(r["worst"] for r in rows), max(r["whole"] for r in rows)
+    return {"files": len(paths), "pages": sum(r["pages"] for r in rows), "crashes": [c for r in rows for c in r["crashes"]],
+            "slow": [c for r in rows for c in r["slow"]], "max_page_seconds": round(worst[0], 3), "max_page": worst[1],
+            "max_whole_file_seconds_per_page": round(whole[0], 3), "max_whole_file": whole[1]}
 
 
 def pixels(docs: list[str]) -> list[dict]:
@@ -268,17 +287,24 @@ def main() -> None:
     ap.add_argument("--pages", type=int, default=2000)
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--pixels", nargs="*", default=[])
+    ap.add_argument("--worksheets", type=int, default=0, help="up to this many pages of every DEV-3 practice worksheet")
+    ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--out")
     a = ap.parse_args()
-    result = {"slow_limit_seconds": SLOW}
+    result = {"slow_limit_seconds": SLOW, "clock": "processor seconds"}
     if a.pages:
-        result["made_up"] = fuzz_made_up(a.pages)
+        result["made_up"] = fuzz_made_up(a.pages, a.jobs)
         print("made-up:", {k: v for k, v in result["made_up"].items() if k not in ("crashes", "slow")},
               "crashes", len(result["made_up"]["crashes"]), "slow", len(result["made_up"]["slow"]))
     if a.real:
-        result["real"] = fuzz_real()
+        result["real"] = fuzz_files(real_files(), a.jobs)
         print("real:", {k: v for k, v in result["real"].items() if k not in ("crashes", "slow")},
               "crashes", len(result["real"]["crashes"]), "slow", len(result["real"]["slow"]))
+    if a.worksheets:
+        files = [p for p in sorted((DATA / "worksheets" / "dev3").glob("*.pdf")) if not frozen_path(p)]
+        result["worksheets"] = fuzz_files(files, a.jobs, a.worksheets)
+        print("worksheets:", {k: v for k, v in result["worksheets"].items() if k not in ("crashes", "slow")},
+              "crashes", len(result["worksheets"]["crashes"]), "slow", len(result["worksheets"]["slow"]))
     if a.pixels:
         result["pixels"] = pixels(a.pixels)
         for p in result["pixels"]:

@@ -2,7 +2,7 @@
 // engine/model/relations.json) and the input PDF from memory, runs read + fix in rules and model
 // mode inside Chromium, and saves both fixed PDFs plus timings and network byte counts.
 // usage: node engine_run.mjs <input.pdf> <out-dir> <info.json>
-import { chromium } from '~/Hackathons/other/node_modules/playwright/index.mjs';
+import { chromium } from './playwright.mjs';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

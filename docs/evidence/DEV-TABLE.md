@@ -195,11 +195,11 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 
 ## Made-up TEST pages (NOT a real-world result)
 
-80 made-up pages (seeds 20001–20080, never trained or calibrated on), 1223 expressions. Exact = the whole tree matches the one that was drawn.
+80 made-up pages (seeds 20001–20080, never trained or calibrated on), 703 expressions. Exact = the whole tree matches the one that was drawn.
 
 | Method | Exact trees | 95% interval (by page) |
 |---|---|---|
-| Rules | 1157/1223 = 94.6% | 93.2%–95.9% |
-| Model | 1193/1223 = 97.5% | 96.5%–98.4% |
-| Model + checker: answered | 1145/1223 = 93.6% | 92.2%–94.9% |
-| Model + checker: exact of answered | 1145/1145 = 100.0% | 100.0%–100.0% |
+| Rules | 695/703 = 98.9% | 98.2%–99.6% |
+| Model | 700/703 = 99.6% | 99.0%–100.0% |
+| Model + checker: answered | 663/703 = 94.3% | 92.6%–95.9% |
+| Model + checker: exact of answered | 663/663 = 100.0% | 100.0%–100.0% |

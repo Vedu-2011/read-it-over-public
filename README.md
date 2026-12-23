@@ -74,6 +74,20 @@ whose letters are drawn as shapes. I used these pages to find and fix mistakes, 
 result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
 with a fraction, power or root.
 
+**Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
+expressions from 17 openly licensed worksheets and lessons, not state tests. The labels are AI labels, made from page pictures.
+95% intervals redraw whole documents.
+
+| | Before | Now |
+|---|---:|---:|
+| Found | 55% (34% to 74%) | 81% (72% to 89%) |
+| Right, other wording allowed | 29% (16% to 44%) | 76% (68% to 83%) |
+| Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
+| Said ok, but not what the label says | 2% (0% to 5%) | 2% (0% to 5%) |
+
+The last row is 4 readings. I looked at all 4 on the page: my app says where the root ends and the label does not, so the
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
+
 A finder that never saw any 2023 test still marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
 earlier years (`docs/evidence/FINDER.md` lists what it does not show).
@@ -89,8 +103,11 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
 
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
 - **From the text stored in the file, the way you would paste it, it cannot get what the file lost.** On five New York
-  tests, 104 of the 150 expressions my app reads came back right. The rest were mostly "can't tell".
-- **All 150 of my app's confident readings on those five tests match what Claude read from the pictures.**
+  tests (grades 4 to 8), 111 of the 158 expressions my app reads came back right. The rest were mostly "can't tell".
+- **157 of my app's 158 confident readings on those five tests match what Claude read from the pictures.** The other one is
+  "x equals blank" for a printed "x = ______". Claude's list does not have it; I looked at the page and the reading is right.
+- Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
+  app reads more now.
 
 So my app is not a better reader than a big AI model. It writes the words into the same PDF, on the right marks, in the
 browser, with nothing uploaded and no cost per page, and it says "can't tell" when its checks fail.
@@ -100,19 +117,17 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Pages that are one big picture are not read at all. That is 19 of the 198 pages in New York's 2023 tests. The report
   lists them (`pages_picture_only`).
 - Numbers and fractions inside drawn tables and diagrams are often shapes, not text, and are missed.
-
 - Rules build the expressions by default. The relation model did not beat them on real DEV files, so it is opt-in.
   Fractions and mixed numbers are checked on real files most; powers and roots have few real examples.
 - Pages whose letters are drawn as shapes, with hidden machine-read text behind them, are not read.
 - A symbol drawn as a shape (some files draw π, θ or √ that way) cannot be read. The expression comes out as
   "can't tell".
-- "Can't tell" is also the answer for absolute values, ratios like 1:2, factorials, units inside an equation (12 cm)
-  and powers typed with ^.
+- "Can't tell" is also the answer when the words beside the math are part of it ("20 divided by 4 = 5", "5 feet 6 inches =
+  66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
-- Roots whose top line is typed as a row of minus signs come out as "can't tell" (3 in the NY 2023 grade 8 test).
 - Pages that already have tags are left alone, so already-tagged files (like the MA 2022 test) get no
   formulas yet.
-- Math drawn inside form XObjects is skipped.
+- Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
 - No screen reader was tested and no screen reader user has tried it. The reading order in `docs/evidence/`

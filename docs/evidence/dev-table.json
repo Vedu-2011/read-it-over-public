@@ -1303,7 +1303,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 13,
+   "unmatched_predictions": 17,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -1519,7 +1519,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 13,
+   "unmatched_predictions": 17,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3033,7 +3033,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 13,
+   "unmatched_predictions": 17,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3249,7 +3249,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 13,
+   "unmatched_predictions": 17,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3972,39 +3972,39 @@
  ],
  "synthetic_test": {
   "rules": {
-   "right": 1157,
-   "of": 1223,
+   "right": 695,
+   "of": 703,
    "ci95": [
-    0.9322,
-    0.9589
+    0.9815,
+    0.9958
    ]
   },
   "model": {
-   "right": 1193,
-   "of": 1223,
+   "right": 700,
+   "of": 703,
    "ci95": [
-    0.9651,
-    0.9843
+    0.9902,
+    1.0
    ]
   },
   "model_checker_answered": {
-   "right": 1145,
-   "of": 1223,
+   "right": 663,
+   "of": 703,
    "ci95": [
-    0.9225,
-    0.9492
+    0.9264,
+    0.9594
    ]
   },
   "model_checker_exact": {
-   "right": 1145,
-   "of": 1145,
+   "right": 663,
+   "of": 663,
    "ci95": [
     1.0,
     1.0
    ]
   },
   "documents": 80,
-  "expressions": 1223
+  "expressions": 703
  },
  "verdict": "- Official scorer, answering everything: rules and model TIE (60 exact each of 108). With the checker: rules 59 exact of 90 answered (31 wrong), model 58 exact of 79 answered (21 wrong).\n- Wording-tolerant, answering everything: the rules WIN (91 vs 81 exact of 108). With the checker: rules 90 exact of 90 answered (0 wrong), model 79 exact of 79 answered (0 wrong).",
  "per_expression_model": [
@@ -4564,7 +4564,7 @@
    "doc": "ma2024g10",
    "id": "p29-ma4",
    "kind": "exponent",
-   "confidence": 0.9109819996304409,
+   "confidence": 0.9109819996304404,
    "check_ok": true,
    "exact": true
   },

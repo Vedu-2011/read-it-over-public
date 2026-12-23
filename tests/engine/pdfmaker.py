@@ -23,8 +23,8 @@ def simple_font(writer: PdfWriter, base: str = "Helvetica", width: int = 500, di
         NameObject("/Subtype"): NameObject("/Type1"),
         NameObject("/BaseFont"): NameObject("/" + base),
         NameObject("/FirstChar"): NumberObject(32),
-        NameObject("/LastChar"): NumberObject(126),
-        NameObject("/Widths"): ArrayObject([NumberObject(width)] * 95),
+        NameObject("/LastChar"): NumberObject(255),
+        NameObject("/Widths"): ArrayObject([NumberObject(width)] * 224),
     })
     if differences is not None:
         diffs = ArrayObject()
