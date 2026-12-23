@@ -1,6 +1,18 @@
 # Read It Over
 
 Read It Over finds the math in a worksheet PDF and writes it into the file as words a screen reader can say.
+It runs on your computer or in your browser. The PDF is never uploaded.
+
+**Live site:** LIVE_URL_HERE
+
+![Question 16 of the New York 2023 grade 3 test on the Read It Over site: each fraction now has words beside it, like "four fourths" and "two halves"](docs/evidence/paint/readme-q16.jpg)
+
+**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **Use the New York page**, then
+**Download fixed PDF**. Look at the fixed PDF's tags (or open it with a screen reader): question 16 now has a Formula tag that
+says "four fourths", where the original file only stores "4", "4". The reports behind every number below are in
+[`docs/evidence/`](docs/evidence/).
+
+## What it does
 On page 9 of the PDF of the New York 2023 grade 3 released math test (printed page 8), question 16 asks "Which fraction is equivalent to
 4/4?". The original file only stores "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
@@ -87,9 +99,9 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (879 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (882 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
-`~/Hackathons/_data/forge`. With them, 890 pass. The scores also need the Massachusetts answer key taken from its PDFs
+`~/Hackathons/_data/forge`. With them, 893 pass. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
@@ -164,23 +176,23 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
-- The NY 2023 grade 3 file is the DEV file. The frozen test files have not been opened.
+- The NY 2023 grade 3 file is the DEV file. The engine has not run on the frozen test files; one logged run counted the Frozen A labels.
 
 ## License and other people's work
 
-My code is under the [MIT license](LICENSE). These parts are not mine and keep their own terms:
+My code is under the [MIT license](LICENSE). The test pages, worksheet crops, font outlines and libraries that are not mine keep
+their own terms. [`docs/CREDITS.md`](docs/CREDITS.md) lists every picture, PDF, font and data file with its source, license and
+a link to the license page.
 
-- `web/public/samples/ny2023-grade3-page9.pdf`, the test files made from it in `web/tests/fixtures/`, and the pictures and question
-  text on the site. From the New York State Education Department. *2023 NYS Testing Program Grade 3 Mathematics Test Released
-  Questions.* Internet. Available from <https://www.nysedregents.org/ei/ei-math.html>; accessed 22 December 2026.
+- The New York pictures and the sample page are from the New York State Education Department. *Grade 3–8 Mathematics Tests,
+  2023 Released Questions.* Internet. Available from <https://www.nysedregents.org/ei/ei-math.html>; accessed 22 December 2026.
   [Their terms](https://www.nysed.gov/terms-of-use) allow free educational use with this credit. Any commercial use needs their
   written permission first.
-- The short math pictures on the home page also come from New York's other 2023 tests (same source) and from Massachusetts'
-  released MCAS tests. [`data/SOURCES.md`](data/SOURCES.md) has the links and terms.
+- The worksheet crops in `docs/evidence/worksheets/` are from CC BY and US government (public domain) worksheets. Worksheets whose
+  license allows no changed copies get no picture.
 - `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
-  Mozilla's pdf.js (Apache-2.0). Pyodide (MPL-2.0) is loaded when you fix a file.
-- The practice worksheets are US government work (public domain), CC BY, or CC BY-NC-ND (no commercial use, no changes). `data/worksheets.csv` lists each one with its license. The small page
-  pictures in `docs/evidence/worksheets/` come from them, and `docs/evidence/fix-ny2023g3-chrome-fixed.png` is a page of the New York test above.
+  Mozilla's pdf.js (Apache-2.0). The site loads Pyodide (MPL-2.0) from jsDelivr when you fix a file. The 3D letters use outlines
+  from the Lexend font (SIL Open Font License, [notice](web/components/three/LEXEND-OFL.txt)).
 
 ## AI use
 
