@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import io
 
+import pytest
 from pypdf import PdfWriter
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject, NumberObject
 
 from engine import read
 from tests.engine.pdfmaker import _stream, cmap, make_pdf
 from tests.engine.test_adversary import HELVETICA_WIDTHS
+from tests.engine.test_adversary_ink import speeches
+from tests.engine.test_adversary_r6 import t
+from tests.engine.test_tables import _cell_width, _fonts
 
 EXTRA = {"\u00b7": 278, "\u00d7": 584, "\u2013": 556}
 EN = "\u2013"
@@ -187,3 +191,29 @@ def test_two_fractions_side_by_side_stay_sure():
     pdf = gdocs(runs=[("3", 80, 130, 12), ("4", 80, 146, 12), ("5", 130, 130, 12), ("8", 130, 146, 12)],
                 rects=[(78, 134, 10, 0.75), (128, 134, 10, 0.75)])
     assert sorted(sure(pdf)) == ["five eighths", "three fourths"]
+
+
+@pytest.mark.parametrize("words", ["Roll a number cube (1-6).", "Complete problems (1-12).", "Spin the spinner (1-8) twice."])
+def test_a_range_in_brackets_is_not_sure(words):
+    assert not sure(gdocs([words]), 0)
+
+
+@pytest.mark.parametrize("words", ["8 ___ 2 = 4", "12 ___ 7 = 5", "9 ___ 3 = 27"])
+def test_a_number_before_a_missing_sign_blank_is_not_dropped_for_sure(words):
+    assert not sure(gdocs([words]), 0)
+
+
+def test_a_blank_after_a_sure_problem_number_stays_sure():
+    assert sure(gdocs(["1.   ___ + 4 = 7"]), 0)
+
+
+def test_a_small_table_frame_filled_as_one_path_splits_cells():
+    size, x, y = 12, 72, 640
+    wa = _cell_width("2+3", size)
+    xr = x + wa + 0.25
+    right = xr + 25
+    frame = (f"{x-3} {y-5} {right-x+3:.2f} 0.5 re {x-3} {y+13} {right-x+3:.2f} 0.5 re "
+             f"{x-3} {y-5} 0.5 18.5 re {right:.2f} {y-5} 0.5 18.5 re {xr-0.25:.2f} {y-5} 0.5 18.5 re f\n")
+    ops = frame + t("2+3", x, y, size) + t("45", round(x + wa + 0.5, 2), y, size)
+    assert "two plus three hundred forty five" not in [s for st, s in speeches(make_pdf(ops.encode("latin-1"), _fonts()))
+                                                       if st == "ok"]

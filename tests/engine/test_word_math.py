@@ -73,11 +73,20 @@ def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
     assert read(WORDS, data, flags=4) == []
 
 
-LETTERS = "0123456789+=() xyab"
+LETTERS = "0123456789+=() xyabh"
 DRAWN = {c: k + 1 for k, c in enumerate(LETTERS)}
 
 
-def word_equation(draws: str, says: list[str]) -> list[str]:
+def ranges_cmap(codes: dict[int, str]) -> bytes:
+    """The same text map written as one-code ranges instead of single entries."""
+    lines = [b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap",
+             b"1 begincodespacerange <0000> <FFFF> endcodespacerange", f"{len(codes)} beginbfrange".encode()]
+    lines += [f"<{c:04X}> <{c:04X}> <{t.encode('utf-16-be').hex().upper()}>".encode() for c, t in codes.items()]
+    lines += [b"endbfrange", b"endcmap CMapName currentdict /CMap defineresource pop end end"]
+    return b"\n".join(lines)
+
+
+def word_equation(draws: str, says: list[str], ranges: bool = False) -> list[str]:
     """A Type0 font of Word's kind: codes are drawing numbers; says[k] is the text map's entry for draws[k]."""
     data = truetype({(3, 1): {ord(c): g for c, g in DRAWN.items()}})
 
@@ -91,7 +100,8 @@ def word_equation(draws: str, says: list[str]) -> list[str]:
         f = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type0"),
                               NameObject("/BaseFont"): NameObject("/ABCDEF+CambriaMath"), NameObject("/Encoding"): NameObject("/Identity-H"),
                               NameObject("/DescendantFonts"): ArrayObject([w._add_object(inner)]),
-                              NameObject("/ToUnicode"): _stream(w, cmap(codes, one_byte=False))})
+                              NameObject("/ToUnicode"): _stream(w, ranges_cmap(codes) if ranges else
+                                                                         cmap(codes, one_byte=False))})
         return w._add_object(f)
     content = f"BT /F1 14 Tf 72 640 Td <{''.join('%04X' % DRAWN[c] for c in draws)}> Tj ET".encode()
     return [s for status, s in speeches(make_pdf(content, {"/F1": build})) if status == "ok"]
@@ -109,3 +119,17 @@ def test_a_math_letter_given_once_is_read():
 ])
 def test_a_math_letter_given_twice_is_never_sure(draws, says):
     assert word_equation(draws, says) == []
+
+
+def test_word_italic_h_given_twice_is_never_sure():
+    """Word's math italic h is U+210E, outside the math letter block; given twice it is still doubled."""
+    assert word_equation("2h + 3 = 9", ["2", "\u210e" * 2, " ", "+", " ", "3", " ", "=", " ", "9"]) == []
+
+
+def test_a_letter_given_twice_in_a_range_entry_is_never_sure():
+    x = "\U0001d465" * 2
+    assert word_equation("6x + 2x = 8x", ["6", x, " ", "+", " ", "2", x, " ", "=", " ", "8", x], ranges=True) == []
+
+
+def test_a_range_entry_given_once_is_read():
+    assert word_equation("2x + 3 = 9", list("2\U0001d465 + 3 = 9"), ranges=True) == ["two x plus three equals nine"]

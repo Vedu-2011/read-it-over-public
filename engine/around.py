@@ -490,6 +490,9 @@ def signs_beside(near, away: float, second, gap: float) -> list[str]:
 
 def not_a_subtraction(page: PageContent, items: list[dict], before: list, after: list, size: float, safe) -> list[str]:
     """"pp. 12-15", "2026-2027", "5-3-2026", "Topic 5-2": numbers with hyphens that are pages, years, dates and names."""
+    for k in range(len(items) - 4):
+        if _bracket_range(page, items[k:k + 5], size):
+            return ["numbers with a hyphen in brackets, like a range of problems or the faces of a number cube"]
     unit = items[-1]["v"] if len(items) > 3 and items[-1]["t"] == "text" and items[-1]["g"] else None      # "5-10 cm"
     if unit:
         items = items[:-1]
@@ -521,6 +524,19 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
     if named and typed and up:
         return ["the word before these two numbers makes them a range"]
     return []
+
+
+def _bracket_range(page: PageContent, five: list[dict], size: float) -> bool:
+    """"(1-6)", "(1-12)": a typed hyphen pressed between two numbers, the smaller first, and nothing else in the brackets."""
+    opening, a, sign, b, closing = five
+    if [n["t"] for n in five] != ["op", "num", "op", "num", "op"] or (opening["v"], closing["v"]) not in (("(", ")"), ("[", "]")):
+        return False
+    if sign["v"] not in MINUS - {"\u2212"} or not _tight(page, [a, sign, b], size):
+        return False
+    try:
+        return float(a["v"].replace(",", "")) < float(b["v"].replace(",", ""))
+    except ValueError:
+        return False
 
 
 def _tight(page: PageContent, items: list[dict], size: float) -> bool:

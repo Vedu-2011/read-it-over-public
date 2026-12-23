@@ -472,19 +472,11 @@ def _styled(token: bytes) -> str:
 
 
 def _doubled_math(stream_ref) -> frozenset[int]:
-    """Codes whose map entry is one math letter written twice ("𝑝𝑝"). Word writes its equation letters so, and the pair
-    is not even always the drawn letter (in one file the drawn b of "2ab" says "𝑎𝑎"), so such a code has no reading."""
-    stream = stream_ref.get_object() if stream_ref is not None else None
-    if not isinstance(stream, StreamObject):
-        return frozenset()
-    out = set()
-    for block in re.findall(rb"beginbfchar(.*?)endbfchar", stream.get_data(), re.S):
-        tokens = _HEX.findall(block)
-        for src, dst in zip(tokens[0::2], tokens[1::2]):
-            text = _styled(dst)
-            if len(text) == 2 and text[0] == text[1] and "\U0001d400" <= text[0] <= "\U0001d7ff":
-                out.add(_hex_to_int(src))
-    return frozenset(out)
+    """Codes whose map entry is one math letter written twice ("𝑝𝑝", "ℎℎ"). Word writes its equation letters so, and the
+    pair is not even always the drawn letter (in one file the drawn b of "2ab" says "𝑎𝑎"), so such a code has no reading.
+    Single entries and ranges both count."""
+    return frozenset(code for code, text in _parse_to_unicode(stream_ref, _styled).items()
+                     if len(text) == 2 and text[0] == text[1] and _plain_letter(text[0]) != text[0])
 
 
 def _plain_letter(text: str) -> str:
@@ -493,7 +485,7 @@ def _plain_letter(text: str) -> str:
                    for c in text)
 
 
-def _parse_to_unicode(stream_ref) -> dict[int, str]:
+def _parse_to_unicode(stream_ref, decode=_utf16) -> dict[int, str]:
     if stream_ref is None:
         return {}
     stream = stream_ref.get_object()
@@ -504,15 +496,15 @@ def _parse_to_unicode(stream_ref) -> dict[int, str]:
     for block in re.findall(rb"beginbfchar(.*?)endbfchar", data, re.S):
         tokens = _HEX.findall(block)
         for src, dst in zip(tokens[0::2], tokens[1::2]):
-            out[_hex_to_int(src)] = _utf16(dst)
+            out[_hex_to_int(src)] = decode(dst)
     for block in re.findall(rb"beginbfrange(.*?)endbfrange", data, re.S):
         for line in re.finditer(rb"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f\s]*>|\[[^\]]*\])", block):
             lo, hi, dst = _hex_to_int(line.group(1)), _hex_to_int(line.group(2)), line.group(3)
             if dst.startswith(b"["):
                 for k, tok in enumerate(_HEX.findall(dst)):
-                    out[lo + k] = _utf16(tok)
+                    out[lo + k] = decode(tok)
             else:
-                base = _utf16(dst[1:-1])
+                base = decode(dst[1:-1])
                 if not base:
                     continue
                 for k in range(hi - lo + 1):

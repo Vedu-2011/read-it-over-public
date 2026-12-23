@@ -10,6 +10,8 @@ way Word, Google Docs and LaTeX store them. Each check only lowers a reading to 
   ten and "3\u00b2 means" stay sure.
 - Long division set in a table with no bracket: the divisor stands left of the line, on the dividend's baseline, so
   "21" over a line over "84" is not the fraction 21/84.
+- A number left out as a maybe problem number right before a reading that starts with a blank or a sign: in
+  "8 ___ 2 = 4" the 8 may be part of the problem ("8 divided by 2"), so "blank two equals four" is not sure.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ DIVISOR_REACH = 2.5   # a divisor stands this close (em) left of a long division
 BASELINE = 0.3        # marks on one baseline sit this close (em) in height
 OPEN, CLOSE = frozenset("(["), frozenset(")]")
 MINUS = frozenset("-\u2212\u2013")
+LABEL_REACH = 4.0     # a maybe problem number this close (em) before the reading may belong to it
+NEEDS_LEFT = frozenset("=+\u00d7\u00f7\u00b7*/<>\u2264\u2265")   # signs that need a number on their left
 
 
 def lookalikes(page: PageContent, tree: dict, used: set[int]) -> list[str]:
@@ -38,6 +42,7 @@ def lookalikes(page: PageContent, tree: dict, used: set[int]) -> list[str]:
         elif node["t"] == "frac" and node["bar"]:
             out += _long_division(page, node, used)
     out += _footnote_mark(page, tree, used)
+    out += _label_left_out(page, tree, used)
     return sorted(set(out), key=out.index)
 
 
@@ -154,3 +159,29 @@ def _under_a_line(page: PageContent, g, size: float) -> bool:
     b = vbox(g)
     return any(ln.visible and ln.kind == "hbar" and ln.bbox[0] <= b.cx <= ln.bbox[2] and 0 <= ln.bbox[1] - b.y1 <= 0.6 * size
                for ln in page.lines)
+
+
+def _first(node: dict) -> dict:
+    while node["t"] == "row" and node["c"]:
+        node = node["c"][0]
+    return node
+
+
+def _label_left_out(page: PageContent, tree: dict, used: set[int]) -> list[str]:
+    """A maybe problem number just before a reading that starts with a blank or a sign that needs a left side."""
+    first = _first(tree)
+    starts = (first["t"] == "text" and first["v"] == "blank") or (first["t"] == "op" and first["v"] in NEEDS_LEFT)
+    if not starts or not first.get("g") or not page.maybe_labels:
+        return []
+    g = page.glyphs[first["g"][0]]
+    size = g.size
+    if size <= 0:
+        return []
+    x0 = vbox(g).x0
+    for i in page.maybe_labels:
+        if i in used:
+            continue
+        h = page.glyphs[i]
+        if abs(h.origin[1] - g.origin[1]) <= BASELINE * size and 0 <= x0 - vbox(h).x1 <= LABEL_REACH * size:
+            return ["a number that may be a problem number stands right before this, so it may belong to the problem"]
+    return []

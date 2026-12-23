@@ -616,7 +616,7 @@ class _Walker:
             if visible:
                 self._pieces(path, (x0, y0, x1, y1), gs, stroked, pen, ref, start)
             return
-        ups = _uprights(flat or path, op in (b"s", b"b", b"b*")) if kind == "path" and visible else ()
+        ups = _uprights(flat or path, filled or op in (b"s", b"b", b"b*")) if kind in ("path", "shape") and visible else ()
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
                                    points=tuple(points), op=ref, start=start, visible=visible, uprights=ups))
 
