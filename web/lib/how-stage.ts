@@ -65,19 +65,18 @@ const put = (x: number, y: number, s: number) => `translate(${x.toFixed(1)}px, $
 const stand = (i: number, cx: number, line: number, s: number) => put(cx - midX(boxOf(i)) * s, line - footOf(i) * s, s);
 const home = put(VIEW.w / 2 - HOME.x * HOME.scale, VIEW.h / 2 - HOME.y * HOME.scale, HOME.scale);
 
-/* On a phone the equation stands on two lines, "− 5" under the first minus, so its marks can be bigger. */
-const PHONE_MARGIN = 320;
-const PHONE_FRACTION_Y = 2250;
-const PHONE_TAIL_Y = 4950;
+/* On a phone the equation breaks once, after "y =", so its marks can be bigger and nothing stands under the fraction. */
+const PHONE_MARGIN = 240;
+const PHONE_HEAD_Y = 900;
+const PHONE_REST_Y = 3850;
 const leftToRight = [...ids].sort((a, b) => midX(boxOf(a)) - midX(boxOf(b)));
-const tail = leftToRight.slice(-2);
-const firstLine = leftToRight.slice(0, -2).map(boxOf);
-const firstLeft = Math.min(...firstLine.map((b) => b[0]));
-const PHONE_S = (VIEW.w - 2 * PHONE_MARGIN) / (Math.max(...firstLine.map((b) => b[2])) - firstLeft);
-const minusLeft = boxOf(ids.find((i) => byId.get(i)!.ch === byId.get(tail[0])!.ch)!)[0];
-const phoneX = (x: number) => PHONE_MARGIN + (x - firstLeft) * PHONE_S;
-const homePhone = put(phoneX(0), PHONE_FRACTION_Y - HOME.y * PHONE_S, PHONE_S);
-const tailPhone = put(phoneX(minusLeft) - boxOf(tail[0])[0] * PHONE_S, PHONE_TAIL_Y - HOME.y * PHONE_S, PHONE_S);
+const head = leftToRight.slice(0, 2);
+const rest = leftToRight.slice(2).map(boxOf);
+const restLeft = Math.min(...rest.map((b) => b[0]));
+const PHONE_S = (VIEW.w - 2 * PHONE_MARGIN) / (Math.max(...rest.map((b) => b[2])) - restLeft);
+const phoneX = (x: number) => PHONE_MARGIN + (x - restLeft) * PHONE_S;
+const homePhone = put(phoneX(0), PHONE_REST_Y - HOME.y * PHONE_S, PHONE_S);
+const headPhone = put(PHONE_MARGIN - boxOf(head[0])[0] * PHONE_S, PHONE_HEAD_Y - HOME.y * PHONE_S, PHONE_S);
 
 /** One row, in stored order, packed to an exact width. Returns the centre of each mark. */
 function pack(row: number[], gap: number) {
@@ -109,13 +108,13 @@ export const MARKS: StageMark[] = ids.map((i, k) => {
     row: stand(i, oneRow.at[k], line, oneRow.scale),
     rowPhone: stand(i, spotX, phoneLine, phoneScale),
     home,
-    homePhone: tail.includes(i) ? tailPhone : homePhone,
+    homePhone: head.includes(i) ? headPhone : homePhone,
     swapped: isFrac(i)
       ? put(VIEW.w / 2 + (midX(boxOf(other)) - HOME.x - midX(boxOf(i))) * HOME.scale, VIEW.h / 2 + (midY(boxOf(other)) - HOME.y - midY(boxOf(i))) * HOME.scale, HOME.scale)
       : home,
     swappedPhone: isFrac(i)
-      ? put(phoneX(midX(boxOf(other))) - midX(boxOf(i)) * PHONE_S, PHONE_FRACTION_Y + (midY(boxOf(other)) - HOME.y - midY(boxOf(i))) * PHONE_S, PHONE_S)
-      : tail.includes(i) ? tailPhone : homePhone,
+      ? put(phoneX(midX(boxOf(other))) - midX(boxOf(i)) * PHONE_S, PHONE_REST_Y + (midY(boxOf(other)) - HOME.y - midY(boxOf(i))) * PHONE_S, PHONE_S)
+      : head.includes(i) ? headPhone : homePhone,
     score: m.score == null ? "" : m.score.toFixed(2),
     scoreAt: put(oneRow.at[k], line + SCORE_DROP, 1),
     scoreAtPhone: put(spotX, phoneLine + PHONE_SCORE_DROP[r], 1.35),

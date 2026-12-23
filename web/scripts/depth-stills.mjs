@@ -10,7 +10,7 @@ const reel = JSON.parse(readFileSync("lib/reel-shapes.json", "utf8"));
 const mark = (id) => q16.marks.find((m) => m.id === id).d;
 // name: [outline, color, rotation x y z]
 const GLYPHS = {
-  four: [mark("C4"), "pale", [0.16, -0.5, 0.12]],
+  four: [mark("C4"), "blue", [0.16, -0.5, 0.12]],
   two: [mark("A2"), "blue", [-0.12, 0.52, -0.1]],
   ask: [mark("q"), "hot", [0.1, -0.45, 0.16]],
   x: [reel["ma2021g8-p6-e1"].marks[0].d, "blue", [0.18, 0.5, 0.14]],

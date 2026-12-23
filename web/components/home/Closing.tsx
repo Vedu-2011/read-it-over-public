@@ -31,7 +31,7 @@ export function Closing() {
   return (
     <section ref={root} className="cl" aria-labelledby="cl-title">
       <div className="cl-pin">
-        <Depth pieces={[{ glyph: "four", drift: 0.4, style: { width: "50vw", left: "-15vw", top: "-12vh", rotate: "-12deg" } }]} />
+        <Depth pieces={[{ glyph: "four", drift: 0.3, style: { width: "min(40vw, 58vh)", left: "3vw", top: "-1vh", rotate: "-8deg" } }]} />
         <div className="cl-back" aria-hidden="true"><FixedSheet className="cl-sheet" /></div>
         <h2 id="cl-title" className="cl-h">
           <span className="cl-l1">Your worksheet</span> <span className="cl-l2">is <span className="cl-next">next.</span></span>

@@ -18,8 +18,10 @@ const STEPS = [
 ] as const;
 const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
+/** Where each step starts, as a share of the scroll. Step three does two things, so it stays longest. */
+const STARTS = [0, 0.2, 0.4, 0.78, 1];
 /** Share of step three after which the one it could not read slides in. */
-const CANT_ENTERS = 0.42;
+const CANT_ENTERS = 0.4;
 /** The still picture of step one (reduced motion) has read this many marks. */
 const STILL_LIT = 5;
 
@@ -113,9 +115,8 @@ export function HowSteps() {
     if (!el || prefersReducedMotion()) return;
     const owner = {};
     const unscrub = scrubSection(el, 0.3, (p) => {
-      const at = Math.min(STEPS.length - 0.0001, p * STEPS.length);
-      const s = Math.floor(at);
-      const q = at - s;
+      const s = Math.max(0, Math.min(STEPS.length - 1, STARTS.findLastIndex((from) => p >= from)));
+      const q = (p - STARTS[s]) / (STARTS[s + 1] - STARTS[s]);
       setStep(s);
       setLit(s > 0 ? ORDER.length : Math.max(1, Math.round(clamp01(q * 1.3) * QUESTION_MARKS)));
       setCant(s === 2 && q > CANT_ENTERS);

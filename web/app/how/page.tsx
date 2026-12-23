@@ -10,6 +10,7 @@ import { MissingLetters } from "@/components/how/MissingLetters";
 import { More } from "@/components/how/More";
 import { Band } from "@/components/how/Band";
 import { Note, Notes } from "@/components/how/Notes";
+import { FixedSheet } from "@/components/home/FixedSheet";
 import { HowEnd } from "@/components/how/HowEnd";
 import "./how.css";
 
@@ -50,8 +51,9 @@ export default function HowPage() {
         <HowStory />
       </section>
 
-      <Band id="private" title="Your PDF is never uploaded." look="paper" giant>
-        <p className="how-big how-side">The whole thing runs in Python inside your browser tab.</p>
+      <Band id="private" title="Your PDF is never uploaded." look="peach" giant>
+        <p className="how-big">The whole thing runs in Python inside your browser tab.</p>
+        <div className="tab" aria-hidden="true"><div className="tab-in"><FixedSheet /></div></div>
       </Band>
 
       <Band id="claude" title="Claude reads more." testId="vs-claude" look="paper">

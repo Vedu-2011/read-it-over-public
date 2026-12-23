@@ -18,11 +18,15 @@ const CLAY: Record<number, string> = { 0: "two", 2: "five", 3: "x" };
 const CLAY_AT = Object.keys(CLAY).map((k) => (Number(k) + 1) / SHOWN.length);
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 
+/** On a phone a compact expression shows whole; one longer than this (width over height) runs past the edge and slides. */
+const LONG = 3;
+
 /** The real printed expression, traced from the released PDF. */
 function Expression({ id }: { id: string }) {
   const { box: [x0, y0, x1, y1], marks, rest } = SHAPES[id];
+  const ratio = (x1 - x0) / (y1 - y0);
   return (
-    <svg className="rl-eq" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} style={{ "--ratio": ((x1 - x0) / (y1 - y0)).toFixed(3) } as CSSProperties} aria-hidden="true">
+    <svg className="rl-eq" viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} style={{ "--ratio": ratio.toFixed(3), "--phone-w": ratio > LONG ? "168vw" : "84vw" } as CSSProperties} aria-hidden="true">
       {marks.map((m) => <path key={m.i} d={m.d} fillRule="evenodd" />)}
       {rest && <path d={rest} fillRule="evenodd" />}
     </svg>

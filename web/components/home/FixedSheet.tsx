@@ -1,6 +1,8 @@
+"use client";
 import { BARS, CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import "./fixed-sheet.css";
 
-/** How much of the page the sheet shows, in points (matches .fs in home.css). */
+/** How much of the page the sheet shows, in points (matches .fs in fixed-sheet.css). */
 const SHOWN_H = 500;
 
 /** Page 9 after the fix: the same page, its five fractions in cobalt with their words beside them. */
