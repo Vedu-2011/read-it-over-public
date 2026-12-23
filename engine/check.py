@@ -17,6 +17,7 @@ from .answers import BESIDE, FOOT, SHORTEST, WRITING, blank_lines, is_blank_line
 from .doubts import doubts
 from .glyphs import PageContent
 from .rules import FUNCTION_NAMES, MIXED_LOW, ORDINALS, POWER_HIGH, RADICAL, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
+from .units import KNOWN
 from .speech import UNIT_WORDS, SpeechError, _parenthesised, parse_speech, to_speech
 from .tree import LEAF_TYPES, canonical, children, glyph_ids, printed_lines
 
@@ -300,6 +301,8 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
     if any(a in JOINERS and b in JOINERS and a + b not in ("<=", ">=") for a, b in zip(text, text[1:])
            if one_line):
         out.append(("glyph_unused", "two signs in a row with nothing between them"))
+    if _line_above_goes_on(page, marks[0], size):
+        out.append(("glyph_unused", "the line above ends with a sign, so the expression starts there"))
     left, right = _row_neighbours(page, set(glyph_list) | page.labels, bbox, size)
     for side, near in (("before", left), ("after", right)):
         if not near:
@@ -314,7 +317,7 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
         if ch == ":" and then is not None:
             carries = (then.ch or "").isdigit()               # a ratio, not "Solve: 3x"
         elif ch == ":":
-            carries = True
+            carries = side == "after" or not _ends_a_word(page, g, bbox.x0)
         if side == "before" and "".join(h.ch or " " for h in reversed(near[:3])).strip().lower() in FUNCTION_NAMES:
             carries = True
         if side == "after" and ch.isalpha() and vbox(g).x0 - bbox.x1 < 0.3 * size:
@@ -329,6 +332,12 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
             carries = abs(g.origin[1] - base.origin[1]) > TOL_ROW * size and g.size < 0.93 * size      # log base 2
         if side == "before" and ch in "xX" and text[0] in DIGITS_AND_SIGNS and _word_from(page, g, -1) in ("x", "X"):
             carries = True                                   # "4 cm x 60 = 240" is not "60 = 240"
+        if ch.isalpha() and _word_from(page, g, -1 if side == "before" else 1).lower() in CARRY_WORDS[side] and \
+                (side == "before" or _more_after(page, g)):
+            carries = True                                   # "10 minus 4 + 2 = 8", "= 6 cm squared", "= 40 miles per hour"
+        if side == "before" and text[0] in ("x", "X") and len(marks) > 1 and text[1].isdigit() and \
+                vbox(marks[1]).x0 - vbox(marks[0]).x1 >= 0.12 * size and bbox.x0 - vbox(g).x1 >= 0.12 * size:
+            carries = True                                   # "(4 + 2) x 3 = 18" is not "x 3 = 18"
         if side == "before" and text[0] in MINUS_SIGNS and (ch.isdigit() or ch in ")]"):
             carries = True                                   # "2203.50 - 339 = ..." is not "minus 339 = ..."
         if side == "before" and text[0] in MINUS_SIGNS and ch.isalpha() and len(marks) > 1 and \
@@ -344,6 +353,46 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
         if carries:
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) right {side} the expression would carry it on"))
     return out
+
+
+def _more_after(page: PageContent, g) -> bool:
+    """"= 6 cm times 3" goes on; "220 times the daily dose" does not. The other words always do."""
+    word = _word_from(page, g, +1)
+    if word.lower() != "times":
+        return True
+    k = page.glyphs.index(g) + len(word)
+    then = next((h.ch for h in page.glyphs[k:k + 3] if (h.ch or "\ufffd").strip()), " ")
+    return then is None or then.isdigit() or then in "([$"
+
+
+def _line_above_goes_on(page: PageContent, first, size: float) -> bool:
+    """The expression starts its printed line and the line of text above ends with a sign: "... 4 cm x" and then
+    "60 = 240 cm". An "=" at the end of a line is left out: lists of sums to do end that way."""
+    seen = [g for g in page.glyphs if g.visible and (g.ch or "\ufffd").strip()]
+    if any(vbox(g).x1 <= vbox(first).x0 and first.origin[0] - vbox(g).x1 <= 3 * size and g.i not in page.labels and
+           abs(g.origin[1] - first.origin[1]) <= 0.3 * size for g in seen):
+        return False
+    above = [g for g in seen if 0.8 * size <= g.origin[1] - first.origin[1] <= 1.8 * size]
+    if not above:
+        return False
+    foot = min(g.origin[1] for g in above)
+    line = sorted((g for g in above if g.origin[1] - foot <= 0.1 * size), key=lambda g: vbox(g).x0)
+    if len(line) < 3 or vbox(line[0]).x0 - vbox(first).x0 > size:
+        return False
+    end, before = line[-1], line[-2]
+    space = vbox(end).x0 - vbox(before).x1
+    return end.ch in GOES_ON and before.ch not in JOINERS and space <= REACH * size or \
+        end.ch in ("x", "X") and 0.12 * size <= space <= REACH * size and \
+        (before.ch.isdigit() or _word_from(page, before, -1).lower() in KNOWN) if before.ch else False
+
+
+def _ends_a_word(page: PageContent, colon, x0: float) -> bool:
+    """"Jet flight:  5 x 8 = 40": a colon right after a word, with a space behind it, is not a ratio."""
+    k = page.glyphs.index(colon)
+    before = page.glyphs[k - 1] if k else None
+    return before is not None and (before.ch or "").isalpha() and len(_word_from(page, before, -1)) >= 3 and \
+        -0.05 * colon.size <= vbox(colon).x0 - vbox(before).x1 <= 0.1 * colon.size and abs(before.origin[1] - colon.origin[1]) <= 0.05 * colon.size \
+        and x0 - vbox(colon).x1 >= 0.2 * colon.size
 
 
 def _mark_before(page: PageContent, ln, beside) -> str | None:
@@ -412,6 +461,8 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
     return out
 
 
+GOES_ON = set("+\u2212\u00d7\u00f7")
+CARRY_WORDS = {"before": {"plus", "minus", "times"}, "after": {"plus", "minus", "times", "squared", "cubed", "per"}}
 UNITS = set(UNIT_WORDS)
 NEXT_TO_FACTORIAL = set("=+-\u2212\u00d7\u00f7<>\u2264\u2265\u2260)]}")
 

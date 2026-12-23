@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from .tree import BLANK, OP_CANON, canonical, children, leaf, row
+from .tree import BLANK, OP_CANON, UNIT_BY_WORD, UNIT_WORDS, canonical, children, leaf, row
 
 ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
@@ -36,12 +36,7 @@ BAR_OPEN, BAR_CLOSE = "absolute value of", "end absolute value"
 PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op != "."] +
                     [(["times"], "\u00d7"), (BAR_OPEN.split(), "|"), (BAR_CLOSE.split(), "|")],
                     key=lambda p: -len(p[0]))
-# A unit right after a number is said the way a teacher says it: "12 cm" is "twelve centimeters".
-UNIT_WORDS = {"cm": ("centimeter", "centimeters"), "mm": ("millimeter", "millimeters"),
-              "km": ("kilometer", "kilometers"), "kg": ("kilogram", "kilograms"), "mg": ("milligram", "milligrams"),
-              "ml": ("milliliter", "milliliters"), "ft": ("foot", "feet"), "yd": ("yard", "yards"),
-              "mi": ("mile", "miles"), "lb": ("pound", "pounds"), "oz": ("ounce", "ounces")}
-UNIT_BY_WORD = {w: unit for unit, pair in UNIT_WORDS.items() for w in pair}
+# A unit right after a number is said the way a teacher says it: "12 cm" is "twelve centimeters". (UNIT_WORDS)
 
 
 FRACTION_STYLES = ("teacher", "over")
@@ -296,6 +291,11 @@ def _row_words(kids: list[dict], fo: set[int] | None) -> list[str]:
         if unit in UNIT_WORDS and k and kids[k - 1]["t"] == "num":
             out.append(UNIT_WORDS[unit][0 if kids[k - 1]["v"] == "1" else 1])
             continue
+        if unit and "/" in unit:              # "5 km/hr" is "five kilometers per hour"
+            top, bottom = unit.split("/")
+            out += [UNIT_WORDS[top][0 if k and kids[k - 1].get("v") == "1" else 1] if top in UNIT_WORDS else top, "per",
+                    UNIT_WORDS[bottom][0] if bottom in UNIT_WORDS else bottom]
+            continue
         out.extend(_words(child, fo))
         after = kids[k + 1] if k + 1 < len(kids) else None
         if after is not None and (after["t"] != "op" or after["v"] in "([{|"):
@@ -487,6 +487,9 @@ class _Parser:
                 return leaf("op", op, [])
         word = self.w[self.k]
         self.k += 1
+        if len(word) > 1 and self.peek() == ["per"] and self.k + 1 < len(self.w):
+            self.k += 2
+            return leaf("text", f"{word}/{self.w[self.k - 1]}", [])
         if word in UNIT_BY_WORD:
             return leaf("text", UNIT_BY_WORD[word], [])
         return leaf("id" if len(word) == 1 else "text", word, [])

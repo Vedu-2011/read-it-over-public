@@ -2,6 +2,13 @@
 from __future__ import annotations
 
 BLANK = "blank"        # a text leaf with this value is a place to write an answer: "____" or an empty box
+# Units printed short: what one is called, what more are called. "12 mm" and "12 millimeters" mean the same.
+UNIT_WORDS = {"m": ("meter", "meters"),      # only where engine/units.py proves it: "6 m x 3 m"
+              "cm": ("centimeter", "centimeters"), "mm": ("millimeter", "millimeters"),
+              "km": ("kilometer", "kilometers"), "kg": ("kilogram", "kilograms"), "mg": ("milligram", "milligrams"),
+              "ml": ("milliliter", "milliliters"), "ft": ("foot", "feet"), "yd": ("yard", "yards"),
+              "mi": ("mile", "miles"), "lb": ("pound", "pounds"), "oz": ("ounce", "ounces"), "hr": ("hour", "hours")}
+UNIT_BY_WORD = {w: unit for unit, pair in UNIT_WORDS.items() for w in pair}
 LEAF_TYPES = ("num", "id", "op", "text")
 
 OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "\u2022": "\u00d7", "/": "\u00f7"}
@@ -72,7 +79,7 @@ def canonical(node: dict):
     if t == "op":
         return ("op", OP_CANON.get(node["v"], node["v"]))
     if t == "text":
-        return ("text", node["v"].lower())
+        return ("text", "/".join(UNIT_BY_WORD.get(w, w) for w in node["v"].lower().split("/")))
     if t == "row":
         flat = []
         for child in node["c"]:

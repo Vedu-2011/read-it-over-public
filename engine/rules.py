@@ -13,7 +13,8 @@ from dataclasses import dataclass, field
 
 from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
-from .answers import answer_lines, answer_seeds, blank_line, ends_at_blank
+from .answers import answer_lines, answer_seeds, blank_line, ends_at_blank, name_before
+from .units import Quantities, add_units, find_quantities, quantity_side
 from .tree import BLANK, leaf, lines_row, row
 
 DIGITS = set("0123456789")
@@ -118,6 +119,8 @@ class PageMath:
         self.labels: set[int] = set()                # glyphs of list labels ("4)"), never part of the math
         self.answers: dict[int, int] = answer_lines(self)      # drawn answer line -> the sign it lies beside
         self.names: list[list[int]] = []             # words that name an answer: "Minimum" in "Minimum = ____"
+        self.unit_of: dict[int, int] = {}            # marks of a unit or thing after a number -> which word they are in
+        self.unit_times: set[int] = set()            # letters x between two quantities
         self._word_letters: dict[int, bool] = {}     # filled on first ask; atoms and boxes never change after here
 
     # ------------------------------------------------------------ helpers
@@ -319,10 +322,14 @@ class PageMath:
         den, db = self.stack(bar, "d", pool, set(self.bars))
         if not num or not den:
             return None
-        if not all(is_math_char(self.g(i).ch) or self.g(i).ch in (None, RADICAL) for i in num + den):
+        rates = sum(1 for i in num + den if self.is_word_letter(i)) > 2 and all(quantity_side(self, s) for s in (num, den))
+        if not all(is_math_char(self.g(i).ch) or self.g(i).ch in (None, RADICAL) or rates and self.g(i).ch == "/" for i in num + den):
             return None
         if sum(1 for i in num + den if self.is_word_letter(i)) > 2:
-            return None
+            sides = [quantity_side(self, side) for side in (num, den)]
+            if nb or db or None in sides:        # "0.4 grams" over "10 grams/hour" is one, a rule between words is not
+                return None
+            add_units(self, [w for side in sides for w in side])
         first = min(num, key=lambda i: self.box[i].x0)
         if self.g(first).ch in {"+", "\u00d7"} and len(num) > 1:
             return None                      # "+ 13" over a rule is a column sum, not a fraction
@@ -743,6 +750,8 @@ class RegionParser:
                 ch = g.ch
                 prev = out[-1] if out else None
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
+                if close and prev[1]["t"] in ("id", "text") and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
+                    close = False                                      # "mm x": the sign does not join the unit
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
                 elif ch in BLANK_MARKS:
@@ -762,7 +771,7 @@ class RegionParser:
                     p = prev[1]
                     out[-1] = (prev[0].union(box), leaf("text", p["v"] + ch, p["g"] + [node["i"]]))
                 elif ch.isalpha():
-                    out.append((box, leaf("id", ch, [node["i"]])))
+                    out.append((box, leaf("text" if node["i"] in pm.unit_of else "id", ch, [node["i"]])))
                 elif ch == "=" and prev is not None and prev[1]["t"] == "op" and prev[1]["v"] in TYPED_COMPARE \
                         and box.x0 - prev[0].x1 <= 0.2 * g.size and _same_line(prev[0], box):
                     # ">=" typed as two touching signs is the one sign ≥
@@ -779,14 +788,28 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_fractions(_carets(_typed_times([part for _, n in out for part in self._apart(n)])))
+        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times))))
+
+    def _rates(self, nodes: list[dict]) -> list[dict]:
+        """"km/mm" after a number is one unit, said "kilometers per millimeter"."""
+        unit, out, k = self.pm.unit_of, [], 0
+        while k < len(nodes):
+            part = nodes[k:k + 3]
+            if len(part) == 3 and part[0]["t"] == part[2]["t"] == "text" and part[1]["t"] == "op" and part[1]["v"] == "/" and \
+                    part[1]["g"][0] in unit and out and out[-1]["t"] == "num":
+                out.append(leaf("text", f"{part[0]['v']}/{part[2]['v']}", part[0]["g"] + part[1]["g"] + part[2]["g"]))
+                k += 3
+                continue
+            out.append(nodes[k])
+            k += 1
+        return out
 
     def _typed_line(self, node: dict) -> bool:
         return node["t"] == "text" and node["v"] == BLANK and bool(node["g"]) and self.pm.g(node["g"][0]).ch == "_"
 
     def _apart(self, node: dict) -> list[dict]:
         """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
-        if node["t"] != "text" or node["g"] in self.pm.names:
+        if node["t"] != "text" or node["g"] in self.pm.names or node["g"] and node["g"][0] in self.pm.unit_of:
             return [node]
         v = node["v"]
         name = next((f for f in FUNCTION_NAMES if v.lower().startswith(f) and len(f) < len(v) <= len(f) + 2), None)
@@ -820,11 +843,12 @@ SLASHES = {"/", "\u2044"}
 TYPED_COMPARE = {"<": "\u2264", ">": "\u2265"}
 
 
-def _typed_times(nodes: list[dict]) -> list[dict]:
-    """"4 x 5" typed with the letter x means times: nobody writes a letter between two numbers any other way."""
+def _typed_times(nodes: list[dict], sure: set[int] = frozenset()) -> list[dict]:
+    """"4 x 5" typed with the letter x means times: nobody writes a letter between two numbers any other way.
+    sure: letters that engine/units.py found between two numbers with units, "6 m x 3 m"."""
     out = list(nodes)
     for k in range(1, len(out) - 1):
-        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and out[k - 1]["t"] == out[k + 1]["t"] == "num":
+        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and (out[k - 1]["t"] == out[k + 1]["t"] == "num" or out[k]["g"][0] in sure):
             out[k] = leaf("op", "\u00d7", out[k]["g"])
     return out
 
@@ -848,6 +872,23 @@ def _carets(nodes: list[dict]) -> list[dict]:
                 k = at + 1
                 continue
         out.append(n)
+        k += 1
+    return out
+
+
+def _typed_quantities(nodes: list[dict]) -> list[dict]:
+    """"6 meters / 144 mm" is a fraction with a unit on both sides, when "=", "+" or "-" or nothing stands next to it."""
+    out, k = [], 0
+    edge = {"=", "+", "-", "\u2212"}
+    while k < len(nodes):
+        run = nodes[k:k + 5]
+        if [n["t"] for n in run] == ["num", "text", "op", "num", "text"] and run[2]["v"] in SLASHES and \
+                (not out or out[-1]["t"] == "op" and out[-1]["v"] in edge) and \
+                (k + 5 == len(nodes) or nodes[k + 5]["t"] == "op" and nodes[k + 5]["v"] in edge):
+            out.append({"t": "frac", "n": row(run[:2]), "d": row(run[3:]), "bar": [], "g": list(run[2]["g"])})
+            k += 5
+            continue
+        out.append(nodes[k])
         k += 1
     return out
 
@@ -893,10 +934,19 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     letters: finds the letters right behind a region ("1/2 bh"), which join it.
     agree: when given, a bar, power or root seed counts only if most of its marks are in this set."""
     pm = pm or PageMath(page)
+    quantities = find_quantities(pm)
+    for q in quantities:
+        add_units(pm, q.words)
+        pm.unit_times |= q.times
+        if q.name:
+            pm.names.append(q.name)
     seeds: list[tuple[set[int], set[int], set[int], str]] = []   # glyphs, lines, root glyphs, kind
     for bar in pm.bars:
         found = pm.fraction_seed(bar)
         if found:
+            if pm.unit_of.keys() & set(found[0]):         # "0.4 grams" over "10 grams/hour", proven by its shape
+                quantities.append(Quantities(set(found[0]) | _named(pm, bar), [], set(), [], set(found[1])))
+                continue
             seeds.append((set(found[0]), set(found[1]), set(), "fraction"))
     for pair in pm.power_seeds():
         if pm.labels.intersection(pair):
@@ -910,7 +960,7 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     answers = [(gl, ln, set(), "line") for gl, ln in answer_seeds(pm)]
     if agree is not None:
         seeds = [s for s in seeds if 2 * len(s[0] & agree) >= len(s[0])]
-    seeds += answers + [(set(run), set(), set(), "line") for run in extra]
+    seeds += answers + [(q.g, q.bars, set(), "line") for q in quantities] + [(set(run), set(), set(), "line") for run in extra]
     if extra:
         seeds += [(run, set(), set(), "line") for run in short_lines(pm)]
 
@@ -965,6 +1015,18 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"
     return expressions
+
+
+def _named(pm: PageMath, bar: int) -> set[int]:
+    """The "Time =" right before a stacked fraction, when that one word is the whole left side."""
+    b = pm.bar_box(bar)
+    size = pm.size_near(b)
+    signs = [i for i in pm.atoms if pm.g(i).ch == "=" and 0 <= b.x0 - pm.box[i].x1 <= size and pm.box[i].y0 <= b.cy <= pm.box[i].y1]
+    name = name_before(pm, signs[0]) if len(signs) == 1 else []
+    if not name:
+        return set(signs)
+    pm.names.append(name)
+    return {*signs, *name}
 
 
 def _join_lines(pm: PageMath, groups):

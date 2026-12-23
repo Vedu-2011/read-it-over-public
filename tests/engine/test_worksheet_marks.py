@@ -166,3 +166,55 @@ def test_half_of_a_fraction_is_never_ok():
     """The words under the line are not math, so no fraction is found; the top alone must not be read as the whole."""
     got = said(t(100, 607, 12, "x + 1"), bar(98, 604, 34), t(101, 593, 12, "total"))
     assert [s for s in got if s[0] == "ok"] == []
+
+
+# ---------------------------------------------------------------- numbers with units, and words that are not units
+
+@pytest.mark.parametrize("text, spoken", [
+    ("6.5 m x 3 m = 19.5 m", "six point five meters multiplied by three meters equals nineteen point five meters"),
+    ("3 - 4 cm + 2 cm = 1 cm", "three minus four centimeters plus two centimeters equals one centimeter"),
+    ("4 cm + 2 cm = 6 cm x 3", "four centimeters plus two centimeters equals six centimeters multiplied by three"),
+    ("4 cm + 2 cm = 6 cm / 2", "four centimeters plus two centimeters equals six centimeters divided by two"),
+    ("y + 4 cm + 2 cm = 9 cm", "y plus four centimeters plus two centimeters equals nine centimeters"),
+    ("6 meters x 3 meters = 18 meters", "six meters multiplied by three meters equals eighteen meters"),
+    ("12 mm x 5 km/mm = 60 km", "twelve millimeters multiplied by five kilometers per millimeter equals sixty kilometers"),
+    ("5 miles/hour x 8 hours = 40 miles", "five miles per hour multiplied by eight hours equals forty miles"),
+    ("3 boys + 5 girls = 8", "three boys plus five girls equals eight"),
+    ("6 meters / 144 mm = 2", "begin fraction six meters over one hundred forty four millimeters end fraction equals two"),
+    ("so Time = 40 hours", "time equals forty hours"),
+    ("Jet flight:  5 cm + 8 cm = 13 cm", "five centimeters plus eight centimeters equals thirteen centimeters"),
+    ("1 ft = 12 inches", "one foot equals twelve inches"),
+])
+def test_numbers_with_units(text, spoken):
+    assert said(t(72, 600, 12, text)) == [("ok", spoken)]
+
+
+def test_times_that_does_not_carry_on():
+    assert said(t(72, 600, 12, "88/0.4 = 220 times the daily dose")) == [("ok", "eighty eight over zero point four equals two hundred twenty")]
+
+
+def test_a_stacked_fraction_with_units():
+    parts = [t(60, 600, 12, "Time ="), t(110, 608, 12, "400 grams"), bar(108, 604, 80), t(110, 592, 12, "10 grams/hour")]
+    assert said(*parts) == [("ok", "time equals begin fraction four hundred grams over ten grams per hour end fraction")]
+
+
+@pytest.mark.parametrize("lines", [
+    ["we know that 4 cm x", "60 = 240 cm in all"],
+    ["we know that 4 cm x 60", "= 240 cm in all"],
+    ["the map shows 4 cm x 3 cm +", "2 cm = 14 cm here"],
+    ["half of 6 cm + 2 cm = 5 cm"],
+    ["ratio of dogs to cats = 3 cats"],
+    ["x 4 cm + 2 cm = 6 cm"],
+    ["(4 cm + 2 cm) x 3 cm = 18 cm"],
+    ["2 (4 cm + 2 cm) = 12 cm"],
+    ["12: 4 cm + 2 cm = 6 cm"],
+    ["1/2 of 4 cm + 2 cm = 4 cm"],
+    ["10 minus 4 cm + 2 cm = 8 cm"],
+    ["4 cm + 2 cm = 6 cm squared"],
+    ["4 cm + 2 cm = 6 cm times 3"],
+    ["8 miles / 2 hours = 4 miles per hour"],
+    ["Total cost = 4 dollars + 2 dollars"],
+])
+def test_part_of_a_sum_with_units_is_never_ok(lines):
+    got = said(*[t(72, 600 - 14 * k, 12, text) for k, text in enumerate(lines)])
+    assert [s for s in got if s[0] == "ok"] == []
