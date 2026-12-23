@@ -54,6 +54,14 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
   await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
+  // One line of this file both ways, above the downloads.
+  await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
+  await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
+  const below = await page.evaluate(() => {
+    const top = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top;
+    return top("download-pdf") > top("pair");
+  });
+  expect(below).toBe(true);
 
   // Network proof for "Your file stays on this computer": only GET/HEAD with no body, only this site or jsDelivr.
   const origin = new URL(baseURL!).host;
@@ -132,6 +140,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(need).toContainText("It will say: four out of four");
   await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
+  await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
 
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
@@ -148,6 +157,7 @@ test("the fraction setting changes what is said and what goes into the downloade
   await page.getByTestId("style-over").check();
   await expect(page.getByTestId("status")).toHaveText(/four over four/);
   await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
+  await expect(page.getByTestId("says-now")).toContainText("four over four");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
   const bytes = fs.readFileSync((await pdf.path())!);

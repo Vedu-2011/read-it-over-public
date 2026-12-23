@@ -288,12 +288,15 @@
     margin-inline: 16px;
   }
 }
+/* the cards and the finish stand above the warm edge glow, so it never washes over their words */
 .pl-more {
+  position: relative;
+  z-index: 61;
   display: flex;
   flex-direction: column;
   gap: 48px;
 }
-.pl-finish > :not(.pl-band, .pl-after) {
+.pl-finish > :not(.pl-band, .pl-style, .pl-after) {
   max-width: 760px;
 }
 .pl-top {
@@ -1331,11 +1334,65 @@
   color: var(--paper);
   box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--cobalt) 70%, transparent);
 }
-.pl-band-title {
-  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+.pl-band-top {
+  display: grid;
+  gap: clamp(20px, 3vw, 36px);
+}
+@media (min-width: 1024px) {
+  .pl-band-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+/* one line of this file, both ways: persimmon is what it said, paper is what it says now */
+.pl-pair {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 760px) {
+  .pl-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.pl-says {
+  padding: clamp(18px, 2.4vw, 32px);
+  border-radius: 12px;
+  color: var(--night);
+  background: var(--persimmon);
+}
+.pl-says[data-now] {
+  color: var(--ink);
+  background: var(--paper);
+}
+.pl-says h3 {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
-  color: color-mix(in oklab, var(--paper) 86%, var(--cobalt));
+  letter-spacing: -0.01em;
+}
+.pl-says p {
+  font-size: clamp(1.45rem, 2.7vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.pl-says mark {
+  padding: 0 0.16em;
+  border-radius: 0.14em;
+  color: inherit;
+  background: color-mix(in oklab, var(--paper) 42%, var(--persimmon));
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.pl-says[data-now] mark {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-wait {
+  flex-basis: 100%;
+  color: var(--paper);
 }
 .pl-band-say {
   max-width: 20ch;
@@ -1369,7 +1426,7 @@
   gap: 6px;
 }
 .pl-count-n {
-  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-size: clamp(3rem, 5vw, 4.8rem);
   font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.06em;
@@ -1421,25 +1478,32 @@
   background: color-mix(in oklab, var(--persimmon-soft) 60%, var(--paper));
   max-width: 60ch;
 }
+/* the one setting, right under the downloads it changes */
 .pl-style {
+  align-self: stretch;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   border: 0;
-  padding: 0;
-  margin: 8px 0 0;
+  margin: 0;
+  padding: 18px clamp(16px, 2.4vw, 28px);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--cobalt) 6%, var(--paper));
 }
 .pl-style legend {
   float: left;
   width: 100%;
-  margin-bottom: 4px;
+  font-weight: 600;
+}
+.pl-style > p {
+  flex-basis: 100%;
   color: var(--ink-2);
 }
 @media (min-width: 700px) {
   .pl-style legend {
     width: auto;
-    margin: 0 8px 0 0;
+    margin-right: 8px;
   }
 }
 .pl-style-opt {
@@ -1451,6 +1515,12 @@
   border-radius: 8px;
   background: var(--paper-2);
   cursor: pointer;
+}
+@media (max-width: 480px) {
+  .pl-style-opt {
+    gap: 6px;
+    padding: 0 9px;
+  }
 }
 .pl-style-opt[data-on] {
   background: color-mix(in oklab, var(--cobalt) 12%, var(--paper));
@@ -1467,23 +1537,11 @@
   font-size: 0.98rem;
 }
 
-/* under the band: the voice setting and "try another" sit together in one quiet row, the privacy line beneath */
 .pl-after {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  padding: 18px clamp(16px, 2.4vw, 28px);
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--cobalt) 6%, var(--paper));
-}
-.pl-after .pl-style {
-  margin: 0;
-}
-.pl-after .pl-privacy {
-  flex-basis: 100%;
-  margin: 0;
+  gap: 14px 24px;
 }
 
 /* ---------- a file I can't read ---------- */

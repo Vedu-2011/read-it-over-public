@@ -173,6 +173,60 @@ export function matchSpot(from: Line[], spot: Spot, to: Line[]): Spot {
   return best;
 }
 
+/** One line of the page said both ways. `math` parts are the ones that changed. */
+export interface Example {
+  page: number;
+  said: Part[];
+  says: Part[];
+}
+export interface Part {
+  text: string;
+  math: boolean;
+}
+
+const SIDE_WORDS = 8; // a long line keeps this many words on each side of its math
+const SPARE_WORDS = 3; // and is not cut just to save this many
+const FULL_SENTENCE = 6; // plain words that make a line read like a sentence
+
+function trimParts(pieces: Piece[]): Part[] {
+  const parts: Part[] = [];
+  for (const p of pieces) {
+    // A lone mark at the front (the "?" printed on a blank) is not a word: it is left off both sides alike.
+    if (!parts.length && !p.mathId && !/[\p{L}\p{N}]/u.test(p.text)) continue;
+    const last = parts[parts.length - 1];
+    if (last && !last.math && !p.mathId) last.text += ` ${p.text}`;
+    else parts.push({ text: p.text, math: !!p.mathId });
+  }
+  return parts.map((p, i) => {
+    const words = p.text.split(" ");
+    if (p.math || words.length <= SIDE_WORDS + SPARE_WORDS) return p;
+    if (i === 0) return { ...p, text: `… ${words.slice(-SIDE_WORDS).join(" ")}` };
+    if (i === parts.length - 1) return { ...p, text: `${words.slice(0, SIDE_WORDS).join(" ")} …` };
+    return p;
+  });
+}
+
+/** The line that shows the fix best: the one the teacher just answered, or else the one that reads most like a sentence.
+ *  Both sides hold the same marks of the page: `said` in the order the file stores them, `says` the way it reads now.
+ *  A line with a "Can't tell" still open is never used. */
+export function pickExample(today: Line[], fixed: Line[], answered: string[] = []): Example | null {
+  const same = (p: Piece) => p.mathId ?? `${p.text}@${p.rect.join()}`;
+  let best: { score: number; line: Line; own: Piece[] } | null = null;
+  for (const line of fixed) {
+    const ids = line.pieces.flatMap((p) => p.mathId ?? []);
+    if (!ids.length || line.pieces.some((p) => p.unsure)) continue;
+    const here = new Set(line.pieces.map(same));
+    const own = today.filter((l) => l.page === line.page).flatMap((l) => l.pieces.filter((p) => here.has(same(p))));
+    const changed = own.some((p) => p.mathId && line.pieces.some((q) => q.mathId === p.mathId && q.text !== p.text));
+    if (!changed) continue;
+    const plain = line.pieces.filter((p) => !p.mathId).flatMap((p) => p.text.match(/[a-z]{2,}/gi) ?? []).length;
+    const typed = Math.max(...ids.map((id) => answered.indexOf(id)));
+    const score = (typed + 1) * 100 + Math.min(plain, FULL_SENTENCE) - (ids.length > 2 ? 2 : 0);
+    if (!best || score > best.score) best = { score, line, own };
+  }
+  return best && { page: best.line.page, said: trimParts(best.own), says: trimParts(best.line.pieces) };
+}
+
 /** Which piece of a line holds a character offset. */
 export function pieceAt(line: Line, char: number): number {
   for (let i = line.pieces.length - 1; i >= 0; i--) if (char >= line.pieces[i].start) return i;

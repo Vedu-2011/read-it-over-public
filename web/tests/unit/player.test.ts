@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
-import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cueTarget, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
 import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
@@ -237,5 +237,40 @@ describe("the picture on a can't tell card", () => {
     expect([turned.top, turned.h, turned.w]).toEqual([390 - 69 * 3, 30 + 2 * 69 * 3, flat.w]);
     const edge = cropBox([30, 12, 1790, 40], 1800, 2400, 64);
     expect([edge.left, edge.top, edge.w]).toEqual([0, 0, 1800]);
+  });
+});
+
+describe("the line shown at the finish", () => {
+  const fixed = fixedScript([page], readings);
+  const today = todayScript([page], readings);
+  const text = (ps: { text: string }[]) => ps.map((p) => p.text).join(" ");
+  it("takes the line with real words, in the file's own order and then fixed", () => {
+    const x = pickExample(today, fixed)!;
+    expect(x.page).toBe(1);
+    expect(text(x.said)).toBe("Which fraction is equivalent to ? 4 4");
+    expect(text(x.says)).toBe("Which fraction is equivalent to four fourths ?");
+    expect(x.says.filter((p) => p.math).map((p) => p.text)).toEqual(["four fourths"]);
+  });
+  it("prefers the one the teacher just typed", () => {
+    const id = fixed.flatMap((l) => l.pieces).find((p) => p.text === "two over one")!.mathId!;
+    expect(text(pickExample(today, fixed, [id])!.says)).toContain("two over one");
+  });
+  it("leaves a lone mark at the front off both sides", () => {
+    const rect: [number, number, number, number] = [0, 0, 1, 1];
+    const line = (math: string) => ({
+      page: 1,
+      text: `? ${math}`,
+      pieces: [
+        { text: "?", page: 1, rect, mathId: undefined, unsure: false, start: 0 },
+        { text: math, page: 1, rect, mathId: "m", unsure: false, start: 2 },
+      ],
+    });
+    const x = pickExample([line("× 3 6")], [line("blank times three sixths")])!;
+    expect([text(x.said), text(x.says)]).toEqual(["× 3 6", "blank times three sixths"]);
+  });
+  it("never shows a line that still needs a person, and shows nothing when nothing changed", () => {
+    const open = readings.map((r) => ({ ...r, status: "cant_tell" as const }));
+    expect(pickExample(todayScript([page], open), fixedScript([page], open))).toBeNull();
+    expect(pickExample(today, today)).toBeNull();
   });
 });

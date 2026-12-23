@@ -27,6 +27,7 @@ import {
   cueTarget,
   fixedWords,
   matchSpot,
+  pickExample,
   union,
   wordRect,
   type Line,
@@ -703,8 +704,8 @@ export function Player() {
     setPressed(null);
     setPicks((a) => {
       const next = { ...a };
+      delete next[id]; // so the newest answer is always last
       if (text) next[id] = { text, guess };
-      else delete next[id];
       return next;
     });
     setLive(text ? `Done. It will say: ${text}.` : "Cleared. Pick again.");
@@ -830,6 +831,10 @@ export function Player() {
     [reduced],
   );
 
+  const example = useMemo(() => {
+    const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
+    return reading ? null : pickExample(today, fixedLines, typed);
+  }, [reading, today, fixedLines, picks]);
   const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
   const toPage = useCallback((page: number) => jump(`pl-page-${page}`), [jump]);
 
@@ -930,6 +935,7 @@ export function Player() {
   );
   const finish = (
     <Finish
+      example={example}
       now={stands}
       count={count}
       reading={reading}
