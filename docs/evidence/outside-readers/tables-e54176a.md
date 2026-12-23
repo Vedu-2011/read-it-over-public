@@ -1,4 +1,4 @@
-Engine 8d20e982a94269e4e0fef47b7422160e51c7b71d (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
+Engine 33c7314f9917074546a5cd0eef2c4ca8e2d99426 (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
 
 Sure readings: 15197. Written into the fixed files: 11466. Not written on purpose: 3731 (page_already_tagged).
 
@@ -80,7 +80,7 @@ Formulas holding more letters than the engine read (other words hidden behind th
 
 New Formulas pdf.js lists on a page with no written reading for their words: 0.
 
-PDFium or Chromium page text that changed on a page where no text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 39, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
+PDFium or Chromium page text that changed, other than letters reordered on a page where a text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 39, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
 
 Every no and cannot tell (tag readers):
 

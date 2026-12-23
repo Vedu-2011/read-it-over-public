@@ -85,7 +85,7 @@ New Formulas pdf.js lists on a page with no written reading for their words: 4.
 - ma2023g7 p12: "zero point three zero minus d" (words held: ''; readings with these words: p13-e3)
 - umsmp-6ch6 p120: "six s squared" (words held: ''; readings with these words: p121-e1)
 
-PDFium or Chromium page text that changed on a page where no text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
+PDFium or Chromium page text that changed, other than letters reordered on a page where a text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 39, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
 
 Every no and cannot tell (tag readers):
 

@@ -416,12 +416,19 @@ def analyse(out: Path, names: list[str]) -> dict:
                                 for d in p["pages_different"]})
         drawing = drawing_check(files / orig, files / fixed)
         cut = set(drawing["text_arrays_split"])
+        # Page text that changed in a way the cut text arrays do not explain: any change on a page with no cut, and
+        # on a cut page any change in which letters are there (a cut may only reorder them). A page-count change is
+        # listed as text too.
         text_off_cut = {}
         for reader, data in (("PDFium", pdfium), ("Chrome accessibility tree", chrome)):
             va, vb = (doc_view(reader, (data or {}).get("files", {}).get(k)) for k in (orig, fixed))
             if va and vb:
-                moved = [i + 1 for i, (x, y) in enumerate(zip(va["text"], vb["text"])) if x != y and i + 1 not in cut]
-                text_off_cut[reader] = moved
+                ta, tb = va["text"], vb["text"]
+                unexplained = [i + 1 for i, (x, y) in enumerate(zip(ta, tb))
+                               if x != y and not (i + 1 in cut and Counter(squash(x)) == Counter(squash(y)))]
+                if len(ta) != len(tb):
+                    unexplained.append(f"page count {len(ta)} -> {len(tb)}")
+                text_off_cut[reader] = unexplained
 
         warn = {}
         if checkers:
@@ -445,7 +452,7 @@ def analyse(out: Path, names: list[str]) -> dict:
             "verdicts": {r: {i: list(x) for i, x in v.items()} for r, v in verdicts.items()},
             "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
             "causes": causes, "publisher_order_kept": order, "formula_checks": formulas,
-            "drawn_text_changed_off_cut_pages": text_off_cut,
+            "drawn_text_changed_not_by_cut": text_off_cut,
             "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
             "drawing_commands": drawing, "picture_pages_changed": changed_pages, "warnings": warn,
             "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
@@ -525,8 +532,8 @@ def tables(result: dict) -> str:
     lines += ["", f"New Formulas pdf.js lists on a page with no written reading for their words: {len(stray)}."] + [
         f"- {n} p{x['page']}: \"{x['alt']}\" (words held: {x['inner']!r}; readings with these words: "
         f"{', '.join(x['readings_with_these_words']) or 'none'})" for n, x in stray]
-    off = [(n, r, pg) for n, f in files.items() for r, pg in f.get("drawn_text_changed_off_cut_pages", {}).items() if pg]
-    lines += ["", "PDFium or Chromium page text that changed on a page where no text array was cut: "
+    off = [(n, r, pg) for n, f in files.items() for r, pg in f.get("drawn_text_changed_not_by_cut", {}).items() if pg]
+    lines += ["", "PDFium or Chromium page text that changed, other than letters reordered on a page where a text array was cut: "
               + ("none." if not off else "; ".join(f"{n} {r} {pg}" for n, r, pg in off))]
 
     lines += ["", "Every no and cannot tell (tag readers):", ""]

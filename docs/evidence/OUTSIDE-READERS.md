@@ -191,7 +191,7 @@ Compared before and after for all 51 files:
   tags only when that is true. The publisher's Figure tags and their Alt are the same before and after (pdf.js); the
   fix only adds tags for pages 1 and 2. Setting the flag on a file whose pages are now all tagged is right (veraPDF
   rule 6.2-1 goes away), but it is a change that reaches the accessibility tree, so it is listed here. The tool checks every page in full: these 16 Chromium pages are the only PDFium or Chromium page text that
-  changed on a page where no text array was cut.
+  changed in any way other than letters reordered on a page where a text array was cut.
 - **Drawing commands: no glyph moved, added or lost on any of the 2,335 pages.** With the tag marks left out, 2,053
   pages are exactly the same. On the other 282 (all in the 8 files the fix wrote into) the fix cut a text-drawing
   array (`TJ`) into two or three pieces at a formula's edge so each piece can sit in its own mark: wallace p51
@@ -337,9 +337,9 @@ The NY, orcca and wallace rows are the same as Table 1 (orcca one reading fewer)
   formula's own glyphs.
 - **Four Formulas pdf.js shows one page early.** pdf.js lists four new Formulas on a page where the engine wrote no
   reading: ma2023g7 p12 (the three Alts of p13's formulas) and umsmp-6ch6 p120 ("six s squared", from p121). In the
-  file each of them points to the right page (`/Pg` is p13 and p121) and its marked content is drawn on that page.
-  Their parent list item runs across two pages, and pdf.js lists every kid of such a parent on both pages. The
-  reader is at fault, not the file; on their own pages all four are found once and in place.
+  file each of them points to the right page (`/Pg` is p13 and p121) and its marked content is drawn on that page,
+  so the file says the right page. Why pdf.js also lists them one page early is not traced. On their own pages all
+  four are found once and in place by pdf.js, PDFium and Apple.
 - Also seen, harmless: in the 27 publisher-tagged files, 1,415 of the 2,581 Formulas pdf.js lists are followed by
   an empty text item, the empty leftover of the cut piece.
 
@@ -352,9 +352,10 @@ differs, beyond Table 1's list:
 - **The tags the publisher wrote changed, by design**, on pages of the 27 publisher-tagged files it wrote into (it
   puts the Formula into the publisher's tree). The words in that tree are in the same order on all 352 pages, above.
 - **PDFium's and Chromium's text change order** on some pages of those files (for example ma2021g5 p16 and p26,
-  ma2022g10 p6, p22 and p50). As in Table 1, each such page is one where a text array was cut; no letter is added or
-  lost. The only other page text change is Table 1's umsmp picture labels in Chromium (15 pages here: umsmp-8ch1 p39
-  is now a page this engine wrote into, with a text array cut).
+  ma2022g10 p6, p22 and p50). As in Table 1, each such page is one where a text array was cut, and the letters
+  are the same. The only other page text change is the same 16 umsmp picture-label pages in Chromium as Table 1
+  (letters added there: the labels); umsmp-8ch1 p39 is one of them and is also a page where this engine cut a text
+  array, and the check still lists it.
 
 Warnings: the same as Table 1. qpdf 4,076 → 0. veraPDF: no file has more failed checks in total after; the same three
 rules go up in the same three files (orcca 7.2-22 0 → 4,513, one per Formula written; 7.2-34 72,261 → 72,344;
