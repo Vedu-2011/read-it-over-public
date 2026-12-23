@@ -64,3 +64,18 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
   hidden text at zero opacity, which the engine no longer reads.
 - Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
 - Next: roots with a typed top line.
+
+### For fh1: what the new /fix player saw on 7 other files (fh6, Dec 23)
+Browser engine b7758fa, Playwright Chromium, files from `_data/forge` (not frozen) plus one Google-Docs-style worksheet I made.
+None crashed, no page errors. Time to the first page on screen: 0.3–0.9 s. Time to all readings: 5–16 s.
+| file | pages | found | read | Can't tell (why) |
+|---|---|---|---|---|
+| gdocs-fractions (made by me, Arial, stacked fractions, a table) | 1 | 9 | 8 | 1: unknown symbol (the `1/4 + 2/4 = ____` line) |
+| ma2021g4 | 30 | 31 | 30 | 1 |
+| ma2023g6 | 26 | 48 | 37 | 11: 4 unknown symbol, 4 marks left over, 3 not sure how marks fit |
+| ma2024g8 | 8 | 2 | 2 | 0. **Only 2 finds in 8 pages** (both "x cubed equals p"). Worth a look: likely misses. |
+| ma2022g10 | 52 | 136 | 97 | 39: 20 unknown symbol, 17 marks left over, 1 fit, 1 position mismatch |
+| ny2023g5 | 32 | 34 | 34 | 0 (pages 4, 7, 17, 30 reported as pictures) |
+| ny2023g8 | 36 | 35 | 35 | 0 (page 18 reported as a picture) |
+Engine asks: (1) ma2024g8 finder recall; (2) the most common Can't tell on grade 10 is "a symbol I don't know yet" — a list of
+which symbols would say what to add next.
