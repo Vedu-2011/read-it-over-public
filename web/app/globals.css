@@ -1,19 +1,27 @@
 @import "tailwindcss";
 
-/* Palette: docs/DESIGN-DIRECTION.md. One job per color. */
+/* Palette: docs/DESIGN-DIRECTION.md. One job per color.
+   cream = the page · peach = the warm edge glow · cobalt = the fixed, spoken math (and the one action)
+   persimmon = what the file says today (the broken order) · night = the dark "what the file says" scene */
 :root {
-  --paper: #f5f2ec;
-  --paper-2: #ece6db;
-  --paper-3: #e3dbcc;
-  --ink: #15171c;
-  --ink-2: #4a4d57;
-  --cobalt: #2340e0;
-  --cobalt-deep: #1a30ab;
-  --persimmon: #ff6a3d;
-  --persimmon-soft: #ffd9cb;
+  --paper: #faf6ef;
+  --paper-2: #f3ece0;
+  --paper-3: #e9dfcf;
+  --ink: #2b2522;
+  --ink-2: #6f6660;
+  --stone: #96908c;
+  --peach: #ffbc95;
   --glow: #ffc7a8;
+  --cobalt: #2340e0;
+  --cobalt-deep: #172fb4;
+  --cobalt-ink: #0d1a6b;
+  --persimmon: #ff5b2e;
+  --persimmon-soft: #ffd9cb;
+  --night: #1d0f0a;
+  --night-2: #2e170f;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-rise: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @theme inline {
@@ -23,7 +31,7 @@
   --color-ink-2: var(--ink-2);
   --color-cobalt: var(--cobalt);
   --color-persimmon: var(--persimmon);
-  --font-display: var(--font-schibsted);
+  --font-display: var(--font-lexend);
   --font-sans: var(--font-lexend);
 }
 
@@ -32,18 +40,34 @@ html {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
 
 body {
   font-family: var(--font-lexend), system-ui, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.6;
   min-height: 100dvh;
-  /* house style: warm glow from the corners, never a flat gradient field */
-  background:
-    radial-gradient(60rem 40rem at 100% 0%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 70%),
-    radial-gradient(50rem 36rem at 0% 100%, color-mix(in oklab, var(--glow) 35%, transparent), transparent 70%),
-    var(--paper);
-  background-attachment: fixed;
+  background: var(--paper);
+  overflow-x: clip;
+}
+/* house style: the warm peach glow at the viewport edges (goes away over dark scenes) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  box-shadow: inset 0 0 clamp(60px, 9vw, 160px) clamp(10px, 2vw, 34px) color-mix(in oklab, var(--peach) 78%, transparent);
+  transition: box-shadow 500ms var(--ease-out);
+}
+html.on-dark body::after {
+  box-shadow: inset 0 0 120px 0 transparent;
 }
 
 .tnum {
@@ -51,27 +75,40 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-schibsted), system-ui, sans-serif;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
 }
 
 math {
   font-family: "STIX Two Math", math;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Focus: always visible, cobalt, thick */
 :focus-visible {
   outline: 3px solid var(--cobalt);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .skip-link {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 50;
+  z-index: 80;
   background: var(--ink);
   color: var(--paper);
   padding: 0.75rem 1rem;
@@ -80,6 +117,149 @@ math {
 }
 .skip-link:focus {
   top: 1rem;
+}
+
+/* ---- Header: small wordmark left, one floating capsule in the middle ---- */
+.site-head {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px clamp(16px, 3.5vw, 56px);
+  pointer-events: none;
+}
+.site-head > * {
+  pointer-events: auto;
+}
+.wordmark {
+  position: absolute;
+  left: clamp(16px, 3.5vw, 56px);
+  display: none;
+  align-items: center;
+  gap: 0.32em;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.03em;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 300ms var(--ease-out);
+}
+.wordmark-dot {
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: var(--cobalt);
+}
+@media (min-width: 900px) {
+  .wordmark {
+    display: inline-flex;
+  }
+}
+.capsule {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.capsule-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--paper-3) 70%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background-color 200ms var(--ease-out), color 300ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .capsule-link:hover {
+    background: var(--paper-3);
+  }
+}
+.capsule-chip {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--cobalt);
+  color: #fff;
+  box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--cobalt) 80%, transparent);
+  transition: transform 200ms var(--ease-out);
+}
+.capsule-chip:active {
+  transform: scale(0.94);
+}
+.chip-frac {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 0.95;
+}
+.chip-bar {
+  width: 0.85em;
+  height: 2px;
+  margin: 1px 0;
+  border-radius: 1px;
+  background: currentColor;
+}
+html.on-dark .capsule-link {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff4ec;
+}
+html.on-dark .wordmark {
+  color: #e9d6ca;
+}
+
+.site-foot {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3rem clamp(20px, 4vw, 56px) 3.5rem;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+
+/* ---- Site-wide motion pieces ---- */
+.cursor-light {
+  position: fixed;
+  left: -310px;
+  top: -310px;
+  width: 620px;
+  height: 620px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--peach) 55%, transparent), transparent);
+  mix-blend-mode: soft-light;
+  visibility: hidden;
+}
+.cursor-light.is-on {
+  visibility: visible;
+}
+html.on-dark .cursor-light {
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgb(255 120 70 / 0.18), transparent);
+}
+.route-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--cobalt);
+  visibility: hidden;
+  pointer-events: none;
+}
+/* the load intro: hidden until GSAP shows it (html.mw is set by the head script, removed after 2.6 s at most) */
+html.mw [data-intro] {
+  visibility: hidden;
 }
 
 /* Buttons: 8px radius, never pills. Press = scale(0.97). */
