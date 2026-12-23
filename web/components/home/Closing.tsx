@@ -1,9 +1,32 @@
+"use client";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+import { Q16Page } from "./Q16Page";
 
-/** The end: one line, one action. The link plays the site's cobalt wipe into /fix. */
+/** The end: one line, one action, over the fixed Question 16 rising into place. The link plays the cobalt wipe into /fix. */
 export function Closing() {
+  const root = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+    const gsap = setupGsap();
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".cl-page",
+        { yPercent: 95, rotate: -9 },
+        { yPercent: 42, rotate: -4, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "center center", scrub: 0.6 } },
+      );
+    }, el);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section className="cl" aria-labelledby="cl-title">
+    <section ref={root} className="cl" aria-labelledby="cl-title">
+      <div className="cl-back" aria-hidden="true">
+        <Q16Page labels className="cl-page" />
+      </div>
       <h2 id="cl-title" className="cl-h">
         Your worksheet is <span className="cl-next">next.</span>
       </h2>

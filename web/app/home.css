@@ -31,11 +31,22 @@
   padding-bottom: 0.06em;
 }
 .hero-wide .hero-line {
-  font-size: var(--fs-wide, 16.2cqw);
+  font-size: var(--fs-wide, 14.9cqw);
 }
 .hero-w1 {
-  gap: 0.12em;
+  gap: 0.1em;
   color: var(--stone-ink, #857e79);
+}
+.hero-wide .hero-w2 {
+  font-size: var(--fs-wide-2, 24.8cqw);
+  margin-top: 0.02em;
+}
+.hero-wide .frac-btn {
+  flex: 0 0 auto;
+  width: 2.5em;
+}
+.hero-wide .frac-stage {
+  inset: 6% 32% 6% 0;
 }
 .hero-w2 {
   color: var(--ink);
@@ -541,6 +552,7 @@ html.on-dark .qs-compare kbd {
 }
 .cb-line {
   margin: 0;
+  transform-origin: 0 60%;
   font-size: 21.5cqw;
   font-weight: 600;
   letter-spacing: -0.065em;
@@ -596,6 +608,17 @@ html.on-dark .qs-compare kbd {
   }
   .cb-line {
     font-size: 23cqw;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .cb {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 12vh;
+    padding-bottom: 8vh;
   }
 }
 
@@ -711,6 +734,29 @@ html.on-dark .qs-compare kbd {
   width: auto;
   max-width: 100%;
   margin-left: auto;
+}
+/* wide screens: the camera moves for each step, so every step is its own shot of the same real page */
+.hs-wide {
+  overflow: hidden;
+}
+.hs-wide .hs-page {
+  transform-origin: 0% 50%;
+  transition: transform 900ms var(--ease-move), box-shadow 600ms var(--ease-out);
+}
+.hs-wide .hs-stage[data-step="1"] .hs-page {
+  transform: scale(1.32) translate(-6%, 4%);
+}
+.hs-wide .hs-stage[data-step="2"] .hs-page {
+  transform-origin: 0% 0%;
+  transform: translate(-6%, -4%) scale(0.74);
+}
+.hs-wide .hs-stage[data-step="3"] .hs-page {
+  transform: scale(1.2) translate(-2%, 0);
+}
+.hs-wide .hs-cant {
+  right: 0;
+  bottom: 0;
+  width: min(58%, 460px);
 }
 .hs-glow,
 .hs-found {
@@ -900,11 +946,11 @@ html.on-dark .qs-compare kbd {
   outline-offset: 4px;
 }
 .rl-crop {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 10;
   border-radius: 14px;
-  background: #fff;
   padding: 8%;
 }
 .rl-crop img {
@@ -912,13 +958,33 @@ html.on-dark .qs-compare kbd {
   max-height: 100%;
   width: auto;
   height: auto;
+  mix-blend-mode: multiply;
+}
+.rl-tile[data-playing] .rl-crop {
+  background: #fff;
+}
+/* wide screens: tiles change size and height along the row, so it reads as a run of real pieces, not a grid */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .rl-row {
+    align-items: flex-start;
+  }
+  .rl-tile:nth-child(3n + 1) {
+    width: clamp(320px, 38vw, 640px);
+  }
+  .rl-tile:nth-child(3n + 2) {
+    width: clamp(260px, 26vw, 440px);
+    margin-top: 10vh;
+  }
+  .rl-tile:nth-child(3n) {
+    width: clamp(280px, 31vw, 520px);
+    margin-top: 3vh;
+  }
 }
 .rl-words {
   font-size: clamp(1.35rem, 1.9vw, 1.9rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  padding-right: 56px;
 }
 .rl-meta {
   display: grid;
@@ -939,9 +1005,8 @@ html.on-dark .qs-compare kbd {
 }
 .rl-dot {
   position: absolute;
-  right: 18px;
-  top: calc(18px + (100% - 36px) * 0);
-  margin-top: calc((min(31vw, 520px) - 36px) * 10 / 16 + 30px);
+  right: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
   width: 44px;
@@ -968,22 +1033,46 @@ html.on-dark .qs-compare kbd {
     width: min(82vw, 420px);
     scroll-snap-align: start;
   }
-  .rl-dot {
-    margin-top: calc((min(82vw, 420px) - 36px) * 10 / 16 + 30px);
-  }
+
 }
 
 /* ---------- 7. Closing ---------- */
 .cl {
-  min-height: 86vh;
+  position: relative;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 48px;
-  padding: 96px clamp(18px, 3.2vw, 52px);
+  padding: 96px clamp(18px, 3.2vw, 52px) 30vh;
   text-align: center;
   container-type: inline-size;
+  overflow: hidden;
+}
+/* the fixed page sits behind the line, tilted, rising in as the closing arrives */
+.cl-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+}
+.cl-page {
+  width: min(52vw, 760px);
+  border-radius: 18px;
+  box-shadow: 0 50px 120px -40px rgb(120 50 20 / 0.45);
+  transform: rotate(-4deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-page {
+    transform: translateY(42%) rotate(-4deg);
+  }
+}
+.cl-h,
+.cl-cta {
+  position: relative;
+  z-index: 1;
 }
 .cl-h {
   margin: 0;
@@ -1023,5 +1112,8 @@ html.on-dark .qs-compare kbd {
 @media (max-width: 767px) {
   .cl-h {
     font-size: 13cqw;
+  }
+  .cl-page {
+    width: 96vw;
   }
 }

@@ -105,10 +105,10 @@ export function QuestionScene() {
         .fromTo(".qs-scan", { xPercent: -120 }, { xPercent: 1200, duration: 0.12, ease: "power2.inOut" }, 0.5)
         .to(byOrder, { x: 0, y: 0, duration: 0.11, stagger: 0.005, ease: "power3.inOut" }, 0.52)
         .to(".qs-pin", { backgroundColor: "#faf6ef", duration: 0.08 }, 0.55)
-        .to(page, { x: () => window.innerWidth * 0.2, scale: 0.74, yPercent: -4, duration: 0.1 }, 0.56)
+        // the fixed page stays bare type on the light page: no card, the marks are the scene
+        .to(page, { x: () => window.innerWidth * 0.17, scale: 0.9, yPercent: -2, duration: 0.1 }, 0.56)
         .to(marks, { color: "#2b2522", duration: 0.06 }, 0.58)
-        .to(page, { boxShadow: "0 30px 80px -30px rgba(120,50,20,.35)", backgroundColor: "rgba(255,255,255,1)", duration: 0.06 }, 0.58)
-        .to(".qs-page .q16-blank", { opacity: 1, duration: 0.03 }, 0.69)
+        .to(".qs-page .q16-blank", { opacity: 1, duration: 0.04 }, 0.69)
         .fromTo(".qs-page [data-label]", { scale: 0 }, { scale: 1, duration: 0.05, stagger: 0.012, ease: EASE.stamp }, 0.71)
         .fromTo(".qs-h-fixed .qs-h-in", { yPercent: 110 }, { yPercent: 0, duration: 0.07, ease: EASE.out }, 0.74)
         .fromTo(".qs-play-fixed", { yPercent: 160 }, { yPercent: 0, duration: 0.06, ease: EASE.out }, 0.77)

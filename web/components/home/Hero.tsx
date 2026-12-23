@@ -84,10 +84,14 @@ export function Hero() {
   return (
     <section ref={root} className="hero" aria-labelledby="hero-title">
       <h1 id="hero-title" className="sr-only">Math you can hear.</h1>
-      {/* wide screens: "Math [fraction]" / "you can hear."   phones: "Math you" / [fraction] / "can hear." */}
+      {/* wide screens: "Math [fraction] you" / "can hear."   phones: "Math you" / [fraction] / "can hear." */}
       <div className="hero-bleed hero-wide">
-        <p className="hero-line hero-w1"><span className="hw" data-intro aria-hidden="true">Math</span>{tile(true)}</p>
-        <p className="hero-line hero-w2" aria-hidden="true"><span className="hw" data-intro>you can hear.</span></p>
+        <p className="hero-line hero-w1">
+          <span className="hw" data-intro aria-hidden="true">Math</span>
+          {tile(true)}
+          <span className="hw" data-intro aria-hidden="true">you</span>
+        </p>
+        <p className="hero-line hero-w2" aria-hidden="true"><span className="hw" data-intro>can hear.</span></p>
       </div>
       <div className="hero-bleed hero-narrow">
         <p className="hero-line hero-n1" aria-hidden="true"><span className="hw">Math you</span></p>

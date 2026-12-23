@@ -23,18 +23,18 @@ function TileCard({ t, playing, onPress }: { t: Tile; playing: boolean; onPress:
         <span className="rl-crop">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/reel/${t.id}.png`} alt="" width={t.size[0]} height={t.size[1]} loading="lazy" />
+          <span className="rl-dot" aria-hidden="true">
+            {playing ? (
+              <svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" /></svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
+            )}
+          </span>
         </span>
         <span className="rl-words">{t.words}</span>
         <span className="rl-meta">
           <span className="rl-file">The file stores: <b>{t.stored}</b></span>
           <span className="rl-src">{t.label}</span>
-        </span>
-        <span className="rl-dot" aria-hidden="true">
-          {playing ? (
-            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" /></svg>
-          ) : (
-            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
-          )}
         </span>
       </button>
     </li>

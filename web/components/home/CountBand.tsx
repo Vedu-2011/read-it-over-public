@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { countUp, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+import { countUp, isWideScreen, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 
 /** From data/HOW-COMMON.md: "New York had 133 flagged expressions among 133 detected candidates in 6 checked PDFs." */
 const FLAGGED = 133;
@@ -16,12 +16,24 @@ export function CountBand() {
     const gsap = setupGsap();
     const ctx = gsap.context(() => {
       const num = el.querySelector<HTMLElement>("[data-count]")!;
-      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 70%", once: true } })
-        .add(() => { countUp(num, { duration: 1.4 }); }, 0)
-        .from(".cb-of", { yPercent: 40, filter: "blur(12px)", duration: 0.9, ease: "rio-rise" }, 0.25);
       // the nav turns light while the cobalt band sits under it
       gsap.timeline({ scrollTrigger: { trigger: el, start: "top 60px", end: "bottom 60px",
         onToggle: (s) => document.documentElement.classList.toggle("on-dark", s.isActive) } });
+      if (isWideScreen()) {
+        // wide screens: the band holds still while scrolling counts every flagged expression, one by one
+        const n = { v: 0 };
+        num.textContent = "0";
+        gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "+=140%", pin: true, scrub: 0.5 } })
+          .fromTo(".cb-line", { scale: 1.55 }, { scale: 1, duration: 0.55, ease: "power2.inOut" }, 0)
+          .to(n, { v: FLAGGED, duration: 0.55, ease: "power1.in", onUpdate: () => { num.textContent = String(Math.round(n.v)); } }, 0)
+          .from(".cb-of", { yPercent: 40, filter: "blur(14px)", duration: 0.25, ease: "rio-rise" }, 0.3)
+          .from(".cb-under", { yPercent: 40, duration: 0.25, ease: "rio-rise" }, 0.5)
+          .to({}, { duration: 0.25 }, 0.75);
+        return;
+      }
+      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 70%", once: true } })
+        .add(() => { countUp(num, { duration: 1.4 }); }, 0)
+        .from(".cb-of", { yPercent: 40, filter: "blur(12px)", duration: 0.9, ease: "rio-rise" }, 0.25);
       gsap.to(".cb-line", { xPercent: -6, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
     }, el);
     return () => { ctx.revert(); document.documentElement.classList.remove("on-dark"); };

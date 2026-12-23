@@ -19,7 +19,7 @@ export function Q16Page({ variant = "page", labels = false, className = "", chil
       {variant === "sprites" && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="q16-blank" src="/q16/blank.png" alt="" width={CROP_W} height={CROP_H} decoding="async" />
+          <img className="q16-blank" src="/q16/bars.png" alt="" width={CROP_W} height={CROP_H} decoding="async" />
           {MARKS.map((m) => (
             <span
               key={m.id}
