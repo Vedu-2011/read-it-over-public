@@ -4,7 +4,7 @@ Programs that are not ours opened every fixed practice file and the original nex
 the file: pdf.js, PDFium, macOS PDFKit + CoreGraphics, Chromium's accessibility tree, qpdf and veraPDF.
 **No screen reader was tried and no screen reader user took part.**
 
-**Result (engine 5df06fc = `next` at e54176a plus this branch's readers, no engine change):** of the 11,466 sure
+**Result (engine/ exactly as in `next` at e54176a, tree 2003ebb; this branch adds only the readers):** of the 11,466 sure
 readings written into the fixed files, pdf.js finds 11,347 as the Alt of exactly one Formula tag with the right
 words on each side (10,727 by page position, 620 matching the original file's own order), PDFium and Apple's
 tag tree find 11,289. The other 180 readings are each explained below: 84 are our fix reading a bracket or a
@@ -20,15 +20,17 @@ cd ~/Hackathons/work/forgehacks--proof
 ~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine origin/tagged # any engine commit
 ```
 
-It writes `results.json` and `tables.md` to `/tmp/fh12-outside/<engine>/`. This run's copy:
-[`outside-readers/tables-5df06fc.md`](outside-readers/tables-5df06fc.md) (every no listed with its reason) and
-[`outside-readers/summary-5df06fc.json`](outside-readers/summary-5df06fc.json).
+It writes `results.json`, `summary.json` and `tables.md` to `/tmp/fh12-outside/<engine>/`. Saved fixes and reader
+output there are reused only when the engine/ folder (its git tree) and the file list are the same; `--fresh` redoes all. This run's copy:
+[`outside-readers/tables-e54176a.md`](outside-readers/tables-e54176a.md) (every no listed with its reason) and
+[`outside-readers/summary-e54176a.json`](outside-readers/summary-e54176a.json).
 
 ## Files
 
 51 practice files, the practice side only: NY 2023 grades 3 to 8 (6), MA 2021 to 2024 grades 3 to 8 and 10 (28),
 and the 17 DEV-3 practice worksheets from `data/worksheets-files.csv`. No frozen file or frozen label was opened:
-`outside_readers/files.py` refuses any path with "frozen" in it and any worksheet outside `worksheets/dev3/`.
+`outside_readers/files.py` refuses any path with "frozen" in it, and any worksheet that is not in the
+`worksheets/dev3/` folder or not on the practice list.
 
 The fix wrote formulas into 8 of them (NY grades 3 to 8, orcca-p1, wallace-algebra). The other 43
 have every page already tagged by their publisher, and this engine leaves tagged pages alone (3,731 sure readings
@@ -124,13 +126,18 @@ the Formula tag.
 
 ## Everything else: did anything else change?
 
-Compared before and after for all 51 files: page text, links, form fields, bookmarks, page labels, language and title
-in pdf.js, PDFium, PDFKit and Chromium; the tags a file already had (pdf.js and PDFium); page pictures at 150 dpi in
-two renderers (PDFium and CoreGraphics), 2,335 pages each.
+Compared before and after for all 51 files:
+
+- page count and page text: pdf.js, PDFium, PDFKit and Chromium;
+- links, bookmarks, page labels, language and title: pdf.js, PDFium and PDFKit (whatever each reports). PDFium shows
+  a link inside the file only as "other", so links to other pages are checked properly by pdf.js and PDFKit only;
+- form fields: pdf.js and PDFKit, by field name (not by value or position). PDFium is not asked for fields;
+- the tags a file already had: pdf.js and PDFium;
+- page pictures at 150 dpi in two renderers (PDFium and CoreGraphics), 2,335 pages each.
 
 - **42 of 51 files: everything the same** in every reader. BEFORE_AFTER_NOTE
-- **Links, form fields, bookmarks, page labels, language, title: the same in all 51 files**, in every reader that
-  reports them.
+- **Links, form field names, bookmarks, page labels, language, title: the same in all 51 files**, in every reader
+  above that reports them.
 - **Tags already in the file: unchanged** on every already-tagged page (pdf.js and PDFium).
 - **Text: same letters, new order** on some pages of the 8 files the fix wrote into. pdf.js text is the same in all
   51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14): ny2023g6 p14 now reads
@@ -171,5 +178,9 @@ SECOND_ENGINE
   is why "kept order" exists, and it has no answer for a mark drawn on top of the formula.
 - Apple's tag tree check uses PDFium's words and boxes under each tag; only the tag order and Alt are Apple's.
 - "Once" is counted per page and per words: two identical formulas on one page must give two tags.
+- "Kept order" looks for the neighbour's words as a piece of the original page's text. When those words appear more
+  than once on the page (19 pdf.js and 3 PDFium kept-order cases), the match could be a different spot.
+- The cause of each pdf.js no is worked out from PDFium's tag order and the file's drawing order; pdf.js and PDFium
+  give the same tag order on these files, and the same cause wherever both say no.
 - CHROME_LIMIT
 - These are the 51 practice files. No frozen file was used, so these numbers are not test results.
