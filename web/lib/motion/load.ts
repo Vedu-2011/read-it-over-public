@@ -51,6 +51,7 @@ export function withMotion(scope: Element, build: (k: MotionKit) => void | (() =
 export function scrubSection(section: HTMLElement, lag: number, onProgress: (p: number) => void): () => void {
   return withMotion(section, ({ gsap }) => {
     const state = { p: 0 };
+    onProgress(0);
     gsap.to(state, {
       p: 1,
       ease: "none",

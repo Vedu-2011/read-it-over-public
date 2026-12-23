@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FILE_SAYS, FIXED_SAYS } from "@/lib/hear";
 import { ORDER, UNIT, fileWordAt, fixedGroupAt, type OrderMark } from "@/lib/q16-order";
+import { useTone } from "@/lib/motion/useTone";
 import { PlayButton } from "./PlayButton";
 import { Q16Page } from "./Q16Page";
 
@@ -45,18 +46,7 @@ function MarkRow({ line, now }: { line: (typeof LINES)[number]; now: number }) {
 export function StoredRows() {
   const [now, setNow] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  // the warm glow at the screen edges goes out while this dark half holds the middle of the screen
-  useEffect(() => {
-    const html = document.documentElement;
-    let dark = false;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting === dark) return;
-      dark = e.isIntersecting;
-      html.classList.toggle("on-dark", dark);
-    }, { rootMargin: "-50% 0px -50% 0px" });
-    io.observe(box.current!);
-    return () => { io.disconnect(); if (dark) html.classList.remove("on-dark"); };
-  }, []);
+  useTone(box, "night");
   return (
     <div ref={box} className="qs-half qs-half-file">
       <p className="qs-h-s" aria-hidden="true">This is what the file says.</p>

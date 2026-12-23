@@ -67,8 +67,13 @@ body::after {
   box-shadow: inset 0 0 clamp(60px, 9vw, 160px) clamp(10px, 2vw, 34px) color-mix(in oklab, var(--peach) 78%, transparent);
   transition: box-shadow 500ms var(--ease-out);
 }
-html.on-dark body::after {
+html:is(.on-dark, .on-flat) body::after {
   box-shadow: inset 0 0 120px 0 transparent;
+}
+
+/* past the first screen the glow tints the page but never washes out the type that runs through it */
+html:is([data-head="away"], [data-head="back"]) body::after {
+  mix-blend-mode: multiply;
 }
 
 .tnum {
@@ -149,6 +154,9 @@ html[data-head="back"] .site-head::before {
 }
 html.on-dark .site-head::before {
   --head-band: var(--night);
+}
+html.on-cobalt .site-head::before {
+  --head-band: var(--cobalt);
 }
 html[data-head="away"] .site-head:not(:focus-within) {
   transform: translateY(-110%);

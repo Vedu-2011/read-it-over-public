@@ -4,6 +4,7 @@ import { CountBand } from "@/components/home/CountBand";
 import { HowSteps } from "@/components/home/HowSteps";
 import { Reel } from "@/components/home/Reel";
 import { Closing } from "@/components/home/Closing";
+import { PdfDrop } from "@/components/home/PdfDrop";
 import "./home.css";
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
       <HowSteps />
       <Reel />
       <Closing />
+      <PdfDrop />
     </main>
   );
 }

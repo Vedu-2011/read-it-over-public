@@ -4,6 +4,7 @@ import { useWide } from "@/lib/motion/useWide";
 import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
 import { getLenis, scrollToY } from "@/lib/motion/lenis";
 import { scrubSection } from "@/lib/motion/load";
+import { setTone } from "@/lib/motion/tone";
 import { FILE_SAYS, FIXED_SAYS } from "@/lib/hear";
 import { FOUND } from "@/lib/q16-scene";
 import { AT_FIXED, CUT, makeFilm, type Film } from "@/lib/q16-film";
@@ -67,7 +68,7 @@ export function QuestionScene() {
     const big = el.querySelector<HTMLElement>(".qs-big")!;
     const title = el.querySelector<HTMLElement>(".qs-title-file")!;
     const words = [...el.querySelectorAll<HTMLElement>(".qs-line span")];
-    const html = document.documentElement;
+    const owner = {};
     let dpr = 1;
 
     const paint = () => {
@@ -82,7 +83,7 @@ export function QuestionScene() {
       words.forEach((w, i) => w.classList.toggle("is-said", i < frame.saidWords));
       pin.dataset.night = String(frame.night);
       pin.dataset.part = p < CUT.fall[1] ? "page" : p < CUT.gather[0] + 0.01 ? "file" : p < CUT.words[0] ? "home" : p < CUT.back[0] ? "one" : p < CUT.back[1] - 0.02 ? "back" : "fixed";
-      html.classList.toggle("on-dark", frame.night);
+      setTone(owner, frame.night ? "night" : null);
       setShowing(p < CUT.rise[0] ? "file" : "fixed");
     };
     paintRef.current = paint;
@@ -106,7 +107,7 @@ export function QuestionScene() {
       unscrub();
       film.current = null;
       paintRef.current = () => {};
-      html.classList.remove("on-dark");
+      setTone(owner, null);
     };
   }, [wide]);
 

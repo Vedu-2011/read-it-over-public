@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
 import { INTRO_WAIT_SCRIPT, Motion } from "@/components/Motion";
+import { PdfCarrier } from "@/components/PdfCarrier";
 import "./globals.css";
 
 // One geometric face, used huge for display and plain for reading (Lexend was drawn for reading ease).
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
         </header>
         <Motion />
+        <PdfCarrier />
         {children}
         <footer className="site-foot">
           <p>
