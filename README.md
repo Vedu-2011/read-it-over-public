@@ -17,6 +17,8 @@ It runs on your computer. No cloud AI, no paid API: just numpy and pypdf.
 
 ## Run it (two commands)
 
+I run it with Python 3.12, and the site and extension with Node 25.
+
 ```
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m engine fix worksheet.pdf -o worksheet.fixed.pdf --report report.json
@@ -80,12 +82,15 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 - Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
-NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
+A build from December 23 was checked with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
+NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
+same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (775 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
-own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB). With them, 786 pass.
+`.venv/bin/python -m pytest` (827 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
+own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
+`~/Hackathons/_data/forge`. With them, 838 pass. The scores also need the Massachusetts answer key taken from its PDFs
+(`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
@@ -101,8 +106,8 @@ expressions from 17 openly licensed worksheets and lessons, not state tests. The
 
 | | Before | Now |
 |---|---:|---:|
-| Found | 55% (34% to 74%) | 81% (72% to 89%) |
-| Right, other wording allowed | 29% (16% to 44%) | 76% (68% to 83%) |
+| Found | 55% (34% to 74%) | 83% (74% to 90%) |
+| Right, other wording allowed | 29% (16% to 44%) | 78% (70% to 85%) |
 | Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
 | Said ok, but not what the label says | 2% (0% to 5%) | 2% (0% to 5%) |
 
@@ -123,8 +128,9 @@ processor seconds a page. On all six files I timed, the fixed file is byte-ident
 
 I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evidence/PLAIN-AI.md`). My app never calls it.
 
-- **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
-- **From the text stored in the file, the way you would paste it, it cannot get what the file lost.** On five New York
+- **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90. From the file's
+  stored text Claude still finds 103 of them.
+- **Where the file lost the order of the marks, the stored text is not enough for Claude either.** On five New York
   tests (grades 4 to 8), 112 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
 - **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
   "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
@@ -173,7 +179,8 @@ My code is under the [MIT license](LICENSE). These parts are not mine and keep t
   released MCAS tests. [`data/SOURCES.md`](data/SOURCES.md) has the links and terms.
 - `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
   Mozilla's pdf.js (Apache-2.0). Pyodide (MPL-2.0) is loaded when you fix a file.
-- The practice worksheets are openly licensed by their authors. `data/worksheets.csv` lists each one with its license.
+- The practice worksheets are openly licensed by their authors. `data/worksheets.csv` lists each one with its license. The small page
+  pictures in `docs/evidence/worksheets/` come from them, and `docs/evidence/fix-ny2023g3-chrome-fixed.png` is a page of the New York test above.
 
 ## AI use
 

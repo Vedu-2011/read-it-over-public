@@ -47,6 +47,7 @@ SUP_RATIO = 0.93       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
 SUB_DROP = 0.1         # TeX lowers the 2 of y2 by exactly 0.15 em
 WHOLE_WORDS = set("sin cos tan log ln sec csc cot min max cm mm km ft in lb oz kg mg ml hr mi yd is of to or if at".split())
+SMALL_WORDS = {"of", "is", "to", "or", "if", "at"}
 FUNCTION_NAMES = ("sin", "cos", "tan", "log", "ln")
 ORDINALS = {"st", "nd", "rd", "th"}
 
@@ -722,14 +723,21 @@ class RegionParser:
                 continue
             if out and size <= SUP_RATIO * out[-1][3] and -SUP_RAISE[1] * out[-1][3] <= raised <= -SUB_DROP * out[-1][3]:
                 pb, pnode, pbase, psize = out.pop()
-                out.append((pb.union(box), {"t": "sub", "b": self.finish(pnode), "s": self.row_of([items[k]])},
-                            pbase, psize))
+                group = [items[k]]
                 k += 1
+                while k < len(items) and self._same_index(group[-1], items[k]):
+                    group.append(items[k])         # x with 12 below it is "x sub twelve", not "x sub one sub two"
+                    k += 1
+                out.append((pb.union(_union_boxes(group)), {"t": "sub", "b": self.finish(pnode), "s": self.row_of(group)}, pbase, psize))
                 continue
             out.append(items[k])
             k += 1
         nodes = self.tokens([(b, n) for b, n, _, _ in out])
         return row(nodes)
+
+    def _same_index(self, a, b) -> bool:
+        """b goes on with the lowered part that a belongs to: the same size and level, and right behind it."""
+        return abs(a[3] - b[3]) <= 0.05 * a[3] and abs(a[2] - b[2]) <= 0.05 * a[3] and b[0].x0 - a[0].x1 <= 0.4 * a[3]
 
     def _sits_low(self, before, item, base_line: float) -> bool:
         """The small fraction of "45 1/2" set in one line reaches down to the line the 45 sits on; a power does not.
@@ -785,6 +793,8 @@ class RegionParser:
                 ch = g.ch
                 prev = out[-1] if out else None
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
+                if close and ch and ch.isalpha() and prev[1]["t"] == "text" and prev[1]["v"].lower() in SMALL_WORDS and box.x0 - prev[0].x1 > 0.17 * g.size:
+                    close = False                                      # "of x" is two words
                 if close and prev[1]["t"] in ("id", "text") and prev[1]["g"] and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
                     close = False                                      # "mm x": the sign does not join the unit
                 if ch is None:

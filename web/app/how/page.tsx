@@ -35,7 +35,7 @@ const LIMITS = [
   { short: "Graphs, pictures and charts.", rest: "It reads math expressions, not images." },
   {
     short: "No screen reader tried yet.",
-    rest: "The sound on the home page is my computer’s synthetic voice reading the file’s text. I have not tried a screen reader on these files yet.",
+    rest: "The sound on the home page is your own browser’s computer voice reading the file’s text. I have not tried a screen reader on these files yet.",
   },
   {
     short: "Only the public practice PDFs.",

@@ -18,7 +18,7 @@ region: Your PDF is never uploaded.
 heading 2: Your PDF is never uploaded.
 region: Claude finds more math from a picture. This app puts the words into the file.
 heading 2: Claude finds more math from a picture. This app puts the words into the file.
-heading 3: Found and read right, on practice pages with an answer key
+heading 3: Found and read right, on practice pages with an answer key. Other wording for the same math counts.
 region: New York’s missing letters
 heading 2: New York’s missing letters
 region: Why it says “four fourths”
