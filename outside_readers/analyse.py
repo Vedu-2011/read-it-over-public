@@ -240,9 +240,9 @@ def compare_doc(reader: str, a: dict | None, b: dict | None) -> dict:
             if not bad and len(a[k]) == len(b.get(k, [])):
                 out[k] = "same"
             elif moved == bad:
-                out[k] = f"same letters, different order on pages {bad[:10]}"
+                out[k] = f"same letters, different order on {len(bad)} pages {bad[:10]}"
             else:
-                out[k] = f"differs on pages {bad[:10]} (same letters, new order on {moved[:10]})"
+                out[k] = f"differs on {len(bad)} pages {bad[:10]} (same letters, new order on {len(moved)} of them)"
         elif a[k] is not None or b.get(k) is not None:
             out[k] = "same" if same(a[k], b.get(k)) else f"before {str(a[k])[:80]} / after {str(b.get(k))[:80]}"
     return out
@@ -432,10 +432,16 @@ def tables(result: dict) -> str:
             diffs.append("drawing commands without tag marks the same on those pages: "
                          + str(f["drawing_commands_same_on_changed_pages"]))
         w = f["warnings"]
-        if w and (w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["vera_new_rules"]
-                  or (w["qpdf_exit"][1] or 0) > (w["qpdf_exit"][0] or 0) or any(w["vera_error"])
-                  or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
-            diffs.append(f"warnings: {w}")
+        if w and w["vera_error"][0] and not w["vera_error"][1]:
+            diffs.append(f"veraPDF could not open the original ({str(w['vera_error'][0])[:60]}...); "
+                         f"it opens the fixed file: {w['vera_failed_rules'][1]} failed rules")
+        elif w and (w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["vera_new_rules"]
+                    or (w["qpdf_exit"][1] or 0) > (w["qpdf_exit"][0] or 0) or w["vera_error"][1]
+                    or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
+            diffs.append(f"warnings: qpdf {w['qpdf_warnings'][0]} → {w['qpdf_warnings'][1]}, veraPDF rules "
+                         f"{w['vera_failed_rules'][0]} → {w['vera_failed_rules'][1]} (new {w['vera_new_rules']}, "
+                         f"gone {w['vera_gone_rules']}), failed checks {w['vera_failed_checks'][0]} → "
+                         f"{w['vera_failed_checks'][1]}")
         if diffs:
             lines.append(f"- {name}: " + "; ".join(diffs))
         else:
