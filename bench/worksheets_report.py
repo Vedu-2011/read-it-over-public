@@ -49,9 +49,11 @@ def load_inputs() -> tuple[list[dict], list[dict]]:
     labels = read_jsonl(LABELS, label=True, frozen=False)
     pages = json.loads(PAGES.read_text())
     docs = {label["doc"] for label in labels} | {page["doc"] for page in pages}
-    bad = sorted(docs & set(FROZEN_C_DOCS)) + [d for d in docs if frozen_path(DEV3 / f"{d}.pdf")]
+    listed = {doc.lower() for doc, row in file_rows().items() if row.get("split") == "dev3"}
+    bad = sorted(d for d in docs if d.lower() in FROZEN_C_DOCS or d.lower() not in listed
+                 or frozen_path(DEV3 / f"{d}.pdf"))
     if bad or any(label.get("split") != "dev3" for label in labels):
-        raise SystemExit(f"refusing: not DEV-3 ({bad})")
+        raise SystemExit(f"refusing: not DEV-3 in data/worksheets-files.csv ({bad})")
     return labels, pages
 
 
@@ -133,7 +135,7 @@ def intervals(by_doc: dict[str, dict]) -> dict:
 
 
 def unmapped(labels, pages) -> dict[str, int]:
-    """Per document: labels whose box holds a glyph the engine reads with no character (a font with no character map)."""
+    """Per document: labels whose box holds a glyph the engine's glyph reader returns with no character."""
     by_doc = defaultdict(set)
     for page in pages:
         by_doc[page["doc"]].add(page["page"])
@@ -218,24 +220,16 @@ def worst_cases(result: dict) -> list[dict]:
     (one per page). Wording-only differences are not counted as worst cases."""
     rows = result["rows"]
     wrong = sorted((r for r in rows if r["result"] == "wrong_ok" and not r["wording_only"]),
-                   key=lambda r: -r["reading"]["confidence"])
+                   key=lambda r: (-r["reading"]["confidence"], r["label"]["doc"], r["label"]["page"], r["label"]["id"]))
     picked, pages = list(wrong), set()
     passes = [("missed", HARD), ("cant_tell", HARD), ("missed", None), ("cant_tell", None)]
-    for result, kinds in passes:   # misses and can't tells: one picture per page, so ten slots show ten problems
+    for wanted, kinds in passes:   # misses and can't tells: one picture per page, so ten slots show ten problems
         for r in rows:
             where = (r["label"]["doc"], r["label"]["page"])
-            if r["result"] == result and (kinds is None or r["label"]["kind"] in kinds) and where not in pages:
+            if r["result"] == wanted and (kinds is None or r["label"]["kind"] in kinds) and where not in pages:
                 picked.append(r)
                 pages.add(where)
     return picked[:WORST]
-
-
-def pct(value) -> str:
-    return "n/a" if value is None else f"{100 * value:.0f}%"
-
-
-def ci(item) -> str:
-    return f"{pct(item['estimate'])} [{pct(item['ci95'][0])}, {pct(item['ci95'][1])}]" if item["ci95"] else pct(item["estimate"])
 
 
 def wrong_ok_rows(results) -> list[dict]:

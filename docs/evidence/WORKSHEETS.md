@@ -63,7 +63,7 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 
 With the default engine, 4 documents with labelled math get no reading on any label: orcca-p1, sis-em7, sis-mm5, sm35-4p50. I checked one possible cause (below) and did not look into the others; this is a lead for lane fh1.
 
-Labels whose box holds a glyph that the engine reads with no character at all (the font has no character map, so the glyph has a shape but no letter or digit):
+Labels whose box holds a glyph that the engine's glyph reader (engine.glyphs) returns with no character. On orcca-p1 these are TeX Euler fonts (EURM10, EUFM10, EURM7) embedded as Type1 with no ToUnicode map and no /Encoding entry, so the characters live only in the embedded font's own encoding. pdfminer reads that encoding and returns characters for them, not always the right ones (it gives "(0;30" for the printed "(0, 30)"); the engine returns none. Falling back to the font's built-in encoding is the lead for lane fh1. I checked this on orcca-p1 page 219 only.
 
 | Document | Labels with such a glyph | Labels |
 |---|---:|---:|
@@ -73,15 +73,15 @@ Labels whose box holds a glyph that the engine reads with no character at all (t
 
 Ranked: real wrong-with-ok first (most confident first), then hard kinds (fraction, mixed number, power, root) it missed, then hard kinds it could not tell, then any kind; misses and can't tells show at most one per page. Green box = AI label, red box = the engine's reading.
 
-1. sm35-5p23 page 2, equation. AI label: "six thousand three hundred seventy eight over one thousand seven hundred thirty seven equals three point seven". Engine said: "one minus six thousand three hundred seventy eight divided by one thousand seven hundred thirty seven equals three point seven" (confidence 0.9).
+1. amsi-percent page 5, equation. AI label: "forty five and one half percent equals forty five and one half over one hundred equals ninety one over two hundred". Engine said: "forty five and one over two percent equals begin fraction forty five to the power of one over two end power over one hundred end fraction equals ninety one over two hundred" (confidence 0.9).
 
    ![case 1](worksheets/worst-01.png)
 
-2. sm35-5p23 page 2, equation. AI label: "three hundred eighty four thousand over six thousand three hundred seventy eight equals sixty point two". Engine said: "four minus three hundred eighty four thousand divided by six thousand three hundred seventy eight equals sixty point two" (confidence 0.9).
+2. sm35-5p23 page 2, equation. AI label: "six thousand three hundred seventy eight over one thousand seven hundred thirty seven equals three point seven". Engine said: "one minus six thousand three hundred seventy eight divided by one thousand seven hundred thirty seven equals three point seven" (confidence 0.9).
 
    ![case 2](worksheets/worst-02.png)
 
-3. wallace-algebra page 391, equation. AI label: "y open parenthesis x close parenthesis equals x over x squared minus twenty five". Engine said: "ten y open parenthesis x close parenthesis equals begin fraction x over x squared minus twenty five end fraction" (confidence 0.9).
+3. sm35-5p23 page 2, equation. AI label: "three hundred eighty four thousand over six thousand three hundred seventy eight equals sixty point two". Engine said: "four minus three hundred eighty four thousand divided by six thousand three hundred seventy eight equals sixty point two" (confidence 0.9).
 
    ![case 3](worksheets/worst-03.png)
 
@@ -89,7 +89,7 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
    ![case 4](worksheets/worst-04.png)
 
-5. amsi-percent page 5, equation. AI label: "forty five and one half percent equals forty five and one half over one hundred equals ninety one over two hundred". Engine said: "forty five and one over two percent equals begin fraction forty five to the power of one over two end power over one hundred end fraction equals ninety one over two hundred" (confidence 0.9).
+5. wallace-algebra page 391, equation. AI label: "y open parenthesis x close parenthesis equals x over x squared minus twenty five". Engine said: "ten y open parenthesis x close parenthesis equals begin fraction x over x squared minus twenty five end fraction" (confidence 0.9).
 
    ![case 5](worksheets/worst-05.png)
 
@@ -157,8 +157,8 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 **Spoken words already in the PDF.** `data.spoken_tags` reads only the PDF structure tree (Alt and ActualText) and glyph positions, then asks for each labelled expression whether one tag covers it with spoken math words.
 
 - 144 of 201 labelled expressions sit in a PDF that has a structure tree (13 of 15 documents with labels).
-- 3 of 201 are covered by a tag with spoken words (all in sis-em7 (3), from a Figure's Alt text that describes the fraction picture). 198 have no Alt or ActualText touching them at all; 0 are touched by a tag that covers only part; 0 are covered by a tag that only repeats the printed characters.
-- So in these worksheets almost no math has words a screen reader could say, even in tagged files. In the tags I looked at, most Alt and ActualText sits on single characters, words or line breaks, not on whole expressions.
+- 3 of 201 are covered by a tag with spoken words (all in sis-em7 (3)). 198 have no Alt or ActualText touching them at all; 0 are touched by a tag that covers only part; 0 are covered by a tag that only repeats the printed characters.
+- So in these worksheets almost none of the labelled math has words a screen reader could say, even in tagged files. In the tags I looked at, most Alt and ActualText sits on single characters, words or line breaks, not on whole expressions.
 
 **The stored-order detector** (`data.audit_order`, the one behind data/HOW-COMMON.md) on the same pages:
 
@@ -176,9 +176,9 @@ What it can see: stacked numeric fractions drawn with a short rule, raised digit
 
 ## Limits
 
-- 2 label boxes (orcca-p1 page 169 p169-e1, orcca-p1 page 169 p169-e3) were drawn about 30 points to the right of the math. I found them after the engine run (one showed up as a worst case) with a check for boxes holding no digit or math sign, and moved them onto the math using the PDF's word positions. Their words did not change.
+- 2 label boxes (orcca-p1 page 169 p169-e1, orcca-p1 page 169 p169-e3) were drawn beside the math, not on it. I found them after the engine run (one showed up as a worst case) with a check for boxes holding no digit or math sign, and moved them onto the math using the PDF's word positions. Their words did not change.
 - One AI labeler on DEV-3, no second opinion. Its wording choices ("times", "negative") show up as engine errors in the strict row.
 - 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.
-- A typed slash between numbers ("88/0.4") is "over" in the AI labels and "divided by" in the engine. The scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. In the worst cases above, number 4 differs only in this; numbers 1 and 2 also have it, plus a real error.
+- A typed slash between numbers ("88/0.4") is "over" in the AI labels and "divided by" in the engine. The scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. Worst cases 2, 3, 4 above have this difference (alone or next to a real error).
 - Capped pages: only the first 15 expressions are labelled, so readings on the rest count as "no label", not as wrong.
 - Pages are a seeded sample, not every page; a document with one odd layout can move the totals a lot.

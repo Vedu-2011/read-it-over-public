@@ -48,7 +48,7 @@ def intro(data, pages) -> list[str]:
 
 
 def totals(data, results) -> list[str]:
-    out = ["## Result over all 201 labels", "",
+    out = [f"## Result over all {data['labels']} labels", "",
            "Each cell is a share of all labelled expressions, with the document-grouped 95% interval.", "",
            "| | " + " | ".join(NAMES[r["mode"]] for r in results) + " |",
            "|---|" + "---:|" * len(results)]
@@ -137,12 +137,28 @@ def misses(data, default) -> list[str]:
            f"With the default engine, {len(none_found)} documents with labelled math get no reading on any label: "
            f"{', '.join(none_found)}. I checked one possible cause (below) and did not look into the others; this is a lead for lane fh1.", ""]
     if unmapped:
-        out += ["Labels whose box holds a glyph that the engine reads with no character at all (the font has no character "
-                "map, so the glyph has a shape but no letter or digit):", "",
+        out += ["Labels whose box holds a glyph that the engine's glyph reader (engine.glyphs) returns with no character. "
+                "On orcca-p1 these are TeX Euler fonts (EURM10, EUFM10, EURM7) embedded as Type1 with no ToUnicode map and "
+                "no /Encoding entry, so the characters live only in the embedded font's own encoding. pdfminer reads that "
+                "encoding and returns characters for them, not always the right ones (it gives \"(0;30\" for the printed "
+                "\"(0, 30)\"); the engine returns none. "
+                "Falling back to the font's built-in encoding is the lead for lane fh1. I checked this on orcca-p1 page 219 "
+                "only.", "",
                 "| Document | Labels with such a glyph | Labels |", "|---|---:|---:|"]
         out += [f"| {doc} | {n} | {default['by_doc'][doc]['labels']} |" for doc, n in sorted(unmapped.items())]
         out.append("")
     return out
+
+
+def share_words(part: int, whole: int) -> str:
+    share = part / whole if whole else 0
+    return "none" if part == 0 else "almost none" if share < 0.05 else f"{100 * share:.0f}%"
+
+
+def slash_cases(cases) -> list[int]:
+    """Worst-case numbers where the engine said "divided by" and the AI label did not."""
+    return [n for n, c in enumerate(cases, 1) if c["reading"] and c["reading"].get("status") == "ok"
+            and "divided by" in c["reading"]["speech"] and "divided by" not in c["label"]["speech"]]
 
 
 def how_common(data) -> list[str]:
@@ -159,12 +175,12 @@ def how_common(data) -> list[str]:
         f"- {t['in_tagged_pdfs']} of {t['labels']} labelled expressions sit in a PDF that has a structure tree "
         f"({tagged_docs} of {len(t['tagged_docs'])} documents with labels).",
         f"- {status.get('spoken', 0)} of {t['labels']} are covered by a tag with spoken words"
-        + (f" (all in {', '.join(f'{k} ({v})' for k, v in spoken.items())}, from a Figure's Alt text that describes the "
-           "fraction picture)" if spoken else "") + f". {status.get('none', 0)} have no Alt or ActualText touching them at "
+        + (f" (all in {', '.join(f'{k} ({v})' for k, v in spoken.items())})" if spoken else "") + f". {status.get('none', 0)} have no Alt or ActualText touching them at "
         f"all; {status.get('partial', 0)} are touched by a tag that covers only part; {status.get('covered', 0)} are covered "
         "by a tag that only repeats the printed characters.",
-        "- So in these worksheets almost no math has words a screen reader could say, even in tagged files. In the tags I "
-        "looked at, most Alt and ActualText sits on single characters, words or line breaks, not on whole expressions.",
+        f"- So in these worksheets {share_words(status.get('spoken', 0), t['labels'])} of the labelled math has words a "
+        "screen reader could say, even in tagged files. In the tags I looked at, most Alt and ActualText sits on single "
+        "characters, words or line breaks, not on whole expressions.",
         "",
         "**The stored-order detector** (`data.audit_order`, the one behind data/HOW-COMMON.md) on the same pages:",
         "",
@@ -185,19 +201,24 @@ def how_common(data) -> list[str]:
     ]
 
 
-def limits(data) -> list[str]:
+def limits(data, default, cases) -> list[str]:
     fixed = data["boxes_fixed"]
+    docs = default["by_doc"]
+    empty = sum(1 for c in docs.values() if not c["labels"])
+    slash = slash_cases(cases)
     return [
         "## Limits", "",
-        *([f"- {len(fixed)} label boxes ({', '.join(fixed)}) were drawn about 30 points to the right of the math. I found "
+        *([f"- {len(fixed)} label boxes ({', '.join(fixed)}) were drawn beside the math, not on it. I found "
            "them after the engine run (one showed up as a worst case) with a check for boxes holding no digit or math sign, "
            "and moved them onto the math using the PDF's word positions. Their words did not change."] if fixed else []),
         "- One AI labeler on DEV-3, no second opinion. Its wording choices (\"times\", \"negative\") show up as engine "
         "errors in the strict row.",
-        "- 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.",
+        f"- {data['labels']} expressions in {len(docs)} documents is small; the intervals are wide"
+        + (f", and {empty} documents have no labelled math at all." if empty else "."),
         "- A typed slash between numbers (\"88/0.4\") is \"over\" in the AI labels and \"divided by\" in the engine. The "
-        "scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. In the "
-        "worst cases above, number 4 differs only in this; numbers 1 and 2 also have it, plus a real error.",
+        "scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener."
+        + (f" Worst cases {', '.join(map(str, slash))} above have this difference (alone or next to a real error)."
+           if slash else ""),
         "- Capped pages: only the first 15 expressions are labelled, so readings on the rest count as \"no label\", not as "
         "wrong.",
         "- Pages are a seeded sample, not every page; a document with one odd layout can move the totals a lot.",
@@ -208,5 +229,5 @@ def limits(data) -> list[str]:
 def render(data, results, cases, images, meta, publishers, pages, repo: Path) -> str:
     default = next(r for r in results if r["mode"] == data["default_mode"])
     parts = (intro(data, pages) + totals(data, results) + by_document(default, meta, publishers, pages)
-             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits(data))
+             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits(data, default, cases))
     return "\n".join(parts).rstrip() + "\n"

@@ -70,6 +70,18 @@ class InputGuardTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 W.load_inputs()
 
+    def test_refuses_upper_case_frozen_name_and_unlisted_document(self):
+        for doc in (sorted(W.FROZEN_C_DOCS)[0].upper(), "not-in-the-csv"):
+            with mock.patch.object(W, "read_jsonl", return_value=[label(1, doc=doc)]), \
+                    mock.patch.object(W.json, "loads", return_value=[{"doc": doc, "page": 1}]), \
+                    mock.patch.object(W.Path, "read_text", return_value="[]"):
+                with self.assertRaises(SystemExit):
+                    W.load_inputs()
+
+    def test_accepts_the_real_dev3_inputs(self):
+        labels, pages = W.load_inputs()
+        self.assertEqual(len(labels), sum(p["labels"] for p in pages))
+
 
 if __name__ == "__main__":
     unittest.main()
