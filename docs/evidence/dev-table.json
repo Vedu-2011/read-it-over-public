@@ -1,0 +1,4876 @@
+{
+ "model_seed": 20261222,
+ "cut": 0.9285,
+ "eligible": 108,
+ "official": {
+  "stored_order": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 108,
+     "exact": 32,
+     "wrong_confident_count": 76,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.2962962962962963,
+      "ci95": [
+       0.0,
+       0.3106796116504854
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 76,
+      "ci95": [
+       10.0,
+       142.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 0,
+     "wrong_confident_count": 25,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 25,
+      "ci95": [
+       10.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 0,
+     "wrong_confident_count": 1,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 1,
+      "ci95": [
+       0.0,
+       2.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 11,
+     "exact": 0,
+     "wrong_confident_count": 11,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 11,
+      "ci95": [
+       0.0,
+       22.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 66,
+     "exact": 27,
+     "wrong_confident_count": 39,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.4090909090909091,
+      "ci95": [
+       0.4090909090909091,
+       0.4090909090909091
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 39,
+      "ci95": [
+       0.0,
+       78.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 37,
+     "exact": 0,
+     "wrong_confident_count": 37,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 37,
+      "ci95": [
+       10.0,
+       64.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "layout_text": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 108,
+     "exact": 32,
+     "wrong_confident_count": 76,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.2962962962962963,
+      "ci95": [
+       0.0,
+       0.3106796116504854
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 76,
+      "ci95": [
+       10.0,
+       142.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 0,
+     "wrong_confident_count": 25,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 25,
+      "ci95": [
+       10.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 0,
+     "wrong_confident_count": 1,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 1,
+      "ci95": [
+       0.0,
+       2.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 11,
+     "exact": 0,
+     "wrong_confident_count": 11,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 11,
+      "ci95": [
+       0.0,
+       22.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 66,
+     "exact": 27,
+     "wrong_confident_count": 39,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.4090909090909091,
+      "ci95": [
+       0.4090909090909091,
+       0.4090909090909091
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 39,
+      "ci95": [
+       0.0,
+       78.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 37,
+     "exact": 0,
+     "wrong_confident_count": 37,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 37,
+      "ci95": [
+       10.0,
+       64.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "rules_only": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 100,
+     "exact": 59,
+     "wrong_confident_count": 41,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.59,
+      "ci95": [
+       0.5684210526315789,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.9259259259259259,
+      "ci95": [
+       0.9223300970873787,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 41,
+      "ci95": [
+       0.0,
+       82.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 3,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.375,
+      "ci95": [
+       0.375,
+       0.375
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 65,
+     "exact": 33,
+     "wrong_confident_count": 32,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.5076923076923077,
+      "ci95": [
+       0.5076923076923077,
+       0.5076923076923077
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9848484848484849,
+      "ci95": [
+       0.9848484848484849,
+       0.9848484848484849
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 32,
+      "ci95": [
+       0.0,
+       64.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 25,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8333333333333334,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "rules_checker": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 95,
+     "exact": 59,
+     "wrong_confident_count": 36,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.6210526315789474,
+      "ci95": [
+       0.6,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8796296296296297,
+      "ci95": [
+       0.8737864077669902,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 36,
+      "ci95": [
+       0.0,
+       72.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 3,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.375,
+      "ci95": [
+       0.375,
+       0.375
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 60,
+     "exact": 33,
+     "wrong_confident_count": 27,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.55,
+      "ci95": [
+       0.55,
+       0.55
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9090909090909091,
+      "ci95": [
+       0.9090909090909091,
+       0.9090909090909091
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 27,
+      "ci95": [
+       0.0,
+       54.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 25,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8333333333333334,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "model_only": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 100,
+     "exact": 59,
+     "wrong_confident_count": 34,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.59,
+      "ci95": [
+       0.5684210526315789,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.9259259259259259,
+      "ci95": [
+       0.9223300970873787,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 34,
+      "ci95": [
+       0.0,
+       68.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 3,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.375,
+      "ci95": [
+       0.375,
+       0.375
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 65,
+     "exact": 33,
+     "wrong_confident_count": 25,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.5076923076923077,
+      "ci95": [
+       0.5076923076923077,
+       0.5076923076923077
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9848484848484849,
+      "ci95": [
+       0.9848484848484849,
+       0.9848484848484849
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 25,
+      "ci95": [
+       0.0,
+       50.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 25,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8333333333333334,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "model_checker": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 86,
+     "exact": 58,
+     "wrong_confident_count": 28,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.6744186046511628,
+      "ci95": [
+       0.654320987654321,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7962962962962963,
+      "ci95": [
+       0.7864077669902912,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 28,
+      "ci95": [
+       0.0,
+       56.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 7,
+     "exact": 2,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.2857142857142857,
+      "ci95": [
+       0.2857142857142857,
+       0.2857142857142857
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.6363636363636364,
+      "ci95": [
+       0.6363636363636364,
+       0.6363636363636364
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 52,
+     "exact": 33,
+     "wrong_confident_count": 19,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.6346153846153846,
+      "ci95": [
+       0.6346153846153846,
+       0.6346153846153846
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7878787878787878,
+      "ci95": [
+       0.7878787878787878,
+       0.7878787878787878
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 19,
+      "ci95": [
+       0.0,
+       38.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 29,
+     "exact": 24,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8275862068965517,
+      "ci95": [
+       0.7916666666666666,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7837837837837838,
+      "ci95": [
+       0.75,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "engine_rules": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 22,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 41,
+     "exact": 27,
+     "wrong_confident_count": 14,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.6585365853658537,
+      "ci95": [
+       0.6111111111111112,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.37962962962962965,
+      "ci95": [
+       0.34951456310679613,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 14,
+      "ci95": [
+       0.0,
+       28.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 3,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.375,
+      "ci95": [
+       0.375,
+       0.375
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 11,
+     "exact": 2,
+     "wrong_confident_count": 9,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.18181818181818182,
+      "ci95": [
+       0.18181818181818182,
+       0.18181818181818182
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.16666666666666666,
+      "ci95": [
+       0.16666666666666666,
+       0.16666666666666666
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 9,
+      "ci95": [
+       0.0,
+       18.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 25,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8333333333333334,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "engine_model": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 22,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 40,
+     "exact": 26,
+     "wrong_confident_count": 14,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.65,
+      "ci95": [
+       0.6,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.37037037037037035,
+      "ci95": [
+       0.33980582524271846,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 14,
+      "ci95": [
+       0.0,
+       28.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 7,
+     "exact": 2,
+     "wrong_confident_count": 5,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.2857142857142857,
+      "ci95": [
+       0.2857142857142857,
+       0.2857142857142857
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.6363636363636364,
+      "ci95": [
+       0.6363636363636364,
+       0.6363636363636364
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 11,
+     "exact": 2,
+     "wrong_confident_count": 9,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.18181818181818182,
+      "ci95": [
+       0.18181818181818182,
+       0.18181818181818182
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.16666666666666666,
+      "ci95": [
+       0.16666666666666666,
+       0.16666666666666666
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 9,
+      "ci95": [
+       0.0,
+       18.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 29,
+     "exact": 24,
+     "wrong_confident_count": 5,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8275862068965517,
+      "ci95": [
+       0.7916666666666666,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7837837837837838,
+      "ci95": [
+       0.75,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 5,
+      "ci95": [
+       0.0,
+       10.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  }
+ },
+ "tolerant": {
+  "stored_order": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 108,
+     "exact": 36,
+     "wrong_confident_count": 72,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.3333333333333333,
+      "ci95": [
+       0.0,
+       0.34951456310679613
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 72,
+      "ci95": [
+       10.0,
+       134.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 0,
+     "wrong_confident_count": 25,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 25,
+      "ci95": [
+       10.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 0,
+     "wrong_confident_count": 1,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 1,
+      "ci95": [
+       0.0,
+       2.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 11,
+     "exact": 0,
+     "wrong_confident_count": 11,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 11,
+      "ci95": [
+       0.0,
+       22.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 66,
+     "exact": 31,
+     "wrong_confident_count": 35,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.4696969696969697,
+      "ci95": [
+       0.4696969696969697,
+       0.4696969696969697
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 35,
+      "ci95": [
+       0.0,
+       70.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 37,
+     "exact": 0,
+     "wrong_confident_count": 37,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 37,
+      "ci95": [
+       10.0,
+       64.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "layout_text": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 108,
+     "exact": 36,
+     "wrong_confident_count": 72,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.3333333333333333,
+      "ci95": [
+       0.0,
+       0.34951456310679613
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 72,
+      "ci95": [
+       10.0,
+       134.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 0,
+     "wrong_confident_count": 25,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 25,
+      "ci95": [
+       10.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 0,
+     "wrong_confident_count": 1,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 1,
+      "ci95": [
+       0.0,
+       2.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 11,
+     "exact": 0,
+     "wrong_confident_count": 11,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 11,
+      "ci95": [
+       0.0,
+       22.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 66,
+     "exact": 31,
+     "wrong_confident_count": 35,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.4696969696969697,
+      "ci95": [
+       0.4696969696969697,
+       0.4696969696969697
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 35,
+      "ci95": [
+       0.0,
+       70.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 37,
+     "exact": 0,
+     "wrong_confident_count": 37,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 37,
+      "ci95": [
+       10.0,
+       64.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "rules_only": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 100,
+     "exact": 80,
+     "wrong_confident_count": 20,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8,
+      "ci95": [
+       0.7894736842105263,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.9259259259259259,
+      "ci95": [
+       0.9223300970873787,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 20,
+      "ci95": [
+       0.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 8,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 65,
+     "exact": 45,
+     "wrong_confident_count": 20,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.6923076923076923,
+      "ci95": [
+       0.6923076923076923,
+       0.6923076923076923
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9848484848484849,
+      "ci95": [
+       0.9848484848484849,
+       0.9848484848484849
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 20,
+      "ci95": [
+       0.0,
+       40.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 30,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "rules_checker": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 95,
+     "exact": 80,
+     "wrong_confident_count": 15,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8421052631578947,
+      "ci95": [
+       0.8333333333333334,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8796296296296297,
+      "ci95": [
+       0.8737864077669902,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 15,
+      "ci95": [
+       0.0,
+       30.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 8,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 60,
+     "exact": 45,
+     "wrong_confident_count": 15,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.75,
+      "ci95": [
+       0.75,
+       0.75
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9090909090909091,
+      "ci95": [
+       0.9090909090909091,
+       0.9090909090909091
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 15,
+      "ci95": [
+       0.0,
+       30.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 30,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "model_only": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 100,
+     "exact": 80,
+     "wrong_confident_count": 13,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.8,
+      "ci95": [
+       0.7894736842105263,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.9259259259259259,
+      "ci95": [
+       0.9223300970873787,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 13,
+      "ci95": [
+       0.0,
+       26.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 8,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 65,
+     "exact": 45,
+     "wrong_confident_count": 13,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.6923076923076923,
+      "ci95": [
+       0.6923076923076923,
+       0.6923076923076923
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.9848484848484849,
+      "ci95": [
+       0.9848484848484849,
+       0.9848484848484849
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 13,
+      "ci95": [
+       0.0,
+       26.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 30,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "model_checker": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 0,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 86,
+     "exact": 79,
+     "wrong_confident_count": 7,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.9186046511627907,
+      "ci95": [
+       0.9135802469135802,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7962962962962963,
+      "ci95": [
+       0.7864077669902912,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 7,
+      "ci95": [
+       0.0,
+       14.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 7,
+     "exact": 7,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.6363636363636364,
+      "ci95": [
+       0.6363636363636364,
+       0.6363636363636364
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 52,
+     "exact": 45,
+     "wrong_confident_count": 7,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.8653846153846154,
+      "ci95": [
+       0.8653846153846154,
+       0.8653846153846154
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7878787878787878,
+      "ci95": [
+       0.7878787878787878,
+       0.7878787878787878
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 7,
+      "ci95": [
+       0.0,
+       14.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 29,
+     "exact": 29,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7837837837837838,
+      "ci95": [
+       0.75,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "engine_rules": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 22,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 41,
+     "exact": 39,
+     "wrong_confident_count": 2,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.9512195121951219,
+      "ci95": [
+       0.9444444444444444,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.37962962962962965,
+      "ci95": [
+       0.34951456310679613,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 2,
+      "ci95": [
+       0.0,
+       4.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 8,
+     "exact": 8,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.7272727272727273,
+      "ci95": [
+       0.7272727272727273,
+       0.7272727272727273
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 11,
+     "exact": 9,
+     "wrong_confident_count": 2,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.8181818181818182,
+      "ci95": [
+       0.8181818181818182,
+       0.8181818181818182
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.16666666666666666,
+      "ci95": [
+       0.16666666666666666,
+       0.16666666666666666
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 2,
+      "ci95": [
+       0.0,
+       4.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 30,
+     "exact": 30,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.8108108108108109,
+      "ci95": [
+       0.78125,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  },
+  "engine_model": {
+   "seed": 20261222,
+   "resamples": 2000,
+   "confidence_threshold": 0.9,
+   "unmatched_predictions": 22,
+   "strata": {
+    "overall": {
+     "eligible": 108,
+     "answered": 40,
+     "exact": 38,
+     "wrong_confident_count": 2,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 0.95,
+      "ci95": [
+       0.9428571428571428,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.37037037037037035,
+      "ci95": [
+       0.33980582524271846,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 2,
+      "ci95": [
+       0.0,
+       4.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 21,
+     "exact": 21,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.84,
+      "ci95": [
+       0.8,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "mixed number": {
+     "eligible": 1,
+     "answered": 1,
+     "exact": 1,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "exponent": {
+     "eligible": 11,
+     "answered": 7,
+     "exact": 7,
+     "wrong_confident_count": 0,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.6363636363636364,
+      "ci95": [
+       0.6363636363636364,
+       0.6363636363636364
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "root": {
+     "eligible": 0,
+     "answered": 0,
+     "exact": 0,
+     "wrong_confident_count": 0,
+     "documents": 0,
+     "accuracy_on_answered": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "coverage": {
+      "estimate": null,
+      "ci95": null,
+      "defined_resamples": 0
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": null,
+      "defined_resamples": 0
+     }
+    },
+    "equation": {
+     "eligible": 66,
+     "answered": 11,
+     "exact": 9,
+     "wrong_confident_count": 2,
+     "documents": 1,
+     "accuracy_on_answered": {
+      "estimate": 0.8181818181818182,
+      "ci95": [
+       0.8181818181818182,
+       0.8181818181818182
+      ],
+      "defined_resamples": 1509
+     },
+     "coverage": {
+      "estimate": 0.16666666666666666,
+      "ci95": [
+       0.16666666666666666,
+       0.16666666666666666
+      ],
+      "defined_resamples": 1509
+     },
+     "wrong_confident": {
+      "estimate": 2,
+      "ci95": [
+       0.0,
+       4.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "hard (fraction, mixed, exponent, root)": {
+     "eligible": 37,
+     "answered": 29,
+     "exact": 29,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 0.7837837837837838,
+      "ci95": [
+       0.75,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    }
+   }
+  }
+ },
+ "cut_curve": [
+  {
+   "cut": 0.0,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0002,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0003,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0005,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0014,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0055,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0392,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0673,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0815,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.0852,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.3626,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.7428,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.9015,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.911,
+   "answered": 87,
+   "exact": 79,
+   "wrong": 8,
+   "eligible": 108,
+   "utility": 55
+  },
+  {
+   "cut": 0.9285,
+   "answered": 86,
+   "exact": 79,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 58
+  },
+  {
+   "cut": 0.9393,
+   "answered": 86,
+   "exact": 79,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 58
+  },
+  {
+   "cut": 0.9555,
+   "answered": 86,
+   "exact": 79,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 58
+  },
+  {
+   "cut": 0.957,
+   "answered": 85,
+   "exact": 78,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 57
+  },
+  {
+   "cut": 0.9597,
+   "answered": 79,
+   "exact": 73,
+   "wrong": 6,
+   "eligible": 108,
+   "utility": 55
+  },
+  {
+   "cut": 0.9636,
+   "answered": 78,
+   "exact": 73,
+   "wrong": 5,
+   "eligible": 108,
+   "utility": 58
+  },
+  {
+   "cut": 0.9702,
+   "answered": 71,
+   "exact": 66,
+   "wrong": 5,
+   "eligible": 108,
+   "utility": 51
+  },
+  {
+   "cut": 0.9751,
+   "answered": 71,
+   "exact": 66,
+   "wrong": 5,
+   "eligible": 108,
+   "utility": 51
+  },
+  {
+   "cut": 0.9759,
+   "answered": 69,
+   "exact": 66,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 57
+  },
+  {
+   "cut": 0.9776,
+   "answered": 69,
+   "exact": 66,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 57
+  },
+  {
+   "cut": 0.9798,
+   "answered": 67,
+   "exact": 64,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 55
+  },
+  {
+   "cut": 0.9816,
+   "answered": 67,
+   "exact": 64,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 55
+  },
+  {
+   "cut": 0.9823,
+   "answered": 61,
+   "exact": 58,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 49
+  },
+  {
+   "cut": 0.9826,
+   "answered": 61,
+   "exact": 58,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 49
+  },
+  {
+   "cut": 0.9834,
+   "answered": 59,
+   "exact": 56,
+   "wrong": 3,
+   "eligible": 108,
+   "utility": 47
+  },
+  {
+   "cut": 0.9836,
+   "answered": 57,
+   "exact": 56,
+   "wrong": 1,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.9855,
+   "answered": 48,
+   "exact": 47,
+   "wrong": 1,
+   "eligible": 108,
+   "utility": 44
+  },
+  {
+   "cut": 0.9858,
+   "answered": 46,
+   "exact": 45,
+   "wrong": 1,
+   "eligible": 108,
+   "utility": 42
+  },
+  {
+   "cut": 0.9866,
+   "answered": 45,
+   "exact": 45,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 45
+  },
+  {
+   "cut": 0.9878,
+   "answered": 43,
+   "exact": 43,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 43
+  },
+  {
+   "cut": 0.9891,
+   "answered": 40,
+   "exact": 40,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 40
+  },
+  {
+   "cut": 0.9896,
+   "answered": 37,
+   "exact": 37,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 37
+  },
+  {
+   "cut": 0.99,
+   "answered": 37,
+   "exact": 37,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 37
+  },
+  {
+   "cut": 0.9904,
+   "answered": 35,
+   "exact": 35,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 35
+  },
+  {
+   "cut": 0.9905,
+   "answered": 35,
+   "exact": 35,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 35
+  },
+  {
+   "cut": 0.9909,
+   "answered": 32,
+   "exact": 32,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 32
+  },
+  {
+   "cut": 0.9914,
+   "answered": 32,
+   "exact": 32,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 32
+  },
+  {
+   "cut": 0.993,
+   "answered": 30,
+   "exact": 30,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 30
+  },
+  {
+   "cut": 0.9946,
+   "answered": 30,
+   "exact": 30,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 30
+  },
+  {
+   "cut": 0.9951,
+   "answered": 27,
+   "exact": 27,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 27
+  },
+  {
+   "cut": 0.9963,
+   "answered": 27,
+   "exact": 27,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 27
+  },
+  {
+   "cut": 0.9966,
+   "answered": 25,
+   "exact": 25,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 25
+  },
+  {
+   "cut": 0.997,
+   "answered": 24,
+   "exact": 24,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 24
+  },
+  {
+   "cut": 0.9971,
+   "answered": 22,
+   "exact": 22,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 22
+  },
+  {
+   "cut": 0.9982,
+   "answered": 21,
+   "exact": 21,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 21
+  },
+  {
+   "cut": 0.9984,
+   "answered": 21,
+   "exact": 21,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 21
+  },
+  {
+   "cut": 0.9985,
+   "answered": 18,
+   "exact": 18,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 18
+  },
+  {
+   "cut": 0.9991,
+   "answered": 5,
+   "exact": 5,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 5
+  },
+  {
+   "cut": 0.9992,
+   "answered": 5,
+   "exact": 5,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 5
+  },
+  {
+   "cut": 0.9993,
+   "answered": 4,
+   "exact": 4,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 4
+  },
+  {
+   "cut": 0.9994,
+   "answered": 2,
+   "exact": 2,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 2
+  },
+  {
+   "cut": 0.9996,
+   "answered": 1,
+   "exact": 1,
+   "wrong": 0,
+   "eligible": 108,
+   "utility": 1
+  }
+ ],
+ "cut_curve_summary": [
+  {
+   "cut": 0.0,
+   "answered": 90,
+   "exact": 80,
+   "wrong": 10,
+   "eligible": 108,
+   "utility": 50
+  },
+  {
+   "cut": 0.5,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.7,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.8,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.9,
+   "answered": 89,
+   "exact": 80,
+   "wrong": 9,
+   "eligible": 108,
+   "utility": 53
+  },
+  {
+   "cut": 0.9285,
+   "answered": 86,
+   "exact": 79,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 58
+  },
+  {
+   "cut": 0.95,
+   "answered": 86,
+   "exact": 79,
+   "wrong": 7,
+   "eligible": 108,
+   "utility": 58
+  }
+ ],
+ "synthetic_test": {
+  "rules": {
+   "right": 1063,
+   "of": 1223,
+   "ci95": [
+    0.8501,
+    0.8883
+   ]
+  },
+  "model": {
+   "right": 1194,
+   "of": 1223,
+   "ci95": [
+    0.9668,
+    0.9845
+   ]
+  },
+  "model_checker_answered": {
+   "right": 1147,
+   "of": 1223,
+   "ci95": [
+    0.924,
+    0.9507
+   ]
+  },
+  "model_checker_exact": {
+   "right": 1147,
+   "of": 1147,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  },
+  "documents": 80,
+  "expressions": 1223
+ },
+ "verdict": "- Official scorer, answering everything: rules and model TIE (59 exact each of 108). With the checker: rules 59 exact of 95 answered (36 wrong at \u22650.9), model 58 exact of 86 answered (28 wrong at \u22650.9).\n- Wording-tolerant, answering everything: rules and model TIE (80 exact each of 108). With the checker: rules 80 exact of 95 answered (15 wrong at \u22650.9), model 79 exact of 86 answered (7 wrong at \u22650.9).",
+ "per_expression_model": [
+  {
+   "doc": "ma2024g10",
+   "id": "p6-ma1",
+   "kind": "equation",
+   "confidence": 0.9900384531161484,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p6-ma2",
+   "kind": "exponent",
+   "confidence": 0.9970548107589905,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p6-ma3",
+   "kind": "other",
+   "confidence": 0.9701738952226606,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p7-ma1",
+   "kind": "equation",
+   "confidence": 0.9854921903389021,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p7-ma2",
+   "kind": "equation",
+   "confidence": 0.9822817587787663,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p7-ma3",
+   "kind": "equation",
+   "confidence": 0.9878048698698566,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p7-ma4",
+   "kind": "equation",
+   "confidence": 0.9854921903389021,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma1",
+   "kind": "equation",
+   "confidence": 0.9854921903389019,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma2",
+   "kind": "equation",
+   "confidence": 0.9822817587787663,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma3",
+   "kind": "equation",
+   "confidence": 0.9854921903389021,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma4",
+   "kind": "equation",
+   "confidence": 0.9570132927861975,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma5",
+   "kind": "equation",
+   "confidence": 0.9854921903389019,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma6",
+   "kind": "equation",
+   "confidence": 0.9701738952226604,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma7",
+   "kind": "equation",
+   "confidence": 0.9854921903389021,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma8",
+   "kind": "equation",
+   "confidence": 0.9701738952226608,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma9",
+   "kind": "equation",
+   "confidence": 0.9854921903389019,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p8-ma10",
+   "kind": "equation",
+   "confidence": 0.9776033915815846,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p11-ma1",
+   "kind": "equation",
+   "confidence": 0.9866317230692375,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p12-ma1",
+   "kind": "equation",
+   "confidence": 0.9946375353301993,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma1",
+   "kind": "equation",
+   "confidence": 0.981604360980603,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma2",
+   "kind": "equation",
+   "confidence": 0.9905321725662896,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma3",
+   "kind": "equation",
+   "confidence": 0.981604360980603,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma4",
+   "kind": "equation",
+   "confidence": 0.9905321725662896,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma5",
+   "kind": "exponent",
+   "confidence": 0.996555877046018,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma6",
+   "kind": "exponent",
+   "confidence": 0.9855094917749446,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma7",
+   "kind": "exponent",
+   "confidence": 0.987819447385022,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma8",
+   "kind": "exponent",
+   "confidence": 0.9895525748405593,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p13-ma9",
+   "kind": "exponent",
+   "confidence": 0.990894798283711,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma1",
+   "kind": "equation",
+   "confidence": 0.9895525748405595,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma2",
+   "kind": "equation",
+   "confidence": 0.9701738952226613,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma3",
+   "kind": "equation",
+   "confidence": 0.9570132927861982,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma4",
+   "kind": "equation",
+   "confidence": 0.9570132927861982,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma5",
+   "kind": "equation",
+   "confidence": 0.9701738952226611,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma6",
+   "kind": "equation",
+   "confidence": 0.9570132927861982,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma7",
+   "kind": "equation",
+   "confidence": 0.9569669907057361,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma8",
+   "kind": "equation",
+   "confidence": 0.9570132927861982,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p15-ma9",
+   "kind": "equation",
+   "confidence": 0.9701738952226611,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p16-ma1",
+   "kind": "exponent",
+   "confidence": 0.00032583096720882826,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p16-ma2",
+   "kind": "equation",
+   "confidence": 0.0013847707638863199,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma1",
+   "kind": "fraction",
+   "confidence": 0.9990619844705916,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma2",
+   "kind": "fraction",
+   "confidence": 0.999061806493915,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma3",
+   "kind": "fraction",
+   "confidence": 0.9990614059166844,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma4",
+   "kind": "mixed number",
+   "confidence": 0.9990614059166844,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma5",
+   "kind": "fraction",
+   "confidence": 0.9990617619942034,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma6",
+   "kind": "fraction",
+   "confidence": 0.9990617619942034,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma7",
+   "kind": "fraction",
+   "confidence": 0.9990562295886549,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p18-ma8",
+   "kind": "fraction",
+   "confidence": 0.9990562295886549,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p20-ma1",
+   "kind": "equation",
+   "confidence": 0.9963303375604388,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p22-ma1",
+   "kind": "equation",
+   "confidence": 0.9797933254624388,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p23-ma1",
+   "kind": "other",
+   "confidence": 0.9877913134162944,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p23-ma2",
+   "kind": "other",
+   "confidence": 0.9878048698698566,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p23-ma3",
+   "kind": "other",
+   "confidence": 0.9854921903389019,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p23-ma4",
+   "kind": "other",
+   "confidence": 0.9854921903389019,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma1",
+   "kind": "equation",
+   "confidence": 0.995078593150714,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma2",
+   "kind": "equation",
+   "confidence": 0.995078593150714,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma3",
+   "kind": "equation",
+   "confidence": 0.005498725275935021,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma4",
+   "kind": "equation",
+   "confidence": 0.005498725275935021,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma5",
+   "kind": "equation",
+   "confidence": 0.9826404902739353,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma6",
+   "kind": "equation",
+   "confidence": 0.9826404902739357,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma7",
+   "kind": "equation",
+   "confidence": 0.9822817587787668,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p24-ma8",
+   "kind": "equation",
+   "confidence": 0.9822817587787668,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p25-ma1",
+   "kind": "equation",
+   "confidence": 0.9929839141031654,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p25-ma2",
+   "kind": "equation",
+   "confidence": 0.9903839334001082,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p25-ma3",
+   "kind": "equation",
+   "confidence": 0.991416886318413,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p25-ma4",
+   "kind": "equation",
+   "confidence": 0.9855094917749445,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p25-ma5",
+   "kind": "equation",
+   "confidence": 0.9701738952226604,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p29-ma1",
+   "kind": "exponent",
+   "confidence": 0.000175399183972927,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p29-ma2",
+   "kind": "exponent",
+   "confidence": 0.000175399183972927,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p29-ma3",
+   "kind": "exponent",
+   "confidence": 0.9970553678417139,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p29-ma4",
+   "kind": "exponent",
+   "confidence": 0.9109819996304404,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p30-ma1",
+   "kind": "fraction",
+   "confidence": 0.9981918945329737,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p34-ma1",
+   "kind": "equation",
+   "confidence": 0.9969711299940384,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p40-ma1",
+   "kind": "fraction",
+   "confidence": 0.998537038669338,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p40-ma2",
+   "kind": "fraction",
+   "confidence": 0.998537038669338,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p40-ma3",
+   "kind": "fraction",
+   "confidence": 0.998537038669338,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p40-ma4",
+   "kind": "fraction",
+   "confidence": 0.998537038669338,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p41-ma1",
+   "kind": "fraction",
+   "confidence": 0.9990564525035848,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p41-ma2",
+   "kind": "fraction",
+   "confidence": 0.9984010479068643,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p41-ma3",
+   "kind": "fraction",
+   "confidence": 0.9984010479068643,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p41-ma4",
+   "kind": "fraction",
+   "confidence": 0.9984010479068646,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p43-ma1",
+   "kind": "fraction",
+   "confidence": 0.08517870645036628,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p43-ma2",
+   "kind": "fraction",
+   "confidence": 0.03924881956645502,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p43-ma3",
+   "kind": "fraction",
+   "confidence": 0.039248819566455484,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p43-ma4",
+   "kind": "fraction",
+   "confidence": 0.039248819566455255,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p47-ma1",
+   "kind": "equation",
+   "confidence": 0.9891370794648934,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma1",
+   "kind": "equation",
+   "confidence": 0.08145278461076728,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma2",
+   "kind": "equation",
+   "confidence": 0.9284780561704079,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma3",
+   "kind": "equation",
+   "confidence": 0.9015230554108781,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma4",
+   "kind": "equation",
+   "confidence": 0.9284780561704079,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma5",
+   "kind": "equation",
+   "confidence": 0.36264904894868916,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma6",
+   "kind": "equation",
+   "confidence": 0.9835652900003303,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma7",
+   "kind": "equation",
+   "confidence": 0.9596923480533208,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma8",
+   "kind": "equation",
+   "confidence": 0.9858442423103274,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma9",
+   "kind": "equation",
+   "confidence": 0.06731399348479242,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma10",
+   "kind": "equation",
+   "confidence": 0.7427516549992619,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma11",
+   "kind": "equation",
+   "confidence": 0.9758501051300662,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma12",
+   "kind": "equation",
+   "confidence": 0.9554932215862664,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma13",
+   "kind": "equation",
+   "confidence": 0.9393400905079831,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma14",
+   "kind": "equation",
+   "confidence": 0.983357858392095,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma15",
+   "kind": "equation",
+   "confidence": 0.9751373973114515,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma16",
+   "kind": "equation",
+   "confidence": 0.9635678241590779,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma17",
+   "kind": "equation",
+   "confidence": 0.9835652900003301,
+   "check_ok": true,
+   "exact": false
+  },
+  {
+   "doc": "ma2024g10",
+   "id": "p48-ma18",
+   "kind": "equation",
+   "confidence": 0.0004520928636575213,
+   "check_ok": false,
+   "exact": false
+  },
+  {
+   "doc": "ny2023g3",
+   "id": "p9-q16-stem",
+   "kind": "fraction",
+   "confidence": 0.999342266200806,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ny2023g3",
+   "id": "p9-q16-a",
+   "kind": "fraction",
+   "confidence": 0.9996299688414266,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ny2023g3",
+   "id": "p9-q16-b",
+   "kind": "fraction",
+   "confidence": 0.9993593124672783,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ny2023g3",
+   "id": "p9-q16-c",
+   "kind": "fraction",
+   "confidence": 0.9994217763621183,
+   "check_ok": true,
+   "exact": true
+  },
+  {
+   "doc": "ny2023g3",
+   "id": "p9-q16-d",
+   "kind": "fraction",
+   "confidence": 0.9992006810318818,
+   "check_ok": true,
+   "exact": true
+  }
+ ]
+}

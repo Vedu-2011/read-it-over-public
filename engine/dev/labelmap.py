@@ -33,6 +33,11 @@ def label_region(pm: PageMath, label: dict) -> tuple[list[int], list[int], float
             found.add(best)
             hit += 1
     bx = Box(*label["bbox"])
+    if not wanted:                       # box-only labels (the NY Q16 DEV set): every glyph centred inside the box
+        found = {g.i for g in pm.page.glyphs if g.ch and g.ch.strip()
+                 and bx.x0 - 1 <= pm.box[g.i].cx <= bx.x1 + 1 and bx.y0 - 1 <= pm.box[g.i].cy <= bx.y1 + 1}
+        hit = len(found)
+        wanted = list(found)
     lines = [k for k, ln in enumerate(pm.page.lines) if ln.kind == "hbar"
              and ln.bbox[0] >= bx.x0 - 1.5 and ln.bbox[2] <= bx.x1 + 1.5
              and bx.y0 - 1.5 <= (ln.bbox[1] + ln.bbox[3]) / 2 <= bx.y1 + 1.5]
