@@ -94,6 +94,8 @@ def beside(page: PageContent, tree: dict) -> list[str]:
     out: list[str] = []
     printed = printed_lines(tree)
     used = set(glyph_ids(tree))
+    if any(page.glyphs[i].size <= 0 for i in used):
+        return ["a letter here is printed with no size at all"]
     for k, part in enumerate(printed):
         line = _line(page, part)
         if line is None:
