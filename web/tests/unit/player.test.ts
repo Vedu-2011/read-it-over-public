@@ -178,9 +178,11 @@ describe("the picture on a can't tell card", () => {
     expect([top, h]).toEqual([390 - 13 * 3, 30 + 2 * 13 * 3]);
     expect(frame).toEqual([300 - 9 - left, 390 - 9 - top, 318, 48]);
   });
-  it("does the same when the page is stored sideways and the corners come in another order, and stops at the edge of the page", () => {
+  it("does the same when the corners come in another order, shows all four sides on a turned page, and stops at the edge of the page", () => {
     const flat = cropBox([300, 420, 600, 390], 1800, 2400, 64);
     expect(cropBox([600, 390, 300, 420], 1800, 2400, 64)).toEqual(flat);
+    const turned = cropBox([300, 390, 600, 420], 1800, 2400, 64, true);
+    expect([turned.top, turned.h, turned.w]).toEqual([390 - 69 * 3, 30 + 2 * 69 * 3, flat.w]);
     const edge = cropBox([30, 12, 1790, 40], 1800, 2400, 64);
     expect([edge.left, edge.top, edge.w]).toEqual([0, 0, 1800]);
   });

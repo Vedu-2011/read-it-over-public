@@ -63,11 +63,12 @@ const CROP_SCALE = 3;
 const PAD_PT = 5;
 
 /** What to cut out, in dots of the drawn page. Worked out after the page has been turned, so "both sides" means left and right
- *  as the teacher sees the page, also on a page that is stored sideways. `frame` is around the marks, inside the cut. */
-export function cropBox([ax, ay, bx, by]: number[], width: number, height: number, aroundPt = 0, scale = CROP_SCALE) {
+ *  as the teacher sees the page. On a turned page the lines may run up or down, so it shows as much on all four sides. `frame` is around the marks, inside the cut. */
+export function cropBox([ax, ay, bx, by]: number[], width: number, height: number, aroundPt = 0, turned = false) {
+  const scale = CROP_SCALE;
   const [x0, x1, y0, y1] = [Math.min(ax, bx), Math.max(ax, bx), Math.min(ay, by), Math.max(ay, by)];
   const padX = (PAD_PT + aroundPt) * scale;
-  const padY = (PAD_PT + aroundPt / 8) * scale;
+  const padY = (PAD_PT + (turned ? aroundPt : aroundPt / 8)) * scale;
   const left = Math.max(0, Math.floor(x0 - padX));
   const top = Math.max(0, Math.floor(y0 - padY));
   const w = Math.min(width, Math.ceil(x1 + padX)) - left;
@@ -96,7 +97,7 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 
     for (const r of readings.filter((x) => x.page === n)) {
       const [x0, y0, x1, y1] = r.bbox;
       const marks = [...viewport.convertToViewportPoint(x0, y0), ...viewport.convertToViewportPoint(x1, y1)] as number[];
-      const { left, top, w, h, frame } = cropBox(marks, canvas.width, canvas.height, aroundPt);
+      const { left, top, w, h, frame } = cropBox(marks, canvas.width, canvas.height, aroundPt, viewport.rotation % 360 !== 0);
       if (w <= 0 || h <= 0) continue;
       const c = document.createElement("canvas");
       c.width = w;
