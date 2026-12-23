@@ -24,6 +24,7 @@ from data.pdf_tags import marked_glyphs
 from data.spoken_tags import check as tag_check
 from data.worksheets import DEV3, file_rows, rows as source_rows
 from engine.dev.wording import tolerant
+from engine.glyphs import read_pages
 from engine.reader import ENGINE_MODE, read
 
 REPO = Path(__file__).resolve().parents[1]
@@ -131,6 +132,20 @@ def intervals(by_doc: dict[str, dict]) -> dict:
     return out
 
 
+def unmapped(labels, pages) -> dict[str, int]:
+    """Per document: labels whose box holds a glyph the engine reads with no character (a font with no character map)."""
+    by_doc = defaultdict(set)
+    for page in pages:
+        by_doc[page["doc"]].add(page["page"])
+    out = Counter()
+    for doc in sorted(by_doc):
+        glyphs = {p.page: p.glyphs for p in read_pages((DEV3 / f"{doc}.pdf").read_bytes(), sorted(by_doc[doc]))}
+        for label in (lb for lb in labels if lb["doc"] == doc):
+            if any(g.ch is None and centre_inside(g.bbox, label["bbox"]) for g in glyphs.get(label["page"], ())):
+                out[doc] += 1
+    return dict(out)
+
+
 def score_mode(labels, pages, mode):
     readings = run_engine(pages, mode)
     rows, extras = outcomes(labels, readings)
@@ -199,14 +214,20 @@ def tags(labels):
 # ------------------------------------------------------------------ report
 
 def worst_cases(result: dict) -> list[dict]:
-    """Real wrong-with-ok first (most confident first), then misses of the hard kinds, then can't tell of the hard kinds.
-    Wording-only differences are not counted as worst cases."""
+    """Real wrong-with-ok first (most confident first), then misses and can't tells of the hard kinds, then of any kind
+    (one per page). Wording-only differences are not counted as worst cases."""
     rows = result["rows"]
     wrong = sorted((r for r in rows if r["result"] == "wrong_ok" and not r["wording_only"]),
                    key=lambda r: -r["reading"]["confidence"])
-    missed = [r for r in rows if r["result"] == "missed" and r["label"]["kind"] in HARD]
-    cant = [r for r in rows if r["result"] == "cant_tell" and r["label"]["kind"] in HARD]
-    return (wrong + missed + cant)[:WORST]
+    picked, pages = list(wrong), set()
+    passes = [("missed", HARD), ("cant_tell", HARD), ("missed", None), ("cant_tell", None)]
+    for result, kinds in passes:   # misses and can't tells: one picture per page, so ten slots show ten problems
+        for r in rows:
+            where = (r["label"]["doc"], r["label"]["page"])
+            if r["result"] == result and (kinds is None or r["label"]["kind"] in kinds) and where not in pages:
+                picked.append(r)
+                pages.add(where)
+    return picked[:WORST]
 
 
 def pct(value) -> str:
@@ -243,6 +264,7 @@ def main():
             "fraction_style": STYLE, "seed": SEED, "resamples": RESAMPLES, "default_mode": ENGINE_MODE,
             "modes": {r["mode"]: {k: v for k, v in r.items() if k != "rows"} for r in results},
             "wrong_ok": wrong_ok_rows(results), "worst": [str(p.relative_to(REPO)) for p in images],
+            "labels_with_unmapped_glyphs": unmapped(labels, pages),
             "how_common": how_common}
     OUT_JSON.write_text(json.dumps(data, indent=1, default=str) + "\n")
     OUT_MD.write_text(render(data, results, cases, images, meta, publishers, pages, REPO))

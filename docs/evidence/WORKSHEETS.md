@@ -37,7 +37,7 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
 "Elsewhere" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) or real false alarms; I did not sort them by eye.
 
-## By document (Engine, rules (the app's default))
+## By document, default engine (rules)
 
 | Document | Publisher | Made with | Pages | Labels | Found | Right | Right, wording allowed | Wrong ok, real | Can't tell | Missed |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -59,9 +59,19 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 | umsmp-8ch7 | Utah Middle School Math Project (UEN) | Word | 2 | 19 | 16 | 4 | 4 | 0 | 12 | 3 |
 | wallace-algebra | Tyler Wallace (Open Course Library) | TeXmacs | 2 | 28 | 19 | 2 | 3 | 1 | 15 | 9 |
 
+## Where it finds nothing
+
+With the default engine, 4 documents with labelled math get no reading on any label: orcca-p1, sis-em7, sis-mm5, sm35-4p50. I did not find the cause for each one; this is a lead for lane fh1.
+
+Labels whose box holds a glyph that the engine reads with no character at all (the font has no character map, so the glyph has a shape but no letter or digit):
+
+| Document | Labels with such a glyph | Labels |
+|---|---:|---:|
+| orcca-p1 | 26 | 29 |
+
 ## The 10 worst cases (default engine)
 
-Ranked: real wrong-with-ok first (most confident first), then hard kinds (fraction, mixed number, power, root) it missed, then hard kinds it could not tell. Green box = AI label, red box = the engine's reading.
+Ranked: real wrong-with-ok first (most confident first), then hard kinds (fraction, mixed number, power, root) it missed, then hard kinds it could not tell, then any kind; misses and can't tells show at most one per page. Green box = AI label, red box = the engine's reading.
 
 1. sm35-5p23 page 2, equation. AI label: "six thousand three hundred seventy eight over one thousand seven hundred thirty seven equals three point seven". Engine said: "one minus six thousand three hundred seventy eight divided by one thousand seven hundred thirty seven equals three point seven" (confidence 0.9).
 
@@ -91,15 +101,15 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
    ![case 7](worksheets/worst-07.png)
 
-8. sis-em7 page 3, fraction. AI label: "blank over fifty". Engine said: nothing (not found).
+8. amsi-percent page 5, fraction. AI label: "one half". Engine said: nothing (not found).
 
    ![case 8](worksheets/worst-08.png)
 
-9. sis-em7 page 3, fraction. AI label: "blank over fifty". Engine said: nothing (not found).
+9. sm35-4p50 page 2, equation. AI label: "six point zero meters over one hundred forty four millimeters equals six hundred centimeters over one hundred forty four millimeters equals four point two centimeters per millimeter". Engine said: nothing (not found).
 
    ![case 9](worksheets/worst-09.png)
 
-10. amsi-percent page 5, fraction. AI label: "one half". Engine said: nothing (not found).
+10. orcca-p1 page 169, other. AI label: "one percent". Engine said: nothing (not found).
 
    ![case 10](worksheets/worst-10.png)
 
@@ -162,11 +172,12 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | other | 0 | 47 |
 | root | 0 | 4 |
 
-What it can see: stacked numeric fractions drawn with a short rule, raised digits that the PDF stores without a power marker, radical signs drawn after or apart from what they cover, and inline equations whose characters are stored out of order. What it cannot see: math with nothing out of order (a plain "3(x + 2)" or "-4" reads fine in stored order, so it is not flagged, which is right), math with no text characters at all (0 of 201 labelled expressions have no text character inside their box, so they are drawn as a picture or as paths), radicals drawn as vector paths it does not recognise, and whether a screen reader really says the words. A flagged candidate is a risk, not a measured failure; I did not open these files in a screen reader for this report.
+What it can see: stacked numeric fractions drawn with a short rule, raised digits that the PDF stores without a power marker, radical signs drawn after or apart from what they cover, and inline equations whose characters are stored out of order. What it cannot see: math with nothing out of order (a plain "3(x + 2)" or "-4" reads fine in stored order, so it is not flagged, which is right), math drawn as a picture or as paths with no text, radicals drawn as vector paths it does not recognise, and whether a screen reader really says the words. In this set every one of the 201 labelled expressions has text characters inside its box, so none is a picture. A flagged candidate is a risk, not a measured failure; I did not open these files in a screen reader for this report.
 
 ## Limits
 
 - One AI labeler on DEV-3, no second opinion. Its wording choices ("times", "negative") show up as engine errors in the strict row.
 - 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.
+- A typed slash between numbers ("88/0.4") is "over" in the AI labels and "divided by" in the engine. The scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. In the worst cases above, number 4 differs only in this; numbers 1 and 2 also have it, plus a real error.
 - Capped pages: only the first 15 expressions are labelled, so readings on the rest count as "no label", not as wrong.
 - Pages are a seeded sample, not every page; a document with one odd layout can move the totals a lot.

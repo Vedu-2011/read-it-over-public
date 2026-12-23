@@ -1422,6 +1422,9 @@
   "docs/evidence/worksheets/worst-09.png",
   "docs/evidence/worksheets/worst-10.png"
  ],
+ "labels_with_unmapped_glyphs": {
+  "orcca-p1": 26
+ },
  "how_common": {
   "tags": {
    "labels": 201,

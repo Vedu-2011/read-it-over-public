@@ -83,7 +83,7 @@ def totals(data, results) -> list[str]:
 
 def by_document(result, meta, publishers, pages) -> list[str]:
     count = Counter(p["doc"] for p in pages)
-    out = [f"## By document ({NAMES[result['mode']]})", "",
+    out = [f"## By document, default engine ({result['mode']})", "",
            "| Document | Publisher | Made with | Pages | Labels | Found | Right | Right, wording allowed | "
            "Wrong ok, real | Can't tell | Missed |", "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for doc, c in result["by_doc"].items():
@@ -103,7 +103,7 @@ def describe(case) -> str:
 def worst(cases, images, repo: Path) -> list[str]:
     out = ["## The 10 worst cases (default engine)", "",
            "Ranked: real wrong-with-ok first (most confident first), then hard kinds (fraction, mixed number, power, root) "
-           "it missed, then hard kinds it could not tell. Green box = AI label, red box = the engine's reading.", ""]
+           "it missed, then hard kinds it could not tell, then any kind; misses and can't tells show at most one per page. Green box = AI label, red box = the engine's reading.", ""]
     for n, (case, image) in enumerate(zip(cases, images, strict=True), 1):
         rel = image.relative_to(repo / "docs" / "evidence")
         out += [f"{n}. {cell(describe(case))}", "", f"   ![case {n}]({rel})", ""]
@@ -120,6 +120,29 @@ def wrong_list(data) -> list[str]:
         out.append(f"| {w['mode']} | {w['doc']} | {w['page']} | {w['label_id']} | {w['kind']} | {cell(w['label'])} | "
                    f"{cell(w['engine'])} | {w['confidence']} | {'yes' if w['wording_only'] else 'no'} |")
     return out + [""]
+
+
+def no_text_line(d, t) -> str:
+    if not d["labels_no_text"]:
+        return (f"In this set every one of the {t['labels']} labelled expressions has text characters inside its box, so "
+                "none is a picture.")
+    return (f"{d['labels_no_text']} of {t['labels']} labelled expressions have no text character inside their box "
+            "(a picture or paths).")
+
+
+def misses(data, default) -> list[str]:
+    none_found = [d for d, c in default["by_doc"].items() if c["labels"] and not c["found"]]
+    unmapped = data["labels_with_unmapped_glyphs"]
+    out = ["## Where it finds nothing", "",
+           f"With the default engine, {len(none_found)} documents with labelled math get no reading on any label: "
+           f"{', '.join(none_found)}. I checked one possible cause (below) and did not look into the others; this is a lead for lane fh1.", ""]
+    if unmapped:
+        out += ["Labels whose box holds a glyph that the engine reads with no character at all (the font has no character "
+                "map, so the glyph has a shape but no letter or digit):", "",
+                "| Document | Labels with such a glyph | Labels |", "|---|---:|---:|"]
+        out += [f"| {doc} | {n} | {default['by_doc'][doc]['labels']} |" for doc, n in sorted(unmapped.items())]
+        out.append("")
+    return out
 
 
 def how_common(data) -> list[str]:
@@ -154,10 +177,9 @@ def how_common(data) -> list[str]:
         "What it can see: stacked numeric fractions drawn with a short rule, raised digits that the PDF stores without a "
         "power marker, radical signs drawn after or apart from what they cover, and inline equations whose characters are "
         "stored out of order. What it cannot see: math with nothing out of order (a plain \"3(x + 2)\" or \"-4\" reads fine "
-        f"in stored order, so it is not flagged, which is right), math with no text characters at all ({d['labels_no_text']} "
-        f"of {t['labels']} labelled expressions have no text character inside their box, so they are drawn as a picture or "
-        "as paths), radicals drawn as vector paths it does not recognise, and whether a screen reader really says the "
-        "words. A flagged candidate is a risk, not a "
+        "in stored order, so it is not flagged, which is right), math drawn as a picture or as paths with no text, "
+        "radicals drawn as vector paths it does not recognise, and whether a screen reader really says the words. "
+        + no_text_line(d, t) + " A flagged candidate is a risk, not a "
         "measured failure; I did not open these files in a screen reader for this report.",
         "",
     ]
@@ -169,6 +191,9 @@ def limits() -> list[str]:
         "- One AI labeler on DEV-3, no second opinion. Its wording choices (\"times\", \"negative\") show up as engine "
         "errors in the strict row.",
         "- 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.",
+        "- A typed slash between numbers (\"88/0.4\") is \"over\" in the AI labels and \"divided by\" in the engine. The "
+        "scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. In the "
+        "worst cases above, number 4 differs only in this; numbers 1 and 2 also have it, plus a real error.",
         "- Capped pages: only the first 15 expressions are labelled, so readings on the rest count as \"no label\", not as "
         "wrong.",
         "- Pages are a seeded sample, not every page; a document with one odd layout can move the totals a lot.",
@@ -179,5 +204,5 @@ def limits() -> list[str]:
 def render(data, results, cases, images, meta, publishers, pages, repo: Path) -> str:
     default = next(r for r in results if r["mode"] == data["default_mode"])
     parts = (intro(data, pages) + totals(data, results) + by_document(default, meta, publishers, pages)
-             + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits())
+             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits())
     return "\n".join(parts).rstrip() + "\n"
