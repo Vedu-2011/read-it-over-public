@@ -1,0 +1,430 @@
+"""Turn what the outside readers said into yes / no / cannot tell counts and before-vs-after checks.
+
+Called by run.py. A "sure reading" is one the engine marked status "ok". For each one the fix wrote:
+  found   the reader gives the reading's words as the Alt of one tag on that page,
+  once    exactly as many tags carry those words as the engine wrote on that page (no copy, none lost),
+  place   the words the reader gives just before the tag sit before the formula on the page and the words just
+          after it sit after it (same line: left to right; else top to bottom, from the reader's own boxes), or
+          before + the tag's glyphs + after appear back to back in the same reader's text of the ORIGINAL page.
+yes = all three; no = any fails; cannot tell = the reader could not open the file or gave no words to compare.
+Sure readings the engine chose not to write (page already tagged, broken page, ...) are counted apart, with why.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+CONTEXT = 8          # non-space characters of text compared on each side of a formula
+TAG_READERS = ("pdf.js tag tree", "PDFium tag tree", "Apple CoreGraphics tag tree")
+TEXT_READERS = ("Chrome accessibility tree", "macOS PDFKit text")
+MARKED = {b"BDC", b"BMC", b"EMC"}
+
+
+def squash(s: str) -> str:
+    return re.sub(r"\s+", "", s or "")
+
+
+def load(out: Path, name: str):
+    p = out / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+# ---------- per-reader page views ----------
+
+def unit(kind: str, text: str, boxes: list, alt: str | None = None) -> dict:
+    """boxes: the reader's box of every text piece under the unit, in drawing order."""
+    return {"kind": kind, "text": text, "boxes": [b for b in boxes if b], "alt": alt}
+
+
+def union(boxes: list) -> list[float] | None:
+    b = [x for x in boxes if x]
+    if not b:
+        return None
+    return [min(x[0] for x in b), min(x[1] for x in b), max(x[2] for x in b), max(x[3] for x in b)]
+
+
+def tag_units(reader: str, data: dict, fixed: str, page: int, pdfium: dict | None) -> list[dict] | None:
+    """Units in tag order: text (its glyphs) or alt (the Alt words, its glyphs as text), each with the reader's boxes.
+    None if the reader could not open the file. Apple's units take their glyphs and boxes from PDFium by mark id."""
+    entry = (data or {}).get("files", {}).get(fixed)
+    if reader == "Apple CoreGraphics tag tree":
+        pf = (pdfium or {}).get("files", {}).get(fixed)
+        if not entry or not entry.get("opened") or not pf or pf.get("error"):
+            return None
+        texts = pf["pages"][page - 1].get("mcid_text", {})
+        boxes = pf["pages"][page - 1].get("mcid_boxes", {})
+        out = []
+        for u in entry["seq"].get(str(page), []):
+            if "alt" in u:
+                ms = [str(m) for m in u.get("mcids", [])]
+                out.append(unit("alt", "".join(texts.get(m, "") for m in ms),
+                                [b for m in ms for b in boxes.get(m, [])], u["alt"]))
+            else:
+                out.append(unit("text", texts.get(str(u["mc"]), ""), boxes.get(str(u["mc"]), [])))
+        return out
+    if not entry or entry.get("error") or page > len(entry["pages"]):
+        return None
+    pg = entry["pages"][page - 1]
+    boxes = pg.get("mcid_boxes", {})
+    out = []
+    for u in pg["seq"]:
+        if reader == "PDFium tag tree":
+            ms = [str(m) for m in u.get("mcids", [])] if u["kind"] == "alt" else [str(u.get("mcid"))]
+            bx = [b for m in ms for b in boxes.get(m, [])]
+        else:
+            bx = u.get("boxes", [])
+        if u["kind"] == "alt":
+            out.append(unit("alt", u.get("inner", ""), bx, u["alt"]))
+        else:
+            out.append(unit("text", u.get("text", ""), bx))
+    return out
+
+
+def page_text(reader: str, data: dict, key: str, page: int) -> str | None:
+    entry = (data or {}).get("files", {}).get(key)
+    if not entry or entry.get("error") or entry.get("opened") is False:
+        return None
+    pages = entry.get("pages") or []
+    if page > len(pages):
+        return None
+    p = pages[page - 1]
+    return "".join(p.get("text") or p.get("stream") or [])
+
+
+def context(units: list[dict], i: int) -> tuple[str, str]:
+    before = squash("".join(u["text"] for u in units[:i]))[-CONTEXT:]
+    after = squash("".join(u["text"] for u in units[i + 1:]))[:CONTEXT]
+    return before, after
+
+
+def neighbour(units: list[dict], i: int, step: int) -> list[float] | None:
+    """Box of the nearest text piece read just before (step -1) or just after (step +1) unit i."""
+    j = i + step
+    while 0 <= j < len(units):
+        if units[j]["text"].strip() and units[j]["boxes"]:
+            return units[j]["boxes"][-1 if step < 0 else 0]
+        j += step
+    return None
+
+
+def reads_before(x: list[float], y: list[float]) -> bool:
+    """Page reading order from boxes (PDF units, y up): on the same line, left first; otherwise the higher line."""
+    overlap = min(x[3], y[3]) - max(x[1], y[1])
+    if overlap > 0.5 * min(x[3] - x[1], y[3] - y[1]):
+        return (x[0] + x[2]) / 2 <= (y[0] + y[2]) / 2
+    return (x[1] + x[3]) / 2 > (y[1] + y[3]) / 2
+
+
+def place(units: list[dict], i: int, original: str) -> tuple[bool, str]:
+    """Right place if the words read just before and just after sit before and after the formula on the page,
+    or if before + glyphs + after is exactly the original page text there (the order did not change)."""
+    pre, post = context(units, i)
+    inner = squash(units[i]["text"])
+    if inner and pre + inner + post in original:
+        return True, "same order as the original text"
+    me, prev, nxt = union(units[i]["boxes"]), neighbour(units, i, -1), neighbour(units, i, 1)
+    if not me:
+        return False, f"no box from the reader and '{pre}|{inner}|{post}' is not in the original text"
+    ok_prev = prev is None or reads_before(prev, me)
+    ok_next = nxt is None or reads_before(me, nxt)
+    if ok_prev and ok_next:
+        return True, "page position"
+    side = "before" if not ok_prev else "after"
+    return False, f"the words read {side} it ('{pre if side == 'before' else post}') are not {side} it on the page " \
+                  f"(boxes {[round(v) for v in (prev if side == 'before' else nxt)]} vs {[round(v) for v in me]})"
+
+
+def natural(rid: str) -> list:
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", rid)]
+
+
+def pair(group: list[dict], units: list[dict], idx: list[int]) -> list[tuple[dict, int]]:
+    """Readings with the same words on one page: pair each tag with the reading whose glyphs match, else in order."""
+    left = sorted(group, key=lambda r: natural(r["id"]))
+    out = []
+    for i in idx:
+        match = next((r for r in left if squash(r.get("glyph_text")) == squash(units[i]["text"])), left[0])
+        left.remove(match)
+        out.append((match, i))
+    return out
+
+
+# ---------- the yes / no / cannot tell check ----------
+
+def check_tags(units, before_text, readings: list[dict]) -> dict[str, tuple[str, str]]:
+    """readings: the written sure readings of ONE page. Returns id -> (verdict, why)."""
+    if units is None or before_text is None:
+        return {r["id"]: ("cannot tell", "reader could not open the file") for r in readings}
+    original = squash(before_text)
+    by_words = defaultdict(list)
+    for r in readings:
+        by_words[r["speech"]].append(r)
+    out = {}
+    for words, group in by_words.items():
+        idx = [i for i, u in enumerate(units) if u["kind"] == "alt" and u["alt"] == words]
+        if not idx:
+            for r in group:
+                out[r["id"]] = ("no", "words not found")
+            continue
+        if len(idx) != len(group):
+            for r in group:
+                out[r["id"]] = ("no", f"found {len(idx)} times, engine wrote {len(group)}")
+            continue
+        for r, i in pair(group, units, idx):
+            if not units[i]["text"].strip() and not units[i]["boxes"]:
+                out[r["id"]] = ("cannot tell", "reader gave no glyphs or box under the tag")
+                continue
+            ok, why = place(units, i, original)
+            out[r["id"]] = ("yes", why) if ok else ("no", "place: " + why)
+    return out
+
+
+def check_text(after: str | None, before: str | None, readings: list[dict]) -> dict:
+    """Text-only readers (no tag tree): do the words show up at all in the page text after the fix?"""
+    if after is None or before is None:
+        return {r["id"]: ("cannot tell", "reader could not open the file") for r in readings}
+    a, b = after.lower(), before.lower()
+    out = {}
+    for r in readings:
+        w = r["speech"].lower()
+        out[r["id"]] = ("yes", "") if a.count(w) > b.count(w) else \
+            ("no", "words not in this reader's text (it does not read Alt)")
+    return out
+
+
+# ---------- before vs after ----------
+
+def same(a, b) -> bool:
+    return json.dumps(a, sort_keys=True, ensure_ascii=False) == json.dumps(b, sort_keys=True, ensure_ascii=False)
+
+
+def link_view(links: list) -> list:
+    # pdf.js gives a page destination as object numbers, which may be renumbered; keep the page part stable.
+    return [re.sub(r'"num":\d+,"gen":\d+', '"ref"', l) if isinstance(l, str) else l for l in links or []]
+
+
+def doc_view(reader: str, entry: dict | None) -> dict | None:
+    if not entry or entry.get("error") or entry.get("opened") is False:
+        return None
+    pages = entry.get("pages") or []
+    v = {"pages": len(pages), "text": ["".join(p.get("text") or p.get("stream") or []) for p in pages]}
+    if reader == "Chrome accessibility tree":
+        return v
+    meta = entry.get("meta") or entry
+    v.update({"links": [link_view(p.get("links")) for p in pages], "title": meta.get("title"),
+              "lang": meta.get("lang"), "bookmarks": meta.get("outline"), "labels": meta.get("labels")})
+    if reader == "pdf.js":
+        v["fields"] = meta.get("fields")
+    if reader == "macOS PDFKit":
+        v["fields"] = [p.get("fields") for p in pages]
+    return v
+
+
+def compare_doc(reader: str, a: dict | None, b: dict | None) -> dict:
+    if a is None or b is None:
+        return {"_": "could not open" + (" before" if a is None else "") + (" after" if b is None else "")}
+    out = {}
+    for k in a:
+        if k == "text":
+            bad = [i + 1 for i, (x, y) in enumerate(zip(a[k], b.get(k, []))) if x != y]
+            moved = [n for n in bad if Counter(squash(a[k][n - 1])) == Counter(squash(b[k][n - 1]))]
+            if not bad and len(a[k]) == len(b.get(k, [])):
+                out[k] = "same"
+            elif moved == bad:
+                out[k] = f"same letters, different order on pages {bad[:10]}"
+            else:
+                out[k] = f"differs on pages {bad[:10]} (same letters, new order on {moved[:10]})"
+        elif a[k] is not None or b.get(k) is not None:
+            out[k] = "same" if same(a[k], b.get(k)) else f"before {str(a[k])[:80]} / after {str(b.get(k))[:80]}"
+    return out
+
+
+def old_tags_kept(data: dict, orig: str, fixed: str) -> list[int] | str:
+    """Pages the original already had tags on: their tag sequence must be the same after the fix."""
+    a, b = data["files"].get(orig), data["files"].get(fixed)
+    if not a or not b or a.get("error") or b.get("error"):
+        return "could not open"
+    strip = lambda seq: [{k: v for k, v in u.items() if k != "id"} for u in seq]
+    return [p["page"] for p, q in zip(a["pages"], b["pages"]) if p["seq"] and strip(p["seq"]) != strip(q["seq"])]
+
+
+def drawing_same(orig: Path, fixed: Path, pages: list[int]) -> dict[int, bool]:
+    """For pages a renderer drew differently: are the drawing commands the same once tag marks are left out?"""
+    import pypdf
+    from pypdf.generic import ContentStream
+
+    ra, rb = pypdf.PdfReader(orig), pypdf.PdfReader(fixed)
+    out = {}
+    for n in pages:
+        def ops(reader):
+            c = reader.pages[n - 1].get_contents()
+            if c is None:
+                return []
+            return [(op, [num(v) for v in o]) for o, op in ContentStream(c, reader).operations if op not in MARKED]
+        out[n] = ops(ra) == ops(rb)
+    return out
+
+
+def num(v):
+    try:
+        return round(float(v), 6)
+    except (TypeError, ValueError):
+        return str(v)
+
+
+# ---------- the whole run ----------
+
+def analyse(out: Path, names: list[str]) -> dict:
+    files = out / "files"
+    pdfjs, pdfium, apple, chrome = (load(out, f) for f in ("pdfjs.json", "pdfium.json", "apple.json", "chrome.json"))
+    pix_pdfium, checkers = load(out, "pdfium-pixels.json"), load(out, "checkers.json")
+    per_file, notes = {}, []
+    for name in names:
+        orig, fixed = f"{name}.orig.pdf", f"{name}.fixed.pdf"
+        readings = [json.loads(l) for l in (files / f"{name}.readings.jsonl").read_text().splitlines() if l]
+        report = json.loads((files / f"{name}.report.json").read_text())
+        sure = {r["id"]: r for r in readings if r["status"] == "ok"}
+        written = [sure[i] for i in report["formulas_written"] if i in sure]
+        not_written = Counter(s["why"] for s in report["formulas_skipped"] if s["id"] in sure)
+        by_page = defaultdict(list)
+        for r in written:
+            by_page[r["page"]].append(r)
+
+        verdicts: dict[str, dict[str, tuple[str, str]]] = {}
+        for reader, data in zip(TAG_READERS, (pdfjs, pdfium, apple)):
+            words_from = pdfium if reader != "pdf.js tag tree" else pdfjs
+            v = {}
+            for page, group in by_page.items():
+                units = tag_units(reader, data, fixed, page, pdfium)
+                v.update(check_tags(units, page_text(reader, words_from, orig, page), group))
+            verdicts[reader] = v
+        for reader, data in zip(TEXT_READERS, (chrome, apple)):
+            v = {}
+            for page, group in by_page.items():
+                v.update(check_text(page_text(reader, data, fixed, page), page_text(reader, data, orig, page), group))
+            verdicts[reader] = v
+
+        views = {}
+        for reader, data in (("pdf.js", pdfjs), ("PDFium", pdfium), ("macOS PDFKit", apple),
+                             ("Chrome accessibility tree", chrome)):
+            if data is None:
+                continue
+            files_ = data.get("files", {})
+            views[reader] = compare_doc(reader, doc_view(reader, files_.get(orig)), doc_view(reader, files_.get(fixed)))
+        kept = {"pdf.js": old_tags_kept(pdfjs, orig, fixed) if pdfjs else None,
+                "PDFium": old_tags_kept(pdfium, orig, fixed) if pdfium else None}
+
+        pictures = {"PDFium": (pix_pdfium or {}).get("pictures", {}).get(orig),
+                    "CoreGraphics": (apple or {}).get("pictures", {}).get(orig)}
+        changed_pages = sorted({d["page"] for p in pictures.values() if p and "pages_different" in p
+                                for d in p["pages_different"]})
+        drawing = drawing_same(files / orig, files / fixed, changed_pages) if changed_pages else {}
+
+        warn = {}
+        if checkers:
+            qa, qb = checkers["qpdf"].get(orig, {}), checkers["qpdf"].get(fixed, {})
+            va, vb = checkers["verapdf"].get(orig, {}), checkers["verapdf"].get(fixed, {})
+            warn = {"qpdf_exit": [qa.get("exit"), qb.get("exit")],
+                    "qpdf_warnings": [len(qa.get("warnings", [])), len(qb.get("warnings", []))],
+                    "qpdf_new_warnings": sorted(set(qb.get("warnings", [])) - set(qa.get("warnings", [])))[:5],
+                    "vera_error": [va.get("error"), vb.get("error")],
+                    "vera_failed_rules": [len(va.get("failed_rules", [])), len(vb.get("failed_rules", []))],
+                    "vera_new_rules": sorted(set(vb.get("failed_rules", [])) - set(va.get("failed_rules", []))),
+                    "vera_gone_rules": sorted(set(va.get("failed_rules", [])) - set(vb.get("failed_rules", []))),
+                    "vera_failed_checks": [va.get("failed_checks"), vb.get("failed_checks")]}
+
+        per_file[name] = {
+            "sure": len(sure), "written": len(written), "sure_not_written": dict(not_written),
+            "verdicts": {r: {i: list(x) for i, x in v.items()} for r, v in verdicts.items()},
+            "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
+            "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
+            "drawing_commands_same_on_changed_pages": {str(k): v for k, v in drawing.items()}, "warnings": warn,
+            "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
+                                              "pages_not_fixed", "struct_tree_created", "marked_set")},
+        }
+    readers = {k: (d or {}).get("reader") for k, d in
+               (("pdf.js", pdfjs), ("PDFium", pdfium), ("Apple", apple), ("Chrome", chrome))}
+    return {"readers": readers, "files": per_file, "notes": notes,
+            "pixels": {"PDFium": (pix_pdfium or {}).get("renderer"), "dpi": 150}}
+
+
+# ---------- markdown ----------
+
+def tables(result: dict) -> str:
+    files = result["files"]
+    readers = list(TAG_READERS + TEXT_READERS)
+    lines = [f"Engine {result.get('engine', '?')} ({result.get('engine_ref', '')}), {len(files)} practice files.", ""]
+    total = {r: Counter() for r in readers}
+    for f in files.values():
+        for r in readers:
+            total[r].update(f["counts"].get(r, {}))
+    sure = sum(f["sure"] for f in files.values())
+    written = sum(f["written"] for f in files.values())
+    skipped = Counter()
+    for f in files.values():
+        skipped.update(f["sure_not_written"])
+    lines += [f"Sure readings: {sure}. Written into the fixed files: {written}. Not written on purpose: "
+              + (", ".join(f"{v} ({k})" for k, v in skipped.items()) or "none") + ".", "",
+              "| Reader | yes | no | cannot tell |", "|---|---:|---:|---:|"]
+    for r in readers:
+        lines.append(f"| {r} | {total[r]['yes']} | {total[r]['no']} | {total[r]['cannot tell']} |")
+    lines += ["", "Per file (yes / no / cannot tell):", "",
+              "| File | sure | written | " + " | ".join(readers) + " |", "|---|---:|---:|" + "---|" * len(readers)]
+    for name, f in files.items():
+        cells = [f"{f['counts'].get(r, {}).get('yes', 0)} / {f['counts'].get(r, {}).get('no', 0)} / "
+                 f"{f['counts'].get(r, {}).get('cannot tell', 0)}" for r in readers]
+        lines.append(f"| {name} | {f['sure']} | {f['written']} | " + " | ".join(cells) + " |")
+
+    lines += ["", "Every no and cannot tell (tag readers):", ""]
+    for name, f in files.items():
+        for r in TAG_READERS:
+            for rid, (v, why) in f["verdicts"].get(r, {}).items():
+                if v != "yes":
+                    lines.append(f"- {name} {rid} — {r}: {v}: {why}")
+
+    lines += ["", "Before vs after (anything not the same):", ""]
+    clean = 0
+    for name, f in files.items():
+        diffs = []
+        for reader, checks in f["before_after"].items():
+            for k, v in checks.items():
+                if v != "same":
+                    diffs.append(f"{reader} {k}: {v}")
+        for reader, pages in f["old_tags_changed_on_pages"].items():
+            if pages:
+                diffs.append(f"{reader} tags already in the file changed on pages {pages}")
+        for renderer, p in f["pictures"].items():
+            if not p:
+                diffs.append(f"{renderer} pictures: not run")
+            elif p.get("error"):
+                diffs.append(f"{renderer} pictures: {p['error']}")
+            elif p["pages_different"]:
+                diffs.append(f"{renderer} pictures differ: " + ", ".join(
+                    f"p{d['page']} {d['pixels']} px" for d in p["pages_different"]))
+        if f["drawing_commands_same_on_changed_pages"]:
+            diffs.append("drawing commands without tag marks the same on those pages: "
+                         + str(f["drawing_commands_same_on_changed_pages"]))
+        w = f["warnings"]
+        if w and (w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["vera_new_rules"]
+                  or (w["qpdf_exit"][1] or 0) > (w["qpdf_exit"][0] or 0) or any(w["vera_error"])
+                  or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
+            diffs.append(f"warnings: {w}")
+        if diffs:
+            lines.append(f"- {name}: " + "; ".join(diffs))
+        else:
+            clean += 1
+    lines.append(f"- {clean} of {len(files)} files: everything the same.")
+
+    lines += ["", "Warnings before → after:", "", "| File | qpdf exit | qpdf warnings | veraPDF UA-1 failed rules | "
+              "new rules | rules gone | failed checks |", "|---|---|---|---|---|---|---|"]
+    for name, f in files.items():
+        w = f["warnings"]
+        if not w:
+            continue
+        lines.append(f"| {name} | {w['qpdf_exit'][0]} → {w['qpdf_exit'][1]} | {w['qpdf_warnings'][0]} → "
+                     f"{w['qpdf_warnings'][1]} | {w['vera_failed_rules'][0]} → {w['vera_failed_rules'][1]} | "
+                     f"{', '.join(w['vera_new_rules']) or '-'} | {', '.join(w['vera_gone_rules']) or '-'} | "
+                     f"{w['vera_failed_checks'][0]} → {w['vera_failed_checks'][1]} |")
+    return "\n".join(lines) + "\n"

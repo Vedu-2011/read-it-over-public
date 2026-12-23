@@ -14,6 +14,7 @@ function textOf(items) {
   // Returns the page's text in pdf.js order, and the text under every marked-content id.
   const stream = [];
   const byId = {};
+  const boxId = {};
   const open = [];
   for (const it of items) {
     if (it.type === "beginMarkedContentProps" || it.type === "beginMarkedContent") {
@@ -25,23 +26,33 @@ function textOf(items) {
     stream.push(it.str);
     const id = [...open].reverse().find(Boolean);
     if (id) byId[id] = (byId[id] || "") + it.str;
+    if (id && it.str.trim() && it.transform) {
+      // pdf.js gives each piece of text a baseline point, a width and a height (PDF units, y up); keep every piece.
+      const [, , c, d, x, y] = it.transform;
+      const h = it.height || Math.hypot(c, d) || 1;
+      (boxId[id] ||= []).push([x, y - 0.2 * h, x + (it.width || 0), y + 0.8 * h]);
+    }
   }
-  return { stream, byId };
+  return { stream, byId, boxId };
 }
 
-function walk(node, byId, out, depth = 0) {
+function walk(node, byId, out, depth = 0, boxId = {}) {
   // Depth-first, in the order pdf.js gives the children. A tag with Alt is one unit; text under it is kept beside.
   if (!node || depth > 200) return;
-  if (node.type === "content") { out.push({ kind: "text", text: byId[node.id] || "", id: node.id }); return; }
+  if (node.type === "content") {
+    out.push({ kind: "text", text: byId[node.id] || "", id: node.id, boxes: boxId[node.id] || [] });
+    return;
+  }
   if (node.type === "object" || node.type === "annotation") return;
   const kids = node.children || [];
   if (node.alt !== undefined && node.alt !== null) {
     const inner = [];
-    for (const k of kids) walk(k, byId, inner, depth + 1);
-    out.push({ kind: "alt", role: node.role, alt: node.alt, inner: inner.map(u => u.text || u.alt || "").join("") });
+    for (const k of kids) walk(k, byId, inner, depth + 1, boxId);
+    out.push({ kind: "alt", role: node.role, alt: node.alt, inner: inner.map(u => u.text || u.alt || "").join(""),
+      boxes: inner.flatMap(u => u.boxes || []) });
     return;
   }
-  for (const k of kids) walk(k, byId, out, depth + 1);
+  for (const k of kids) walk(k, byId, out, depth + 1, boxId);
 }
 
 const result = { reader: `pdf.js ${pdfjs.version}`, files: {} };
@@ -63,10 +74,10 @@ for (const file of files) {
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
       const tc = await page.getTextContent({ includeMarkedContent: true });
-      const { stream, byId } = textOf(tc.items);
+      const { stream, byId, boxId } = textOf(tc.items);
       const tree = await page.getStructTree().catch(e => ({ error: String(e) }));
       const seq = [];
-      if (tree && !tree.error) walk(tree, byId, seq);
+      if (tree && !tree.error) walk(tree, byId, seq, 0, boxId);
       const links = (await page.getAnnotations()).filter(a => a.subtype === "Link")
         .map(a => a.url || a.unsafeUrl || (a.dest ? JSON.stringify(a.dest) : null));
       entry.pages.push({ page: i, stream, seq, tagged: !!(tree && !tree.error && seq.length), links });

@@ -5,7 +5,9 @@
 // usage: apple_read out.json orig1.pdf fixed1.pdf [orig2.pdf fixed2.pdf ...]
 import CoreGraphics
 import Foundation
+import ImageIO
 import PDFKit
+import UniformTypeIdentifiers
 
 let DPI: CGFloat = 150
 let MAX_DEPTH = 200
@@ -102,6 +104,21 @@ func structSeq(_ doc: CGPDFDocument) -> [Int: [[String: Any]]] {
     return out
 }
 
+func savePNG(_ px: [UInt8], _ w: Int, _ path: String) {
+    let h = px.count / (w * 4)
+    guard let provider = CGDataProvider(data: Data(px) as CFData),
+          let img = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+          let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL,
+                                                     UTType.png.identifier as CFString, 1, nil) else { return }
+    CGImageDestinationAddImage(dest, img, nil)
+    CGImageDestinationFinalize(dest)
+}
+
+func width(_ page: CGPDFPage) -> Int { Int((page.getBoxRect(.cropBox).width * DPI / 72).rounded()) }
+
 func render(_ page: CGPDFPage) -> [UInt8]? {
     let box = page.getBoxRect(.cropBox)
     let w = Int((box.width * DPI / 72).rounded()), h = Int((box.height * DPI / 72).rounded())
@@ -166,7 +183,23 @@ while i + 1 < args.count {
                 var d = 0
                 var k = 0
                 while k < ra!.count { if ra![k] != rb![k] || ra![k+1] != rb![k+1] || ra![k+2] != rb![k+2] { d += 1 }; k += 4 }
-                if d > 0 { diff.append(["page": n, "pixels": d]) }
+                if d > 0 {
+                    diff.append(["page": n, "pixels": d])
+                    let dir = URL(fileURLWithPath: outPath).deletingLastPathComponent()
+                        .appendingPathComponent("pixel-diffs/apple").path
+                    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                    let stem = "\(dir)/\(a.lastPathComponent.components(separatedBy: ".")[0])-p\(n)"
+                    var mask = ra!
+                    var j = 0
+                    while j < mask.count {
+                        let same = ra![j] == rb![j] && ra![j+1] == rb![j+1] && ra![j+2] == rb![j+2]
+                        mask[j] = same ? 255 : 0; mask[j+1] = same ? 255 : 0; mask[j+2] = same ? 255 : 0; mask[j+3] = 255
+                        j += 4
+                    }
+                    savePNG(ra!, width(pa), "\(stem)-before.png")
+                    savePNG(rb!, width(pb), "\(stem)-after.png")
+                    savePNG(mask, width(pa), "\(stem)-diff.png")
+                }
             }
         }
         pictures[a.lastPathComponent] = ["pages_checked": checked, "pages_different": diff]

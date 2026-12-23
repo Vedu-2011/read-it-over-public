@@ -27,8 +27,11 @@ def _wide(fn, *args) -> str:
     return buf.raw[: n - 2].decode("utf-16-le", errors="replace")
 
 
-def _mcid_text(page, textpage) -> dict[int, str]:
+def _mcid_text(page, textpage, boxes: dict[int, list] | None = None) -> dict[int, str]:
+    """Text under every marked-content id; also fills boxes[mcid] with PDFium's [left, bottom, right, top] of each
+    text piece under it, in drawing order."""
     out: dict[int, str] = {}
+    boxes = {} if boxes is None else boxes
 
     def visit(obj, depth=0):
         kind = raw.FPDFPageObj_GetType(obj)
@@ -41,7 +44,13 @@ def _mcid_text(page, textpage) -> dict[int, str]:
         mcid = raw.FPDFPageObj_GetMarkedContentID(obj)
         if mcid < 0:
             return
-        out[mcid] = out.get(mcid, "") + _wide(raw.FPDFTextObj_GetText, obj, textpage.raw)
+        text = _wide(raw.FPDFTextObj_GetText, obj, textpage.raw)
+        out[mcid] = out.get(mcid, "") + text
+        if text.strip():
+            l, b, r, t = (ctypes.c_float() for _ in range(4))
+            if raw.FPDFPageObj_GetBounds(obj, ctypes.byref(l), ctypes.byref(b), ctypes.byref(r), ctypes.byref(t)):
+                boxes.setdefault(mcid, []).append(
+                    [round(l.value, 2), round(b.value, 2), round(r.value, 2), round(t.value, 2)])
 
     for i in range(raw.FPDFPage_CountObjects(page.raw)):
         visit(raw.FPDFPage_GetObject(page.raw, i))
@@ -122,15 +131,21 @@ def read_file(path: str) -> dict:
         for i in range(len(pdf)):
             labels.append(_wide(raw.FPDF_GetPageLabel, pdf.raw, i))
         lang = _wide(raw.FPDFCatalog_GetLanguage, pdf.raw) if hasattr(raw, "FPDFCatalog_GetLanguage") else None
-        toc = [[b.level, b.get_title(), b.page_index] for b in pdf.get_toc()]
+        toc = []
+        for b in pdf.get_toc():
+            dest = b.get_dest()
+            toc.append([b.level, b.get_title(), dest.get_index() if dest else None])
         pages = []
         for i in range(len(pdf)):
             page = pdf[i]
             textpage = page.get_textpage()
             stream = textpage.get_text_range()
-            texts = _mcid_text(page, textpage)
+            boxes: dict[int, list] = {}
+            texts = _mcid_text(page, textpage, boxes)
             seq = _struct_seq(page, texts)
-            pages.append({"page": i + 1, "stream": [stream], "seq": seq, "tagged": bool(seq), "links": _links(page)})
+            pages.append({"page": i + 1, "stream": [stream], "seq": seq, "tagged": bool(seq), "links": _links(page),
+                          "mcid_text": {str(k): v for k, v in texts.items()},
+                          "mcid_boxes": {str(k): v for k, v in boxes.items()}})
             textpage.close()
             page.close()
         return {"meta": {"numPages": len(pdf), "title": meta.get("Title") or None, "lang": lang or None,
