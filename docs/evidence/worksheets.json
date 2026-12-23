@@ -1423,8 +1423,12 @@
   "docs/evidence/worksheets/worst-10.png"
  ],
  "labels_with_unmapped_glyphs": {
-  "orcca-p1": 26
+  "orcca-p1": 27
  },
+ "boxes_fixed": [
+  "orcca-p1 page 169 p169-e1",
+  "orcca-p1 page 169 p169-e3"
+ ],
  "how_common": {
   "tags": {
    "labels": 201,

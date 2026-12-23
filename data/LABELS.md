@@ -181,3 +181,6 @@ engine output.
   with a structure tree, and 0 of 208 are covered by a tag whose Alt or ActualText holds spoken math words. Rows stay outside git
   in `frozen/C/labels/spoken-tags.jsonl`.
 - Nothing ran the engine, the finder or plain_ai on FROZEN C. The planner orders one scored run after the engine freezes.
+- Box check after settling (glyph positions only, no engine): 4 of the 208 final boxes hold no digit or math sign, so they may sit
+  beside their math (the same slip moved 2 DEV-3 boxes about 30 points). I left them as they are for the planner to decide; ids
+  are in `frozen/C/labels/box-check.jsonl`, outside git.

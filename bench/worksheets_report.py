@@ -265,6 +265,7 @@ def main():
             "modes": {r["mode"]: {k: v for k, v in r.items() if k != "rows"} for r in results},
             "wrong_ok": wrong_ok_rows(results), "worst": [str(p.relative_to(REPO)) for p in images],
             "labels_with_unmapped_glyphs": unmapped(labels, pages),
+            "boxes_fixed": [f"{lb['doc']} page {lb['page']} {lb['id']}" for lb in labels if lb.get("box_fixed")],
             "how_common": how_common}
     OUT_JSON.write_text(json.dumps(data, indent=1, default=str) + "\n")
     OUT_MD.write_text(render(data, results, cases, images, meta, publishers, pages, REPO))

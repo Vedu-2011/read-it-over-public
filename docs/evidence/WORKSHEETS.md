@@ -61,13 +61,13 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 
 ## Where it finds nothing
 
-With the default engine, 4 documents with labelled math get no reading on any label: orcca-p1, sis-em7, sis-mm5, sm35-4p50. I did not find the cause for each one; this is a lead for lane fh1.
+With the default engine, 4 documents with labelled math get no reading on any label: orcca-p1, sis-em7, sis-mm5, sm35-4p50. I checked one possible cause (below) and did not look into the others; this is a lead for lane fh1.
 
 Labels whose box holds a glyph that the engine reads with no character at all (the font has no character map, so the glyph has a shape but no letter or digit):
 
 | Document | Labels with such a glyph | Labels |
 |---|---:|---:|
-| orcca-p1 | 26 | 29 |
+| orcca-p1 | 27 | 29 |
 
 ## The 10 worst cases (default engine)
 
@@ -176,6 +176,7 @@ What it can see: stacked numeric fractions drawn with a short rule, raised digit
 
 ## Limits
 
+- 2 label boxes (orcca-p1 page 169 p169-e1, orcca-p1 page 169 p169-e3) were drawn about 30 points to the right of the math. I found them after the engine run (one showed up as a worst case) with a check for boxes holding no digit or math sign, and moved them onto the math using the PDF's word positions. Their words did not change.
 - One AI labeler on DEV-3, no second opinion. Its wording choices ("times", "negative") show up as engine errors in the strict row.
 - 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.
 - A typed slash between numbers ("88/0.4") is "over" in the AI labels and "divided by" in the engine. The scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener. In the worst cases above, number 4 differs only in this; numbers 1 and 2 also have it, plus a real error.

@@ -185,9 +185,13 @@ def how_common(data) -> list[str]:
     ]
 
 
-def limits() -> list[str]:
+def limits(data) -> list[str]:
+    fixed = data["boxes_fixed"]
     return [
         "## Limits", "",
+        *([f"- {len(fixed)} label boxes ({', '.join(fixed)}) were drawn about 30 points to the right of the math. I found "
+           "them after the engine run (one showed up as a worst case) with a check for boxes holding no digit or math sign, "
+           "and moved them onto the math using the PDF's word positions. Their words did not change."] if fixed else []),
         "- One AI labeler on DEV-3, no second opinion. Its wording choices (\"times\", \"negative\") show up as engine "
         "errors in the strict row.",
         "- 201 expressions in 17 documents is small; the intervals are wide, and 2 documents have no labelled math at all.",
@@ -204,5 +208,5 @@ def limits() -> list[str]:
 def render(data, results, cases, images, meta, publishers, pages, repo: Path) -> str:
     default = next(r for r in results if r["mode"] == data["default_mode"])
     parts = (intro(data, pages) + totals(data, results) + by_document(default, meta, publishers, pages)
-             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits())
+             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits(data))
     return "\n".join(parts).rstrip() + "\n"
