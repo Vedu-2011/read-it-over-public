@@ -39,6 +39,31 @@ for (const f of manifest.files) if (!existsSync(join(dist, "engine", f))) throw 
 const silent = stripTypeScriptTypes(readFileSync(join(web, "lib", "silent-voice.ts"), "utf8")).replace(/^export /gm, "");
 writeFileSync(join(dist, "silent-voice.js"), `${silent}\nif (navigator.webdriver === true && !window.__spoken) silentVoice();\n`);
 
+// The site's own words and logic, used as they are so the extension says exactly what the website says: what a bad file
+// is called, the reading order of a page ("This is what the file says" / "what it should say"), the web copy and the
+// "Can't tell" reasons. Read from web/ at build time (types stripped), never edited here.
+export const SITE_FILES = {
+  "reading.js": "components/player/reading.ts",
+  "script.js": "components/player/script.ts",
+  "webcopy.js": "lib/webcopy.ts",
+  "mathml.js": "lib/mathml.ts",
+  "readings.js": "lib/readings.ts",
+  "report.js": "components/player/report.ts",
+};
+mkdirSync(join(dist, "site"), { recursive: true });
+for (const [out, from] of Object.entries(SITE_FILES)) {
+  const code = stripTypeScriptTypes(readFileSync(join(web, from), "utf8"))
+    .replace(/from "(?:@\/lib\/|\.\/)([\w-]+)"/g, (_, name) => `from "./${name}.js"`);
+  for (const [, name] of code.matchAll(/from "\.\/([\w-]+)\.js"/g)) {
+    if (!(`${name}.js` in SITE_FILES)) throw new Error(`${from} imports ${name}, which the extension does not bundle`);
+  }
+  writeFileSync(join(dist, "site", out), code);
+}
+
+// The website's sample page, so "Try the New York page" works with no PDF at hand.
+mkdirSync(join(dist, "samples"), { recursive: true });
+cpSync(join(web, "public", "samples", "ny2023-grade3-page9.pdf"), join(dist, "samples", "ny2023-grade3-page9.pdf"));
+
 // Icons: a cobalt square with a white fraction bar, drawn here so no image tool is needed.
 function png(size) {
   const px = Buffer.alloc(size * (size * 4 + 1));

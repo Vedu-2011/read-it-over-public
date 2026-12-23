@@ -45,6 +45,7 @@ function ensureBoot(id) {
 async function handle(msg) {
   if (msg.cmd === "net") return self.performance.getEntriesByType("resource").map((e) => e.name);
   const { pyodide, engineSha } = await ensureBoot(msg.id);
+  if (msg.cmd === "boot") return { engineSha }; // the fix page starts the reader as soon as it opens
   if (msg.cmd === "read") {
     pyodide.globals.set("pdf_js", msg.bytes);
     pyodide.globals.set("doc_name", msg.name || "");

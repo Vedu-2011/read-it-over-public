@@ -36,6 +36,7 @@ const context = await launchSilentContext(chromium, profile, {
 let [sw] = context.serviceWorkers();
 if (!sw) sw = await context.waitForEvent("serviceworker");
 const ext = `chrome-extension://${new URL(sw.url()).host}`;
+context.on("weberror", (e) => console.log(JSON.stringify({ pageError: e.error().message })));
 
 // What the page tells the person: the error (message + hint), the permission ask, or the results heading.
 async function outcome(page) {
@@ -47,7 +48,7 @@ async function outcome(page) {
     const vis = (s) => { const e = document.querySelector(s); return e && !e.closest("[hidden]") ? e.textContent.trim() : ""; };
     if (vis("#error-msg")) return { kind: "error", text: vis("#error-msg"), next: vis("#error-hint") };
     if (vis("#perm-h")) return { kind: "permission", text: vis("#perm-h") };
-    return { kind: "results", text: vis("#results-h"), notes: vis("#tagged") || vis("#left") || "" };
+    return { kind: "results", text: vis("#results-h"), notes: vis("#left-list") || vis("#tagged") || "" };
   });
 }
 
