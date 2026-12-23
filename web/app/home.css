@@ -1,0 +1,217 @@
+/* Home page only. Container-query units (cqw) so the headline fills the width at every size. */
+.home {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- 1. First screen: the headline and nothing else ---------- */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 92px clamp(16px, 3.2vw, 52px) 48px;
+}
+.hero-bleed {
+  container-type: inline-size;
+  width: 100%;
+}
+.hero-line {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.062em;
+  line-height: 0.92;
+  white-space: nowrap;
+}
+.hw {
+  display: inline-block;
+  padding-bottom: 0.06em;
+}
+.hero-wide .hero-line {
+  font-size: var(--fs-wide, 16.2cqw);
+}
+.hero-w1 {
+  gap: 0.12em;
+  color: var(--stone-ink, #857e79);
+}
+.hero-w2 {
+  color: var(--ink);
+}
+.hero-narrow {
+  display: none;
+}
+.hero-narrow .hero-line {
+  font-size: var(--fs-narrow, 22.6cqw);
+}
+.hero-n1 {
+  color: #857e79;
+}
+.hero-n2 {
+  color: var(--ink);
+}
+.hero-n-tile {
+  height: 46cqw;
+  margin: 0.25em 0 0.35em;
+  display: flex;
+}
+@media (max-width: 767px) {
+  .hero-wide {
+    display: none;
+  }
+  .hero-narrow {
+    display: block;
+  }
+}
+
+/* the tile inside the headline: a warm lit pocket holding the clay fraction; the whole tile is the button */
+.frac-btn {
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  height: 0.84em;
+  margin: 0.04em 0 0;
+  border: 0;
+  padding: 0;
+  border-radius: 0.17em;
+  cursor: pointer;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    radial-gradient(60% 90% at 32% 50%, #fff4ea 0%, transparent 70%),
+    radial-gradient(80% 120% at 100% 100%, color-mix(in oklab, var(--peach) 85%, white) 0%, transparent 70%),
+    linear-gradient(120deg, #ffe7d6, #ffcfb1);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 -0.06em 0.2em rgb(255 140 90 / 0.25),
+    0 0.12em 0.35em -0.18em rgb(120 50 20 / 0.35);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  font-size: inherit;
+}
+.hero-n-tile .frac-btn {
+  height: auto;
+  margin: 0;
+  border-radius: 28px;
+  font-size: 46cqw;
+}
+.frac-btn:active {
+  transform: scale(0.985);
+}
+.frac-btn:focus-visible {
+  outline: 4px solid var(--cobalt);
+  outline-offset: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .frac-btn:hover {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.7),
+      inset 0 -0.06em 0.2em rgb(255 140 90 / 0.3),
+      0 0.2em 0.5em -0.2em rgb(120 50 20 / 0.45);
+  }
+}
+.frac-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.frac-still,
+.frac-live {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+/* each still part is a square the height of the tile, centered; split moves it by scene units (1 unit = height / 2.25) */
+.frac-still .part {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  transition: transform 700ms var(--ease-move), scale 600ms var(--ease-move);
+}
+.frac-stage {
+  container-type: size;
+}
+.frac-still .part-q {
+  scale: 0;
+}
+.frac-stage[data-split="true"] .part-q {
+  scale: 1;
+  transform: translate(calc(-0.92 * 100cqh / 1.876), 0);
+}
+.frac-stage[data-split="true"] .part-top {
+  transform: translateY(calc(0.47 * 100cqh / 1.876));
+}
+.frac-stage[data-split="true"] .part-bot {
+  transform: translate(calc(0.92 * 100cqh / 1.876), calc(-0.47 * 100cqh / 1.876));
+}
+.frac-stage[data-split="true"] .part-bar {
+  transform: translateY(calc(1.1 * 100cqh / 1.876)) rotate(18deg);
+  scale: 0;
+}
+.frac-stage[data-live="true"] .frac-still {
+  visibility: hidden;
+}
+.frac-cue {
+  position: absolute;
+  right: clamp(12px, 1.6cqw, 26px);
+  bottom: clamp(10px, 1.3cqw, 22px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: clamp(14px, 1.15vw, 18px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--ink);
+}
+.hero-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(20px, 5vh, 56px);
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 0 24px;
+  text-align: center;
+  font-size: clamp(1.05rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  min-height: 1.5em;
+}
+.hero-caption[data-phase="before"] {
+  color: #b23a12;
+}
+.hero-caption[data-phase="after"] {
+  color: var(--cobalt);
+}
+.cap-label {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+/* phones: fraction sits left of center, the cue sits to its right so nothing overlaps */
+.hero-n-tile .frac-stage {
+  right: 34%;
+}
+.hero-n-tile .frac-cue {
+  right: 14px;
+  bottom: auto;
+  top: 50%;
+  translate: 0 -50%;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 12px;
+  font-size: 14px;
+  text-align: center;
+  max-width: 30%;
+}

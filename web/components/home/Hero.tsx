@@ -1,0 +1,93 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { setupGsap, prefersReducedMotion } from "@/lib/motion/gsap";
+import { fracState } from "@/lib/motion/fracState";
+import { HERO_AFTER, HERO_BEFORE, sayLines } from "@/lib/hear";
+import { FractionStage } from "./FractionStage";
+
+type Phase = "idle" | "before" | "after";
+
+/** First screen: the headline and nothing else. The clay 4/4 inside the line is the one button. */
+export function Hero() {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const stopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const tweenSplit = useCallback((to: number, duration: number) => {
+    const gsap = setupGsap();
+    gsap.to(fracState, { split: to, duration: prefersReducedMotion() ? 0 : duration, ease: to ? "power3.inOut" : "back.out(1.6)", overwrite: true });
+  }, []);
+
+  const press = useCallback(() => {
+    stopRef.current?.();
+    if (phase !== "idle") {
+      setPhase("idle");
+      tweenSplit(0, 0.6);
+      return;
+    }
+    setPhase("before");
+    tweenSplit(1, 0.9);
+    const snapAt = HERO_AFTER.indexOf("four fourths");
+    stopRef.current = sayLines(
+      [
+        { text: HERO_BEFORE },
+        { text: HERO_AFTER, at: { char: snapAt, run: () => { setPhase("after"); tweenSplit(0, 0.75); } } },
+      ],
+      () => {
+        stopRef.current = null;
+        setPhase("idle");
+        tweenSplit(0, 0.6);
+      },
+    );
+  }, [phase, tweenSplit]);
+
+  const tile = (wide: boolean) => (
+    <button
+      type="button"
+      className="frac-btn"
+      onClick={press}
+      aria-label="Hear this fraction"
+      aria-describedby="hero-caption"
+      data-intro
+      data-testid={wide ? "hear-fraction" : "hear-fraction-narrow"}
+    >
+      <FractionStage split={phase === "before"} live={wide} />
+      <span className="frac-cue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M4 9.5v5h3.6l4.9 4V5.5l-4.9 4H4z" fill="currentColor" />
+          <path d="M16 8.6a4.6 4.6 0 0 1 0 6.8M18.6 6a8.2 8.2 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        {phase === "idle" ? "Press to hear" : "Press to stop"}
+      </span>
+    </button>
+  );
+
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" className="sr-only">Math you can hear.</h1>
+      {/* wide screens: "Math [fraction]" / "you can hear."   phones: "Math you" / [fraction] / "can hear." */}
+      <div className="hero-bleed hero-wide">
+        <p className="hero-line hero-w1"><span className="hw" data-intro aria-hidden="true">Math</span>{tile(true)}</p>
+        <p className="hero-line hero-w2" aria-hidden="true"><span className="hw" data-intro>you can hear.</span></p>
+      </div>
+      <div className="hero-bleed hero-narrow">
+        <p className="hero-line hero-n1" aria-hidden="true"><span className="hw">Math you</span></p>
+        <div className="hero-n-tile">{tile(false)}</div>
+        <p className="hero-line hero-n2" aria-hidden="true"><span className="hw">can hear.</span></p>
+      </div>
+      <p id="hero-caption" className="hero-caption" aria-live="polite" data-phase={phase}>
+        {phase === "before" && (
+          <>
+            <span className="cap-label">Your computer&rsquo;s voice reads the file:</span> {HERO_BEFORE}
+          </>
+        )}
+        {phase === "after" && (
+          <>
+            <span className="cap-label">After Read It Over:</span> {HERO_AFTER}
+          </>
+        )}
+      </p>
+    </section>
+  );
+}

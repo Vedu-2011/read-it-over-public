@@ -1,0 +1,75 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/gsap";
+import { fracState, type PartId } from "@/lib/motion/fracState";
+
+const FractionScene = dynamic(() => import("@/components/three/FractionScene"), { ssr: false });
+
+function webglOk() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** The clay fraction. A still image of the same scene holds the spot (and stays on phones, no-WebGL and reduced
+ *  motion); the live scene loads on wide screens after the intro, on idle. The parts of the still move with CSS. */
+export function FractionStage({ split, live: allowLive }: { split: boolean; live: boolean }) {
+  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [shot, setShot] = useState<PartId | null>(null);
+  const box = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!allowLive || prefersReducedMotion() || !window.matchMedia("(min-width: 768px)").matches || !webglOk()) return;
+    const params = new URLSearchParams(location.search);
+    if (params.has("still")) return;
+    // ?shot=top|bar|bot|q renders one part alone, for scripts/hero-stills.mjs (makes the still images)
+    const part = params.get("shot") as PartId | null;
+    if (part && ["top", "bar", "bot", "q"].includes(part)) { setShot(part); setLive(true); return; }
+    let idle = 0;
+    const start = () => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      idle = ric ? ric(() => setLive(true), { timeout: 800 }) : window.setTimeout(() => setLive(true), 200);
+    };
+    if (!document.documentElement.classList.contains("mw")) start();
+    else window.addEventListener(INTRO_DONE_EVENT, start, { once: true });
+    return () => { window.removeEventListener(INTRO_DONE_EVENT, start); window.clearTimeout(idle); };
+  }, [allowLive]);
+
+  // lean toward the pointer (mouse only)
+  useEffect(() => {
+    if (!live || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const move = (e: PointerEvent) => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      fracState.leanX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)));
+      fracState.leanY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)));
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [live]);
+
+  return (
+    <span ref={box} className="frac-stage" data-split={split ? "true" : "false"} data-live={ready ? "true" : "false"}>
+      <span className="frac-still" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="part part-q" src="/hero/part-q.png" alt="" width={720} height={720} decoding="async" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="part part-top" src="/hero/part-top.png" alt="" width={720} height={720} decoding="async" fetchPriority="high" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="part part-bar" src="/hero/part-bar.png" alt="" width={720} height={720} decoding="async" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="part part-bot" src="/hero/part-bot.png" alt="" width={720} height={720} decoding="async" />
+      </span>
+      {live && (
+        <span className="frac-live" aria-hidden="true">
+          <FractionScene onReady={() => setReady(true)} only={shot ? [shot] : undefined} shot={!!shot} />
+        </span>
+      )}
+    </span>
+  );
+}
