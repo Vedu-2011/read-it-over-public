@@ -1634,7 +1634,7 @@
     background: #fff;
   }
   .pl-band .pl-btn-quiet:hover {
-    background: color-mix(in oklab, var(--paper) 22%, var(--cobalt));
+    background: color-mix(in oklab, var(--paper) 17%, var(--cobalt));
   }
 }
 /* the second way out: a tinted fill on the blue, not an outline */

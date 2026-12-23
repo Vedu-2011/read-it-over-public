@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
+import { splitSay } from "../../components/player/Finish";
 import { cueTarget, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
 import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
@@ -230,6 +231,10 @@ describe("finish statement", () => {
     expect(statement(5, 3)).toBe("3 pieces of math still need you.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
   });
+  it("splits the finish line into what is done and what still needs a person", () => {
+    expect(splitSay("All 20 pieces of math read out loud now. 3 pages still need a person.")).toEqual(["All 20 pieces of math read out loud now.", "3 pages still need a person."]);
+    expect(splitSay("One piece of math and 4 pages still need you.")).toEqual(["One piece of math and 4 pages still need you.", ""]);
+  });
   it("never reads as all done while pages still need a person", async () => {
     const { pagesToCheck, statement } = await import("../../components/player/Finish");
     expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math read out loud now. 3 pages still need a person.");
@@ -317,6 +322,10 @@ describe("the line shown at the finish", () => {
     const mid = { text: "has 16 apples and", page: 1, rect: at(1), start: 0 };
     const y = pickExample([line([mid, math("4 4")])], [line([mid, math("four fourths")])])!;
     expect(text(y.says)).toBe("has 16 apples and four fourths");
+    // a number that ends the sentence on both sides never moved: it stays
+    const tail = { text: "of 9", page: 1, rect: at(3), start: 0 };
+    const z = pickExample([line([ask, math("2 3"), tail])], [line([ask, math("two thirds"), tail])])!;
+    expect(text(z.says)).toBe("Which fraction is equivalent to two thirds of 9");
   });
   it("cuts a long line to the same words on both sides, whatever order the file stores them in", () => {
     const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];

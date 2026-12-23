@@ -235,13 +235,17 @@ function toParts(line: Token[], keep: Set<string>): Part[] {
   return parts;
 }
 
-/** A question number ("16", "3.") at an end of the line on both sides: the file stores it after the question and reads it
+/** A question number ("16", "3.") that the file stores after the question and reads
  *  before, so it would look like a change. It is left off both sides, so only the math moves. */
 const QUESTION_NUMBER = /^\(?\d{1,3}[.)]?$/;
 function dropEdgeNumbers(a: Token[], b: Token[]): [Token[], Token[]] {
-  const ends = (ts: Token[]) => new Set([ts[0], ts[ts.length - 1]].flatMap((t) => (t && !t.math && QUESTION_NUMBER.test(t.text) ? t.key : [])));
-  const inA = ends(a);
-  const both = new Set([...ends(b)].filter((k) => inA.has(k)));
+  const isNum = (t?: Token) => !!t && !t.math && QUESTION_NUMBER.test(t.text);
+  // only a number that moved: first on one side and last on the other ("… of 9" ending both sides stays)
+  const pairs: [Token | undefined, Token | undefined][] = [
+    [a[0], b[b.length - 1]],
+    [a[a.length - 1], b[0]],
+  ];
+  const both = new Set(pairs.flatMap(([x, y]) => (isNum(x) && x!.key === y?.key ? x!.key : [])));
   const keep = (ts: Token[]) => ts.filter((t) => !both.has(t.key));
   return [keep(a), keep(b)];
 }
