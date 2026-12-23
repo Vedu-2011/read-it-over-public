@@ -139,3 +139,6 @@ Labels are AI labels (Claude, read from page pictures with a point grid, never f
 Rule: label every fraction, mixed number, equation, expression, inequality, root, percent and coordinate pair. Bare whole numbers and
 single variables are not labeled, and neither are table cells or text-only answers. Of the 30 pages, 18 had no math to label
 (cover, directions, tables, pictures, word-only questions): that is by the sampling rule, not a mistake.
+
+## Frozen B sampling run (Dec 23, 2026)
+Run with the rule in `bench/sample_pages.py`, committed before any Frozen B label existed. The 17 documents were ny2024g3–g8, ny2025g3–g8, ck7u6, ck7u7, ok2425g6, ok2425g7, ok2425g8. It gave 40 pages. The page list and all labels stay outside git. Labeling goes in sample order and stops at 200 expressions.
