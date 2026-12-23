@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
-import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
-import { cropBox } from "../../lib/pdf";
+import { cueTarget, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
 
@@ -161,6 +161,58 @@ describe("page camera", () => {
   });
 });
 
+describe("the page map", () => {
+  it("gives every page one mark, and a page stops needing you once it is answered", async () => {
+    const { markLabel, pageMarks } = await import("../../components/player/PageMap");
+    const { FAILED_PAGE, NO_FACTS } = await import("../../components/player/reading");
+    const reading = (id: string, status: string) => ({ id, status }) as unknown as Reading;
+    const page = (readings: Reading[], facts = {}) => ({ readings, facts: { ...NO_FACTS, ...facts }, failed: false });
+    const pages = [page([]), page([], { picture: true }), page([reading("a", "ok"), reading("b", "cant_tell")]), page([reading("c", "ok")]), FAILED_PAGE, null];
+    const kinds = (answers: Record<string, string>) => pageMarks(pages, 6, answers).map((m) => m.kind);
+    expect(kinds({})).toEqual(["none", "picture", "needs", "math", "failed", "waiting"]);
+    expect(kinds({ b: "one half" })[2]).toBe("math");
+    expect(pageMarks(pages, 6, {}).map(markLabel)).toEqual([
+      "Page 1, no math",
+      "Page 2, a picture",
+      "Page 3, 1 piece of math needs you",
+      "Page 4, 1 piece of math read",
+      "Page 5, I could not read it",
+      "Page 6, not read yet",
+    ]);
+  });
+});
+
+describe("tags on drawings", () => {
+  const view = { left: 0, top: 0, width: 100, height: 100 };
+  const room = { width: 40, height: 4 };
+  it("a crowd of drawings shares one tag, a drawing far away gets its own", async () => {
+    const { drawingTags } = await import("../../components/player/pages");
+    const box = (left: number, top: number) => ({ left, top, width: 15, height: 10 });
+    const tags = drawingTags([box(10, 20), box(30, 20), box(10, 60)], room, view);
+    expect(tags.map((t) => t.count)).toEqual([2, 0, 1]);
+  });
+  it("a tag never runs off the right side or the top of what is on show", async () => {
+    const { drawingTags } = await import("../../components/player/pages");
+    const [t] = drawingTags([{ left: 70, top: 1, width: 20, height: 10 }], room, view);
+    expect(t.fromRight).toBe(true);
+    for (const s of t.spots) {
+      expect(s.left + s.width).toBeLessThanOrEqual(100);
+      expect(s.top).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it("goes below the whole crowd when there is print above it, and never on top of another drawing", async () => {
+    const { clearest, drawingTags } = await import("../../components/player/pages");
+    const plot = { left: 20, top: 30, width: 50, height: 10 };
+    const label = { left: 35, top: 39, width: 20, height: 6 };
+    const [t] = drawingTags([plot, label], room, view);
+    expect(t.spots[0]).toMatchObject({ left: 20, top: 26 }); // above, when nothing is printed there
+    expect(t.spots[1]).toMatchObject({ left: 20, top: 45 }); // under the label, not under the plot
+    expect(clearest([0.08, 0, 0.3])).toBe(1);
+    expect(clearest([0, 0, 0])).toBe(0);
+    expect(clearest([0.08, 0.02, 0.3])).toBe(1); // print everywhere: the spot that hides the least
+  });
+});
+
 describe("finish statement", () => {
   it("says plainly where the page stands", async () => {
     const { statement } = await import("../../components/player/Finish");
@@ -168,6 +220,21 @@ describe("finish statement", () => {
     expect(statement(5, 1)).toBe("One piece of math still needs you.");
     expect(statement(5, 3)).toBe("3 pieces of math still need you.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+});
+
+describe("trimming the picture on a can't tell card", () => {
+  const ink = (s: string) => [...s].map((c) => c === "#");
+  it("drops empty paper, keeps a word that is whole", () => {
+    //                 0         1         2
+    expect(trimCut(ink("......##....###........."), 12, 15, 2, 1)).toEqual([5, 16]);
+  });
+  it("leaves out a word or a line the edge has cut in two", () => {
+    expect(trimCut(ink("##...##....###...##...##"), 11, 14, 2, 1)).toEqual([4, 20]);
+  });
+  it("keeps what runs up to the math without a gap, and never cuts into the frame", () => {
+    expect(trimCut(ink("#.#.#.#.###.#.#"), 8, 11, 2, 1)).toEqual([0, 15]);
+    expect(trimCut(ink("...............".slice(0, 15)), 4, 9, 2, 0)).toEqual([4, 9]);
   });
 });
 
@@ -185,5 +252,53 @@ describe("the picture on a can't tell card", () => {
     expect([turned.top, turned.h, turned.w]).toEqual([390 - 69 * 3, 30 + 2 * 69 * 3, flat.w]);
     const edge = cropBox([30, 12, 1790, 40], 1800, 2400, 64);
     expect([edge.left, edge.top, edge.w]).toEqual([0, 0, 1800]);
+  });
+});
+
+describe("the line shown at the finish", () => {
+  const fixed = fixedScript([page], readings);
+  const today = todayScript([page], readings);
+  const text = (ps: { text: string }[]) => ps.map((p) => p.text).join(" ");
+  it("takes the line with real words, in the file's own order and then fixed", () => {
+    const x = pickExample(today, fixed)!;
+    expect(x.page).toBe(1);
+    expect(text(x.said)).toBe("Which fraction is equivalent to ? 4 4");
+    expect(text(x.says)).toBe("Which fraction is equivalent to four fourths ?");
+    expect(x.says.filter((p) => p.math).map((p) => p.text)).toEqual(["four fourths"]);
+  });
+  it("prefers the one the teacher just typed", () => {
+    const id = fixed.flatMap((l) => l.pieces).find((p) => p.text === "two over one")!.mathId!;
+    expect(text(pickExample(today, fixed, [id])!.says)).toContain("two over one");
+  });
+  it("leaves a lone mark at the front off both sides", () => {
+    const rect: [number, number, number, number] = [0, 0, 1, 1];
+    const line = (math: string) => ({
+      page: 1,
+      text: `? ${math}`,
+      pieces: [
+        { text: "?", page: 1, rect, mathId: undefined, unsure: false, start: 0 },
+        { text: math, page: 1, rect, mathId: "m", unsure: false, start: 2 },
+      ],
+    });
+    const x = pickExample([line("× 3 6")], [line("blank times three sixths")])!;
+    expect([text(x.said), text(x.says)]).toEqual(["× 3 6", "blank times three sixths"]);
+  });
+  it("cuts a long line to the same words on both sides, whatever order the file stores them in", () => {
+    const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];
+    const words = (n: string, x: number) => ({ text: Array.from({ length: 20 }, (_, i) => `${n}${i}`).join(" "), page: 1, rect: at(x), start: 0 });
+    const math = (text: string) => ({ text, page: 1, rect: at(2), mathId: "m", start: 0 });
+    const line = (pieces: { text: string; page: number; rect: [number, number, number, number]; start: number }[]) => ({ page: 1, text: "", pieces });
+    const x = pickExample([line([words("after", 3), words("before", 1), math("6 3")])], [line([words("before", 1), math("three sixths"), words("after", 3)])])!;
+    const plain = (ps: { text: string; math: boolean }[]) => ps.filter((p) => !p.math).flatMap((p) => p.text.split(" ")).filter((w) => w !== "…").sort();
+    expect(plain(x.said)).toEqual(plain(x.says));
+    expect(text(x.says)).toBe("… before12 before13 before14 before15 before16 before17 before18 before19 three sixths after0 after1 after2 after3 after4 after5 after6 after7 …");
+  });
+  it("says nothing about a page whose file has its own reading tags", () => {
+    expect(pickExample(today, fixed, [], [1])).toBeNull();
+  });
+  it("never shows a line that still needs a person, and shows nothing when nothing changed", () => {
+    const open = readings.map((r) => ({ ...r, status: "cant_tell" as const }));
+    expect(pickExample(todayScript([page], open), fixedScript([page], open))).toBeNull();
+    expect(pickExample(today, today)).toBeNull();
   });
 });

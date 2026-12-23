@@ -3,7 +3,7 @@ import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -129,6 +129,12 @@ function mathLabel(r: Reading, answer?: string): string {
 /** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
 const DRAW_AHEAD = "1200px 0px";
 
+/** How big the "Needs a person" tag on a drawing is, on a page this wide (its type grows with the page). */
+const tagSize = (pageWidth: number) => {
+  const type = Math.max(12, pageWidth * 0.017);
+  return { width: type * 9, height: type * 1.65 + 4 };
+};
+
 const LABEL_NOTE: Record<PageState, string> = { waiting: ", not read yet", read: "", picture: "", failed: "", blank: ", nothing on it" };
 
 export const PageView = memo(function PageView(p: PageViewProps) {
@@ -138,6 +144,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawnWidth, setDrawnWidth] = useState(0);
   const [crops, setCrops] = useState<Record<string, string>>({});
+  /** which of its spots each drawing's tag takes, once the page is drawn and I can see where the print is */
+  const [tagSpots, setTagSpots] = useState<number[]>([]);
   // bumps each time a draw of this page lands on the canvas, so math pictures are cut from real pixels
   const [drawnVersion, setDrawnVersion] = useState(0);
   const [near, setNear] = useState(false);
@@ -223,6 +231,18 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
     [mathBoxes, drawnWidth, sheetH, crop],
   );
+  const drawn = useMemo(() => {
+    const boxes = p.drawings.map((d) => boxOf(info, d.bbox, 6));
+    const size = tagSize(drawnWidth);
+    const tags = drawnWidth ? drawingTags(boxes, { width: (size.width / drawnWidth) * 100, height: (size.height / sheetH) * 100 }, crop ?? FULL_FRAME) : [];
+    return p.drawings.map((_, k) => ({ box: boxes[k], tag: tags[k] }));
+  }, [p.drawings, info, drawnWidth, sheetH, crop]);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !drawnVersion || !near || !c.width || !drawn.length) return;
+    const t = setTimeout(() => c.width && setTagSpots(drawn.map(({ tag }) => (tag?.spots.length ? clearest(tag.spots.map((s) => inkIn(c, s))) : 0))), 0);
+    return () => clearTimeout(t);
+  }, [drawn, drawnVersion, near]);
   /** Crowded page: the marks are too close for a finger, so the big buttons sit under the page. */
   const onPaperTap = (e: React.MouseEvent<HTMLDivElement>) => {
     const at = e.currentTarget.getBoundingClientRect();
@@ -311,11 +331,18 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           </div>
         )}
 
-        {p.drawings.map((d, k) => (
-          <div key={k} className="pl-drawing" style={boxStyle(boxOf(info, d.bbox, 6))} data-testid="drawing">
-            <span className="pl-drawing-tag">A person needs to describe this {d.kind === "table" ? "table" : d.kind === "picture" ? "picture" : "drawing"}</span>
-          </div>
+        {drawn.map(({ box }, k) => (
+          <div key={k} className="pl-drawing" style={boxStyle(box)} data-testid="drawing" />
         ))}
+        {drawn.map(({ tag }, k) => {
+          if (!tag?.count) return null;
+          const at = tag.spots[tagSpots[k] ?? 0] ?? tag.spots[0];
+          return (
+            <span key={k} className="pl-drawing-tag" style={{ top: `${at.top}%`, ...(tag.fromRight ? { right: `${100 - at.left - at.width}%` } : { left: `${at.left}%` }) }} data-testid="drawing-tag">
+              Needs a person
+            </span>
+          );
+        })}
 
         {nowHere && !nowHere.mathId && !nowHere.note && <span className="pl-now" style={boxStyle(boxOf(info, nowHere.rect, 1.5))} aria-hidden="true" />}
 

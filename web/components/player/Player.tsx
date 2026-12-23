@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { EngineStopped, OLD_WORK, fixOpen, openInEngine } from "@/lib/engine-client";
-import { cropReadings } from "@/lib/pdf";
+import { cropReadings, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
@@ -19,6 +19,7 @@ import { Hero } from "./Hero";
 import { PageView, type NowMark, type PageState } from "./PageView";
 import { Controls } from "./Controls";
 import { Needs } from "./Needs";
+import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { standing, type FullReport } from "./report";
@@ -26,6 +27,7 @@ import {
   cueTarget,
   fixedWords,
   matchSpot,
+  pickExample,
   union,
   wordRect,
   type Line,
@@ -50,9 +52,11 @@ const EXPLORE_KEYS: Key[] = [
 ];
 const FIX_DEBOUNCE_MS = 350;
 const AROUND_PT = 64; // how much of the page a "Can't tell" card shows on each side: a blank or a word printed next to the math
+const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
+const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
@@ -93,22 +97,17 @@ function stateOf(p: PageRead | null | undefined): PageState {
   return p.facts.blank ? "blank" : "read";
 }
 
-function scrollToEl(el: HTMLElement, reduced: boolean) {
+function scrollToEl(el: HTMLElement, reduced: boolean, margin = SCROLL_MARGIN_PX) {
   const lenis = getLenis();
-  const top = window.scrollY + el.getBoundingClientRect().top - SCROLL_MARGIN_PX;
+  const top = window.scrollY + el.getBoundingClientRect().top - margin;
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
 
-/** The page the teacher is looking at: the last one that starts above the middle of the screen. */
-function pageInView(): number {
-  let n = 1;
-  for (const el of document.querySelectorAll<HTMLElement>(".pl-leaf")) {
-    if (el.getBoundingClientRect().top > window.innerHeight * 0.45) break;
-    n = Number(el.dataset.leaf);
-  }
-  return n;
-}
+/** Past this the page has been scrolled by someone, so I leave it where they put it. */
+const SCROLLED_PX = 40;
+/** How long the page takes to glide to the first math, with room to spare: a Play pressed on the way starts there too. */
+const LANDING_MS = 1200;
 
 /** Writes the fixed PDF from the file that is open in the reader, opening it again if the reader had to restart. */
 async function writeFixed(doc: { id: number; bytes: Uint8Array; name: string }, readings: Reading[], answers: Record<string, string>, skip: number[]) {
@@ -148,6 +147,9 @@ export function Player() {
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [playing, setPlaying] = useState(false);
   const following = useRef(true); // the page scrolls along with the voice
+  const moved = useRef(false); // the page has been scrolled since this file opened
+  const landing = useRef({ page: 0, until: 0 }); // the glide to the first math
+  const landedOn = useRef(0); // the file that has had its glide, so it never happens twice
   const [cursor, setCursor] = useState<Played | null>(null);
   const [pressed, setPressed] = useState<{
     id: string;
@@ -175,7 +177,7 @@ export function Player() {
   const [failedKey, setFailedKey] = useState("");
   const [cropState, setCropState] = useState<{
     doc: number;
-    crops: Record<string, string>;
+    crops: Record<string, Crop>;
   }>({ doc: 0, crops: {} });
   const [reduced] = useState(
     () => typeof window !== "undefined" && prefersReducedMotion(),
@@ -194,6 +196,7 @@ export function Player() {
     return Object.fromEntries(Object.entries(picks).map(([id, p]) => [id, (p.guess && guesses.get(id)) || p.text]));
   }, [picks, all]);
   const count = doc?.count ?? 0;
+  const firstMath = all[0]?.page ?? 0;
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
     const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
@@ -248,8 +251,10 @@ export function Player() {
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
-      // start with the page on the screen, or the last one that is ready before it
-      const at = Math.min(pageInView(), ready);
+      // start with the page on the screen, or the last one that is ready before it. Nobody has scrolled yet = the first math,
+      // not the cover.
+      const gliding = performance.now() < landing.current.until ? landing.current.page : 0;
+      const at = Math.min(gliding || (moved.current ? 0 : firstMath) || pageInView(), ready);
       return Math.max(0, lines.current[mode].findIndex((l) => l.page >= at));
     };
     const spot =
@@ -259,7 +264,7 @@ export function Player() {
           ? matchSpot(lines.current[cursor.mode], cursor, lines.current[mode])
           : { line: startAt(), piece: 0 };
     playFrom(mode, spot);
-  }, [playing, stop, cursor, mode, playFrom, count, ready]);
+  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath]);
 
   // the demo: flip mid-play and carry on from the same place on the page
   const onMode = useCallback(
@@ -348,7 +353,10 @@ export function Player() {
   // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
   // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
   useEffect(() => {
-    const leave = () => (following.current = false);
+    const leave = () => {
+      following.current = false;
+      landing.current.until = 0; // the glide to the first math ends here too
+    };
     const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leave();
     const bar = (ev: PointerEvent) => ev.target === document.documentElement && leave(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
@@ -504,7 +512,10 @@ export function Player() {
     stopVoice.current = null;
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
+    getLenis()?.scrollTo(0, { immediate: true, force: true }); // ends any glide left over from the file before
     window.scrollTo(0, 0);
+    moved.current = false;
+    landing.current = { page: 0, until: 0 };
     const from = flipFrom.current;
     flipFrom.current = null;
     const el = document.querySelector<HTMLElement>(".pl-page");
@@ -526,6 +537,30 @@ export function Player() {
       tween.kill();
     };
   }, [docKey]);
+
+  // A state test opens on its cover. Once every page is read, the first page with math comes into view by itself, unless
+  // the person has already scrolled, pressed play or picked something on a page.
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > SCROLLED_PX) moved.current = true;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const onJump = useRef(false);
+  const allRead = !!docKey && engine === "ready" && ready >= count;
+  useEffect(() => {
+    if (!allRead || landedOn.current === docKey) return;
+    landedOn.current = docKey;
+    // the "first math" button goes away now; a keyboard that was on it goes on from the headline
+    if (onJump.current && document.activeElement === document.body) headline.current?.focus({ preventScroll: true });
+    onJump.current = false;
+    const el = document.getElementById(`pl-page-${firstMath}`);
+    const busy = moved.current || window.scrollY > SCROLLED_PX || touched || !!document.activeElement?.closest(".pl-pages, .pl-more");
+    if (firstMath < 2 || !el || busy) return;
+    landing.current = { page: firstMath, until: reduced ? 0 : performance.now() + LANDING_MS }; // no glide = already there
+    scrollToEl(el, reduced);
+  }, [allRead, docKey, firstMath, touched, reduced]);
 
   useEffect(() => {
     if (!e.problem) return;
@@ -550,7 +585,6 @@ export function Player() {
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
   const left = stands.left;
-  const firstMath = all[0]?.page ?? 0;
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
@@ -563,7 +597,8 @@ export function Player() {
         : reading
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
-  const sub = working
+  // a long file says this with its buttons and its map; one page has neither
+  const sub = many && !reading && all.length ? "" : working
     ? e.progress && engine === "loading"
       ? `Getting the reader ready: ${e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
@@ -576,7 +611,7 @@ export function Player() {
           : `There were no fractions, powers or roots ${many ? "in this file" : "on this page"}.`;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : `${title} ${left ? `${left} ${left === 1 ? "needs" : "need"} your choice.` : ""}`.trim();
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
@@ -588,7 +623,7 @@ export function Player() {
     const missing = unsure.filter((r) => !mine.ids.has(r.id));
     if (!missing.length) return;
     missing.forEach((r) => mine.ids.add(r.id));
-    cropReadings(doc.pdf, missing, AROUND_PT)
+    cropReadings(doc.pdf, missing, window.matchMedia("(max-width: 699px)").matches ? AROUND_PHONE_PT : AROUND_PT)
       .then((c) => {
         if (cropped.current === mine) setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
       })
@@ -675,8 +710,8 @@ export function Player() {
     setPressed(null);
     setPicks((a) => {
       const next = { ...a };
+      delete next[id]; // so the newest answer is always last
       if (text) next[id] = { text, guess };
-      else delete next[id];
       return next;
     });
     setLive(text ? `Done. It will say: ${text}.` : "Cleared. Pick again.");
@@ -805,6 +840,24 @@ export function Player() {
     [reduced],
   );
 
+  const example = useMemo(() => {
+    const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
+    return reading ? null : pickExample(today, fixedLines, typed, stands.tagged);
+  }, [reading, today, fixedLines, picks, stands.tagged]);
+  const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
+  const toPage = useCallback(
+    (page: number) => {
+      jump(`pl-page-${page}`);
+      // the math that needs you is far down the page: that is what comes into view, not the top of the page
+      const label = document.getElementById(`pl-page-${page}`);
+      const unsureOne = label?.parentElement?.querySelector<HTMLElement>('[data-unsure]');
+      if (!label || !unsureOne) return;
+      const below = unsureOne.getBoundingClientRect().bottom - label.getBoundingClientRect().top;
+      if (below > window.innerHeight * UNSURE_IN_VIEW) scrollToEl(unsureOne, reduced, window.innerHeight * 0.45);
+    },
+    [jump, reduced],
+  );
+
   const cueId = useMemo(
     () => (!touched && doc ? cueTarget(doc.texts, all) : null),
     [touched, doc, all],
@@ -902,9 +955,11 @@ export function Player() {
   );
   const finish = (
     <Finish
+      example={example}
       now={stands}
       count={count}
       reading={reading}
+      rereading={!reading && !doc.sample && (engine === "loading" || engine === "reading")}
       writing={engine === "ready"}
       fixReady={fixed?.key === fixKey}
       fixError={failedKey === fixKey ? fixError : null}
@@ -922,6 +977,7 @@ export function Player() {
       data-working={working || undefined}
       data-mode={mode}
       data-playing={playing || cursor ? true : undefined}
+      data-voice={playing || undefined}
     >
       {liveRegion}
       {hint}
@@ -941,9 +997,11 @@ export function Player() {
             >
               {title}
             </h1>
-            <p className="pl-sub" data-testid="sub">
-              {sub}
-            </p>
+            {sub && (
+              <p className="pl-sub" data-testid="sub">
+                {sub}
+              </p>
+            )}
             {many && (
               <div className="pl-counter" data-testid="page-counter">
                 <p>{reading ? (engine === "reading" && e.readingPage ? `Reading page ${e.readingPage} of ${count}` : `${count} pages to read`) : `Read ${count - stands.failed.length} of ${count} pages`}</p>
@@ -954,8 +1012,8 @@ export function Player() {
             )}
             {many && (firstMath > 1 || !reading) && (
               <div className="pl-jumps">
-                {firstMath > 1 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} data-testid="jump-math">
+                {reading && firstMath > 1 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
                     See the first math, on page {firstMath}
                   </button>
                 )}
@@ -984,6 +1042,7 @@ export function Player() {
                 onPlay={onPlay}
                 onMode={onMode}
                 caption={caption}
+                quiet={many}
               />
               {noVoice && (
                 <p className="pl-novoice" data-testid="no-voice">
@@ -991,6 +1050,7 @@ export function Player() {
                 </p>
               )}
             </div>
+            {many && <PageMap key={docKey} marks={marks} onPick={toPage} testId="map" />}
           </aside>
 
           <div className="pl-pages" aria-label="Your worksheet">
@@ -1040,6 +1100,7 @@ export function Player() {
           caption={caption}
           dock
         />
+        {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
       </div>
     </div>
   );

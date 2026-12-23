@@ -54,3 +54,16 @@ for k, t in enumerate(["12 \u00f7 4 = 3", "3 \u00d7 4 = 12", "12 \u00f7 3 = 4", 
     f.text(90, 120 + 14 * k, t)
 f.text(50, 260, " + ".join(str(n) for n in range(101, 124)) + " = 2576")
 f.output(str(here / "crowded.pdf"))
+
+# a state test's shape: a cover, a page of directions and a picture come before the first page with math
+f = FPDF(unit="pt", format="Letter")
+for title, words in [
+    ("Practice Test", "Grade 3 math. Made up for a test of this site."),
+    ("Directions", "Read each question. Think before you choose. You may use a ruler."),
+]:
+    f.add_page()
+    f.set_font("Helvetica", size=30)
+    f.text(60, 200, title)
+    f.set_font("Helvetica", size=13)
+    f.text(60, 240, words)
+write("cover.pdf", [*PdfReader(io.BytesIO(bytes(f.output()))).pages, scan(1).pages[0], page, page])

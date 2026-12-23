@@ -1,7 +1,9 @@
 "use client";
+import { Fragment } from "react";
 import type { FractionStyle } from "@/lib/types";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
+import type { Example, Part } from "./script";
 
 export interface FinishProps {
   now: Standing;
@@ -9,10 +11,14 @@ export interface FinishProps {
   count: number;
   /** some pages have not been read yet */
   reading: boolean;
+  /** every page has its words, but they are being read again in the other fraction style: a copy saved now would mix both */
+  rereading: boolean;
   /** the reader is done with every page, so the PDF is being written */
   writing: boolean;
   fixReady: boolean;
   fixError: string | null;
+  /** one line of this file, before and after */
+  example: Example | null;
   style: FractionStyle;
   onStyle: (s: FractionStyle) => void;
   onPdf: () => void;
@@ -42,35 +48,72 @@ export function drawingWords(kinds: string[]): string {
 
 const them = (n: number) => (n === 1 ? "it" : "them");
 
-/** The plain count, the two downloads, and every page I could not fix, said plainly. */
+/** Where the drawings nobody has described are, in one line however many pages have them. */
+export function drawingNote(ds: Standing["drawings"]): string {
+  const kinds = ds.flatMap((d) => d.kinds);
+  return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. A person needs to describe ${them(kinds.length)}.`;
+}
+
+function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: boolean }) {
+  return (
+    <div className="pl-says" data-now={now || undefined} data-testid={now ? "says-now" : "said-before"}>
+      <h3>{label}</h3>
+      <p>
+        {parts.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 && " "}
+            {p.math ? <mark>{p.text}</mark> : p.text}
+          </Fragment>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+/** The plain count, one line before and after, the two downloads, and every page I could not fix, said plainly. */
 export function Finish(p: FinishProps) {
   const s = p.now;
   // Nothing could go into the PDF (most often: it came with its own reading tags). Then the words live in the web copy only.
   const webOnly = s.read > 0 && s.inPdf === 0;
-  const someWebOnly = s.inPdf > 0 && s.inPdf < s.read;
-  const say = p.reading ? "I'm still reading this file." : webOnly && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
+  const none = !p.reading && s.found === 0;
+  const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
+  const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
+  const say = p.reading ? "I'm still reading this file." : noPdf && s.found > 0 && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
+  const x = p.reading ? null : p.example;
+  const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.tagged.length > 0;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
-        <p className="pl-band-title">Take it with you</p>
-        <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
-          {say}
-        </h2>
-        <p className="pl-count" data-testid="count">
-          <span className="pl-stat">
-            <span className="pl-count-n tnum">{s.found}</span> pieces found<span className="pl-sep">,</span>
-          </span>{" "}
-          <span className="pl-stat">
-            <span className="pl-count-n tnum">{s.read}</span> read out loud<span className="pl-sep">,</span>
-          </span>{" "}
-          <span className="pl-stat" data-left={s.left > 0 || undefined}>
-            <span className="pl-count-n tnum">{s.left}</span> left for you<span className="pl-sep">.</span>
-          </span>
-        </p>
+        <div className="pl-band-top">
+          <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
+            {say}
+          </h2>
+          <p className="pl-count" data-testid="count">
+            <span className="pl-stat">
+              <span className="pl-count-n tnum">{s.found}</span> pieces found<span className="pl-sep">,</span>
+            </span>{" "}
+            <span className="pl-stat">
+              <span className="pl-count-n tnum">{s.read}</span> read out loud<span className="pl-sep">,</span>
+            </span>{" "}
+            <span className="pl-stat" data-left={s.left > 0 || undefined}>
+              <span className="pl-count-n tnum">{s.left}</span> left for you<span className="pl-sep">.</span>
+            </span>
+          </p>
+        </div>
+        {x && (
+          <div className="pl-pair" role="group" aria-label={`One line from page ${x.page}, before and after`} data-testid="pair">
+            <Sentence label="The file said" parts={x.said} />
+            <Sentence label={inWebOnly ? "The web copy says" : "It says now"} parts={x.says} now />
+          </div>
+        )}
         <div className="pl-downloads">
-          {webOnly && !p.reading ? (
-            <button type="button" className="pl-btn pl-btn-big" onClick={p.onWeb} data-testid="download-web">
+          {none ? (
+            <button type="button" className="pl-btn pl-btn-big" onClick={p.onAgain} data-testid="again">
+              Try another worksheet
+            </button>
+          ) : noPdf && !p.reading ? (
+            <button type="button" className="pl-btn pl-btn-big" onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
               Download the web copy
             </button>
           ) : (
@@ -78,23 +121,39 @@ export function Finish(p: FinishProps) {
               <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
                 Download the fixed PDF
               </button>
-              <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading} data-testid="download-web">
+              <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
               </button>
+              {!p.fixReady && (
+                <p className="pl-wait" data-testid="fix-wait">
+                  {p.writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading."}
+                </p>
+              )}
             </>
           )}
         </div>
       </div>
-      {!p.fixReady && !p.fixError && !webOnly && (
-        <p className="pl-sub" data-testid="fix-wait">
-          {p.writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading."}
-        </p>
-      )}
-      {p.fixError && !webOnly && (
+      {p.fixError && !none && (
         <p className="pl-warn" role="alert">
           {p.fixError}
         </p>
       )}
+
+      {!none && <fieldset className="pl-style">
+        <legend>Say fractions like</legend>
+        {(
+          [
+            ["teacher", "four fourths"],
+            ["over", "four over four"],
+          ] as const
+        ).map(([v, label]) => (
+          <label key={v} className="pl-style-opt" data-on={p.style === v || undefined}>
+            <input type="radio" name="pl-style" value={v} checked={p.style === v} onChange={() => p.onStyle(v)} data-testid={`style-${v}`} aria-describedby="pl-style-note" />
+            {label}
+          </label>
+        ))}
+        <p id="pl-style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
+      </fieldset>}
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">
@@ -131,33 +190,16 @@ export function Finish(p: FinishProps) {
               Page {n.page}: I could not put {n.pieces} {n.pieces === 1 ? "piece" : "pieces"} of math into the PDF. The web copy still has {them(n.pieces)}.
             </li>
           ))}
-          {s.drawings.map((d) => (
-            <li key={`dr-${d.page}`} data-testid="note-drawing">
-              Page {d.page} has {drawingWords(d.kinds)} I did not read. A person needs to describe {them(d.kinds.length)}.
-            </li>
-          ))}
+          {s.drawings.length > 0 && <li data-testid="note-drawing">{drawingNote(s.drawings)}</li>}
         </ul>
       )}
 
       <div className="pl-after">
-        <fieldset className="pl-style">
-          <legend>Fractions are said like</legend>
-          {(
-            [
-              ["teacher", "four fourths"],
-              ["over", "four over four"],
-            ] as const
-          ).map(([v, label]) => (
-            <label key={v} className="pl-style-opt" data-on={p.style === v || undefined}>
-              <input type="radio" name="pl-style" value={v} checked={p.style === v} onChange={() => p.onStyle(v)} data-testid={`style-${v}`} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-
-        <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
-          Try another worksheet
-        </button>
+        {!none && (
+          <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
+            Try another worksheet
+          </button>
+        )}
         <p className="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
       </div>
     </section>

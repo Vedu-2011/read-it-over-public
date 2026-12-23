@@ -173,6 +173,94 @@ export function matchSpot(from: Line[], spot: Spot, to: Line[]): Spot {
   return best;
 }
 
+/** One line of the page said both ways. `math` parts are the ones that changed. */
+export interface Example {
+  page: number;
+  said: Part[];
+  says: Part[];
+}
+export interface Part {
+  text: string;
+  math: boolean;
+}
+
+const SIDE_WORDS = 8; // a long line keeps this many words on each side of its math
+const SPARE_WORDS = 3; // and is not cut just to save this many
+const FULL_SENTENCE = 6; // plain words that make a line read like a sentence
+
+/** One word of a line, or one whole piece of math. `key` is the same on both sides, whatever the math says there. */
+interface Token {
+  key: string;
+  text: string;
+  math: boolean;
+}
+
+const pieceKey = (p: Piece) => p.mathId ?? `${p.text}@${p.rect.join()}`;
+
+function tokens(pieces: Piece[]): Token[] {
+  return pieces.flatMap((p): Token | Token[] => {
+    const key = pieceKey(p);
+    return p.mathId ? { key, text: p.text, math: true } : p.text.split(" ").map((text, i) => ({ key: `${key}#${i}`, text, math: false }));
+  });
+}
+
+/** The words of a long line worth showing: the math and what stands near it. */
+function nearMath(line: Token[]): Set<string> {
+  const maths = line.flatMap((t, i) => (t.math ? i : []));
+  const keep = line.map((_, i) => maths.some((m) => Math.abs(m - i) <= SIDE_WORDS));
+  for (let i = 0; i < line.length; i++) {
+    if (keep[i]) continue;
+    let end = i;
+    while (end < line.length && !keep[end]) end++;
+    if (end - i <= SPARE_WORDS) keep.fill(true, i, end);
+    i = end;
+  }
+  return new Set(line.flatMap((t, i) => (keep[i] ? t.key : [])));
+}
+
+/** The kept words in this side's own order, with "…" wherever some were left out. */
+function toParts(line: Token[], keep: Set<string>): Part[] {
+  const parts: Part[] = [];
+  const add = (text: string) => {
+    const last = parts[parts.length - 1];
+    if (last && !last.math) last.text += ` ${text}`;
+    else parts.push({ text, math: false });
+  };
+  line.forEach((t, i) => {
+    if (keep.has(t.key)) {
+      if (t.math) parts.push({ text: t.text, math: true });
+      else add(t.text);
+    } else if (i === 0 || keep.has(line[i - 1].key)) add("…");
+  });
+  return parts;
+}
+
+/** The line that shows the fix best: the one the teacher just answered, or else the one that reads most like a sentence.
+ *  Both sides hold the same words of the page: `said` in the order the file stores them, `says` the way it reads now.
+ *  A line with a "Can't tell" still open is never used, and neither is a page in `skip`: its file already says something
+ *  else than its printed text (it has its own reading tags), so I can't show what it said. */
+export function pickExample(today: Line[], fixed: Line[], answered: string[] = [], skip: number[] = []): Example | null {
+  let best: { score: number; page: number; now: Token[]; own: Piece[]; keep: Set<string> } | null = null;
+  for (const line of fixed) {
+    const ids = line.pieces.flatMap((p) => p.mathId ?? []);
+    if (!ids.length || skip.includes(line.page) || line.pieces.some((p) => p.unsure)) continue;
+    // A lone mark at the front (the "?" printed on a blank) is not a word: it is left off both sides alike.
+    const shown = line.pieces.slice(line.pieces.findIndex((p) => p.mathId || /[\p{L}\p{N}]/u.test(p.text)));
+    const here = new Set(shown.map(pieceKey));
+    const own = today.filter((l) => l.page === line.page).flatMap((l) => l.pieces.filter((p) => here.has(pieceKey(p))));
+    const changed = own.some((p) => p.mathId && line.pieces.some((q) => q.mathId === p.mathId && q.text !== p.text));
+    if (!changed) continue;
+    const now = tokens(shown);
+    const keep = nearMath(now);
+    const plain = line.pieces.filter((p) => !p.mathId).flatMap((p) => p.text.match(/[a-z]{2,}/gi) ?? []).length;
+    const typed = Math.max(...ids.map((id) => answered.indexOf(id)));
+    const cut = now.some((t) => !keep.has(t.key));
+    const score = (typed + 1) * 100 + Math.min(plain, FULL_SENTENCE) - (ids.length > 2 ? 2 : 0) - (cut ? 3 : 0);
+    if (!best || score > best.score) best = { score, page: line.page, now, own, keep };
+  }
+  return best && { page: best.page, said: toParts(tokens(best.own), best.keep), says: toParts(best.now, best.keep) };
+}
+
 /** Which piece of a line holds a character offset. */
 export function pieceAt(line: Line, char: number): number {
   for (let i = line.pieces.length - 1; i >= 0; i--) if (char >= line.pieces[i].start) return i;

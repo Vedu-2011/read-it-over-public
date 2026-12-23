@@ -122,3 +122,16 @@ which symbols would say what to add next.
   tests are on the `NOT_YET` list in `tests/unit/silent.test.ts`: use `launchSilentContext`, then take them off the list.
 - For fh1: five files in `engine/browser_check/` and `engine/dev/` are on that list too. Their pages hold nothing that speaks. Both `engine/dev/chrome_*.mjs` files ask for the
   real Chrome app and a Playwright path that is only on the MacBook.
+
+### /fix weak moments (fh6 job 040, Dec 23)
+- When reading ends, the first page with math comes into view by itself, unless the person has scrolled, typed or pressed something. Play starts there.
+- `components/player/PageMap.tsx` is the page map: one mark per page beside the file, or behind the Pages button on a phone.
+- The finish picks one line of the file with `pickExample()` in `components/player/script.ts`: the one the teacher just typed, or the one that reads most like a sentence. A line with an
+  open "Can't tell" is never used. When the words are only in the web copy, the label says "The web copy says".
+- `tests/real/moments.mjs` takes a still of every moment above with a real worksheet, silent, in under a minute.
+- The cropped math on a card is about 3.5 times bigger on a 1440 screen. On a 390 phone it is 2 times bigger: it fills the card, and more would cut off the blank next to it.
+- A file that already has its own tags gets no pair of sentences for those pages, because I don't change what is tagged.
+- The "Needs a person" tag on a drawing tries several spots and takes the first with no print under it (`drawingTags`, `inkIn`, `clearest` in `pages.ts`).
+- If the PDF can't be written, the finish leads with the web copy and says what went wrong. If nothing was found, it offers another worksheet and no downloads.
+- `tests/real/laptop.mjs` checks the left column on short laptop screens with a real long file.
+- origin/site is merged in, so the next merge into site has no conflict in `web/app/layout.tsx`.

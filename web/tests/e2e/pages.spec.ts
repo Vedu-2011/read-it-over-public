@@ -123,6 +123,169 @@ test("keyboard only on a longer file: jump to what I can't tell, type the words,
   for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
 });
 
+/** How far a page's label sits from the top of the screen. */
+const labelTop = (page: Page, n: number) => page.locator(`#pl-page-${n}`).evaluate((el) => el.getBoundingClientRect().top);
+
+for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-preference"], [1440, "reduce"]] as const) {
+  test(`a test with a cover: the first page with math comes to me, and Play starts there (${width}px, motion ${reducedMotion})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await stubSpeech(page);
+    await page.goto("/fix/");
+    await drop(page, "cover.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - 120), { timeout: 5_000 }).toBeLessThan(6);
+    await expect(page.getByTestId("result-status")).toContainText("The first is on page 4.");
+    await expect(page.getByTestId("headline")).toBeFocused(); // the eye moved, the keyboard did not
+    await expect(page.locator('.pl-leaf[data-state="picture"]')).toHaveCount(1); // still there, still listed
+    await expect(page.getByTestId("note-picture")).toContainText("Page 3 is a picture.");
+
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const first = (await spoken(page))[0];
+    expect(first).not.toMatch(/Practice Test|Directions|picture/);
+
+    // back up to the cover: it reads the cover when that is what I am looking at
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click(); // a paused voice is let go
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    const heard = (await spoken(page)).length;
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await expect.poll(async () => (await spoken(page))[heard], { timeout: 15_000 }).toContain("Practice Test");
+  });
+}
+
+test("the page map: one mark per page, one Tab stop, arrows move, a press takes me there", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  const map = page.getByTestId("map");
+  const marks = map.getByRole("button");
+  await expect(marks).toHaveCount(5);
+  await expect(map.locator('[data-kind="picture"][data-mark="3"]')).toHaveCount(1);
+  await expect(map.locator('button[data-kind="math"]')).toHaveCount(2);
+  await expect(marks.nth(3)).toHaveAttribute("aria-current", "true"); // it landed on page 4
+  await expect(map).toBeInViewport({ ratio: 1 });
+
+  await expect(map.locator('button[tabindex="0"]')).toHaveCount(1);
+  await marks.nth(3).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(marks.nth(2)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(marks.nth(0)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pl-page-1")).toBeFocused();
+  await expect.poll(async () => Math.abs((await labelTop(page, 1)) - 120)).toBeLessThan(60); // the top of the file
+  await expect(marks.nth(0)).toHaveAttribute("aria-current", "true");
+  await marks.nth(2).click();
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+});
+
+test("the page map on a phone: Pages opens it by the thumb, a tap goes there and closes it", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  const open = page.getByTestId("open-map");
+  await open.tap();
+  const map = page.getByTestId("map-dock");
+  await expect(map.getByRole("button")).toHaveCount(5);
+  await expect(map).toBeInViewport({ ratio: 1 });
+  for (const b of await map.getByRole("button").all()) {
+    const box = (await b.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await open.tap();
+  await map.getByRole("button", { name: "Page 3, a picture" }).tap();
+  await expect(map).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  await context.close();
+});
+
+test("the page map on a phone held sideways (844x390): the page I tap is the page it marks", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  const open = page.getByTestId("open-map");
+  await open.tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /^Page 3,/ }).tap();
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  await open.tap();
+  await expect(page.getByTestId("map-dock").locator("[aria-current]")).toHaveAccessibleName(/^Page 3,/);
+  await context.close();
+});
+
+test("a thumb does all of it at 390: land on the math, answer, both sentences, the fraction setting, save (SAMPLE: first reading forced)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+  const page = await context.newPage();
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  /** Every button, link and field on the screen right now is big enough for a thumb. The marks on the paper have their own big buttons. */
+  const small = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".pl-more button, .pl-more textarea, .pl-more .pl-style-opt, .pl-side button, .pl-dock button")]
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 43.5 || box.right > innerWidth + 0.5 || box.left < -0.5))
+        .map(({ el, box }) => `${el.dataset.testid ?? el.textContent} ${Math.round(box.width)}x${Math.round(box.height)}`),
+    );
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  expect(await small()).toEqual([]);
+
+  await page.getByTestId("open-map").tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /needs you/ }).first().tap();
+  await page.getByTestId("jump-needs").tap();
+  const need = page.getByTestId("need").first();
+  await need.getByTestId("type-answer").tap();
+  await need.getByTestId("type-answer").fill("three out of four");
+  expect(await small()).toEqual([]);
+  await need.getByTestId("done-typed").tap();
+  await expect(page.getByTestId("says-now")).toContainText("three out of four");
+  const [said, now] = await Promise.all(["said-before", "says-now"].map(async (id) => (await page.getByTestId(id).boundingBox())!));
+  expect(now.y).toBeGreaterThan(said.y + said.height); // one above the other on a phone
+
+  await page.getByTestId("style-over").tap();
+  await expect(page.getByTestId("style-over")).toBeChecked();
+  await expect(page.getByTestId("says-now")).toContainText("three out of four", { timeout: 60_000 }); // words I typed stay
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  expect(await small()).toEqual([]);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").tap()]);
+  expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("three out of four"))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  await context.close();
+});
+
+test("I scrolled while it was reading: the page stays where I put it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.locator(".pl-leaf")).toHaveCount(5, { timeout: 30_000 });
+  await page.mouse.move(1000, 500);
+  await page.mouse.wheel(0, 300);
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1500);
+  const y = await page.evaluate(() => window.scrollY);
+  expect(y).toBeGreaterThan(40);
+  expect(y).toBeLessThan(420);
+});
+
 /** Drops a file on the open page, the way a teacher does with a second worksheet. */
 async function dropOver(page: Page, name: string) {
   await page.evaluate(([b64, n]) => {
@@ -237,8 +400,17 @@ test("changing my mind while it speaks: the page never keeps the old words, and 
   const need = page.locator(`#pl-need-${id}`);
   const picture = need.locator("img");
   await expect(picture).toBeVisible();
-  // 3 dots a point: the marks alone would be under 300 dots wide here, so this one has the page around them too
-  expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
+  // at least three times what the first version of this card did, which was 1.2 pixels for each point of the page
+  const size = await picture.evaluate((i: HTMLImageElement) => ({ shown: i.getBoundingClientRect().width, tall: i.getBoundingClientRect().height, real: i.naturalWidth }));
+  const marksPt = await page.locator(`[data-box="${id}"]`).evaluate((el) => (parseFloat((el as HTMLElement).style.height) / 100) * 792);
+  expect(size.tall).toBeGreaterThan(3 * 1.2 * marksPt);
+  expect(size.real).toBeGreaterThanOrEqual(Math.floor(size.shown));
+
+  // one main button on the card, and Enter in an empty box never takes my guess by accident
+  await expect(need.locator(".pl-btn")).toHaveCount(1);
+  await expect(need.getByTestId("use-guess")).toBeVisible();
+  await need.getByTestId("type-answer").press("Enter");
+  await expect(need).toContainText("Can't tell");
 
   await need.getByTestId("type-answer").fill("zebra words that take a good long while to say out loud so I can press change");
   await need.getByTestId("done-typed").click();
@@ -294,6 +466,77 @@ test("a Can't tell nobody answered is never called fixed: on the page, out loud,
   await expect.poll(async () => (await spoken(page)).at(-1)).toBe("zebra words");
   await expect(page.locator(".pl-part")).toHaveCount(0);
   expect((await save()).split("[Math I can't tell.").length - 1).toBe(left - 1);
+});
+
+/** SAMPLE: changes one line of the reader's worker, so a test can have a page or a failure no small file here has. */
+async function hookReader(page: Page, find: string, put: string) {
+  await page.route("**/engine-worker.js", async (route) => {
+    const res = await route.fetch();
+    const code = await res.text();
+    expect(code).toContain(find);
+    await route.fulfill({ response: res, body: code.replace(find, put) });
+  });
+}
+const PAGE_RESULT = "return { ...JSON.parse(out), page: msg.page, engineSha };";
+
+test("a file with its own reading tags: I never claim what it said, and the web copy leads (SAMPLE: every page tagged)", async ({ page }) => {
+  await hookReader(page, PAGE_RESULT, "const was = JSON.parse(out); return { ...was, facts: { ...was.facts, tagged: true }, page: msg.page, engineSha };");
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("note-tagged")).toBeVisible();
+  await expect(page.getByTestId("pair")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.getByTestId("download-web")).toBeEnabled();
+});
+
+test("the PDF could not be written: the finish says so and leads with the web copy (SAMPLE: writing fails)", async ({ page }) => {
+  await hookReader(page, 'if (cmd === "fixOpen") {', 'if (cmd === "fixOpen") { throw new Error("SAMPLE failure");');
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("finish").getByRole("alert")).toContainText("I couldn't write the fixed PDF.", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.locator("#pl-finish-title")).not.toContainText("loud now");
+  await expect(page.getByTestId("finish")).not.toContainText("It says now");
+  const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  expect(web.suggestedFilename()).toContain("web copy");
+});
+
+test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
+  await hookReader(page, PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };");
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("headline")).toHaveText("I didn't find any math here.", { timeout: 90_000 });
+  await expect(page.getByTestId("style-teacher")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await page.getByTestId("again").click();
+  await expect(page.getByTestId("choose")).toBeVisible();
+});
+
+for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768]]) {
+  test(`the page map on a laptop screen (${width}x${height}): whole when it lands, back again after a pause`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await stubSpeech(page);
+    await page.goto("/fix/");
+    await drop(page, "cover.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+    const marks = page.getByTestId("map").getByRole("button");
+    await expect(marks.nth(0)).toBeInViewport({ ratio: 1 });
+    await page.getByTestId("play").click();
+    await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.getByTestId("play").click();
+    for (const m of await marks.all()) await expect(m).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("the keyboard is on the first-math button when reading ends: it goes on from the headline (SAMPLE: a slow last page)", async ({ page }) => {
+  await hookReader(page, 'if (cmd === "readPage") {', 'if (cmd === "readPage") { if (msg.page === 5) await new Promise((r) => setTimeout(r, 4000));');
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await page.getByTestId("jump-math").focus({ timeout: 90_000 });
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("jump-math")).toHaveCount(0);
+  await expect(page.getByTestId("headline")).toBeFocused();
 });
 
 const BAD: [file: string, says: RegExp, todo: RegExp][] = [

@@ -53,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <footer className="site-foot">
           <p>
-            Made by Vedhanth for ForgeHacks, December 2026. Your PDF is read inside your own browser and never uploaded.{" "}
+            Made by Vedhanth, December 2026. Your PDF is read inside your own browser and never uploaded.{" "}
             <a className="link" href="/how/#limits">
               What it can’t do yet
             </a>

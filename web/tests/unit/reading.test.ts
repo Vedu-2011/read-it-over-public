@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { engineProblem, fileProblem, LOCKED, NO_FACTS, NO_READER, pageLines, pageList, readyPages, TRIPPED, type PageRead } from "../../components/player/reading";
-import { drawingWords, statement } from "../../components/player/Finish";
+import { drawingNote, drawingWords, statement } from "../../components/player/Finish";
 import { standing } from "../../components/player/report";
 import { readFrom } from "../../components/player/voice";
 import type { Line } from "../../components/player/script";
@@ -74,6 +74,10 @@ describe("finish words", () => {
   it("counts drawings and tables", () => {
     expect(drawingWords(["diagram"])).toBe("a drawing");
     expect(drawingWords(["diagram", "diagram", "table"])).toBe("2 drawings and a table");
+    expect(drawingNote([{ page: 3, kinds: ["diagram"] }])).toBe("Page 3 has a drawing I did not read. A person needs to describe it.");
+    expect(drawingNote([{ page: 3, kinds: ["diagram"] }, { page: 5, kinds: ["diagram", "table"] }])).toBe(
+      "Pages 3 and 5 have 2 drawings and a table I did not read. A person needs to describe them.",
+    );
   });
   it("says what is left", () => {
     expect(statement(5, 1, 3)).toBe("One piece of math still needs you.");
