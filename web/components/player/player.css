@@ -763,6 +763,12 @@
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 18px 40px -16px color-mix(in oklab, var(--night) 40%, transparent);
 }
+.pl-dock {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pl-dock[data-away] {
+  transform: translateY(calc(100% + 24px));
+}
 .pl-controls-dock {
   flex-direction: row;
   flex-wrap: wrap;
@@ -990,6 +996,24 @@
   letter-spacing: -0.02em;
   color: color-mix(in oklab, var(--paper) 86%, var(--cobalt));
 }
+.pl-band-say {
+  max-width: 20ch;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--paper);
+  text-wrap: balance;
+}
+/* the commas are for the sentence a screen reader hears; the eye gets three columns */
+.pl-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .pl-count {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1004,7 +1028,7 @@
   gap: 6px;
 }
 .pl-count-n {
-  font-size: clamp(3.6rem, 9vw, 8.5rem);
+  font-size: clamp(3rem, 7vw, 6.5rem);
   font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.06em;
@@ -1067,8 +1091,15 @@
 }
 .pl-style legend {
   float: left;
-  margin-right: 8px;
+  width: 100%;
+  margin-bottom: 4px;
   color: var(--ink-2);
+}
+@media (min-width: 700px) {
+  .pl-style legend {
+    width: auto;
+    margin: 0 8px 0 0;
+  }
 }
 .pl-style-opt {
   display: inline-flex;
@@ -1157,5 +1188,23 @@
 
 /* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
 body:has(.pl-open) .site-head {
-  background: linear-gradient(to bottom, var(--paper) 55%, color-mix(in oklab, var(--paper) 0%, transparent));
+  background: linear-gradient(to bottom, var(--paper) 72%, color-mix(in oklab, var(--paper) 0%, transparent));
+}
+
+/* The page camera: while the voice reads, the page zooms to the line being said and follows it down the page. */
+.pl-page {
+  overflow: hidden;
+}
+.pl-cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-cam {
+    transition: none;
+    transform: none !important;
+  }
 }

@@ -60,6 +60,31 @@ export function tapStyle(b: Box, minPx = MIN_TAP_PX): React.CSSProperties {
   };
 }
 
+/** Where the page camera sits: a translate in % of the frame, then a scale, with the origin at the top left. */
+export interface Camera {
+  x: number;
+  y: number;
+  s: number;
+}
+export const CAMERA_REST: Camera = { x: 0, y: 0, s: 1 };
+/** The share of the frame width the line being read should fill. */
+const CAMERA_FILL_PCT = 86;
+/** Where the line sits from the top of the frame, in %. */
+const CAMERA_EYE_PCT = 40;
+
+/** Moves and scales the page so the line being read fills the frame, never showing past the page edge.
+ *  `f` is the line's box on the full page; `crop` is the part of the page the frame shows, if any. */
+export function cameraOn(f: Box, crop: Box | null, maxScale: number): Camera {
+  const c = crop ?? { left: 0, top: 0, width: 100, height: 100 };
+  const fl = ((f.left - c.left) / c.width) * 100;
+  const ft = ((f.top - c.top) / c.height) * 100;
+  const fw = (f.width / c.width) * 100;
+  const fh = (f.height / c.height) * 100;
+  const s = Math.max(1, Math.min(maxScale, CAMERA_FILL_PCT / Math.max(fw, 1)));
+  const clamp = (v: number) => Math.min(0, Math.max(100 - 100 * s, v));
+  return { x: clamp(50 - s * (fl + fw / 2)), y: clamp(CAMERA_EYE_PCT - s * (ft + fh / 2)), s };
+}
+
 export async function pageInfos(pdf: PdfDoc): Promise<PageInfo[]> {
   const out: PageInfo[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
@@ -73,11 +98,15 @@ export async function pageInfos(pdf: PdfDoc): Promise<PageInfo[]> {
 const MAX_DPR = 2.5;
 
 /** Draws one page into a canvas at the size it is shown (sharp on retina screens). */
-export async function drawPage(pdf: PdfDoc, n: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<void> {
+/** The widest canvas I draw, so a zoomed page stays sharp without eating memory. */
+const MAX_CANVAS_PX = 4096;
+
+export async function drawPage(pdf: PdfDoc, n: number, canvas: HTMLCanvasElement, cssWidth: number, zoom = 1): Promise<void> {
   const page = await pdf.getPage(n);
   const base = page.getViewport({ scale: 1 });
   const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-  const viewport = page.getViewport({ scale: (cssWidth * dpr) / base.width });
+  const px = Math.min(MAX_CANVAS_PX, cssWidth * dpr * zoom);
+  const viewport = page.getViewport({ scale: px / base.width });
   const off = document.createElement("canvas");
   off.width = Math.ceil(viewport.width);
   off.height = Math.ceil(viewport.height);

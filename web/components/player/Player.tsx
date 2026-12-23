@@ -27,8 +27,10 @@ import {
   fixedWords,
   matchSpot,
   todayScript,
+  union,
   wordRect,
   type Line,
+  type Rect,
   type Mode,
   type Spot,
 } from "./script";
@@ -82,6 +84,15 @@ export function Player() {
   const { doc, readings, engine } = e;
   const [style, setStyle] = useState<FractionStyle>("teacher");
   const [mode, setMode] = useState<Mode>("fixed");
+  // the phone dock steps aside once the finish is on screen, so it never covers the downloads
+  const [moreEl, setMoreEl] = useState<HTMLDivElement | null>(null);
+  const [finishInView, setFinishInView] = useState(false);
+  useEffect(() => {
+    if (!moreEl) return;
+    const io = new IntersectionObserver(([e]) => setFinishInView(e.isIntersecting), { rootMargin: "0px 0px -35% 0px" });
+    io.observe(moreEl);
+    return () => io.disconnect();
+  }, [moreEl]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState(false);
   const [cursor, setCursor] = useState<Played | null>(null);
@@ -195,6 +206,16 @@ export function Player() {
     },
     [mode, cursor, playing, playFrom],
   );
+
+  // ---- the line the page camera follows: only while the voice plays ----
+  const focus: { page: number; rect: Rect } | null = useMemo(() => {
+    if (!playing || !cursor) return null;
+    const line = byMode[cursor.mode][cursor.line];
+    const here = line?.pieces[cursor.piece];
+    if (!line || !here) return null;
+    const onPage = line.pieces.filter((x) => x.page === here.page);
+    return { page: here.page, rect: onPage.reduce((r, x) => union(r, x.rect), here.rect) };
+  }, [playing, cursor, byMode]);
 
   // ---- what is lit on the page ----
   const now: (NowMark & { page: number }) | null = useMemo(() => {
@@ -746,6 +767,7 @@ export function Player() {
                 key={`${docKey}-${info.n}`}
                 pdf={doc.pdf}
                 info={info}
+              focus={focus && focus.page === info.n ? focus.rect : null}
                 items={doc.texts[info.n - 1]?.items ?? []}
                 readings={all.filter((r) => r.page === info.n)}
                 answers={answers}
@@ -779,13 +801,13 @@ export function Player() {
           </div>
         </div>
 
-        <div className="pl-more">
+        <div className="pl-more" ref={setMoreEl}>
           {needs}
           {finish}
         </div>
       </div>
 
-      <div className="pl-dock">
+      <div className="pl-dock" data-away={finishInView || undefined} inert={finishInView || undefined}>
         <Controls
           playing={playing}
           ready={ready}

@@ -24,6 +24,13 @@ function pages(ns: number[]): string {
   return `Pages ${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
 }
 
+/** One plain sentence that says where the page stands. */
+export function statement(found: number, left: number): string {
+  if (found === 0) return "I found no math to read on this page.";
+  if (left === 0) return found === 1 ? "The math on this page reads out loud now." : "Every piece of math on this page reads out loud now.";
+  return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
+}
+
 /** The plain count, the two downloads, and every page I could not fix, said plainly. */
 export function Finish(p: FinishProps) {
   const pic = p.report?.pages_picture_only ?? [];
@@ -32,18 +39,19 @@ export function Finish(p: FinishProps) {
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
-        <h2 id="pl-finish-title" className="pl-band-title">
-          Take it with you
+        <p className="pl-band-title">Take it with you</p>
+        <h2 id="pl-finish-title" className="pl-band-say">
+          {statement(p.found, p.left)}
         </h2>
         <p className="pl-count" data-testid="count">
           <span className="pl-stat">
-            <span className="pl-count-n tnum">{p.found}</span> math found,
+            <span className="pl-count-n tnum">{p.found}</span> math found<span className="pl-sep">,</span>
           </span>{" "}
           <span className="pl-stat">
-            <span className="pl-count-n tnum">{p.read}</span> math read,
+            <span className="pl-count-n tnum">{p.read}</span> math read<span className="pl-sep">,</span>
           </span>{" "}
           <span className="pl-stat" data-left={p.left > 0 || undefined}>
-            <span className="pl-count-n tnum">{p.left}</span> math left for you.
+            <span className="pl-count-n tnum">{p.left}</span> math left for you<span className="pl-sep">.</span>
           </span>
         </p>
         <div className="pl-downloads">

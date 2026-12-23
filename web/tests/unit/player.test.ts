@@ -123,3 +123,28 @@ describe("explore by keyboard", () => {
     expect(sayNode(pow)).toBe("x squared");
   });
 });
+
+describe("page camera", () => {
+  it("rests at the whole page when the line already fills it", async () => {
+    const { cameraOn } = await import("../../components/player/pages");
+    expect(cameraOn({ left: 0, top: 10, width: 100, height: 5 }, null, 2)).toEqual({ x: 0, y: 0, s: 1 });
+  });
+  it("zooms on a short line but never shows past the page edge", async () => {
+    const { cameraOn } = await import("../../components/player/pages");
+    const c = cameraOn({ left: 5, top: 80, width: 20, height: 3 }, null, 2);
+    expect(c.s).toBe(2);
+    expect(c.x).toBe(0); // pinned to the left edge
+    expect(c.y).toBeGreaterThanOrEqual(100 - 100 * c.s);
+    expect(c.y).toBeLessThanOrEqual(0);
+  });
+});
+
+describe("finish statement", () => {
+  it("says plainly where the page stands", async () => {
+    const { statement } = await import("../../components/player/Finish");
+    expect(statement(5, 0)).toBe("Every piece of math on this page reads out loud now.");
+    expect(statement(5, 1)).toBe("One piece of math still needs you.");
+    expect(statement(5, 3)).toBe("3 pieces of math still need you.");
+    expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+});

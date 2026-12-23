@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { MIN_TAP_PX, boxOf, boxStyle, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { CAMERA_REST, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -22,6 +22,8 @@ export interface NowMark {
 export interface PageViewProps {
   pdf: PdfDoc;
   info: PageInfo;
+  /** the line being read on this page, while the voice plays: the page camera follows it */
+  focus: Rect | null;
   items: TextItem[];
   readings: Reading[];
   answers: Record<string, string>;
@@ -49,18 +51,30 @@ function subscribePhone(cb: () => void) {
 }
 const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
+/** Running headers and footers ("GO ON", "Page 8") sit in these bands; on a phone they do not get to set the crop. */
+const FURNITURE_TOP_PCT = 7;
+const FURNITURE_BOTTOM_PCT = 91;
+
 /** The part of the page that has anything on it, as a Box. On a phone the empty margins are cut away so the math is big enough to tap. */
 function contentBox(info: PageInfo, items: TextItem[], readings: Reading[]): Box | null {
-  const rects: Rect[] = [...items.filter((it) => it.str.trim()).map(itemRect), ...readings.map((r) => r.bbox as Rect)];
-  if (!rects.length) return null;
-  const boxes = rects.map((r) => boxOf(info, r, CROP_PAD_PT));
+  const middle = (b: Box) => b.top + b.height / 2;
+  const textBoxes = items
+    .filter((it) => it.str.trim())
+    .map((it) => boxOf(info, itemRect(it), CROP_PAD_PT))
+    .filter((b) => middle(b) > FURNITURE_TOP_PCT && middle(b) < FURNITURE_BOTTOM_PCT);
+  const boxes = [...textBoxes, ...readings.map((r) => boxOf(info, r.bbox as Rect, CROP_PAD_PT))];
+  if (!boxes.length) return null;
   const left = Math.max(0, Math.min(...boxes.map((b) => b.left)));
   const top = Math.max(0, Math.min(...boxes.map((b) => b.top)));
   const right = Math.min(100, Math.max(...boxes.map((b) => b.left + b.width)));
   const bottom = Math.min(100, Math.max(...boxes.map((b) => b.top + b.height)));
-  if ((right - left) / 100 > CROP_MIN_GAIN) return null;
+  if ((right - left) / 100 > CROP_MIN_GAIN && (bottom - top) / 100 > CROP_MIN_GAIN) return null;
   return { left, top, width: right - left, height: bottom - top };
 }
+
+/** How far the camera may zoom in on the line being read. */
+const CAMERA_MAX_PHONE = 2.4;
+const CAMERA_MAX_WIDE = 1.7;
 
 const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
 const MATH_PAD_PT = 4;
@@ -76,7 +90,7 @@ export function PageView(p: PageViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawnWidth, setDrawnWidth] = useState(0);
   const [crops, setCrops] = useState<Record<string, string>>({});
-  const { pdf, info, onDrawn } = p;
+  const { pdf, info, onDrawn, reduced } = p;
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const itemCount = p.items.length;
   const readingIds = p.readings.map((r) => r.id).join(",");
@@ -104,13 +118,13 @@ export function PageView(p: PageViewProps) {
     const c = canvas.current;
     if (!c || !drawnWidth) return;
     let live = true;
-    drawPage(pdf, info.n, c, drawnWidth)
+    drawPage(pdf, info.n, c, drawnWidth, reduced ? 1 : phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE)
       .then(() => live && onDrawn?.(info.n))
       .catch((err) => console.error("Could not draw page", info.n, err));
     return () => {
       live = false;
     };
-  }, [pdf, info.n, drawnWidth, onDrawn]);
+  }, [pdf, info.n, drawnWidth, onDrawn, reduced, phone]);
 
   // pictures of each expression's marks, so they can lift off the page while they are read
   useEffect(() => {
@@ -137,6 +151,7 @@ export function PageView(p: PageViewProps) {
   const marks = p.items.filter((it) => it.str.trim());
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
+  const cam = p.focus && !p.reduced ? cameraOn(boxOf(info, p.focus, 6), crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
 
   return (
     <div
@@ -147,6 +162,11 @@ export function PageView(p: PageViewProps) {
       data-cropped={crop ? true : undefined}
       data-testid="page"
     >
+      <div
+        className="pl-cam"
+        data-on={cam.s > 1 || undefined}
+        style={{ transform: cam.s > 1 ? `translate(${cam.x}%, ${cam.y}%) scale(${cam.s})` : undefined }}
+      >
       <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
       <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
       <div className="pl-overlay">
@@ -222,6 +242,7 @@ export function PageView(p: PageViewProps) {
             <p>I could not read it. A person needs to check this page.</p>
           </div>
         )}
+      </div>
       </div>
       </div>
     </div>
