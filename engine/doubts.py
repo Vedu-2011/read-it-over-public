@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 
 from .answers import blank_lines
+from .beside import beside
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
 from .tree import BLANK, children, glyph_ids, printed_lines
@@ -59,6 +60,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _line_wrap(page, used, [set(glyph_ids(t)) for t in printed_lines(tree)])
     out += _odd_widths(page, used)
     out += sorted({why for i, why in page.maybe_labels.items() if i in used})
+    out += beside(page, tree)
     in_a_sum = _in_a_sum(tree)
     for node in _walk(tree):
         if node["t"] == "num":

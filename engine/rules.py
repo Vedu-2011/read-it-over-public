@@ -16,7 +16,7 @@ from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
 from .answers import answer_lines, answer_seeds, blank_line, ends_at_blank, name_before
 from .units import Quantities, add_units, find_quantities, quantity_side
-from .tree import BLANK, leaf, lines_row, row
+from .tree import BLANK, children, glyph_ids, leaf, lines_row, row
 
 DIGITS = set("0123456789")
 OPERATORS = set("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260\u00b7\u22c5*()[]")
@@ -755,7 +755,7 @@ class RegionParser:
                 ch = g.ch
                 prev = out[-1] if out else None
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
-                if close and prev[1]["t"] in ("id", "text") and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
+                if close and prev[1]["t"] in ("id", "text") and prev[1]["g"] and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
                     close = False                                      # "mm x": the sign does not join the unit
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
@@ -793,7 +793,7 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times))))
+        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))))
 
     def _rates(self, nodes: list[dict]) -> list[dict]:
         """"km/mm" after a number is one unit, said "kilometers per millimeter"."""
@@ -848,14 +848,47 @@ SLASHES = {"/", "\u2044"}
 TYPED_COMPARE = {"<": "\u2264", ">": "\u2265"}
 
 
-def _typed_times(nodes: list[dict], sure: set[int] = frozenset()) -> list[dict]:
+def _typed_times(nodes: list[dict], sure: set[int], glyphs) -> list[dict]:
     """"4 x 5" typed with the letter x means times: nobody writes a letter between two numbers any other way.
+    So does "(4 + 2) x 3" with a space on both sides, unless the same line also has an x that is a letter.
     sure: letters that engine/units.py found between two numbers with units, "6 m x 3 m"."""
     out = list(nodes)
+    signs = {k for k in range(1, len(out) - 1) if between_operands(out, k, glyphs)}
+    letters = sum(n["t"] == "id" and n["v"] in ("x", "X") for top in out for n in _all_nodes(top))
     for k in range(1, len(out) - 1):
-        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and (out[k - 1]["t"] == out[k + 1]["t"] == "num" or out[k]["g"][0] in sure):
+        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and (
+                out[k - 1]["t"] == out[k + 1]["t"] == "num" or out[k]["g"][0] in sure or k in signs and letters == len(signs)):
             out[k] = leaf("op", "\u00d7", out[k]["g"])
     return out
+
+
+def _all_nodes(node: dict):
+    yield node
+    for c in children(node):
+        yield from _all_nodes(c)
+
+
+def between_operands(nodes: list[dict], k: int, glyphs, letters: bool = False) -> bool:
+    """nodes[k] is a letter x with a space on both sides, between two things to multiply.
+    letters: "6 x n" and "2x x 3" count too; nobody can say for sure what that x is."""
+    x, a, b = nodes[k], nodes[k - 1], nodes[k + 1]
+    if x["t"] != "id" or x["v"] not in ("x", "X"):
+        return False
+    ends = a["t"] in ("num", "frac", "mixed", "root") or a["t"] == "sup" or a.get("v") in (")", "]", "%")
+    starts = b["t"] in ("num", "frac", "mixed", "root") or b["t"] == "sup" and b["b"]["t"] == "num" or b.get("v") in ("(", "[", "$") or \
+        b.get("v") in ("-", "\u2212") and k + 2 < len(nodes) and nodes[k + 2]["t"] == "num" and _space(nodes, k + 1, glyphs) <= 0.1
+    ends, starts = ends or letters and a["t"] == "id", starts or letters and (b["t"] == "id" or b["t"] == "sup")
+    return ends and starts and _space(nodes, k, glyphs) >= 0.12 and _space(nodes, k - 1, glyphs) >= 0.12
+
+
+def _space(nodes: list[dict], k: int, glyphs) -> float:
+    """The space between nodes[k] and nodes[k + 1], em."""
+    left, right = ([vbox(glyphs[i]) for i in glyph_ids(n)] + ([Box(*n["bar"])] if n["t"] == "frac" and n["bar"] else [])
+                   for n in (nodes[k], nodes[k + 1]))
+    if not left or not right:
+        return 0.0
+    size = max(glyphs[i].size for n in (nodes[k], nodes[k + 1]) for i in glyph_ids(n))
+    return (min(b.x0 for b in right) - max(b.x1 for b in left)) / size
 
 
 def _carets(nodes: list[dict]) -> list[dict]:
