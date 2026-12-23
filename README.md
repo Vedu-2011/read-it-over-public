@@ -162,10 +162,13 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 
 My code is under the [MIT license](LICENSE). These parts are not mine and keep their own terms:
 
-- `web/public/samples/ny2023-grade3-page9.pdf`, and the pictures and question text made from it, come from the New York State
-  Education Department's 2023 released grade 3 math test. Source:
-  [New York State Education Department](https://www.nysedregents.org/ei/ei-math.html). They are here for education, and
-  [their terms](https://www.nysed.gov/terms-of-use) ask for written permission before any commercial use.
+- `web/public/samples/ny2023-grade3-page9.pdf`, the test files made from it in `web/tests/fixtures/`, and the pictures and question
+  text on the site. From the New York State Education Department. *2023 NYS Testing Program Grade 3 Mathematics Test Released
+  Questions.* Internet. Available from <https://www.nysedregents.org/ei/ei-math.html>; accessed 22 December 2026.
+  [Their terms](https://www.nysed.gov/terms-of-use) allow free educational use with this credit. Any commercial use needs their
+  written permission first.
+- The short math pictures on the home page also come from New York's other 2023 tests (same source) and from Massachusetts'
+  released MCAS tests. [`data/SOURCES.md`](data/SOURCES.md) has the links and terms.
 - `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
   Mozilla's pdf.js (Apache-2.0). Pyodide (MPL-2.0) is loaded when you fix a file.
 - The practice worksheets are openly licensed by their authors. `data/worksheets.csv` lists each one with its license.

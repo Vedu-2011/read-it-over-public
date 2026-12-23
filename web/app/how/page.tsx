@@ -149,7 +149,9 @@ export default function HowPage() {
           <ul className="how-sources">
             <li>
               New York State&rsquo;s released 2023 Grade 3 math test, Question 16, the worksheet on the home page. The file has no alt
-              text for its math.
+              text for its math. From the New York State Education Department. <i>2023 NYS Testing Program Grade 3 Mathematics Test
+              Released Questions.</i> Internet. Available from{" "}
+              <a href="https://www.nysedregents.org/ei/ei-math.html">nysedregents.org/ei/ei-math.html</a>; accessed 22 December 2026.
             </li>
             <li>
               Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math carries the state&rsquo;s own spoken labels, such as
