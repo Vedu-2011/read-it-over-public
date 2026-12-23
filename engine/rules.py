@@ -20,6 +20,9 @@ HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
 LONG_DASHES = {"\u2014", "\u2013", "\u2015", "\u2212"}
 BULLETS = {"\u2022", "\u25cf", "\u2219"}
+POINT_MARKS = {".", ","}                # sets, not strings: a glyph with no character (None) is simply not in them
+MINUS_SIGNS = {"-", "\u2212"}
+CLOSERS = {")", "]"}
 # A root's top line typed as a row of dashes (New York 2023 grade 8). Where each one's ink sits, in font sizes above
 # its baseline, when the font does not give the real ink box.
 RULE_INK = {"\u2212": 0.27, "-": 0.27, "\u2010": 0.27, "\u2011": 0.27, "\u2013": 0.27, "\u2014": 0.27,
@@ -69,7 +72,7 @@ def vbox(g: Glyph) -> Box:
 
 
 def is_math_char(ch: str | None) -> bool:
-    return ch is not None and (ch in DIGITS or ch in OPERATORS or ch.isalpha() or ch in ".,")
+    return ch is not None and (ch in DIGITS or ch in OPERATORS or ch.isalpha() or ch in POINT_MARKS)
 
 
 @dataclass
@@ -235,21 +238,26 @@ class PageMath:
         got_g: list[int] = []
         got_b: list[int] = []
         anchors = [bb]   # bars whose edges can attach things
+        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow,
+        # so each candidate remembers how far down both lists it already looked and only checks the new ones.
+        open_ids = [i for i in sorted(glyph_pool) if self._stack_side_ok(self.box[i], bb, span, side, size)]
+        seen = {i: (0, 0) for i in open_ids}
+        taken: set[int] = set()
         changed = True
         while changed:
             changed = False
-            for i in sorted(glyph_pool):
-                if i in got_g:
+            for i in open_ids:
+                if i in taken:
                     continue
                 b = self.box[i]
-                if not span[0] <= b.cx <= span[1]:
-                    continue
-                if side == "n" and b.y0 < bb.y1 - 0.15 * size or side == "d" and b.y1 > bb.y0 + 0.15 * size:
-                    continue
-                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size for a in anchors)
-                beside = any(_beside(self.box[k], b, size) for k in got_g)
+                done_a, done_g = seen[i]
+                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
+                               for a in anchors[done_a:])
+                beside = not attached and any(_beside(self.box[k], b, size) for k in got_g[done_g:])
+                seen[i] = (len(anchors), len(got_g))
                 if attached or beside:
                     got_g.append(i)
+                    taken.add(i)
                     changed = True
             for k in sorted(bar_pool):
                 if k == bar or k in got_b:
@@ -265,6 +273,13 @@ class PageMath:
                     anchors.append(kb)
                     changed = True
         return got_g, got_b
+
+    @staticmethod
+    def _stack_side_ok(b: Box, bb: Box, span: tuple[float, float], side: str, size: float) -> bool:
+        """b sits inside the bar's columns and on the asked side of it (fixed tests, done once per stack call)."""
+        if not span[0] <= b.cx <= span[1]:
+            return False
+        return not (side == "n" and b.y0 < bb.y1 - 0.15 * size or side == "d" and b.y1 > bb.y0 + 0.15 * size)
 
     def fraction_seed(self, bar: int) -> tuple[list[int], list[int]] | None:
         pool = set(self.atoms)
@@ -297,7 +312,7 @@ class PageMath:
             lo, hi = sorted((g.origin[1] + SUP_RAISE[0] * g.size, g.origin[1] + SUP_RAISE[1] * g.size))
             for j in self.near_baseline(lo, hi):
                 h = self.g(j)
-                if j == i or h.ch is None or not (h.ch in DIGITS or h.ch.isalpha() or h.ch in "-\u2212"):
+                if j == i or h.ch is None or not (h.ch in DIGITS or h.ch.isalpha() or h.ch in MINUS_SIGNS):
                     continue
                 if h.size > SUP_RATIO * g.size:
                     continue
@@ -356,7 +371,7 @@ class PageMath:
                 if j in glyph_ids or j in taken:
                     continue
                 g = self.g(j)
-                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in ".,"
+                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in POINT_MARKS
                                         or (g.ch.isalpha() and not self.is_word_letter(j))):
                     continue
                 b = self.box[j]
@@ -367,7 +382,7 @@ class PageMath:
                     gap = 0
                 if gap > GAP_ROW * size:
                     continue
-                if g.ch in ".," and not self._between_digits(j, glyph_ids):
+                if g.ch in POINT_MARKS and not self._between_digits(j, glyph_ids):
                     continue
                 if g.ch in HYPHENS and self._joins_a_word(j):
                     continue
@@ -545,7 +560,7 @@ class RegionParser:
 
     def _is_sign(self, node: dict) -> bool:
         """An operator cannot carry a power: the small raised fraction after "=" just starts the next part."""
-        return node["t"] == "_glyph" and self.pm.g(node["i"]).ch in OPERATORS and self.pm.g(node["i"]).ch not in ")]"
+        return node["t"] == "_glyph" and self.pm.g(node["i"]).ch in OPERATORS and self.pm.g(node["i"]).ch not in CLOSERS
 
     def _number_before(self, out, box: Box, node: dict) -> int:
         """How many items at the end of out are earlier digits of the same number as this digit."""
@@ -555,11 +570,11 @@ class RegionParser:
         count, edge, i = 0, box.x0, node["i"]
         for b, n, _, _ in reversed(out):
             g = pm.g(n["i"]) if n["t"] == "_glyph" else None
-            if g is None or not (g.ch in DIGITS or g.ch in ".,") or edge - b.x1 > 0.2 * g.size \
+            if g is None or not (g.ch in DIGITS or g.ch in POINT_MARKS) or edge - b.x1 > 0.2 * g.size \
                     or abs(g.origin[1] - pm.g(i).origin[1]) > 0.1 * g.size:
                 break
             count, edge = count + 1, b.x0
-        while count and pm.g(out[-count][1]["i"]).ch in ".,":
+        while count and pm.g(out[-count][1]["i"]).ch in POINT_MARKS:
             count -= 1
         return count
 
@@ -589,7 +604,7 @@ class RegionParser:
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
-                elif (ch in DIGITS or ch in ".," and self._inside_number(items, at)) and close \
+                elif (ch in DIGITS or ch in POINT_MARKS and self._inside_number(items, at)) and close \
                         and prev[1]["t"] == "num" and _same_line(prev[0], box):
                     p = prev[1]
                     out[-1] = (prev[0].union(box), leaf("num", p["v"] + ch, p["g"] + [node["i"]]))
