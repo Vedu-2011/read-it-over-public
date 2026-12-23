@@ -59,11 +59,11 @@ def mark_type(m: Mark) -> str:
         return "digit"
     if ch.isalpha():
         return "letter"
-    if ch in "()[]":
+    if ch in {"(", ")", "[", "]"}:
         return "paren"
     if ch in OPERATORS:
         return "operator"
-    if ch in ".,":
+    if ch in {".", ","}:
         return "punct"
     return "other"
 

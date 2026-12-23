@@ -12,10 +12,13 @@ from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, DictionaryObject, StreamObject
 
-from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS
+from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
+# Digits and signs whose meaning changes a number or a sum. When the font's text map and its own glyph name
+# disagree on one of these (the shape is an 8, the map says 3), the engine cannot know which is drawn.
+CHECKED_CHARS = frozenset("0123456789+-=<>().,/%\u2212\u00d7\u00f7")
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class Font:
     descent: float
     type3_boxes: dict[int, tuple[float, float, float, float]] = field(default_factory=dict)
     has_unicode_map: bool = False
+    disputed: frozenset[int] = frozenset()   # codes whose text map and glyph name disagree on a digit or sign
 
     def decode(self, data: bytes) -> list[GlyphCode]:
         out: list[GlyphCode] = []
@@ -57,6 +61,8 @@ class Font:
         return out
 
     def unicode_for(self, code: int) -> str | None:
+        if code in self.disputed:
+            return None
         if code in self.to_unicode:
             text = self.to_unicode[code]
             return text if text else None
@@ -129,7 +135,27 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         descent=descent,
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
+        disputed=_disputed(to_unicode, encoding),
     )
+
+
+def _disputed(to_unicode: dict[int, str], encoding: dict[int, str]) -> frozenset[int]:
+    """Codes where the text map and the glyph name name different things and one of them is a digit or sign.
+    On the 34 real files this never happens; the 15 disagreements there are letters, spaces and private marks."""
+    out = set()
+    for code, text in to_unicode.items():
+        named = GLYPH_NAMES.get(encoding.get(code, ""))
+        if named is None:
+            continue
+        a, b = _same_sign(named), _same_sign(text)
+        if a != b and (a in CHECKED_CHARS or b in CHECKED_CHARS):
+            out.add(code)
+    return frozenset(out)
+
+
+def _same_sign(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    return "-" if text in ("\u2212", "\u2010", "\u2013") else text
 
 
 def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
@@ -152,14 +178,17 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
     enc = font_obj.get("/Encoding")
     base: dict[int, str] = {}
     differences = None
+    builtin = _builtin_encoding(font_obj)
     if enc is not None:
         enc = enc.get_object()
         if isinstance(enc, DictionaryObject):
             base_name = str(enc.get("/BaseEncoding", ""))[1:]
-            base = dict(STANDARD_ENCODINGS.get(base_name, {}))
+            base = dict(STANDARD_ENCODINGS.get(base_name, {})) if base_name or builtin is None else dict(builtin)
             differences = enc.get("/Differences")
         else:
             base = dict(STANDARD_ENCODINGS.get(str(enc)[1:], {}))
+    elif builtin is not None:
+        base = dict(builtin)
     elif subtype in ("Type1", "TrueType", "MMType1") and not _is_symbolic(font_obj):
         base = dict(STANDARD_ENCODINGS["StandardEncoding"])
     if differences:
@@ -172,6 +201,18 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
                 base[code] = str(item)[1:]
                 code += 1
     return base
+
+
+def _builtin_encoding(font_obj: DictionaryObject) -> dict[int, str] | None:
+    """Symbol and ZapfDingbats carry their own encoding, used when the PDF names none. Symbol's p is \u03c0, so
+    StandardEncoding would read it as a Latin p. ZapfDingbats has no math: its codes stay unknown."""
+    name = str(font_obj.get("/BaseFont", ""))[1:]
+    name = name.split("+", 1)[1] if len(name) > 7 and name[6] == "+" else name
+    if name.startswith("Symbol"):
+        return SYMBOL_ENCODING
+    if name.startswith(("ZapfDingbats", "Dingbats")):
+        return {}
+    return None
 
 
 def _is_symbolic(font_obj: DictionaryObject) -> bool:

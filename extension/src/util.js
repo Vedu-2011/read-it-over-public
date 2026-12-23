@@ -52,3 +52,28 @@ export function networkSummary(entries, extensionOrigin, pdfUrl) {
   const other = out.filter((e) => e !== pdfUrl);
   return { total: out.length, pdf, other };
 }
+
+// What the fixed copy still leaves for a person, in plain words (engine report fields, docs/CONTRACTS.md).
+// Every line names its pages, so the teacher knows where to look.
+export function pagesText(pages) {
+  const list = [...new Set(pages)].sort((a, b) => a - b);
+  if (list.length === 1) return `page ${list[0]}`;
+  return `pages ${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+export function reportNotes(report) {
+  const notes = [];
+  const pictures = report.pages_picture_only || [];
+  if (pictures.length) notes.push(`${cap(pagesText(pictures))}: the page is one picture with no text, so I could not read it.`);
+  const notFixed = report.pages_not_fixed || [];
+  for (const p of notFixed) notes.push(`${cap(pagesText([p.page]))}: I read the math but could not tag it. ${p.why || ""}`.trim());
+  const drawings = (report.pages_with_unread_drawings || []).map((p) => p.page);
+  if (drawings.length) notes.push(`${cap(pagesText(drawings))}: a table, graph or picture that nothing reads aloud. A person needs to describe it.`);
+  const tagged = report.pages_already_tagged || [];
+  if (tagged.length) notes.push(`${cap(pagesText(tagged))}: the file already has its own tags here, so I left ${tagged.length === 1 ? "it" : "them"} as they were.`);
+  return notes;
+}
+
+function cap(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

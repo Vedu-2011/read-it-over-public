@@ -7,6 +7,7 @@ model (job 020) replaces the pairwise decisions, not this structure.
 """
 from __future__ import annotations
 
+import bisect
 import statistics
 from dataclasses import dataclass, field
 
@@ -19,6 +20,9 @@ HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
 LONG_DASHES = {"\u2014", "\u2013", "\u2015", "\u2212"}
 BULLETS = {"\u2022", "\u25cf", "\u2219"}
+POINT_MARKS = {".", ","}                # sets, not strings: a glyph with no character (None) is simply not in them
+MINUS_SIGNS = {"-", "\u2212"}
+CLOSERS = {")", "]"}
 # A root's top line typed as a row of dashes (New York 2023 grade 8). Where each one's ink sits, in font sizes above
 # its baseline, when the font does not give the real ink box.
 RULE_INK = {"\u2212": 0.27, "-": 0.27, "\u2010": 0.27, "\u2011": 0.27, "\u2013": 0.27, "\u2014": 0.27,
@@ -68,7 +72,7 @@ def vbox(g: Glyph) -> Box:
 
 
 def is_math_char(ch: str | None) -> bool:
-    return ch is not None and (ch in DIGITS or ch in OPERATORS or ch.isalpha() or ch in ".,")
+    return ch is not None and (ch in DIGITS or ch in OPERATORS or ch.isalpha() or ch in POINT_MARKS)
 
 
 @dataclass
@@ -98,6 +102,7 @@ class PageMath:
         self.rule_glyphs = {i for ids, _box in self.typed_rules.values() for i in ids}
         self.atoms = [i for i in self.atoms if i not in self.rule_glyphs]
         self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
+        self._word_letters: dict[int, bool] = {}     # filled on first ask; atoms and boxes never change after here
 
     # ------------------------------------------------------------ helpers
     def g(self, i: int) -> Glyph:
@@ -110,11 +115,32 @@ class PageMath:
 
     def is_word_letter(self, i: int) -> bool:
         """A letter with another letter right next to it on the same line: part of a word, not a variable."""
+        cache = getattr(self, "_word_letters", None)
+        if cache is None:                             # asked while __init__ is still building the atoms
+            return self._word_letter(i)
+        if i not in cache:
+            cache[i] = self._word_letter(i)
+        return cache[i]
+
+    def near_baseline(self, lo: float, hi: float) -> list[int]:
+        """Atoms whose baseline y is between lo and hi (a little slack each side; callers test exactly), in atom
+        order. Sorted once, so asking about every glyph on a dense page stays fast."""
+        index = getattr(self, "_by_baseline", None)
+        if index is None or index[2] is not self.atoms:
+            pos = {a: k for k, a in enumerate(self.atoms)}
+            pairs = sorted((self.g(a).origin[1], pos[a], a) for a in self.atoms)
+            index = self._by_baseline = ([p[0] for p in pairs], pairs, self.atoms)
+        ys, pairs, _ = index
+        found = pairs[bisect.bisect_left(ys, lo - 1e-6):bisect.bisect_right(ys, hi + 1e-6)]
+        return [a for _y, _k, a in sorted(found, key=lambda p: p[1])]
+
+    def _word_letter(self, i: int) -> bool:
         g = self.g(i)
         if g.ch is None or not g.ch.isalpha():
             return False
         b = self.box[i]
-        for j in self.atoms:
+        reach = abs(0.2 * g.size)
+        for j in self.near_baseline(g.origin[1] - reach, g.origin[1] + reach):
             if j == i:
                 continue
             o = self.g(j)
@@ -212,21 +238,28 @@ class PageMath:
         got_g: list[int] = []
         got_b: list[int] = []
         anchors = [bb]   # bars whose edges can attach things
+        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow,
+        # so each candidate remembers how far down both lists it already looked and only checks the new ones.
+        open_ids = [i for i in sorted(glyph_pool) if self._stack_side_ok(self.box[i], bb, span, side, size)]
+        seen = {i: 0 for i in open_ids}
+        taken: set[int] = set()
+        near_taken = _Grid(size)      # got_g by place, so "beside" only looks at taken glyphs close by
         changed = True
         while changed:
             changed = False
-            for i in sorted(glyph_pool):
-                if i in got_g:
+            for i in open_ids:
+                if i in taken:
                     continue
                 b = self.box[i]
-                if not span[0] <= b.cx <= span[1]:
-                    continue
-                if side == "n" and b.y0 < bb.y1 - 0.15 * size or side == "d" and b.y1 > bb.y0 + 0.15 * size:
-                    continue
-                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size for a in anchors)
-                beside = any(_beside(self.box[k], b, size) for k in got_g)
+                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
+                               for a in anchors[seen[i]:])
+                seen[i] = len(anchors)
+                beside = not attached and any(_beside(self.box[k], b, size)
+                                              for k in near_taken.near(b, 0.4 * size))
                 if attached or beside:
                     got_g.append(i)
+                    taken.add(i)
+                    near_taken.add(i, b)
                     changed = True
             for k in sorted(bar_pool):
                 if k == bar or k in got_b:
@@ -242,6 +275,13 @@ class PageMath:
                     anchors.append(kb)
                     changed = True
         return got_g, got_b
+
+    @staticmethod
+    def _stack_side_ok(b: Box, bb: Box, span: tuple[float, float], side: str, size: float) -> bool:
+        """b sits inside the bar's columns and on the asked side of it (fixed tests, done once per stack call)."""
+        if not span[0] <= b.cx <= span[1]:
+            return False
+        return not (side == "n" and b.y0 < bb.y1 - 0.15 * size or side == "d" and b.y1 > bb.y0 + 0.15 * size)
 
     def fraction_seed(self, bar: int) -> tuple[list[int], list[int]] | None:
         pool = set(self.atoms)
@@ -271,9 +311,10 @@ class PageMath:
             if g.ch is None or not (g.ch in DIGITS or g.ch == ")" or (g.ch.isalpha() and not self.is_word_letter(i))):
                 continue
             b = self.box[i]
-            for j in self.atoms:
+            lo, hi = sorted((g.origin[1] + SUP_RAISE[0] * g.size, g.origin[1] + SUP_RAISE[1] * g.size))
+            for j in self.near_baseline(lo, hi):
                 h = self.g(j)
-                if j == i or h.ch is None or not (h.ch in DIGITS or h.ch.isalpha() or h.ch in "-\u2212"):
+                if j == i or h.ch is None or not (h.ch in DIGITS or h.ch.isalpha() or h.ch in MINUS_SIGNS):
                     continue
                 if h.size > SUP_RATIO * g.size:
                     continue
@@ -332,7 +373,7 @@ class PageMath:
                 if j in glyph_ids or j in taken:
                     continue
                 g = self.g(j)
-                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in ".,"
+                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in POINT_MARKS
                                         or (g.ch.isalpha() and not self.is_word_letter(j))):
                     continue
                 b = self.box[j]
@@ -343,7 +384,7 @@ class PageMath:
                     gap = 0
                 if gap > GAP_ROW * size:
                     continue
-                if g.ch in ".," and not self._between_digits(j, glyph_ids):
+                if g.ch in POINT_MARKS and not self._between_digits(j, glyph_ids):
                     continue
                 if g.ch in HYPHENS and self._joins_a_word(j):
                     continue
@@ -406,6 +447,39 @@ def _gap_to(anchor: Box, b: Box, side: str | None) -> float:
     if side == "d":
         return anchor.y0 - b.y1
     return max(b.y0 - anchor.y1, anchor.y0 - b.y1, 0.0)
+
+
+class _Grid:
+    """Boxes filed under every square (one font size wide) they cover, so a search only looks at nearby ones."""
+    MAX_CELLS = 64          # a box covering more squares than this is kept on a list that is always searched
+
+    def __init__(self, size: float):
+        self.cell = max(size, 1.0)
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        self.wide: list[int] = []
+
+    def _span(self, lo: float, hi: float) -> range:
+        return range(int(lo // self.cell), int(hi // self.cell) + 1)
+
+    def add(self, key: int, b: Box) -> None:
+        xs, ys = self._span(b.x0, b.x1), self._span(b.y0, b.y1)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            self.wide.append(key)
+            return
+        for cx in xs:
+            for cy in ys:
+                self.cells.setdefault((cx, cy), []).append(key)
+
+    def near(self, b: Box, reach: float) -> set[int]:
+        """Every box that could be within reach of b sideways and overlap it up and down (and maybe more)."""
+        xs, ys = self._span(b.x0 - reach, b.x1 + reach), self._span(b.y0, b.y1)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            return {k for keys in self.cells.values() for k in keys} | set(self.wide)
+        got = set(self.wide)
+        for cx in xs:
+            for cy in ys:
+                got.update(self.cells.get((cx, cy), ()))
+        return got
 
 
 def _beside(a: Box, b: Box, size: float) -> bool:
@@ -521,7 +595,7 @@ class RegionParser:
 
     def _is_sign(self, node: dict) -> bool:
         """An operator cannot carry a power: the small raised fraction after "=" just starts the next part."""
-        return node["t"] == "_glyph" and self.pm.g(node["i"]).ch in OPERATORS and self.pm.g(node["i"]).ch not in ")]"
+        return node["t"] == "_glyph" and self.pm.g(node["i"]).ch in OPERATORS and self.pm.g(node["i"]).ch not in CLOSERS
 
     def _number_before(self, out, box: Box, node: dict) -> int:
         """How many items at the end of out are earlier digits of the same number as this digit."""
@@ -531,11 +605,11 @@ class RegionParser:
         count, edge, i = 0, box.x0, node["i"]
         for b, n, _, _ in reversed(out):
             g = pm.g(n["i"]) if n["t"] == "_glyph" else None
-            if g is None or not (g.ch in DIGITS or g.ch in ".,") or edge - b.x1 > 0.2 * g.size \
+            if g is None or not (g.ch in DIGITS or g.ch in POINT_MARKS) or edge - b.x1 > 0.2 * g.size \
                     or abs(g.origin[1] - pm.g(i).origin[1]) > 0.1 * g.size:
                 break
             count, edge = count + 1, b.x0
-        while count and pm.g(out[-count][1]["i"]).ch in ".,":
+        while count and pm.g(out[-count][1]["i"]).ch in POINT_MARKS:
             count -= 1
         return count
 
@@ -565,7 +639,7 @@ class RegionParser:
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
-                elif (ch in DIGITS or ch in ".," and self._inside_number(items, at)) and close \
+                elif (ch in DIGITS or ch in POINT_MARKS and self._inside_number(items, at)) and close \
                         and prev[1]["t"] == "num" and _same_line(prev[0], box):
                     p = prev[1]
                     out[-1] = (prev[0].union(box), leaf("num", p["v"] + ch, p["g"] + [node["i"]]))

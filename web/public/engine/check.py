@@ -13,6 +13,7 @@ import re
 import statistics
 from dataclasses import dataclass, field
 
+from .doubts import doubts
 from .glyphs import PageContent
 from .rules import FUNCTION_NAMES, ORDINALS, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
 from .speech import UNIT_WORDS, SpeechError, _parenthesised, parse_speech, to_speech
@@ -61,6 +62,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     problems += _check_signs(page, tree)
     problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
     problems += [("low_confidence", msg) for msg in _check_points(tree)]
+    problems += [("low_confidence", msg) for msg in doubts(page, tree)]
     if speech and re.search(r"\b(s i n|c o s|t a n|l o g)\b", speech):
         problems.append(("low_confidence", "a function name was split into letters"))
     if not problems:

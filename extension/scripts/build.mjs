@@ -21,7 +21,7 @@ mkdirSync(join(dist, "vendor", "pdfjs"), { recursive: true });
 for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) cpSync(join(nm, "pdfjs-dist", "build", f), join(dist, "vendor", "pdfjs", f));
 
 mkdirSync(join(dist, "fonts"), { recursive: true });
-for (const f of ["lexend/files/lexend-latin-400-normal.woff2", "lexend/files/lexend-latin-500-normal.woff2", "schibsted-grotesk/files/schibsted-grotesk-latin-800-normal.woff2"]) {
+for (const f of ["lexend/files/lexend-latin-400-normal.woff2", "lexend/files/lexend-latin-500-normal.woff2", "lexend/files/lexend-latin-600-normal.woff2"]) {
   cpSync(join(nm, "@fontsource", f), join(dist, "fonts", f.split("/").pop()));
 }
 

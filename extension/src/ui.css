@@ -1,17 +1,20 @@
-/* Same palette and fonts as the Read It Over site (docs/DESIGN-DIRECTION.md). Fonts are bundled, not downloaded. */
+/* Same tokens as the Read It Over home (web/app/globals.css): Lexend only, cream, peach glow, cobalt, persimmon.
+   Fonts are bundled, not downloaded. */
 @font-face { font-family: "Lexend"; src: url("fonts/lexend-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Lexend"; src: url("fonts/lexend-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Schibsted Grotesk"; src: url("fonts/schibsted-grotesk-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Lexend"; src: url("fonts/lexend-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
 :root {
-  --paper: #f5f2ec;
-  --paper-2: #ece6db;
-  --paper-3: #e3dbcc;
-  --ink: #15171c;
-  --ink-2: #4a4d57;
+  --paper: #faf6ef;
+  --paper-2: #f3ece0;
+  --paper-3: #e9dfcf;
+  --ink: #2b2522;
+  --ink-2: #5f5650;
+  --peach: #ffbc95;
   --cobalt: #2340e0;
-  --cobalt-deep: #1a30ab;
-  --persimmon: #ff6a3d;
+  --cobalt-deep: #172fb4;
+  --persimmon: #ff5b2e;
+  --persimmon-ink: #a8350f;
   --persimmon-soft: #ffd9cb;
   --glow: #ffc7a8;
 }
@@ -22,9 +25,16 @@ body {
   font-family: "Lexend", system-ui, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.6;
-  background: radial-gradient(50rem 30rem at 100% 0%, color-mix(in oklab, var(--glow) 50%, transparent), transparent 70%), var(--paper);
+  background: var(--paper);
+  min-height: 100vh;
 }
-h1, h2, h3 { font-family: "Schibsted Grotesk", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
+/* house style: the warm peach glow at the window edges */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 clamp(60px, 9vw, 160px) clamp(10px, 2vw, 34px) color-mix(in oklab, var(--peach) 78%, transparent);
+}
+body.popup::after { box-shadow: inset 0 0 60px 8px color-mix(in oklab, var(--peach) 70%, transparent); }
+h1, h2, h3 { font-family: "Lexend", system-ui, sans-serif; font-weight: 600; letter-spacing: -0.045em; line-height: 1.05; margin: 0; }
 h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
 h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); margin-top: 2.25rem; }
 p { margin: 0.5rem 0 0; }
@@ -61,6 +71,8 @@ input[type="text"] { min-height: 44px; padding: 0 0.75rem; border: 0; border-rad
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .wrap { max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 .net { font-size: 0.98rem; }
+.left { margin-top: 1.25rem; }
+.left ul { margin: 0.5rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .net ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
 
 body.popup { width: 22rem; }

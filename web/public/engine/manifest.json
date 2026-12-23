@@ -1,9 +1,11 @@
 {
   "ref": "origin/next",
-  "sha": "615e053",
+  "sha": "b7758fa",
   "files": [
     "__init__.py",
     "check.py",
+    "doubts.py",
+    "drawings.py",
     "finder.py",
     "fix.py",
     "fonts.py",

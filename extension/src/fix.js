@@ -1,7 +1,7 @@
 // The extension's fix page: get the PDF (a link, the current tab, or a chosen file), run the engine in a worker,
 // show what will be said, let the teacher settle "Can't tell" items, speak the first math, download the fixed copy.
 import * as pdfjs from "./vendor/pdfjs/pdf.min.mjs";
-import { baseName, fileNameFromUrl, looksLikePdf, networkSummary, orderForReview, whyText } from "./util.js";
+import { baseName, fileNameFromUrl, looksLikePdf, networkSummary, orderForReview, reportNotes, whyText } from "./util.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
 
@@ -225,6 +225,7 @@ function render() {
   show("error", false);
   show("heard", false);
   show("fix-error", false);
+  show("left", false);
 
   show("unsure-wrap", unsure.length > 0);
   $("unsure-h").textContent = `Can’t tell: ${unsure.length === 1 ? "1 needs" : `${unsure.length} need`} you`;
@@ -310,7 +311,10 @@ $("download").addEventListener("click", async () => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     const n = report.formulas_written?.length ?? 0;
-    say(`Fixed PDF ready: ${n} ${n === 1 ? "expression" : "expressions"} tagged. Check your downloads.`);
+    const notes = reportNotes(report);
+    $("left-list").replaceChildren(...notes.map((t) => el("li", { textContent: t })));
+    show("left", notes.length > 0);
+    say(`Fixed PDF ready: ${n} ${n === 1 ? "expression" : "expressions"} tagged. Check your downloads.${notes.length ? " Some pages were not fixed; see the list." : ""}`);
   } catch (err) {
     console.error("fix failed", err);
     $("fix-error").textContent = "I couldn't write the fixed PDF. Your original file is unchanged.";

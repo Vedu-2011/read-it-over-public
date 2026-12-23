@@ -159,6 +159,8 @@ class PageTokens:
         self.pm = pm
         self.tokens = tokens_of(pm)
         self.median = statistics.median([t.size for t in self.tokens]) if self.tokens else 12.0
+        if self.median <= 0:
+            self.median = 12.0                        # every glyph drawn at size 0: no size to compare against
         self.bars = [pm.bar_box(k) for k in pm.bars]
         self.order = sorted(range(len(self.tokens)), key=lambda k: self.tokens[k].box.cy)
         self.cys = [self.tokens[k].box.cy for k in self.order]

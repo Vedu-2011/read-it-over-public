@@ -45,6 +45,10 @@ def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
                 if result.status != "ok":   # the checker found a problem: the model's own score no longer counts
                     confidence = min(confidence, CONFIDENCE_FAILED)
                 result = _apply_cut(result, confidence, parser.model.cant_tell_cut)
+            if page.broken and result.status == "ok":
+                result = type(result)("cant_tell", "page_commands_broken",
+                                      [f"page_commands_broken: {page.broken} drawing command(s) on this page are "
+                                       "malformed, so where things sit cannot be trusted"], result.speech)
             try:
                 mathml = to_mathml(tree)
             except ValueError:
