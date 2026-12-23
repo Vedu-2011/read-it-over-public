@@ -1,15 +1,17 @@
 """What stands right around the math: signs the reader does not know, small marks above or below the line, a bigger fraction,
-a long division, a column of sums, and number pairs that are no subtraction. (job 060, reviewer round 9)
+a long division, a column of sums, and number pairs that are no subtraction. (job 060, reviewer rounds 9 and 11)
 
 The other checks look for signs they know. A page can hold any sign, so these tests ask it the other way round: a mark right
 beside the math that nobody has used and nobody can explain makes the reading "can't tell". None of them changes what is read.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
+from fractions import Fraction
 
 from .glyphs import PageContent
-from .tree import OP_CANON, children, glyph_ids, printed_lines
+from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
 SMALLER = 0.93        # ... when it is at most this large next to the math
@@ -23,6 +25,12 @@ TOUCHES = 0.2         # the ")" of a long division stands this close to the end 
 TIGHT = 0.15          # a hyphen with no more room than this around it is typed without spaces, em
 MIXED_RISE = 0.5      # the bar of "2 1/2" is no higher than this above the writing line, em
 NEAR_WORD = 1.3       # the next word on the line is at most this far away, em
+EQUAL_ROOM = 0.15     # the room on both sides of a sign is the same, give or take this much, em
+LETTERS_APART = 0.1   # letters of one word stand closer than this, em
+ROW_ON = 4.0          # the second column of a brace ("if x > 0") starts at most this far after the first, em
+OVER_OR_UNDER = 0.95  # a mark over a letter (arrow, bar, dot) stands at most this far above the letter's own level, em
+CHOICES = set("ABCDEFGHJK")
+WORD_ROOM = 0.2       # a space between words is at least this wide, em
 MINUS = set("-\u2010\u2011\u2212\u2013")
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
 SUM_SIGNS = set("+-\u2212\u2013\u00d7")
@@ -32,14 +40,29 @@ LEADS = set("\u2022\u25cf\u25cb\u25e6\u25aa\u25ab\u25a0\u25a1\u25fb\u25fc\u2610\
 JOINS = set("+-\u2212\u00d7\u00f7=<>\u2264\u2265\u2260\u2248")          # signs that need something on their right
 # beside.py and check.py already know what to do when one of these is left over next to the math.
 KNOWN = set("+-\u2212\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u221a|~\u22c5\u2219")
-OPERATIONS = {"lim", "log", "ln", "sin", "cos", "tan", "sec", "csc", "cot", "max", "min", "mod", "gcd", "lcm", "gcf", "exp", "det"}
+OPERATIONS = {"lim", "log", "ln", "lg", "lb", "max", "min", "mod", "gcd", "lcm", "gcf", "hcf", "exp", "det", "sgn", "sign", "arg", "re", "im", "deg",
+              "dim", "ker", "sup", "inf", "cis", "erf", "tr", "abs", "sqrt", "cbrt", "floor", "ceil", "round", "trunc", "tg", "ctg", "sen", "nabla"}
+_TRIG = re.compile(r"(arc|ar|a)?(sin|cos|tan|sec|csc|cot|cosec|cotan|sinus|cosinus)h?")
+GREEK_NAMES = set("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega".split())
+RAISES = set("\u2211\u220f\u03a3\u03a0\u222b\u22c3\u22c2")      # a sum or product sign: what stands right under or over it is its limit
+SHAPES = set("\u25cb\u25ef\u25a1\u25fb\u2610\u25e6\u2022\u25cf\u25aa\u25ab\u25a0\u25fc\u25c7\u25c6\u2606\u2605")      # between two numbers these are a sign, or room for one
+ENDS = set(".,;:!()[]{}\"'\u2018\u2019\u201c\u201d\u2026/\u00b7#_\u25a1") | set("\u2019")          # signs of a sentence; other tests look at these
 DIVISION_SIGNS = {")", "\u27cc", "\u27ef", "|", "\u2320"}
+ODD_DASHES = set("\u2012\u2015\ufe63\uff0d")          # other dashes that may stand for a minus
+_NAMES_IN_A_ROW = re.compile(r"[a-z]{0,2}((sin|cos|tan|sec|csc|cot|log|ln)[a-z]{0,2})+")
+WORDS_LIKE_NAMES = set("sec csc cot cost costs sing sink sins using basin raisin tank tang tans logs logo login blog slog second sect cots scot".split())
 DATES = {"date", "due", "dated", "born", "updated", "revised"}
 
 
 def unknown_sign(ch: str | None) -> bool:
     """A maths sign, money sign, ready-made fraction or drawing that the reader has no words for."""
-    return bool(ch) and ch not in LEADS and ch not in KNOWN and unicodedata.category(ch[0]) in ("Sm", "Sc", "So", "No")
+    return bool(ch) and ch not in LEADS and ch not in KNOWN and (unicodedata.category(ch[0]) in ("Sm", "Sc", "So", "No") or ch in ODD_DASHES)
+
+
+def does_something(word: str) -> bool:
+    """The name of a function or of a Greek letter, typed as a word: it belongs to the math beside it."""
+    low = word.lower()
+    return low in OPERATIONS or low in GREEK_NAMES or _TRIG.fullmatch(low) is not None
 
 
 def around(page: PageContent, tree: dict) -> list[str]:
@@ -49,14 +72,29 @@ def around(page: PageContent, tree: dict) -> list[str]:
     printed = printed_lines(tree)
     for part in printed:
         out += _small_marks(page, part, used)
-        out += _bigger_fraction(page, part, used, lines)
+        out += _bigger_fraction(page, part, used, lines) + _limits(page, part, used) + _marks_over_letters(page, part, used)
+        items = part["c"] if part["t"] == "row" else [part]
+        out += _choice_letter(page, items) + _numbers_in_a_row(page, items) + _raised_marks(items)
     for node in _walk(tree):
         if node["t"] == "frac" and node["bar"]:
             out += _bigger_fraction(page, node, used, lines) + _long_division(page, node)
-        elif node["t"] == "mixed" and node["f"]["bar"]:
-            out += _high_fraction(page, node)
+        elif node["t"] == "mixed":
+            out += _high_fraction(page, node) if node["f"]["bar"] else []
+            if not (_true_mixed(node) or _regrouped(node, printed)):
+                out.append("a number right before this fraction may multiply it, or the fraction is a unit such as miles over hours")
+        elif node["t"] == "id" and any(unicodedata.category(c) == "Lm" for c in node["v"]):
+            out.append(f"{node['v']!r} is a letter that is drawn small and raised or lowered")
+        elif node["t"] == "sup" and node["e"]["t"] == "row" and node["e"]["c"][0].get("v") == "[" and node["e"]["c"][-1].get("v") == "]":
+            out.append("a raised number in square brackets is the mark of a footnote")
+        elif node["t"] == "sup" and (reason := _no_power(node)):
+            out.append(reason)
+        elif node["t"] == "row":
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
+    out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)
+    if printed:
+        out += _lines_of_a_brace(page, printed[0], used)
     if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS for n in [*printed, *_walk(tree)]):
         out.append("the math ends on a sign with nothing after it, so the rest is missing or the sign is no math")
     return out
@@ -98,6 +136,178 @@ def _small_marks(page: PageContent, part: dict, used: set[int]) -> list[str]:
     return []
 
 
+def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[str]:
+    """The arrow of a vector, the bar of a mean, the dot of 0.3 repeating, a wavy line under a letter: marks printed right over or
+    under a letter or digit that the reading leaves out."""
+    from .rules import vbox
+    for i in glyph_ids(part):
+        own = page.glyphs[i]
+        if not (own.ch or "").strip() or not own.ch[0].isalnum():
+            continue
+        b = vbox(own)
+        for g in page.marks_near(own.origin[1] - OVER_OR_UNDER * own.size, own.origin[1] + OVER_OR_UNDER * own.size):
+            if g.i in used or not (g.ch or "").strip() or g.ch in ENDS or g.size > SMALLER * own.size:
+                continue
+            off = (g.origin[1] - own.origin[1]) / own.size
+            if g.ch.isalnum() and not (own.ch.isalpha() and -0.6 <= off <= -0.3):
+                continue                                   # a small letter counts only right under a letter: "max" with x below
+            if b.x0 - 0.1 * own.size <= vbox(g).cx <= b.x1 + 0.1 * own.size and OFF_LINE <= abs(off) and -0.6 <= off <= OVER_OR_UNDER:
+                return [f"a small {g.ch!r} is printed over or under {own.ch!r} and was left out"]
+    return []
+
+
+def _room(page: PageContent, a: dict, b: dict) -> float:
+    """The space between two parts that stand beside each other, em."""
+    left, right = _extent(page, a), _extent(page, b)
+    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right else 0.0
+
+
+def _choice_letter(page: PageContent, items: list[dict]) -> list[str]:
+    """"A  1/2", "F  root 16", "B  x = -5" and "D  -x" in a list of answers: the letter is the name of the answer."""
+    if len(items) > 3 and items[0].get("v") == "(" and items[2].get("v") == ")" and str(items[1].get("v")).upper() in CHOICES and \
+            _room(page, items[2], items[3]) >= TIGHT and (items[3]["t"] != "op" or items[3]["v"] in "([|"):
+        return [f"({items[1]['v']}) may be the name of an answer to pick"]
+    if len(items) < 2 or items[0]["t"] != "id" or items[0]["v"] not in CHOICES or (room := _room(page, items[0], items[1])) < TIGHT:
+        return []
+    if items[1]["t"] != "op" or items[1]["v"] in MINUS and len(items) > 2 and room - _room(page, items[1], items[2]) >= 0.7 * TIGHT:
+        return [f"the letter {items[0]['v']!r} may be the name of an answer to pick"]
+    return []
+
+
+def _numbers_in_a_row(page: PageContent, items: list[dict]) -> list[str]:
+    """"-2 -1 +1": numbers with their own signs, room before each sign and none after it. That is a list, no sum."""
+    if not all(n["t"] in ("num", "mixed", "frac") or n["t"] == "op" and n["v"] in MINUS | {"+"} for n in items):
+        return []
+    for a, sign, b in zip(items, items[1:], items[2:]):
+        if a["t"] != "op" and sign["t"] == "op" and b["t"] != "op" and _room(page, a, sign) >= TIGHT and _room(page, sign, b) <= 0.5 * TIGHT:
+            return ["numbers with their own signs stand in a row; this may be a list and no sum"]
+    return []
+
+
+def _no_power(node: dict) -> str | None:
+    """A raised mark that says something else: (n + 1)th, x with a small o for degrees, the c of "not A", the T of a turned matrix."""
+    base, e = node["b"], node["e"]
+    raised = "".join(n.get("v", "") for n in (e["c"] if e["t"] == "row" else [e]))
+    if raised.lower() in ("th", "st", "nd", "rd"):
+        return "the raised letters say which one in a row, no power"
+    if raised in ("o", "O"):
+        return "a raised o may be the sign for degrees"
+    if base["t"] == "id" and base["v"].isupper() and raised in ("c", "C", "T"):
+        return f"a raised {raised!r} on a capital letter may be a name for something else than a power"
+    return None
+
+
+def _true_mixed(node: dict) -> bool:
+    """A whole number with a fraction smaller than one, all plain digits: "2 1/2"."""
+    whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
+    return whole.replace(",", "").isdigit() and top.isdigit() and bottom.isdigit() and int(top) < int(bottom)
+
+
+def _regrouped(node: dict, printed: list[dict]) -> bool:
+    """"3 1/4 = 2 5/4" and "5 = 4 3/3": one whole was turned into parts. Only when all sides are equal that way, and when "2 times 5/4" would
+    come to something else."""
+    whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
+    if not (whole.isdigit() and top.isdigit() and bottom.isdigit() and 0 < int(bottom) <= int(top) < 2 * int(bottom)):
+        return False
+    if int(whole) * int(top) == int(whole) * int(bottom) + int(top):
+        return False                                       # 3 3/2: three times three halves is four and a half too
+    items = [n for part in printed for n in (part["c"] if part["t"] == "row" else [part])]
+    values = [_worth(side) for side in _sides(items)]
+    return len(values) > 1 and values[0] is not None and all(v == values[0] for v in values)
+
+
+def _sides(items: list[dict]) -> list[list[dict]]:
+    sides: list[list[dict]] = [[]]
+    for n in items:
+        if n.get("v") == "=":
+            sides.append([])
+        else:
+            sides[-1].append(n)
+    return sides
+
+
+def _about_powers(items: list[dict]) -> bool:
+    """"15 to the 0 + 2 to the 3 = 9" is about powers: only plain numbers, and a real power that is not the last thing after "="."""
+    if not all(n["t"] == "num" or n["t"] == "op" and n["v"] not in ("(", ")") or
+               n["t"] == "sup" and n["b"]["t"] == n["e"]["t"] == "num" for n in items):
+        return False
+    last = len(items) - 1 if len(items) > 1 and items[-2].get("v") in RELATIONS else len(items)
+    return any(n["t"] == "sup" and n["e"]["v"] != "0" for n in items[:last])
+
+
+def _raised_marks(items: list[dict]) -> list[str]:
+    """Footnote numbers, degrees typed as a raised zero, cents typed small: "= 12" with a small 1, "30" with a small 0, "$5" with a small 99."""
+    powers = _about_powers(items)
+    for k, n in enumerate(items):
+        if n["t"] != "sup" or n["b"]["t"] != "num" or n["e"]["t"] != "num":
+            continue
+        base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
+        if before.get("v") == "$":
+            return ["small raised numbers after an amount of money may be cents"]
+        if e == "0" and len(base) > 1 and not powers and base != "10" and [x.get("v") for x in after] != ["=", "1"] and \
+                [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
+            return ["a raised zero may be the sign for degrees"]
+        if k == len(items) - 1 and k > 1 and before.get("v") in RELATIONS:
+            side = _sides(items[:k - 1])[-1]                 # "x = 6 - 5 = 1" with a small 2
+            same = base in ("0", "1") and all(x.get("v") in (base, "\u00d7", "\u00b7", "\u22c5") for x in side)       # "1 x 1 = 1 squared"
+            if e == "1" or before["v"] == "=" and not same and (value := _worth(side)) is not None and value == _number(base):
+                return ["the small raised number at the end may be the mark of a footnote"]
+    return []
+
+
+def _number(text: str) -> Fraction | None:
+    text = text.replace(",", "")
+    return Fraction(text) if re.fullmatch(r"\d+(\.\d+)?|\.\d+", text) else None
+
+
+def _value(node: dict) -> Fraction | None:
+    if node["t"] == "num":
+        return _number(node["v"])
+    if node["t"] == "frac":
+        top, bottom = _value(node["n"]), _value(node["d"])
+        return top / bottom if top is not None and bottom else None
+    if node["t"] == "mixed":
+        whole, part = _value(node["w"]), _value(node["f"])
+        return whole + part if whole is not None and part is not None else None
+    return None
+
+
+def _worth(items: list[dict]) -> Fraction | None:
+    """What a plain sum of numbers comes to ("5 x 4"), or None for anything else. Exact, never with rounding."""
+    if len(items) % 2 == 0:
+        return None
+    total, term = Fraction(0), None
+    sign = "+"
+    for k in range(0, len(items), 2):
+        value = _value(items[k])
+        op = OP_CANON.get(items[k - 1].get("v"), items[k - 1].get("v")) if k else "+"
+        if value is None:
+            return None
+        if op in ("\u00d7", "\u00b7", "\u22c5", "*"):
+            term *= value
+        elif op in ("\u00f7", "/") and value:
+            term /= value
+        elif op == "+" or op in MINUS:
+            total += 0 if term is None else term if sign == "+" else -term
+            term, sign = value, "+" if op == "+" else "-"
+        else:
+            return None
+    return total + (term if sign == "+" else -term)
+
+
+def _arrow_or_slash(row: dict) -> list[str]:
+    """"x = 5 -> y = 3" says "so", never "maps to". "6 / 1 / 2" after a division sign may be a half."""
+    marks = [n.get("v") if n["t"] == "op" else None for n in row["c"]]
+    if any(m in ("\u2192", "\u21d2", "\u27f6") for m in marks) and any(m in RELATIONS for m in marks):
+        return ["an arrow between two sums may mean 'so' or 'then'"]
+    if any(a == "\u00f7" and b in ("/", "\u2044", "\u2215") for a, b in zip(marks, marks[2:])):
+        return ["a slash right after a division sign may be the bar of a fraction"]
+    if any((a["t"] in ("sup", "sub", "root", "mixed", "frac") or a.get("v") == BLANK) and b["t"] == "num" and c in ("/", "\u2044", "\u2215")
+           for a, b, c in zip(row["c"], row["c"][1:], marks[2:])):
+        return ["a typed fraction right after a power may be a fraction of its own"]        # "10 to the 8 1/2"
+    return []
+
+
 def _bigger_fraction(page: PageContent, node: dict, used: set[int], lines: set[int]) -> list[str]:
     """A bar over or under this part that no fraction uses, with something in the middle of its other side: only half was read."""
     from .rules import vbox
@@ -128,6 +338,47 @@ def _bigger_fraction(page: PageContent, node: dict, used: set[int], lines: set[i
         if x1 - x0 <= max(z - a, box.x1 - box.x0) + OVERHANG * size and abs((a + z) / 2 - (x0 + x1) / 2) <= CENTRED * size \
                 and abs(box.cx - (x0 + x1) / 2) <= CENTRED * size:
             return ["another line with something on its other side makes this only half of a bigger fraction"]
+    return []
+
+
+def _limits(page: PageContent, part: dict, used: set[int]) -> list[str]:
+    """i = 1 under a sum sign, or beside its foot."""
+    from .beside import writing_level
+    from .rules import vbox
+    ext = _extent(page, part)
+    if ext is None:
+        return []
+    box, size = ext
+    for g in page.marks_near(box.y0 - 3 * size, box.y1 + 3 * size):
+        if g.i in used or not (g.ch or "").strip():
+            continue
+        if g.size >= 1.1 * size and (g.ch in RAISES or g.ch.isalnum() and not _ends_a_word(page, g)):
+            b = vbox(g)                                    # "i = 1" printed small to the right of the sum sign, or a power on its own
+            if -0.1 * size <= box.x0 - b.x1 <= (0.3 if g.ch in RAISES else 0.12) * size and min(b.y1, box.y1) > max(b.y0, box.y0) - 0.3 * size and \
+                    abs(g.origin[1] - writing_level(page, part, size)) >= OFF_LINE * g.size:
+                return [f"this is printed small beside a {g.ch!r}, so it belongs to that"]
+        if g.ch in RAISES and g.size >= 1.1 * size:
+            b = vbox(g)
+            if min(b.x1, box.x1) - max(b.x0, box.x0) > 0.3 * min(b.w, box.w) and max(b.y0 - box.y1, box.y0 - b.y1) <= 0.6 * g.size and not b.y0 < box.cy < b.y1:
+                return [f"this stands under or over a {g.ch!r}, so it is only a part of that"]
+    return []
+
+
+def _ends_a_word(page: PageContent, g) -> bool:
+    """The d of "and": small math after it is a small fraction in a sentence, never its power."""
+    from .rules import vbox
+    b = vbox(g)
+    return g.ch.isalpha() and any(o.i != g.i and (o.ch or "").isalpha() and abs(o.origin[1] - g.origin[1]) <= 0.1 * g.size and
+                                  -0.1 * g.size <= b.x0 - vbox(o).x1 <= 0.12 * g.size for o in page.marks_near(b.y0, b.y1))
+
+
+def _hyphen_fraction(page: PageContent, row: dict) -> list[str]:
+    """"2-1/2" typed without spaces is how many people write two and a half."""
+    for a, sign, b in zip(row["c"], row["c"][1:], row["c"][2:]):
+        if a["t"] == "num" and a["v"].isdigit() and sign.get("v") in MINUS - {"\u2212"} and b["t"] == "frac" and not b["bar"] and \
+                b["n"].get("v", "").isdigit() and b["d"].get("v", "").isdigit() and len(b["n"]["v"]) <= len(b["d"]["v"]) and int(b["n"]["v"]) < int(b["d"]["v"]) \
+                and _tight(page, [a, sign, b["n"]], max(page.glyphs[i].size for i in a["g"])):
+            return ["a whole number, a hyphen and a fraction with no spaces may be a mixed number"]
     return []
 
 
@@ -218,6 +469,11 @@ def signs_beside(near, away: float, second, gap: float) -> list[str]:
         return []
     if unknown_sign(near.text) or near.text in ("\u2192", "\u25a0", "\u25fc", "\u25aa") and second is not None and second.kind == "num" and gap <= NEAR_WORD:
         return [f"the sign {near.text!r} beside the math is one I do not know"]
+    if near.text not in ENDS and near.text not in KNOWN and near.text not in LEADS and second is not None and gap <= NEAR_WORD and \
+            (second.kind == "num" or second.kind == "word" and len(second.text) == 1) and (near.text != "?" or abs(away - gap) <= EQUAL_ROOM):
+        return [f"{near.text!r} stands between the math and a number or letter; it may be a made-up sign"]
+    if near.text in SHAPES and second is not None and gap <= NEAR_WORD and (second.kind == "num" or second.kind == "word" and len(second.text) == 1 or second.text in ("(", ")")):
+        return [f"{near.text!r} stands between the math and something else; it may be a sign, or room for one"]
     return []
 
 
@@ -264,3 +520,163 @@ def _tight(page: PageContent, items: list[dict], size: float) -> bool:
         if vbox(page.glyphs[b["g"][0]]).x0 - vbox(page.glyphs[a["g"][-1]]).x1 > TIGHT * size:
             return False
     return True
+
+
+def times_dot(dot, near_gap: float, second, far_gap: float) -> bool:
+    """"x . y = 6" and "a.b = 5": a full stop with the same room on both sides, next to a number, a letter or a bracket."""
+    if dot.text != "." or second is None or max(near_gap, far_gap) > NEAR_WORD or abs(near_gap - far_gap) > EQUAL_ROOM or \
+            (near_gap <= TIGHT) != (far_gap <= TIGHT):
+        return False
+    return second.kind == "num" or second.text in ("(", ")") or second.kind == "word" and (len(second.text) == 1 or len(second.text) == 2 and second.text.isupper())
+
+
+# ------------------------------------------------------------------ inside the math (reviewer round 11)
+
+def leftmost(node: dict) -> dict:
+    """The part that is printed first: the base of a power, the top of a fraction typed with a slash."""
+    while True:
+        if node["t"] in ("sup", "sub"):
+            node = node["b"]
+        elif node["t"] == "row" and node["c"]:
+            node = node["c"][0]
+        elif node["t"] == "frac" and not node["bar"]:
+            node = node["n"]
+        else:
+            return node
+
+
+def _last(node: dict) -> dict:
+    return node["c"][-1] if node["t"] == "row" and node["c"] else node
+
+
+def _shapes_of_math(page: PageContent, tree: dict) -> list[str]:
+    """Things inside the math that have a second meaning."""
+    from .beside import _gap
+    from .rules import FUNCTION_NAMES
+    out: list[str] = []
+    letters = {n["v"] for n in _walk(tree) if n["t"] == "id"}
+    if any(v != v.lower() and v.lower() in letters for v in letters):
+        out.append("a capital and a small letter with the same name are said the same way")
+    if letters & {"\u03a3", "\u03a0", "\u2211", "\u220f", "\u0394", "\u2206"}:
+        out.append("a capital sigma, pi or delta is a sum, a product or a change, not a letter")
+    for node in _walk(tree):
+        if node["t"] == "text" and _run_together(page, node, FUNCTION_NAMES):
+            out.append(f"{node['v']!r} may be several letters or names printed close together")
+        elif node["t"] == "text" and node["v"].lower() in FUNCTION_NAMES and node is _last(tree):
+            out.append(f"nothing stands after {node['v']!r}, so a letter was left out")
+        elif node["t"] == "root" and not node["bar"] and node["c"]["t"] == "frac" and not node["c"]["bar"]:
+            out.append("a typed root sign with no line over it: it may not reach over the whole fraction")
+        elif node["t"] == "sup" and node["e"]["t"] == "op":
+            out.append("a bare sign is raised like a power; it may be a mark for a note")
+        elif node["t"] == "frac" and not node["bar"]:
+            top = _last(node["n"])
+            if top["t"] == "root" and not top["bar"]:
+                out.append("a typed root sign with no line over it: it may reach over the whole fraction")
+            size = max(page.glyphs[i].size for i in glyph_ids(node))
+            slash = {"t": "op", "v": "/", "g": node.get("g") or []}
+            a, b = (_gap(page, node["n"], slash), _gap(page, slash, node["d"])) if slash["g"] else (None, None)
+            if a is not None and b is not None and abs(a - b) > EQUAL_ROOM * size:
+                out.append("the slash stands closer to one side, so it may not be a fraction")
+        elif node["t"] == "row":
+            out += _row_shapes(page, node, FUNCTION_NAMES)
+    return out
+
+
+def _run_together(page: PageContent, node: dict, names) -> bool:
+    from .rules import vbox
+    word, marks = node["v"], [page.glyphs[i] for i in node["g"]]
+    if not word.isalpha() or len(word) < 2:
+        return False
+    if len(marks) == len(word) and any(vbox(b).x0 - vbox(a).x1 > LETTERS_APART * a.size for a, b in zip(marks, marks[1:])):
+        return True
+    return word.lower() not in names and word.lower() not in WORDS_LIKE_NAMES and _NAMES_IN_A_ROW.fullmatch(word.lower()) is not None
+
+
+def _row_shapes(page: PageContent, row: dict, names) -> list[str]:
+    from .beside import _gap
+    kids, out = row["c"], []
+    size = max((page.glyphs[i].size for i in glyph_ids(row)), default=12.0)
+    signs = [n["v"] if n["t"] == "op" else None for n in kids]
+    room = [_gap(page, a, b) for a, b in zip(kids, kids[1:])]
+    tight = [g is not None and g <= TIGHT * size for g in room]
+    if any(s in ("<", ">") for s in signs) and "=" in signs:
+        out.append("a < or > and an = in one line: the < may be typed for an angle")
+    depth = 0
+    for k, a in enumerate(kids):
+        b, c = (kids[k + 1] if k + 1 < len(kids) else None), (kids[k + 2] if k + 2 < len(kids) else None)
+        if signs[k] in ("(", "[", "{"):
+            depth += 1
+        elif signs[k] in (")", "]", "}"):
+            depth -= 1
+        if a.get("v") == "m" and a["t"] == "id" and b is not None and signs[k + 1] in ("<", "\u2220") and c is not None and \
+                (c["t"] == "id" and c["v"].isupper() or any(s in RELATIONS for s in signs[k + 2:])):
+            out.append("m< before a name may be the measure of an angle")
+        if a["t"] == "text" and a["v"].lower() in names and b is not None and signs[k + 1] is not None and (signs[k + 1] in RELATIONS or signs[k + 1] in SUM_SIGNS - {"-", "\u2212", "\u2013"} or
+                                                                                                   signs[k + 1] in (")", "]", ",")):
+            out.append(f"nothing stands after {a['v']!r}, so a letter was left out")
+        if a["t"] == "root" and not a["bar"] and b is not None and b["t"] != "op" and tight[k]:
+            out.append("a typed root sign with no line over it: it may reach over what comes next")
+        if b is not None and signs[k] in SUM_SIGNS | {"\u00f7", "\u22c5", "\u00b7", "*"} and signs[k + 1] in RELATIONS:
+            out.append("a sign and an equals sign with nothing between them leave something out")
+        if a["t"] == "num" and b is not None and c is not None and tight[k] and b["t"] == "id" and b["v"] in ("e", "E") and tight[k + 1] and \
+                (c["t"] == "num" or signs[k + 2] in SUM_SIGNS and k + 3 < len(kids) and tight[k + 2] and kids[k + 3]["t"] == "num"):
+            out.append("an e right between two numbers may be the way computers write a power of ten")
+        if a["t"] == "num" and signs[k + 1:k + 2] == [","] and c is not None and leftmost(c)["t"] == "num" and tight[k] and tight[k + 1] and depth == 0:
+            out.append("a comma with digits right on both sides may be inside one number")
+        if signs[k] in ("(", "[") and b is not None and b["t"] == "num" and b["v"].isdigit() and signs[k + 2:k + 3] in ([")"], ["]"]) and any(s in RELATIONS for s in signs):
+            before, after = (room[k - 1] if k else None), (room[k + 2] if k + 3 < len(kids) else None)
+            if k + 3 == len(kids) and k and kids[k - 1]["t"] != "op" and before is not None and before >= WORD_ROOM * size or \
+                    k == 0 and after is not None and after >= WORD_ROOM * size and kids[3]["t"] != "op":
+                out.append("a number in brackets set off by a space may be a problem number or points")
+    return out
+
+
+def _marks_over_signs(page: PageContent, tree: dict, used: set[int]) -> list[str]:
+    """A small ? printed over an equals sign asks if it is true; "def" over it says it is the meaning."""
+    from .rules import vbox
+    for node in _walk(tree):
+        if node["t"] != "op" or OP_CANON.get(node["v"], node["v"]) not in JOINS or len(node["g"]) != 1:
+            continue
+        sign = page.glyphs[node["g"][0]]
+        b = vbox(sign)
+        for g in page.marks_near(sign.origin[1] + 0.3 * sign.size, sign.origin[1] + 1.1 * sign.size):
+            if g.i not in used and (g.ch or "").strip() and g.ch not in LEADS and g.size <= SMALLER * sign.size and b.x0 <= vbox(g).cx <= b.x1 and \
+                    0.3 * sign.size <= g.origin[1] - sign.origin[1] <= 0.9 * sign.size:
+                return [f"a small {g.ch!r} is printed over the sign {node['v']!r}"]
+    return []
+
+
+def _lines_of_a_brace(page: PageContent, part: dict, used: set[int]) -> list[str]:
+    """{ with two or more lines on its right: "x > 0" at the end of one of them is only when that line counts. A line that holds
+    nothing but the math is one equation of a system, and right on its own."""
+    from .beside import writing_level
+    from .rules import vbox
+    ext = _extent(page, part)
+    if ext is None:
+        return []
+    box, size = ext
+    level = writing_level(page, part, size)
+    for g in page.marks_near(level - 2.5 * size, level + 2.5 * size):
+        if g.ch != "{" or g.i in used or vbox(g).x1 > box.x0 + 0.3 * size:
+            continue
+        b, mid = vbox(g), g.origin[1]
+        near = [o for o in page.marks_near(mid - 2.5 * g.size, mid + 2.5 * g.size) if (o.ch or "").strip() and vbox(o).x0 >= b.x1 - 0.1 * size]
+        if any(o.ch == "}" and abs(o.origin[1] - mid) <= 0.3 * size for o in near):
+            continue                                       # a set, {1, 2, 3}, inside a sentence
+        rows = [o.origin[1] - mid for o in near if vbox(o).x0 - b.x1 <= 2.5 * size and o.size >= 0.9 * size]
+        up, down = any(r >= 0.35 * size for r in rows), any(r <= -0.35 * size for r in rows)
+        tall = sorted(r for o, r in ((o, o.origin[1] - mid) for o in near) if g.size >= 1.5 * size and vbox(o).x0 - b.x1 <= 2.5 * size and
+                      o.size >= 0.9 * size and b.y0 - 0.3 * size <= o.origin[1] <= b.y1)
+        if tall and tall[-1] - tall[0] >= 0.8 * size:
+            up = down = True                               # one big brace that holds two lines
+        row = sorted((vbox(o) for o in page.marks_near(level - 0.4 * size, level + 0.4 * size) if o.i not in used and (o.ch or "").strip() and o.ch != "{"
+                      and abs(o.origin[1] - level) <= 0.3 * size and vbox(o).x0 >= b.x1 - 0.1 * size), key=lambda o: o.x0)
+        first = [o for o in row if o.x0 < box.x0]
+        steps = [b, *first, box]                           # from the brace to the math without a jump to the next problem on the page
+        if any(z.x0 - a.x1 > ROW_ON * size for a, z in zip(steps, steps[1:])) or \
+                any(o.ch == "{" and b.x1 < vbox(o).x0 and vbox(o).x1 <= box.x0 + 0.3 * size for o in page.marks_near(level - 1.5 * size, level + 1.5 * size)):
+            continue
+        alone = not first and not any(-0.1 * size <= o.x0 - box.x1 <= ROW_ON * size for o in row)
+        if up and down and not alone:
+            return ["a brace with several lines stands before the math, so this may be only one of its lines"]
+    return []

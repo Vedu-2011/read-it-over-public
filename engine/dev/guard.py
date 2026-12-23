@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import warnings
 from collections import Counter
 from pathlib import Path
 
 from bench.score import score
 from data.fetch import ROOT, source_path
 
-from ..reader import read
+from ..reader import STOPPED, read
 from .dev_table import DEV_DOCS, load_dev
 from .plain_ai import SAVED, UNLABELLED, labels, match, plain
 from .wording import tolerant
@@ -37,6 +38,7 @@ def _tolerant_rows(rows: list[dict]) -> list[dict]:
 
 
 def run() -> dict:
+    warnings.filterwarnings("error", message=STOPPED)          # an engine mistake must stop the guard, not pass as "Can't tell"
     out: dict = {"dev": {}, "ny": {}}
     wrong_rows = []
     readings: dict[str, list[dict]] = {}

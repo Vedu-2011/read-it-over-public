@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bisect
 import statistics
+import warnings
 from dataclasses import dataclass, field
 from functools import cached_property
 
@@ -92,6 +93,9 @@ def is_math_char(ch: str | None) -> bool:
     return ch is not None and (ch in DIGITS or ch in OPERATORS or ch.isalpha() or ch in POINT_MARKS)
 
 
+STOPPED = "the engine stopped on this math"
+
+
 @dataclass
 class Expression:
     page: int
@@ -103,6 +107,15 @@ class Expression:
     kinds: set[str] = field(default_factory=set)
     id: str = ""
     parts: list[tuple[list[int], list[int]]] = field(default_factory=list)   # (glyphs, bars) of each printed line
+    stopped: str | None = None         # the name of the error when building the tree failed; the reading is then "Can't tell"
+
+
+def stopped_on(err: Exception) -> str:
+    """The name of the error, for a formula that comes back as "Can't tell". It also warns, and the tests, the guard and the random page run
+    treat that warning as a failure: a mistake in the engine must not look like a careful "Can't tell"."""
+    name = type(err).__name__
+    warnings.warn(f"{STOPPED} ({name}: {err})", RuntimeWarning, stacklevel=2)
+    return name
 
 
 class PageMath:
@@ -833,7 +846,8 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))))
+        nodes = _carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))
+        return _typed_fractions(_typed_quantities(nodes), pm.page.glyphs)
 
     def _rates(self, nodes: list[dict]) -> list[dict]:
         """"km/mm" after a number is one unit, said "kilometers per millimeter"."""
@@ -971,10 +985,17 @@ def _typed_quantities(nodes: list[dict]) -> list[dict]:
     return out
 
 
-def _typed_fractions(nodes: list[dict]) -> list[dict]:
+def _smaller(top: str, bottom: str) -> bool:
+    top, bottom = top.replace(",", ""), bottom.replace(",", "")
+    return top.isdigit() and bottom.isdigit() and int(top) < int(bottom)
+
+
+def _typed_fractions(nodes: list[dict], glyphs) -> list[dict]:
     """"3/4" and "88/0.4" typed with a slash are fractions, said "three fourths" and "eighty eight over zero point
     four". Only one number or letter on each side, and only when the marks next to them cannot pull them apart:
-    "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by"."""
+    "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by". After a division sign with room around it, a tight
+    slash is a fraction too when the smaller number is on top or a fraction stands before the sign: "6 ÷ 1/2" is six divided by
+    one half, "3/4 ÷ 3/2" three fourths divided by three halves. "12 ÷ 6/2" stays open."""
     out, k = [], 0
     while k < len(nodes):
         n = nodes[k]
@@ -982,7 +1003,10 @@ def _typed_fractions(nodes: list[dict]) -> list[dict]:
                 and nodes[k + 1]["t"] in ("num", "id"):
             before = out[-2] if len(out) > 1 else None
             after = nodes[k + 2] if k + 2 < len(nodes) else None
-            if (before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
+            split = before is not None and before["t"] == "op" and before["v"] == "\u00f7" and _space(nodes, k - 2, glyphs) >= 0.15 and \
+                _space(nodes, k - 1, glyphs) <= 0.1 and _space(nodes, k, glyphs) <= 0.1 and \
+                (_smaller(out[-1]["v"], nodes[k + 1]["v"]) or len(out) > 2 and out[-3]["t"] in ("frac", "mixed"))
+            if (split or before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
                     (after is None or after["t"] == "op" and after["v"] not in SLASHES | set("^([{|%!")):
                 out.append({"t": "frac", "n": out.pop(), "d": nodes[k + 1], "bar": [], "g": list(n["g"])})
                 k += 2
@@ -1085,14 +1109,19 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     expressions = []
     for chain in chain_up(pm, groups, span):
         parts = [(sorted(gl | {-k - 1 for k in ln if k < 0}), sorted(k for k in ln if k >= 0)) for gl, ln, _rt, _k in chain]
-        trees = [parser.parse(gl, ln, [r for r in roots if r[0] in rt]) for (gl, ln), (_g, _l, rt, _k) in zip(parts, chain)]
+        stopped = None
+        try:
+            trees = [parser.parse(gl, ln, [r for r in roots if r[0] in rt]) for (gl, ln), (_g, _l, rt, _k) in zip(parts, chain)]
+        except Exception as err:  # noqa: BLE001 (one odd formula must not lose the whole file; engine/dev/fuzz.py still lists it)
+            stopped = stopped_on(err)
+            trees = [{"t": "row", "c": [{"t": "text", "v": page.glyphs[i].ch or "\ufffd", "g": [i]} for i in gl if i >= 0]} for gl, _ln in parts]
         box = span(chain[0][0], chain[0][1])
         for gl, ln, _rt, _k in chain[1:]:
             box = box.union(span(gl, ln))
         expressions.append(Expression(page=page.page, glyphs=sorted(i for gl, _ in parts for i in gl),
                                       lines=sorted(k for _, ln in parts for k in ln),
                                       roots=sorted(r for c in chain for r in c[2]), tree=lines_row(trees), bbox=box,
-                                      kinds=set().union(*(c[3] for c in chain)), parts=parts))
+                                      kinds=set().union(*(c[3] for c in chain)), parts=parts, stopped=stopped))
     expressions.sort(key=lambda e: (-round(e.bbox.y1 / 4), e.bbox.x0))
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"
