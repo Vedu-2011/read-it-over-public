@@ -31,13 +31,15 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     const part = params.get("shot") as PartId | null;
     if (part && ["top", "bar", "bot", "q"].includes(part)) { setShot(part); setLive(true); return; }
     let idle = 0;
+    let usedIdle = false;
     const start = () => {
       const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      idle = ric ? ric(() => setLive(true), { timeout: 800 }) : window.setTimeout(() => setLive(true), 200);
+      if (ric) { idle = ric(() => setLive(true), { timeout: 800 }); usedIdle = true; }
+      else idle = window.setTimeout(() => setLive(true), 200);
     };
     if (!document.documentElement.classList.contains("mw")) start();
     else window.addEventListener(INTRO_DONE_EVENT, start, { once: true });
-    return () => { window.removeEventListener(INTRO_DONE_EVENT, start); window.clearTimeout(idle); };
+    return () => { window.removeEventListener(INTRO_DONE_EVENT, start); if (usedIdle) window.cancelIdleCallback?.(idle); else window.clearTimeout(idle); };
   }, [allowLive]);
 
   // lean toward the pointer (mouse only)

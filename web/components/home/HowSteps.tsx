@@ -1,6 +1,7 @@
 "use client";
+import { useWide } from "@/lib/motion/useWide";
 import { useEffect, useRef, useState } from "react";
-import { isWideScreen, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+import { prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { CROP_H, CROP_W, FOUND, MARKS, pct } from "@/lib/q16-scene";
 import reel from "@/lib/reel.json";
 import { Q16Page } from "./Q16Page";
@@ -67,9 +68,10 @@ export function HowSteps() {
   const root = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
 
+  const wide = useWide();
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !isWideScreen()) return;
+    if (!el || prefersReducedMotion() || !wide) return;
     const gsap = setupGsap();
     const ctx = gsap.context(() => {
       gsap.timeline({
@@ -84,7 +86,7 @@ export function HowSteps() {
       }).fromTo(".hs-bar-fill", { scaleY: 0 }, { scaleY: 1, ease: "none" });
     }, el);
     return () => ctx.revert();
-  }, []);
+  }, [wide]);
 
   return (
     <section ref={root} className="hs" aria-labelledby="hs-title">

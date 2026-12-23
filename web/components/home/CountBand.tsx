@@ -1,6 +1,7 @@
 "use client";
+import { useWide } from "@/lib/motion/useWide";
 import { useEffect, useRef } from "react";
-import { countUp, isWideScreen, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+import { countUp, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 
 /** From data/HOW-COMMON.md: "New York had 133 flagged expressions among 133 detected candidates in 6 checked PDFs." */
 const FLAGGED = 133;
@@ -10,6 +11,7 @@ const FOUND = 133;
 export function CountBand() {
   const root = useRef<HTMLElement>(null);
 
+  const wide = useWide();
   useEffect(() => {
     const el = root.current;
     if (!el || prefersReducedMotion()) return;
@@ -19,7 +21,7 @@ export function CountBand() {
       // the nav turns light while the cobalt band sits under it
       gsap.timeline({ scrollTrigger: { trigger: el, start: "top 60px", end: "bottom 60px",
         onToggle: (s) => document.documentElement.classList.toggle("on-dark", s.isActive) } });
-      if (isWideScreen()) {
+      if (wide) {
         // wide screens: the band holds still while scrolling counts every flagged expression, one by one
         const n = { v: 0 };
         num.textContent = "0";
@@ -37,7 +39,7 @@ export function CountBand() {
       gsap.to(".cb-line", { xPercent: -6, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
     }, el);
     return () => { ctx.revert(); document.documentElement.classList.remove("on-dark"); };
-  }, []);
+  }, [wide]);
 
   return (
     <section ref={root} className="cb" data-dark aria-labelledby="cb-title">

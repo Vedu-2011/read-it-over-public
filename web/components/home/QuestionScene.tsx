@@ -1,6 +1,7 @@
 "use client";
+import { useWide } from "@/lib/motion/useWide";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EASE, isWideScreen, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
 import { FILE_SAYS, FIXED_SAYS } from "@/lib/hear";
 import { CROP_W, FOUND, lineTargets } from "@/lib/q16-scene";
@@ -46,9 +47,10 @@ export function QuestionScene() {
     else window.scrollTo({ top: y });
   }, []);
 
+  const wide = useWide();
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !isWideScreen()) return;
+    if (!el || prefersReducedMotion() || !wide) return;
     const gsap = setupGsap();
     const ctx = gsap.context(() => {
       const page = el.querySelector<HTMLElement>(".qs-page")!;
@@ -117,7 +119,7 @@ export function QuestionScene() {
       ctx.revert();
       document.documentElement.classList.remove("on-dark");
     };
-  }, []);
+  }, [wide]);
 
   // one key flips between the two halves while the scene is on screen
   useEffect(() => {

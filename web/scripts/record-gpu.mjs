@@ -36,7 +36,7 @@ if (box) {
 }
 
 const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-const scrollMs = SECONDS * 1000 - INTRO_MS - PRESS_MS - 600;
+const scrollMs = Math.max(1000, SECONDS * 1000 - INTRO_MS - PRESS_MS - 600); // never zero, or the loop below never ends
 // time-based: each wheel call takes a different time, so send whatever distance is due by now
 const start = Date.now();
 let sent = 0;

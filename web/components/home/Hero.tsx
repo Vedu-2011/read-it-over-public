@@ -97,6 +97,7 @@ export function Hero() {
       className="frac-btn"
       onClick={press}
       aria-describedby="hero-caption"
+      aria-pressed={phase !== "idle"}
       data-intro
       data-testid={wide ? "hear-fraction" : "hear-fraction-narrow"}
     >

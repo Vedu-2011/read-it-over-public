@@ -24,6 +24,19 @@ export interface Line {
 
 const MS_PER_CHAR = 68;
 
+/** Plays the timed motion with no voice: used when the device has no voice, or the voice fails before it starts. */
+function playOnTimer(lines: Line[], timers: ReturnType<typeof setTimeout>[], isStopped: () => boolean, finish: () => void) {
+  let t = 0;
+  lines.forEach((l) => {
+    if (l.at) { const a = l.at; timers.push(setTimeout(() => !isStopped() && a.run(), t + a.char * MS_PER_CHAR)); }
+    t += l.text.length * MS_PER_CHAR + 400;
+  });
+  timers.push(setTimeout(finish, t));
+}
+
+/** Utterances kept here so the browser cannot garbage-collect them mid-sentence (then onend never fires). */
+let liveUtterances: SpeechSynthesisUtterance[] = [];
+
 /** Says the lines one after another with the browser's own synthetic voice. Only ever called from a button press.
  *  Returns a stop function. `onDone` runs once at the end or on stop. */
 let current: (() => void) | null = null;
@@ -31,44 +44,52 @@ let current: (() => void) | null = null;
 export function sayLines(lines: Line[], onDone: () => void): () => void {
   current?.(); // one voice at a time across the whole page
   let stopped = false;
+  const isStopped = () => stopped;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const finish = () => {
     if (stopped) return;
     stopped = true;
     timers.forEach(clearTimeout);
+    liveUtterances = [];
     if (current === stop) current = null;
     onDone();
   };
   let stop = finish;
   if (!speechSupported()) {
     // no voice on this device: still play the motion on a timer, so the press is never dead
-    let t = 0;
-    lines.forEach((l) => {
-      if (l.at) { const a = l.at; timers.push(setTimeout(() => !stopped && a.run(), t + a.char * MS_PER_CHAR)); }
-      t += l.text.length * MS_PER_CHAR + 400;
-    });
-    timers.push(setTimeout(finish, t));
+    playOnTimer(lines, timers, isStopped, finish);
     current = stop;
     return stop;
   }
   const synth = window.speechSynthesis;
   synth.cancel();
   const voice = pickVoice();
-  lines.forEach((l, i) => {
+  let started = false;
+  let fellBack = false;
+  const onFail = () => {
+    if (started || fellBack) { finish(); return; }
+    // the voice failed before saying anything (no voices installed, synthesis error): keep the motion going
+    fellBack = true;
+    synth.cancel();
+    playOnTimer(lines, timers, isStopped, finish);
+  };
+  liveUtterances = lines.map((l, i) => {
     const u = new SpeechSynthesisUtterance(l.text);
     if (voice) u.voice = voice;
     u.lang = voice?.lang || "en-US";
     u.rate = 0.92;
     let fired = false;
-    const fire = () => { if (!fired && !stopped) { fired = true; l.at?.run(); } };
-    if (l.at) {
-      const at = l.at;
-      u.onstart = () => timers.push(setTimeout(fire, (at.char * MS_PER_CHAR) / u.rate + 250));
-      u.onboundary = (e) => { if (e.charIndex >= at.char) fire(); };
-    }
-    if (i === lines.length - 1) { u.onend = finish; u.onerror = finish; }
-    synth.speak(u);
+    const fire = () => { if (!fired && !stopped && !fellBack) { fired = true; l.at?.run(); } };
+    u.onstart = () => {
+      started = true;
+      if (l.at) { const at = l.at; timers.push(setTimeout(fire, (at.char * MS_PER_CHAR) / u.rate + 250)); }
+    };
+    if (l.at) { const at = l.at; u.onboundary = (e) => { if (e.charIndex >= at.char) fire(); }; }
+    u.onerror = onFail;
+    if (i === lines.length - 1) u.onend = () => { if (!fellBack) finish(); };
+    return u;
   });
+  liveUtterances.forEach((u) => synth.speak(u));
   stop = () => { finish(); synth.cancel(); };
   current = stop;
   return stop;

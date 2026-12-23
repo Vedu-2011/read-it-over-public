@@ -1,4 +1,5 @@
 "use client";
+import { useWide } from "@/lib/motion/useWide";
 import { useEffect, useRef, useState } from "react";
 import { isWideScreen, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { sayLines } from "@/lib/hear";
@@ -60,9 +61,10 @@ export function Reel() {
     });
   };
 
+  const wide = useWide();
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !isWideScreen()) return;
+    if (!el || prefersReducedMotion() || !wide) return;
     const gsap = setupGsap();
     const ctx = gsap.context(() => {
       const row = el.querySelector<HTMLElement>(".rl-row")!;
@@ -83,7 +85,7 @@ export function Reel() {
       });
     }, el);
     return () => ctx.revert();
-  }, []);
+  }, [wide]);
 
   // keep a focused tile on screen while the row is pinned and moved by scroll
   const onFocus = (e: React.FocusEvent<HTMLElement>) => {
