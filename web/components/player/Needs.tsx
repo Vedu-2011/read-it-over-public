@@ -1,0 +1,95 @@
+"use client";
+import { useState } from "react";
+import type { Reading } from "@/lib/types";
+import { whyText } from "@/lib/readings";
+
+export interface NeedsProps {
+  items: Reading[];
+  answers: Record<string, string>;
+  crops: Record<string, string>;
+  onHear: (text: string) => void;
+  onAnswer: (id: string, text: string | null) => void;
+}
+
+/** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
+export function Needs({ items, answers, crops, onHear, onAnswer }: NeedsProps) {
+  if (!items.length) return null;
+  const left = items.filter((r) => !answers[r.id]).length;
+  return (
+    <section className="pl-needs" aria-labelledby="pl-needs-title" data-testid="needs">
+      <h2 id="pl-needs-title" className="pl-h2">
+        {left ? `${left} ${left === 1 ? "piece needs" : "pieces need"} you` : "All checked by you"}
+      </h2>
+      <p className="pl-sub">I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so I won&apos;t guess on my own.</p>
+      <ol className="pl-need-list">
+        {items.map((r) => (
+          <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} onHear={onHear} onAnswer={onAnswer} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Need({ r, answer, crop, onHear, onAnswer }: { r: Reading; answer?: string; crop?: string; onHear: (t: string) => void; onAnswer: (id: string, t: string | null) => void }) {
+  const [typed, setTyped] = useState("");
+  const inputId = `pl-type-${r.id}`;
+  return (
+    <li className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
+      <div className="pl-need-crop">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {crop ? <img src={crop} alt={`The marks on page ${r.page}`} /> : <span>Page {r.page}</span>}
+      </div>
+      <div className="pl-need-body">
+        <p className="pl-need-tag">{answer ? "Done" : "Can't tell"} · page {r.page}</p>
+        {answer ? (
+          <>
+            <p className="pl-need-answer">
+              It will say: <strong>{answer}</strong>
+            </p>
+            <button type="button" className="pl-btn-quiet" onClick={() => onAnswer(r.id, null)}>
+              Change
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="pl-need-why">{whyText(r)}</p>
+            {r.speech ? (
+              <p className="pl-need-guess">
+                My guess: <strong>{r.speech}</strong>
+              </p>
+            ) : (
+              <p className="pl-need-guess">I don&apos;t have a guess for this one.</p>
+            )}
+            <div className="pl-need-actions">
+              {r.speech && (
+                <>
+                  <button type="button" className="pl-btn-quiet" onClick={() => onHear(r.speech)} data-testid="hear-guess">
+                    Hear my guess
+                  </button>
+                  <button type="button" className="pl-btn" onClick={() => onAnswer(r.id, r.speech)} data-testid="use-guess">
+                    Use my guess
+                  </button>
+                </>
+              )}
+            </div>
+            <form
+              className="pl-need-type"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (typed.trim()) onAnswer(r.id, typed.trim());
+              }}
+            >
+              <label htmlFor={inputId}>Or type how it should be said</label>
+              <div className="pl-need-row">
+                <input id={inputId} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="three fourths" autoComplete="off" data-testid="type-answer" />
+                <button type="submit" className="pl-btn" disabled={!typed.trim()} data-testid="done-typed">
+                  Done
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}

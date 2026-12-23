@@ -86,7 +86,7 @@ describe("explore by keyboard", () => {
   });
   it("lights only the marks of the part", () => {
     const top = partRect(q16, [0]);
-    expect(top[1]).toBeGreaterThan(q16.tree && (q16.tree as MathNode).bar![1]);
+    expect(top[1]).toBeGreaterThan((q16.tree as MathNode).bar![1]);
     expect(partRect(q16, null)).toEqual(q16.bbox);
   });
   it("says numbers and nested parts plainly", () => {

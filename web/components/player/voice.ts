@@ -1,0 +1,164 @@
+"use client";
+// Reads lines one after another with the browser's own synthetic voice and reports the word being said.
+// If the device has no voice, or the voice sends no word events, the highlight steps on a timer, so play is never dead.
+// Nothing here runs without a press.
+import type { Line, Spot } from "./script";
+
+export interface Cursor extends Spot {
+  /** character range of the current word inside the piece */
+  from: number;
+  to: number;
+}
+
+export interface ReaderEvents {
+  onWord: (c: Cursor) => void;
+  onEnd: () => void;
+}
+
+const MS_PER_CHAR = 58;
+const MS_PER_WORD = 120;
+const LINE_GAP_MS = 260;
+const START_WAIT_MS = 1100; // voice never started by then: use the timer for the rest of the play
+const BOUNDARY_WAIT_MS = 650; // voice started but sends no word events: step words on a timer until it ends
+const RATE = 0.95;
+
+let deadVoice = false; // once the voice fails to start, later lines go straight to the timer
+
+function canSpeak(): boolean {
+  return !deadVoice && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+}
+
+function pickVoice(): SpeechSynthesisVoice | null {
+  const voices = window.speechSynthesis.getVoices();
+  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
+  return english.find((v) => v.localService && v.lang === "en-US") || english.find((v) => v.localService) || english[0] || null;
+}
+
+interface WordSpan {
+  piece: number;
+  from: number;
+  to: number;
+  at: number; // char offset in the spoken text
+}
+
+function wordsOf(line: Line, fromPiece: number): { text: string; offset: number; words: WordSpan[] } {
+  const offset = line.pieces[fromPiece]?.start ?? 0;
+  const text = line.text.slice(offset);
+  const words: WordSpan[] = [];
+  line.pieces.forEach((p, pi) => {
+    if (pi < fromPiece) return;
+    const re = /\S+/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(p.text))) words.push({ piece: pi, from: m.index, to: m.index + m[0].length, at: p.start - offset + m.index });
+  });
+  return { text, offset, words };
+}
+
+let alive: SpeechSynthesisUtterance[] = []; // kept so the browser cannot collect an utterance mid-sentence
+
+/** Plays from `spot` to the end. Returns stop(). */
+export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => void {
+  let stopped = false;
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => !stopped && fn(), ms));
+  const clearTimers = () => {
+    timers.forEach(clearTimeout);
+    timers = [];
+  };
+
+  const sayLine = (li: number, fromPiece: number) => {
+    if (stopped) return;
+    if (li >= lines.length) {
+      stopped = true;
+      ev.onEnd();
+      return;
+    }
+    const line = lines[li];
+    const { text, words } = wordsOf(line, fromPiece);
+    if (!words.length) return sayLine(li + 1, 0);
+    let done = false;
+    let lastWord = -1;
+    const show = (wi: number) => {
+      if (wi <= lastWord && wi !== 0) return;
+      lastWord = wi;
+      const w = words[Math.min(wi, words.length - 1)];
+      ev.onWord({ line: li, piece: w.piece, from: w.from, to: w.to });
+    };
+    const next = () => {
+      if (done || stopped) return;
+      done = true;
+      clearTimers();
+      later(() => sayLine(li + 1, 0), LINE_GAP_MS);
+    };
+    const stepWords = (wi: number) => {
+      if (stopped || done) return;
+      if (wi >= words.length) return;
+      show(wi);
+      const len = words[wi].to - words[wi].from;
+      later(() => stepWords(wi + 1), (len * MS_PER_CHAR + MS_PER_WORD) / RATE);
+    };
+    const onTimer = () => {
+      // timer only: step every word, then move on
+      let t = 0;
+      words.forEach((w, wi) => {
+        later(() => show(wi), t);
+        t += ((w.to - w.from) * MS_PER_CHAR + MS_PER_WORD) / RATE;
+      });
+      later(next, t);
+    };
+
+    show(0);
+    if (!canSpeak()) return onTimer();
+
+    const synth = window.speechSynthesis;
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = pickVoice();
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang || "en-US";
+    u.rate = RATE;
+    let started = false;
+    let sawBoundary = false;
+    u.onstart = () => {
+      started = true;
+      later(() => {
+        if (!sawBoundary) stepWords(1);
+      }, BOUNDARY_WAIT_MS);
+    };
+    u.onboundary = (e) => {
+      if (e.name && e.name !== "word") return;
+      sawBoundary = true;
+      let wi = 0;
+      for (let k = words.length - 1; k >= 0; k--) if (e.charIndex >= words[k].at) { wi = k; break; }
+      show(wi);
+    };
+    u.onend = next;
+    u.onerror = (e) => {
+      if (stopped || (e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
+      next();
+    };
+    alive = [...alive.slice(-6), u];
+    synth.speak(u);
+    later(() => {
+      if (started || done) return;
+      deadVoice = true;
+      synth.cancel();
+      onTimer();
+    }, START_WAIT_MS);
+  };
+
+  sayLine(spot.line, spot.piece);
+
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    clearTimers();
+    if (canSpeak()) window.speechSynthesis.cancel();
+  };
+}
+
+/** Says one short thing (a fraction, a part of it). Returns stop(). */
+export function sayOnce(text: string, onEnd?: () => void): () => void {
+  if (!text) return () => {};
+  const line: Line = { page: 0, text, pieces: [{ text, page: 0, rect: [0, 0, 0, 0], start: 0 }] };
+  return readFrom([line], { line: 0, piece: 0 }, { onWord: () => {}, onEnd: () => onEnd?.() });
+}
