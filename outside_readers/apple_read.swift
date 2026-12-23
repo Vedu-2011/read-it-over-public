@@ -211,6 +211,18 @@ while i + 1 < args.count {
 let v = ProcessInfo.processInfo.operatingSystemVersionString
 let result: [String: Any] = ["reader": "macOS PDFKit + CoreGraphics (\(v))", "files": files, "pictures": pictures,
                              "dpi": Int(DPI)]
-let data = try! JSONSerialization.data(withJSONObject: result, options: [])
-try! data.write(to: URL(fileURLWithPath: outPath))
+// PDFKit can hand back text with a lone UTF-16 half; JSON cannot hold that, so swap it for U+FFFD before saving.
+func scrub(_ v: Any) -> Any {
+    if let s = v as? String { return String(decoding: Array(s.utf16), as: UTF16.self) }
+    if let d = v as? [String: Any] { return d.mapValues(scrub) }
+    if let a = v as? [Any] { return a.map(scrub) }
+    return v
+}
+do {
+    let data = try JSONSerialization.data(withJSONObject: scrub(result), options: [])
+    try data.write(to: URL(fileURLWithPath: outPath))
+} catch {
+    FileHandle.standardError.write("could not save \(outPath): \(error)\n".data(using: .utf8)!)
+    exit(1)
+}
 print("macOS PDFKit + CoreGraphics: \(files.count) files -> \(outPath)")

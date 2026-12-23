@@ -6,7 +6,10 @@ Called by run.py. A "sure reading" is one the engine marked status "ok". For eac
   place   the words the reader gives just before the tag sit before the formula on the page and the words just
           after it sit after it (same line: left to right; else top to bottom, from the reader's own boxes), or
           before + the tag's glyphs + after appear back to back in the same reader's text of the ORIGINAL page.
-yes = all three; no = any fails; cannot tell = the reader could not open the file or gave no words to compare.
+yes = found, once, and both sides by page position (or the page edge);
+kept order = found and once, but one side only matches the ORIGINAL file's own order (the fix did not move it, and
+          the reader's boxes do not confirm it is the page order);
+no = any fails; cannot tell = the reader could not open the file or gave no words to compare.
 Sure readings the engine chose not to write (page already tagged, broken page, ...) are counted apart, with why.
 """
 from __future__ import annotations
@@ -118,22 +121,25 @@ def reads_before(x: list[float], y: list[float]) -> bool:
 
 
 def place(units: list[dict], i: int, original: str) -> tuple[bool, str]:
-    """Right place if the words read just before and just after sit before and after the formula on the page,
-    or if before + glyphs + after is exactly the original page text there (the order did not change)."""
+    """Each side is right if the words read there sit on that side of the formula on the page (reader's boxes), or
+    if those words already came right there, next to the formula's glyphs, in the reader's text of the ORIGINAL file
+    (the fix kept the file's own order). Returns (ok, how)."""
     pre, post = context(units, i)
     inner = squash(units[i]["text"])
-    if inner and pre + inner + post in original:
-        return True, "same order as the original text"
     me, prev, nxt = union(units[i]["boxes"]), neighbour(units, i, -1), neighbour(units, i, 1)
-    if not me:
-        return False, f"no box from the reader and '{pre}|{inner}|{post}' is not in the original text"
-    ok_prev = prev is None or reads_before(prev, me)
-    ok_next = nxt is None or reads_before(me, nxt)
-    if ok_prev and ok_next:
-        return True, "page position"
-    side = "before" if not ok_prev else "after"
-    return False, f"the words read {side} it ('{pre if side == 'before' else post}') are not {side} it on the page " \
-                  f"(boxes {[round(v) for v in (prev if side == 'before' else nxt)]} vs {[round(v) for v in me]})"
+    how = []
+    for side, words, box, ordered in (("before", pre, prev, lambda: reads_before(prev, me)),
+                                      ("after", post, nxt, lambda: reads_before(me, nxt))):
+        if box is None or not words:
+            how.append("edge")
+        elif me and ordered():
+            how.append("page position")
+        elif inner and (pre + inner if side == "before" else inner + post) in original:
+            how.append("file order")
+        else:
+            where = f" (boxes {[round(v) for v in box]} vs {[round(v) for v in me]})" if me else " (no box)"
+            return False, f"the words read {side} it ('{words}') are not {side} it on the page{where}"
+    return True, " + ".join(how)
 
 
 def natural(rid: str) -> list:
@@ -177,7 +183,8 @@ def check_tags(units, before_text, readings: list[dict]) -> dict[str, tuple[str,
                 out[r["id"]] = ("cannot tell", "reader gave no glyphs or box under the tag")
                 continue
             ok, why = place(units, i, original)
-            out[r["id"]] = ("yes", why) if ok else ("no", "place: " + why)
+            verdict = ("kept order" if "file order" in why else "yes") if ok else "no"
+            out[r["id"]] = (verdict, why if ok else "place: " + why)
     return out
 
 
@@ -277,6 +284,8 @@ def num(v):
 # ---------- the whole run ----------
 
 def analyse(out: Path, names: list[str]) -> dict:
+    from .explain import explain  # explain uses this module's helpers
+
     files = out / "files"
     pdfjs, pdfium, apple, chrome = (load(out, f) for f in ("pdfjs.json", "pdfium.json", "apple.json", "chrome.json"))
     pix_pdfium, checkers = load(out, "pdfium-pixels.json"), load(out, "checkers.json")
@@ -305,6 +314,8 @@ def analyse(out: Path, names: list[str]) -> dict:
             for page, group in by_page.items():
                 v.update(check_text(page_text(reader, data, fixed, page), page_text(reader, data, orig, page), group))
             verdicts[reader] = v
+
+        causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS})
 
         views = {}
         for reader, data in (("pdf.js", pdfjs), ("PDFium", pdfium), ("macOS PDFKit", apple),
@@ -339,6 +350,7 @@ def analyse(out: Path, names: list[str]) -> dict:
             "sure": len(sure), "written": len(written), "sure_not_written": dict(not_written),
             "verdicts": {r: {i: list(x) for i, x in v.items()} for r, v in verdicts.items()},
             "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
+            "causes": causes,
             "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
             "drawing_commands_same_on_changed_pages": {str(k): v for k, v in drawing.items()}, "warnings": warn,
             "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
@@ -367,22 +379,35 @@ def tables(result: dict) -> str:
         skipped.update(f["sure_not_written"])
     lines += [f"Sure readings: {sure}. Written into the fixed files: {written}. Not written on purpose: "
               + (", ".join(f"{v} ({k})" for k, v in skipped.items()) or "none") + ".", "",
-              "| Reader | yes | no | cannot tell |", "|---|---:|---:|---:|"]
+              "| Reader | yes | kept order | no | cannot tell |", "|---|---:|---:|---:|---:|"]
     for r in readers:
-        lines.append(f"| {r} | {total[r]['yes']} | {total[r]['no']} | {total[r]['cannot tell']} |")
-    lines += ["", "Per file (yes / no / cannot tell):", "",
+        lines.append(f"| {r} | {total[r]['yes']} | {total[r]['kept order']} | {total[r]['no']} | "
+                     f"{total[r]['cannot tell']} |")
+    lines += ["", "Per file (yes / kept order / no / cannot tell):", "",
               "| File | sure | written | " + " | ".join(readers) + " |", "|---|---:|---:|" + "---|" * len(readers)]
     for name, f in files.items():
-        cells = [f"{f['counts'].get(r, {}).get('yes', 0)} / {f['counts'].get(r, {}).get('no', 0)} / "
-                 f"{f['counts'].get(r, {}).get('cannot tell', 0)}" for r in readers]
+        cells = [" / ".join(str(f["counts"].get(r, {}).get(v, 0)) for v in ("yes", "kept order", "no", "cannot tell"))
+                 for r in readers]
         lines.append(f"| {name} | {f['sure']} | {f['written']} | " + " | ".join(cells) + " |")
+
+    from .explain import CAUSES
+    why_no = {r: Counter() for r in TAG_READERS}
+    for f in files.values():
+        for r in TAG_READERS:
+            why_no[r].update(f.get("causes", {}).get(r, {}).values())
+    kinds = list(CAUSES) + sorted({k for c in why_no.values() for k in c} - set(CAUSES))
+    lines += ["", "Why each no (place failures):", "", "| Reader | " + " | ".join(kinds) + " |",
+              "|---|" + "---:|" * len(kinds)]
+    for r in TAG_READERS:
+        lines.append(f"| {r} | " + " | ".join(str(why_no[r][k]) for k in kinds) + " |")
 
     lines += ["", "Every no and cannot tell (tag readers):", ""]
     for name, f in files.items():
         for r in TAG_READERS:
             for rid, (v, why) in f["verdicts"].get(r, {}).items():
-                if v != "yes":
-                    lines.append(f"- {name} {rid} — {r}: {v}: {why}")
+                if v in ("no", "cannot tell"):
+                    c = f.get("causes", {}).get(r, {}).get(rid)
+                    lines.append(f"- {name} {rid} — {r}: {v}" + (f" [{c}]" if c else "") + f": {why}")
 
     lines += ["", "Before vs after (anything not the same):", ""]
     clean = 0
