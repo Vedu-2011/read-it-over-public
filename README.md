@@ -1,7 +1,7 @@
 # Read It Over
 
 Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
-On page 9 of the New York 2023 grade 3 released math test, question 16 asks "Which fraction is equivalent to
+In the New York 2023 grade 3 released math test (page 9 of the PDF), question 16 asks "Which fraction is equivalent to
 4/4?". In the original file, the text, in the order it's stored, gives "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
 choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.
@@ -62,7 +62,7 @@ An earlier build, with 22 of those expressions, was checked in five ways:
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
-NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
+NY 2023 tests, grades 3 to 8, 198 pages at 60 dpi, 0 pages look different (`docs/evidence/poppler-check.json`).
 
 Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (762 pass, 1 known edge case marked xfail).
 
@@ -83,10 +83,12 @@ expressions from 17 openly licensed worksheets and lessons, not state tests. The
 | Found | 55% (34% to 74%) | 81% (72% to 89%) |
 | Right, other wording allowed | 29% (16% to 44%) | 76% (68% to 83%) |
 | Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
-| Said ok, but not what the label says | 2% (0% to 5%) | 2% (0% to 5%) |
+| Said ok, but not what the label says, other wording allowed | 2% (0% to 5%) | 2% (0% to 5%) |
 
-The last row is 4 readings. I looked at all 4 on the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
+The app also gave 113 readings that match no label: 95 on pages where only some of the math was labelled, 18 elsewhere. I did not
+check them all. The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
+readings are right. I tuned on these pages, so this is practice too. It is about reading,
+not writing: 144 of the 201 sit in PDFs that already have tags, and the app doesn't write into tagged pages yet. Sixteen other worksheets are kept closed for one test run.
 
 A finder that never saw any 2023 test still marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
@@ -94,7 +96,7 @@ earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
 The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chromium the 29-page NY grade 3
 file takes 5.1 processor seconds to read and fix, and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
-fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. The slowest algebra book pages take 0.49
+fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. Loading the engine takes about 8 seconds first. The slowest algebra book pages take 0.49
 processor seconds a page. On all six files I timed, the fixed file is byte-identical to the one desktop Python makes
 (`docs/evidence/browser-speed.json`). Phones and school laptops will be slower; I have not timed one.
 
@@ -107,7 +109,7 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
   It got 103 of the 108 labels (my app 90). On five New York tests (grades 4 to 8), 111 of the 158 expressions my app reads
   came back right. The rest were mostly "can't tell".
 - **157 of my app's 158 confident readings on those five tests match what Claude read from the pictures.** The other one is
-  "x equals blank" for a printed "x = ______". Claude's list does not have it; I looked at the page and the reading is right.
+  "x equals blank" for a printed "x = ______". Claude's list does not have it; On the page, the reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
   app reads more now.
 
@@ -138,4 +140,5 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
-- The NY 2023 grade 3 file is the DEV file. The frozen test files have not been opened.
+- The NY 2023 grade 3 file is the DEV file. The engine has not run on a frozen test file. One logged run counted Frozen A's labels
+  (`bench/RUNS.md`).
