@@ -120,10 +120,11 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
       const len = words[wi].to - words[wi].from;
       later(() => stepWords(wi + 1), (len * MS_PER_CHAR + MS_PER_WORD) / RATE);
     };
-    const onTimer = () => {
+    const onTimer = (first = 0) => {
       // timer only: step every word, then move on
       let t = 0;
       words.forEach((w, wi) => {
+        if (wi < first) return;
         later(() => show(wi), t);
         t += ((w.to - w.from) * MS_PER_CHAR + MS_PER_WORD) / RATE;
       });
@@ -131,8 +132,8 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
     };
 
     show(0);
-    if (silentPlay || !canSpeak()) return onTimer();
-    const voice = pickVoice();
+    if (silentPlay) return onTimer();
+    const voice = canSpeak() ? pickVoice() : null;
     if (!voice) {
       goSilent();
       return onTimer();
@@ -161,8 +162,12 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
     };
     u.onend = next;
     u.onerror = (e) => {
-      if (stopped || (e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
-      next();
+      if (stopped || done || (e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
+      // the voice broke: the words go on lighting up, from the one it stopped at
+      u.onstart = u.onboundary = u.onend = u.onerror = null;
+      clearTimers();
+      goSilent();
+      onTimer(Math.max(0, lastWord));
     };
     alive = [...alive.slice(-6), u];
     synth.speak(u);

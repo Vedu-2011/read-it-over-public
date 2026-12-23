@@ -54,7 +54,7 @@ export function StoredRows() {
         {LINES.map((l) => <MarkRow key={l.placed[0].m.id} line={l} now={now ?? ORDER.length} />)}
       </div>
       <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" testId="hear-file" onWord={(c) => setNow(c === null ? null : fileWordAt(c))} />
-      <p className="qs-kicker-s">Question 16 · New York&rsquo;s 2023 grade 3 math test, page 9</p>
+      <p className="qs-kicker-s">Question 16 · New York&rsquo;s 2023 grade 3 math test, page 8</p>
     </div>
   );
 }

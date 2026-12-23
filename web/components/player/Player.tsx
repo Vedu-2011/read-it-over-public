@@ -227,6 +227,7 @@ export function Player() {
     setExplore(null);
     setTouched(true);
     setPlaying(true);
+    setNoVoice(false); // said again if there is still no voice this time
     stopVoice.current = readFrom({ at: (i) => lines.current[m][i], done: () => lines.current.done }, spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
       onWait: () => setLive("Reading the next page. The voice goes on when it is ready."),
@@ -686,6 +687,7 @@ export function Player() {
       setCursor(null);
       setPressed(null);
       setLive(text);
+      setNoVoice(false);
       stopVoice.current = sayOnce(text, undefined, onSilent);
     },
     [stop, onSilent],

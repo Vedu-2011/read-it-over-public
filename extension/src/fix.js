@@ -295,7 +295,7 @@ $("hear").addEventListener("click", () => {
     u.voice = local;
     speechSynthesis.speak(u);
   }
-  $("heard").textContent = local ? `Saying: “${words}”` : `This computer has no voice of its own to say it. The words are: “${words}”`;
+  $("heard").textContent = local ? `Saying: “${words}”` : `I found no English voice on this computer to say it. The words are: “${words}”`;
   show("heard");
 });
 

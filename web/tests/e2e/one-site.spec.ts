@@ -1,0 +1,162 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { forceFirstCantTell, spoken, test } from "./helpers";
+
+// The whole site as one visit: home, the worksheet player and How, walked the way a judge would.
+const FIRST_WORDS_MS = 10_000;
+const PAGES = ["/", "/fix/", "/how/"];
+
+/** Rolls down the open page like a hand on a wheel, to the end. */
+async function scrollThrough(page: Page) {
+  for (let i = 0; i < 60; i++) {
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(40);
+    if (await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4)) return;
+  }
+}
+
+/** Drops crowded.pdf (7 pieces of math) on the open home page. */
+async function dropOnHome(page: Page) {
+  const file = fs.readFileSync(path.join(import.meta.dirname, "..", "fixtures", "crowded.pdf")).toString("base64");
+  await page.evaluate((b64) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "crowded.pdf", { type: "application/pdf" }));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, file);
+}
+
+for (const [width, height] of [[1440, 900], [375, 812]]) {
+  test(`a judge's visit at ${width}: hear the fraction, open the fixer, first words within 10 seconds, answer a can't tell, download (SAMPLE: first reading forced)`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await forceFirstCantTell(page);
+    await page.setViewportSize({ width, height });
+
+    await page.goto("/");
+    await page.locator('[data-testid^="hear-fraction"]:visible').first().click();
+    await expect.poll(() => spoken(page)).toContain("Which fraction is equivalent to four fourths?");
+    await page.mouse.move(width / 2, height / 2);
+    await scrollThrough(page);
+    const cta = page.getByTestId("fix-cta");
+    await expect(cta).toBeVisible();
+
+    const before = (await spoken(page)).length;
+    await cta.click();
+    await page.waitForURL("**/fix/");
+    const opened = Date.now();
+    await page.locator('[data-testid="sample"]:visible').first().click();
+    await page.locator('[data-testid="play"]:visible').first().click();
+    await expect.poll(async () => (await spoken(page)).length, { intervals: [50] }).toBeGreaterThan(before);
+    expect(Date.now() - opened).toBeLessThan(FIRST_WORDS_MS);
+    await expect(page.locator(".pl-caption-word:visible").first()).toBeVisible(); // a word is lit
+
+    await page.getByTestId("type-answer").first().fill("four fourths", { timeout: 90_000 });
+    await page.getByTestId("done-typed").first().click();
+    await expect(page.getByTestId("need").first()).toContainText("It will say: four fourths");
+    const save = page.getByTestId("download-pdf");
+    await expect(save).toBeEnabled({ timeout: 60_000 });
+    const [pdf] = await Promise.all([page.waitForEvent("download"), save.click()]);
+    expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("four fourths"))).toBe(true);
+
+    // and on to How, and home again: nowhere to get stuck
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+    await page.waitForURL("**/how/");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+    await expect(page.locator('[data-testid^="hear-fraction"]:visible').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("a PDF dropped on the home page opens in the fixer and is read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await dropOnHome(page);
+  await page.waitForURL("**/fix/");
+  await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+});
+
+test("one site: the same header, footer, letters and paper on every page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const looks = [];
+  for (const url of PAGES) {
+    await page.goto(url);
+    looks.push(await page.evaluate(() => {
+      const nav = document.querySelectorAll("nav");
+      const css = (el: Element) => { const s = getComputedStyle(el); return [s.fontFamily, s.color, s.backgroundColor].join(" | "); };
+      return {
+        navs: nav.length,
+        links: [...nav[0].querySelectorAll("a")].map((a) => a.getAttribute("href")),
+        foot: document.querySelector(".site-foot")?.textContent,
+        body: css(document.body),
+        h1: getComputedStyle(document.querySelector("h1")!).fontFamily,
+      };
+    }));
+  }
+  expect(looks[0].navs).toBe(1);
+  expect(looks[1]).toEqual(looks[0]);
+  expect(looks[2]).toEqual(looks[0]);
+});
+
+/** A voice that behaves like a real one in a bad moment. It makes no sound: it only writes down what was asked of it. */
+async function troubledVoice(page: Page, breaks: boolean) {
+  await page.addInitScript((broken) => {
+    const calls: string[] = [];
+    Object.assign(window, { __calls: calls });
+    const synth = window.speechSynthesis; // already the silent one
+    let last: SpeechSynthesisUtterance | null = null;
+    const report = (u: SpeechSynthesisUtterance, error: string) => setTimeout(() => u.onerror?.(Object.assign(new Event("error"), { error }) as SpeechSynthesisErrorEvent), 20);
+    synth.speak = (u) => {
+      calls.push(`speak ${u.text}`);
+      last = u;
+      if (broken) report(u, "synthesis-failed");
+    };
+    synth.cancel = () => {
+      calls.push("cancel");
+      if (last) report(last, "canceled");
+      last = null;
+    };
+  }, breaks);
+}
+const calls = (page: Page) => page.evaluate(() => (window as unknown as { __calls: string[] }).__calls);
+
+test("one press right after another on home: the late goodbye of the first line never cuts off the second", async ({ page }) => {
+  await troubledVoice(page, false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const tiles = page.getByTestId("reel-tile");
+  await tiles.nth(0).evaluate((el: HTMLElement) => el.click());
+  await tiles.nth(1).evaluate((el: HTMLElement) => el.click());
+  await page.waitForTimeout(300);
+  const heard = await calls(page);
+  expect(heard.filter((c) => c.startsWith("speak"))).toHaveLength(2);
+  expect(heard.at(-1)).toMatch(/^speak/);
+});
+
+test("a voice that breaks: the words keep lighting up one by one and the page says why there is no sound", async ({ page }) => {
+  await troubledVoice(page, true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await page.locator('[data-testid="play"]:visible').first().click();
+  await expect(page.getByTestId("no-voice").first()).toBeVisible();
+  const word = page.locator(".pl-caption-word:visible").first();
+  await expect(word).toHaveText("rule", { timeout: 10_000 }); // still on the first line, not racing down the page
+  expect((await calls(page)).filter((c) => c.startsWith("speak"))).toHaveLength(1);
+});
+
+test("leaving /fix in the middle of a file and dropping another on home: only the new one is read", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.join(import.meta.dirname, "..", "fixtures", "mixed.pdf"));
+  await expect(page.locator(".pl-file")).toHaveText("mixed.pdf");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await expect(page.getByTestId("hear-fraction")).toBeVisible();
+  await dropOnHome(page);
+  await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+});

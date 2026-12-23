@@ -195,7 +195,7 @@ export function QuestionScene() {
 
       {/* with motion: one full-screen scene, turned upright on a tall screen */}
       <div className="qs-pin qs-wide" data-part="page">
-        <p className="qs-kicker" aria-hidden="true"><b>Question 16</b> New York&rsquo;s 2023 grade 3 math test, page 9</p>
+        <p className="qs-kicker" aria-hidden="true"><b>Question 16</b> New York&rsquo;s 2023 grade 3 math test, page 8</p>
         <div className="qs-sheet" aria-hidden="true" style={{ aspectRatio: `${PAGE_W} / ${PAGE_H}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/q16/page9.webp" alt="" width={2448} height={3168} loading="lazy" decoding="async" />

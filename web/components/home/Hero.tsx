@@ -120,7 +120,7 @@ export function Hero() {
       <p id="hero-caption" className="hero-caption" aria-live="polite" data-phase={phase}>
         {phase === "before" && (
           <>
-            <span className="cap-label">Your computer&rsquo;s voice reads the file:</span> <Words text={HERO_BEFORE} />
+            <span className="cap-label">Before Read It Over:</span> <Words text={HERO_BEFORE} />
           </>
         )}
         {phase === "after" && (
