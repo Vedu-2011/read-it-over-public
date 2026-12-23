@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
-from .tree import BLANK, children, glyph_ids
+from .tree import BLANK, children, glyph_ids, printed_lines
 
 NUMBER_SPACE = 0.2    # digits of one number this far apart (em) may be two numbers split by a word space (Times 0.25,
                       # Helvetica 0.278; real digits in DEV and TRAIN sit at most 0.146 apart)
@@ -52,7 +52,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _whole_number_before(page, tree, used)
     out += _turned_text(page, used)
     out += _painted_over(page, used)
-    out += _line_wrap(page, used)
+    out += _line_wrap(page, used, [set(glyph_ids(t)) for t in printed_lines(tree)])
     out += _odd_widths(page, used)
     out += sorted({why for i, why in page.maybe_labels.items() if i in used})
     for node in _walk(tree):
@@ -233,8 +233,15 @@ def _painted_over(page: PageContent, used: set[int]) -> list[str]:
     return out + [UNSURE_WHY[w] for w in whys]
 
 
-def _line_wrap(page: PageContent, used: set[int]) -> list[str]:
-    marks = [page.glyphs[i] for i in used if (page.glyphs[i].ch or "").strip()]
+def _line_wrap(page: PageContent, used: set[int], printed: list[set[int]]) -> list[str]:
+    """printed: the marks of each printed line; more than one only for "=" lines put under each other."""
+    if len(printed) > 1:
+        return _wraps(page, used, printed[0], down=False) + _wraps(page, used, printed[-1], up=False)
+    return _wraps(page, used, used)
+
+
+def _wraps(page: PageContent, used: set[int], own: set[int], up: bool = True, down: bool = True) -> list[str]:
+    marks = [page.glyphs[i] for i in own if (page.glyphs[i].ch or "").strip()]
     if not marks:
         return []
     size = max(g.size for g in marks)
@@ -243,12 +250,12 @@ def _line_wrap(page: PageContent, used: set[int]) -> list[str]:
     first_ch = _end_char(min(row, key=lambda g: vbox(g).x0), first, marks, size, left=True)
     last_ch = _end_char(max(row, key=lambda g: vbox(g).x1), last, marks, size, left=False)
     start = _line_start(page, first, used, size)
-    if start is not None:
+    if up and start is not None:
         above = _next_line(page, start, size, up=True, used=used)
         end = _walk_right(page, above, size) if above is not None else None
         if end is not None and _joins(end.ch, first_ch, marks, _line_marks(page, end, size, used)):
             return ["the math may start on the line above, so this part alone may not be what the page says"]
-    if _walk_right(page, last, size, skip=used) is last:
+    if down and _walk_right(page, last, size, skip=used) is last:
         line_start = start if start is not None else _walk_left(page, first, size)
         below = _next_line(page, line_start, size, up=False, used=used)
         if below is not None and _joins(last_ch, below.ch, marks, _line_marks(page, below, size, used)):

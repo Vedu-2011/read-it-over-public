@@ -11,8 +11,9 @@ import bisect
 import statistics
 from dataclasses import dataclass, field
 
+from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
-from .tree import BLANK, leaf, row
+from .tree import BLANK, leaf, lines_row, row
 
 DIGITS = set("0123456789")
 OPERATORS = set("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260\u00b7\u22c5*()[]")
@@ -93,6 +94,7 @@ class Expression:
     bbox: Box | None = None
     kinds: set[str] = field(default_factory=set)
     id: str = ""
+    parts: list[tuple[list[int], list[int]]] = field(default_factory=list)   # (glyphs, bars) of each printed line
 
 
 class PageMath:
@@ -843,6 +845,8 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     if agree is not None:
         seeds = [s for s in seeds if 2 * len(s[0] & agree) >= len(s[0])]
     seeds += [(set(run), set(), set(), "line") for run in extra]
+    if extra:
+        seeds += [(run, set(), set(), "line") for run in short_lines(pm)]
 
     # merge overlapping seeds, then grow sideways and merge again until stable
     groups = _join_lines(pm, _merge(seeds))
@@ -871,17 +875,25 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
                 done |= more
 
     parser = RegionParser(pm)
-    expressions = []
-    for gl, ln, rt, kinds in groups:
-        glyph_list = sorted(gl | {-k - 1 for k in ln if k < 0})
-        ln = {k for k in ln if k >= 0}
-        region_roots = [r for r in roots if r[0] in rt]
-        tree = parser.parse(glyph_list, sorted(ln), region_roots)
-        box = _span({**pm.box, **pm.dash_bars}, glyph_list)
+    every_box = {**pm.box, **pm.dash_bars}
+
+    def span(gl, ln):
+        box = _span(every_box, sorted(gl | {-k - 1 for k in ln if k < 0}))
         for k in ln:
             box = box.union(pm.bar_box(k))
-        expressions.append(Expression(page=page.page, glyphs=glyph_list, lines=sorted(ln), roots=sorted(rt),
-                                      tree=tree, bbox=box, kinds=set(kinds)))
+        return box
+
+    expressions = []
+    for chain in chain_up(pm, groups, span):
+        parts = [(sorted(gl | {-k - 1 for k in ln if k < 0}), sorted(k for k in ln if k >= 0)) for gl, ln, _rt, _k in chain]
+        trees = [parser.parse(gl, ln, [r for r in roots if r[0] in rt]) for (gl, ln), (_g, _l, rt, _k) in zip(parts, chain)]
+        box = span(chain[0][0], chain[0][1])
+        for gl, ln, _rt, _k in chain[1:]:
+            box = box.union(span(gl, ln))
+        expressions.append(Expression(page=page.page, glyphs=sorted(i for gl, _ in parts for i in gl),
+                                      lines=sorted(k for _, ln in parts for k in ln),
+                                      roots=sorted(r for c in chain for r in c[2]), tree=lines_row(trees), bbox=box,
+                                      kinds=set().union(*(c[3] for c in chain)), parts=parts))
     expressions.sort(key=lambda e: (-round(e.bbox.y1 / 4), e.bbox.x0))
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"
