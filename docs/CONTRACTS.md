@@ -50,8 +50,14 @@ Job 050, steps 3 to 6 (fh1, Dec 23). No field was renamed; these are the same no
 - **Roots.** A root can sit in the top or bottom of a fraction, and a fraction can sit under a root. `"i"` holds the small index of a root ("cube root of").
 - **Dollars.** The tree keeps the printed order ("$" then the number). The speech puts the word after the amount: "$339" is "three hundred
   thirty nine dollars", "$1" is "one dollar". "$5x" stays "dollars five x".
-- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`. Copying all of
+- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`,
+  `beside.py`. Copying all of
   `engine/*.py` and `engine/model/*.json` is safest.
+
+Job 050, reviewer rounds (fh1, Dec 23). No new field and no new `why`. More `low_confidence` problems come from what stands beside the math on its
+printed line (`engine/beside.py`): a word next to it that can belong to the sum ("half of 3 + 4", "7 R 2"), parts that stand far apart, a sign with
+a line under it ("<" underlined is how some people type "less than or equal to"), a letter x that may be a times sign, "3rd" or a typed degree
+sign, and a word cut in two. Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
