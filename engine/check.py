@@ -21,6 +21,7 @@ from .tree import LEAF_TYPES, canonical, children, glyph_ids
 
 TOL_V = 0.35       # vertical tolerance, em
 TOL_ROW = 0.15      # a number, letter or sign on a line may sit this far off its baseline, em
+SMALL = 0.85        # a number or letter smaller than this next to its line's size is not an ordinary part of the line
 TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
 EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
@@ -586,4 +587,6 @@ class Layout:
                     out.append("fraction is not level with the rest of its line")
             elif abs(self.baseline(c) - base) > (TOL_ROW if c["t"] in LEAF_TYPES else TOL_V) * size:
                 out.append(f"row item not on the line's baseline (off by {self.baseline(c) - base:.1f} pt)")
+            if c["t"] in ("num", "id") and self.size(c) < SMALL * size:
+                out.append(f"{c['v']!r} is smaller than the rest of its line, so it may be a power or a small lowered mark")
         return out

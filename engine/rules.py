@@ -36,6 +36,7 @@ GAP_ATTACH = 0.6       # numerator/denominator must start within this many sizes
 GAP_ROW = 0.6          # sideways growth: next mark within this many sizes
 SUP_RATIO = 0.93       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
+SUB_DROP = 0.1         # TeX lowers the 2 of y2 by exactly 0.15 em
 WHOLE_WORDS = set("sin cos tan log ln sec csc cot min max cm mm km ft in lb oz kg mg ml hr mi yd is of to or if at".split())
 FUNCTION_NAMES = ("sin", "cos", "tan", "log", "ln")
 ORDINALS = {"st", "nd", "rd", "th"}
@@ -587,7 +588,7 @@ class RegionParser:
                     base = row(self.tokens([(b, n) for b, n, _, _ in inside]))
                 out.append((pb.union(_union_boxes(group)), {"t": "sup", "b": base, "e": exponent}, pbase, psize))
                 continue
-            if out and size <= SUP_RATIO * out[-1][3] and -SUP_RAISE[1] * out[-1][3] <= raised <= -0.15 * out[-1][3]:
+            if out and size <= SUP_RATIO * out[-1][3] and -SUP_RAISE[1] * out[-1][3] <= raised <= -SUB_DROP * out[-1][3]:
                 pb, pnode, pbase, psize = out.pop()
                 out.append((pb.union(box), {"t": "sub", "b": self.finish(pnode), "s": self.row_of([items[k]])},
                             pbase, psize))

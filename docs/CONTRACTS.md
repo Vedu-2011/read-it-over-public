@@ -36,6 +36,9 @@ out of the math (`engine/labels.py`): "4)", "(2)", "19.", "Problem 1 -", and a n
 in the same column. When a number or dash could be a label or could be math, the reading is `low_confidence`. A mixed number set with a
 small fraction ("45½") is `mixed`; if the fraction sits so low that it could be a power too, it is `low_confidence`. More `glyph_unused`
 cases: the end of a cut expression ("4 cm x 60 = 240" is never "60 = 240") and a decimal that goes on ("0.333…").
+A font that carries its own code table (every LaTeX file) is now read by that table (`engine/fontfile.py`, also needed in the browser). A
+name the glyph list does not know, or a text map that disagrees on a digit or sign, still gives `unknown_symbol`. A mark lowered by a tenth of
+the letter size or more is `sub` ("y sub two"), and a small number level with a full-size line is `layout`, never ok.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
