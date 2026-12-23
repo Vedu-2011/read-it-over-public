@@ -42,6 +42,9 @@ NUMBER_RISE = 0.1     # digits of one number sit on baselines this far apart (em
 INK_FLOOR = 0.15      # a digit whose real ink starts this far above its baseline (em) is drawn raised
 INK_TOP = 0.4         # a digit whose real ink ends below this height (em) is drawn small or lowered
 LINE_GAP = 1.5        # marks closer than this (em) on one baseline belong to the same printed line
+LOOSE_SIGN = 0.15     # a minus with at least this much room after it (em) takes away; closer, it may be the sign of a number
+PHRASE_GAP = 0.8      # words of one sentence stand no further apart than this, em
+WORD_SPACE = 0.17     # letters closer than this (em) are one word
 LINE_ABOVE = (0.8, 2.5)  # the next printed line up or down has its baseline this far away (em)
 AMBIGUOUS = frozenset("+-\u2212\u2013")   # at the start of a line these may be a sign, not a join
 RELATION_MARKS = frozenset("=<>\u2264\u2265\u2260")
@@ -105,7 +108,7 @@ def _number_gaps(page: PageContent, node: dict) -> list[str]:
     for a, b in zip(node["g"], node["g"][1:]):
         ga, gb = page.glyphs[a], page.glyphs[b]
         big = max(ga.size, gb.size)
-        if vbox(gb).x0 - vbox(ga).x1 > NUMBER_SPACE * big:
+        if vbox(gb).x0 - vbox(ga).x1 > NUMBER_SPACE * big or 1 < b - a <= 3 and any((page.glyphs[k].ch or "x").isspace() for k in range(a + 1, b)):
             return [f"a gap inside {node['v']} may be a space between two numbers"]
         if abs(ga.size - gb.size) > NUMBER_SIZE * big or abs(ga.origin[1] - gb.origin[1]) > NUMBER_RISE * big:
             return [f"the digits of {node['v']} are not all the same size and height, so one may be raised or lowered"]
@@ -294,12 +297,14 @@ def _wraps(page: PageContent, used: set[int], own: set[int], up: bool = True, do
     if up and start is not None:
         above = _next_line(page, start, size, up=True, used=used)
         end = _walk_right(page, above, size) if above is not None else None
-        if end is not None and _joins(end.ch, first_ch, marks, _line_marks(page, end, size, used)):
+        if end is not None and (_joins(end.ch, first_ch, marks, _line_marks(page, end, size, used)) or
+                                _sentence_goes_on(page, end, start, size)):
             return ["the math may start on the line above, so this part alone may not be what the page says"]
     if down and _walk_right(page, last, size, skip=used) is last:
         line_start = start if start is not None else _walk_left(page, first, size)
         below = _next_line(page, line_start, size, up=False, used=used)
-        if below is not None and _joins(last_ch, below.ch, marks, _line_marks(page, below, size, used)):
+        if below is not None and (_joins(last_ch, below.ch, marks, _line_marks(page, below, size, used)) or
+                                  _sentence_goes_on(page, last, below, size)):
             return ["the math may go on to the next line, so this part alone may not be what the page says"]
     return []
 
@@ -322,6 +327,59 @@ def _main_row(marks: list, size: float) -> list:
 
 def _line_marks(page: PageContent, g, size: float, used: set[int]) -> list:
     return [h for h in _ink(page, g, size) if h.i not in used and _same_line(g, h, size)]
+
+
+def _sentence_goes_on(page: PageContent, end, start, size: float) -> bool:
+    """"they said the value is n + 5" and "- 3 here" below it: a sentence broken in the middle of its math. end is the last mark of the
+    upper line, start the first one of the lower line. Without words on either line they are two sums under each other."""
+    upper, lower = _phrase(page, end, size, -1), _phrase(page, start, size, 1)      # an explanation in a second column is no sentence
+    if not (_has_word(upper, size) or _has_word(lower, size)) or len(lower) < 2 or not upper:
+        return False
+    if not (end.ch or "").isalnum() and end.ch not in (")", "]") or (end.ch or "").isalpha() and _in_a_word(upper, end, size):
+        return False
+    if abs(vbox(upper[0]).x0 - vbox(lower[0]).x0) > 2 * size:
+        return False                                       # the upper line's words begin somewhere else
+    rest = [h for h in lower if vbox(h).x0 > vbox(start).x0]
+    if not rest:
+        return False
+    if start.ch in AMBIGUOUS:
+        loose = vbox(rest[0]).x0 - vbox(start).x1 >= LOOSE_SIGN * size
+        return (start.ch == "+" or loose) and (rest[0].ch in "([$." or rest[0].ch.isdigit() or rest[0].ch.isalpha() and not _in_a_word(lower, rest[0], size))
+    if start.ch in ("(", "["):
+        inside = []
+        for h in rest:
+            if h.ch in (")", "]"):
+                break
+            inside.append(h)
+        return any(h.ch in CARRY_SIGNS for h in inside[1:]) and not _has_word(inside, size)
+    return False
+
+
+def _phrase(page: PageContent, g, size: float, way: int) -> list:
+    """The marks printed on from g to one side with no wide space, from left to right."""
+    row = sorted((h for h in _ink(page, g, size) if _same_line(g, h, size) and h.ch.strip() and way * (vbox(h).cx - vbox(g).cx) >= 0),
+                 key=lambda h: way * vbox(h).cx)
+    out = row[:1]
+    for h in row[1:]:
+        if (vbox(h).x0 - vbox(out[-1]).x1 if way > 0 else vbox(out[-1]).x0 - vbox(h).x1) > PHRASE_GAP * size:
+            break
+        out.append(h)
+    return out[::way]
+
+
+def _in_a_word(row: list, g, size: float) -> bool:
+    """A letter with another letter right beside it."""
+    return any(h is not g and h.ch.isalpha() and -0.3 * size <= max(vbox(h).x0 - vbox(g).x1, vbox(g).x0 - vbox(h).x1) <= WORD_SPACE * size for h in row)
+
+
+def _has_word(row: list, size: float) -> bool:
+    """Three letters in a row."""
+    run = 0
+    for a, b in zip([None, *row], row):
+        run = 0 if not b.ch.isalpha() else run + 1 if a is not None and vbox(b).x0 - vbox(a).x1 <= WORD_SPACE * size else 1
+        if run >= 3:
+            return True
+    return False
 
 
 def _joins(end: str | None, start: str | None, expr: list, other: list) -> bool:
