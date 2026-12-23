@@ -70,11 +70,13 @@ func structSeq(_ doc: CGPDFDocument) -> [Int: [[String: Any]]] {
 
     func mcidsUnder(_ d: CGPDFDictionaryRef, _ pg: Int?, _ depth: Int, _ acc: inout [(Int, Int?)]) {
         if depth > MAX_DEPTH { return }
-        var found: [(Int, Int?)] = []
-        var subs: [(CGPDFDictionaryRef, Int?)] = []
-        kids(d, pg, { m, p in found.append((m, p)) }, { s, p in subs.append((s, p)) })
-        acc += found
-        for (s, p) in subs { mcidsUnder(s, pageOf(s, p), depth + 1, &acc) }
+        // Marks and child elements in kid order, so a Formula holding a child Span keeps its marks in order.
+        var order: [(Int?, Int?, CGPDFDictionaryRef?)] = []
+        kids(d, pg, { m, p in order.append((m, p, nil)) }, { s, p in order.append((nil, p, s)) })
+        for (m, p, s) in order {
+            if let m = m { acc.append((m, p)) }
+            if let s = s { mcidsUnder(s, pageOf(s, p), depth + 1, &acc) }
+        }
     }
 
     func walk(_ d: CGPDFDictionaryRef, _ inherited: Int?, _ depth: Int) {
