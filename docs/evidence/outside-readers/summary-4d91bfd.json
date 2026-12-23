@@ -11,7 +11,7 @@
   "dpi": 150
  },
  "engine": "4d91bfd33b3ebecda0d656a1dc192d4a2556e658",
- "engine_ref": "origin/tagged",
+ "engine_ref": "4d91bfd",
  "engine_tree": "bcb83da8fa9739e9b3b3d78a373e61dc9297d0bd",
  "versions": {
   "tools": {
@@ -68,7 +68,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -114,17 +121,17 @@
      "pages_different": []
     },
     "CoreGraphics": {
+     "pages_checked": 29,
      "pages_different": [
       {
        "page": 2,
        "pixels": 55
       },
       {
-       "pixels": 10,
-       "page": 29
+       "page": 29,
+       "pixels": 10
       }
-     ],
-     "pages_checked": 29
+     ]
     }
    },
    "drawing_commands": {
@@ -450,7 +457,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -843,7 +857,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -889,17 +910,17 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 32,
      "pages_different": [
       {
        "page": 2,
        "pixels": 55
       },
       {
-       "pixels": 10,
-       "page": 32
+       "page": 32,
+       "pixels": 10
       }
-     ]
+     ],
+     "pages_checked": 32
     }
    },
    "drawing_commands": {
@@ -1245,7 +1266,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -1298,8 +1326,8 @@
        "pixels": 55
       },
       {
-       "page": 34,
-       "pixels": 1154
+       "pixels": 1154,
+       "page": 34
       }
      ]
     }
@@ -1683,7 +1711,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -1729,6 +1764,7 @@
      "pages_different": []
     },
     "CoreGraphics": {
+     "pages_checked": 35,
      "pages_different": [
       {
        "pixels": 55,
@@ -1738,8 +1774,7 @@
        "pixels": 526,
        "page": 35
       }
-     ],
-     "pages_checked": 35
+     ]
     }
    },
    "drawing_commands": {
@@ -2135,7 +2170,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -2183,12 +2225,12 @@
     "CoreGraphics": {
      "pages_different": [
       {
-       "page": 2,
-       "pixels": 55
+       "pixels": 55,
+       "page": 2
       },
       {
-       "page": 36,
-       "pixels": 399
+       "pixels": 399,
+       "page": 36
       }
      ],
      "pages_checked": 36
@@ -2632,7 +2674,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -2759,7 +2808,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -2805,8 +2861,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 30
+     "pages_checked": 30,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -2920,7 +2976,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3144,7 +3207,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3326,7 +3396,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3378,8 +3455,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 29
+     "pages_checked": 29,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -3509,7 +3586,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3695,7 +3779,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3863,7 +3954,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -3990,7 +4088,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -4036,8 +4141,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 29
+     "pages_checked": 29,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -4130,7 +4235,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -4184,8 +4296,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 27,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 27
     }
    },
    "drawing_commands": {
@@ -4295,7 +4407,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -4353,8 +4472,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 28
+     "pages_checked": 28,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -4481,9 +4600,20 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [
-    "p6: Formula \"two x minus one equals nine\" holds '2x − 1 = 9 Session 1'"
-   ],
+   "formula_checks": {
+    "holding_other_words": [
+     {
+      "page": 6,
+      "alt": "two x minus one equals nine",
+      "inner": "2x − 1 = 9 Session 1"
+     }
+    ],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -4547,8 +4677,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 26,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 26
     }
    },
    "drawing_commands": {
@@ -4679,7 +4809,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -4852,7 +4989,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5016,7 +5160,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5062,8 +5213,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 25
+     "pages_checked": 25,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -5141,7 +5292,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5187,8 +5345,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 29
+     "pages_checked": 29,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -5296,7 +5454,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5346,8 +5511,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 27,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 27
     }
    },
    "drawing_commands": {
@@ -5458,7 +5623,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5598,7 +5770,39 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": [
+     {
+      "page": 12,
+      "alt": "d minus zero point three zero d",
+      "inner": "",
+      "readings_with_these_words": [
+       "p13-e1"
+      ]
+     },
+     {
+      "page": 12,
+      "alt": "d minus zero point zero three d",
+      "inner": "",
+      "readings_with_these_words": [
+       "p13-e2"
+      ]
+     },
+     {
+      "page": 12,
+      "alt": "zero point three zero minus d",
+      "inner": "",
+      "readings_with_these_words": [
+       "p13-e3"
+      ]
+     }
+    ]
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5746,7 +5950,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -5798,8 +6009,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 27
+     "pages_checked": 27,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -5895,7 +6106,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6042,7 +6260,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6088,8 +6313,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 7
+     "pages_checked": 7,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -6156,7 +6381,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6224,7 +6456,7 @@
     ],
     "qpdf_new_warnings": [],
     "vera_error": [
-     "{'exception': 'Caught unexpected exception during parsing', 'type': 'PARSE', 'duration': {'start': 1798063835670, 'finish': 1798063835932, 'difference': 262, 'duration': '00:00:00.262'}, 'executed': True, 'success': False, 'exceptionMessage': 'Exception: Caught unexpected exception during parsing ca",
+     "{'exception': 'Caught unexpected exception during parsing', 'type': 'PARSE', 'duration': {'start': 1798066399473, 'finish': 1798066399827, 'difference': 354, 'duration': '00:00:00.354'}, 'executed': True, 'success': False, 'exceptionMessage': 'Exception: Caught unexpected exception during parsing ca",
      null
     ],
     "vera_failed_rules": [
@@ -6273,7 +6505,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6319,8 +6558,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 8,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 8
     }
    },
    "drawing_commands": {
@@ -6387,7 +6626,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6433,8 +6679,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 8,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 8
     }
    },
    "drawing_commands": {
@@ -6501,7 +6747,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6547,8 +6800,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 8,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 8
     }
    },
    "drawing_commands": {
@@ -6617,7 +6870,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6663,8 +6923,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 8,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 8
     }
    },
    "drawing_commands": {
@@ -6754,7 +7014,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -6816,8 +7083,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 50,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 50
     }
    },
    "drawing_commands": {
@@ -6935,7 +7202,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -7006,8 +7280,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 24
+     "pages_checked": 24,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -7116,7 +7390,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -7299,7 +7580,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -7371,8 +7659,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 19
+     "pages_checked": 19,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -7477,7 +7765,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -7977,7 +8272,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -12954,7 +13256,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13067,7 +13376,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13113,8 +13429,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 6
+     "pages_checked": 6,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -13181,7 +13497,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13311,7 +13634,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13365,8 +13695,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 6
+     "pages_checked": 6,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -13451,7 +13781,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13501,8 +13838,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 2
+     "pages_checked": 2,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -13585,7 +13922,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13635,8 +13979,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 2
+     "pages_checked": 2,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -13719,7 +14063,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -13853,7 +14204,14 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -14113,7 +14471,23 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": [
+     {
+      "page": 120,
+      "alt": "six s squared",
+      "inner": "",
+      "readings_with_these_words": [
+       "p121-e1"
+      ]
+     }
+    ]
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -14405,8 +14779,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 213,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 213
     }
    },
    "drawing_commands": {
@@ -14582,7 +14956,29 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": [
+     26,
+     29,
+     34,
+     40,
+     41,
+     42,
+     43,
+     45,
+     47,
+     49,
+     62,
+     63,
+     65,
+     66
+    ]
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -14682,8 +15078,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_different": [],
-     "pages_checked": 80
+     "pages_checked": 80,
+     "pages_different": []
     }
    },
    "drawing_commands": {
@@ -14873,7 +15269,16 @@
     ],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": [
+     30
+    ]
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -15207,7 +15612,14 @@
     "same": [],
     "differ": []
    },
-   "formulas_holding_other_words": [],
+   "formula_checks": {
+    "holding_other_words": [],
+    "no_reading_on_page": []
+   },
+   "drawn_text_changed_off_cut_pages": {
+    "PDFium": [],
+    "Chrome accessibility tree": []
+   },
    "before_after": {
     "pdf.js": {
      "pages": "same",
@@ -15249,8 +15661,8 @@
      "pages_different": []
     },
     "CoreGraphics": {
-     "pages_checked": 489,
-     "pages_different": []
+     "pages_different": [],
+     "pages_checked": 489
     }
    },
    "drawing_commands": {

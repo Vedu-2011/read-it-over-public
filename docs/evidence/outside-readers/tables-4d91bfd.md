@@ -1,4 +1,4 @@
-Engine 4d91bfd33b3ebecda0d656a1dc192d4a2556e658 (origin/tagged; engine/ git tree bcb83da8fa9739e9b3b3d78a373e61dc9297d0bd), 51 practice files.
+Engine 4d91bfd33b3ebecda0d656a1dc192d4a2556e658 (4d91bfd; engine/ git tree bcb83da8fa9739e9b3b3d78a373e61dc9297d0bd), 51 practice files.
 
 Sure readings: 15196. Written into the fixed files: 13743. Not written on purpose: 1453 (page_already_tagged).
 
@@ -77,7 +77,15 @@ Why each no (place failures):
 Pages the publisher had already tagged that the fix wrote a formula on: 352; the fixed tag tree holds the same words in the same order (pdf.js): 352.
 
 Formulas holding more letters than the engine read (other words hidden behind the Alt): 1.
-- ma2022g7 p6: Formula "two x minus one equals nine" holds '2x − 1 = 9 Session 1'
+- ma2022g7 p6: "two x minus one equals nine" holds '2x − 1 = 9 Session 1'
+
+New Formulas pdf.js lists on a page with no written reading for their words: 4.
+- ma2023g7 p12: "d minus zero point three zero d" (words held: ''; readings with these words: p13-e1)
+- ma2023g7 p12: "d minus zero point zero three d" (words held: ''; readings with these words: p13-e2)
+- ma2023g7 p12: "zero point three zero minus d" (words held: ''; readings with these words: p13-e3)
+- umsmp-6ch6 p120: "six s squared" (words held: ''; readings with these words: p121-e1)
+
+PDFium or Chromium page text that changed on a page where no text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
 
 Every no and cannot tell (tag readers):
 

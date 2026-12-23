@@ -31,7 +31,7 @@ Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes abo
 ```
 cd ~/Hackathons/work/forgehacks--proof
 ~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run                      # this branch's engine
-~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine origin/tagged # any engine commit
+~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine 4d91bfd        # Table 2; any engine commit works
 ```
 
 It writes `results.json`, `summary.json` and `tables.md` to `/tmp/fh12-outside/<engine>/`. Saved fixes and reader
@@ -353,7 +353,8 @@ differs, beyond Table 1's list:
   puts the Formula into the publisher's tree). The words in that tree are in the same order on all 352 pages, above.
 - **PDFium's and Chromium's text change order** on some pages of those files (for example ma2021g5 p16 and p26,
   ma2022g10 p6, p22 and p50). As in Table 1, each such page is one where a text array was cut; no letter is added or
-  lost.
+  lost. The only other page text change is Table 1's umsmp picture labels in Chromium (15 pages here: umsmp-8ch1 p39
+  is now a page this engine wrote into, with a text array cut).
 
 Warnings: the same as Table 1. qpdf 4,076 → 0. veraPDF: no file has more failed checks in total after; the same three
 rules go up in the same three files (orcca 7.2-22 0 → 4,513, one per Formula written; 7.2-34 72,261 → 72,344;
