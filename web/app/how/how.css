@@ -470,6 +470,7 @@ path.ss-m,
   min-height: clamp(110px, 21vh, 250px);
   padding: 0 var(--side);
   overflow: clip;
+  background: var(--paper-2);
 }
 .vs-bar {
   position: absolute;
@@ -504,6 +505,7 @@ path.ss-m,
 }
 .vs-row.is-mine {
   color: #fff;
+  background: var(--cobalt-ink);
 }
 .final-slot {
   margin-top: clamp(50px, 9vh, 110px);
