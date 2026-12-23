@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
@@ -14,12 +14,20 @@ export interface Drawing {
 export interface NowMark {
   /** the word being said, on this page */
   rect: Rect;
+  /** my own words about the page, not a word printed on it: nothing to light up */
+  note?: boolean;
   mathId?: string;
   words?: string;
   mode: Mode;
 }
 
+/** waiting = the reader has not reached this page; failed = it stopped here; blank = nothing is printed on it */
+export type PageState = "waiting" | "read" | "picture" | "failed" | "blank";
+
 export interface PageViewProps {
+  state: PageState;
+  /** the file has more than one page, so each page wears its number */
+  numbered: boolean;
   pdf: PdfDoc;
   info: PageInfo;
   /** the line being read on this page, while the voice plays: the page camera follows it */
@@ -28,7 +36,6 @@ export interface PageViewProps {
   readings: Reading[];
   answers: Record<string, string>;
   drawings: Drawing[];
-  pictureOnly: boolean;
   now: NowMark | null;
   explore: { id: string; rect: Rect; say: string } | null;
   cueId: string | null;
@@ -36,7 +43,6 @@ export interface PageViewProps {
   tags: Record<string, string> | null;
   tagMode: Mode;
   reduced: boolean;
-  onDrawn?: (n: number) => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onMathPress: (r: Reading) => void;
   onMathBlur: (r: Reading) => void;
@@ -117,7 +123,12 @@ function mathLabel(r: Reading, answer?: string): string {
   return `${kindOf(r.tree as MathNode)}: ${answer || r.speech}`;
 }
 
-export function PageView(p: PageViewProps) {
+/** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
+const DRAW_AHEAD = "1200px 0px";
+
+const LABEL_NOTE: Record<PageState, string> = { waiting: ", not read yet", read: "", picture: "", failed: "", blank: ", nothing on it" };
+
+export const PageView = memo(function PageView(p: PageViewProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -125,13 +136,16 @@ export function PageView(p: PageViewProps) {
   const [crops, setCrops] = useState<Record<string, string>>({});
   // bumps each time a draw of this page lands on the canvas, so math pictures are cut from real pixels
   const [drawnVersion, setDrawnVersion] = useState(0);
-  const { pdf, info, onDrawn, reduced } = p;
+  const [near, setNear] = useState(false);
+  const { pdf, info, reduced } = p;
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const itemCount = p.items.length;
   const readingIds = p.readings.map((r) => r.id).join(",");
   const drawingCount = p.drawings.length;
+  // a page I can't read is shown whole, so nothing on it is cut away unseen
+  const whole = p.state === "picture" || p.state === "failed";
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const crop = useMemo(() => contentBox(info, p.items, p.readings, p.drawings), [info, itemCount, readingIds, drawingCount]);
+  const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, p.drawings)), [whole, info, itemCount, readingIds, drawingCount]);
 
   // draw the page at the width it is shown, and again when that width changes
   useLayoutEffect(() => {
@@ -151,25 +165,36 @@ export function PageView(p: PageViewProps) {
   }, [drawnWidth]);
 
   useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: DRAW_AHEAD });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // extra pixels only where the camera may zoom: a one-page file, or the page being read
+  const zoomed = !reduced && (!p.numbered || !!p.focus);
+  useEffect(() => {
     const c = canvas.current;
-    if (!c || !drawnWidth) return;
-    let live = true;
-    drawPage(pdf, info.n, c, drawnWidth, reduced ? 1 : phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE)
-      .then(() => {
-        if (!live) return;
-        setDrawnVersion((v) => v + 1);
-        onDrawn?.(info.n);
-      })
-      .catch((err) => console.error("Could not draw page", info.n, err));
-    return () => {
-      live = false;
-    };
-  }, [pdf, info.n, drawnWidth, onDrawn, reduced, phone]);
+    if (!c || !drawnWidth || !near) return;
+    const off = new AbortController();
+    drawPage(pdf, info.n, c, drawnWidth, zoomed ? (phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : 1, off.signal)
+      .then((drawn) => drawn && setDrawnVersion((v) => v + 1))
+      .catch((err) => !off.signal.aborted && console.error("Could not draw page", info.n, err));
+    return () => off.abort();
+  }, [pdf, info.n, drawnWidth, zoomed, phone, near]);
+
+  // far from the screen: give the pixels back
+  useEffect(() => {
+    const c = canvas.current;
+    if (near || !c) return;
+    c.width = c.height = 0;
+  }, [near]);
 
   // pictures of each expression's marks, so they can lift off the page while they are read
   useEffect(() => {
     const c = canvas.current;
-    if (!c || !drawnVersion) return;
+    if (!c || !drawnVersion || !near) return;
     let live = true;
     const run = () => {
       if (!live || !c.width) return;
@@ -186,18 +211,35 @@ export function PageView(p: PageViewProps) {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readingIds, drawnVersion, info]);
+  }, [readingIds, drawnVersion, info, near]);
 
-  const marks = p.items.filter((it) => it.str.trim());
+  const marks = useMemo(() => p.items.filter((it) => it.str.trim()), [p.items]);
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
-  const wordBoxes = marks.map((it) => boxOf(info, itemRect(it), 1));
-  const cam =
-    p.focus && !p.reduced
-      ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE)
-      : CAMERA_REST;
+  const focused = !!p.focus && !reduced;
+  const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
+  const cam = p.focus && focused ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
 
   return (
+    <div className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
+    {p.numbered && (
+      <p className="pl-leaf-label" data-testid="page-label">
+        Page {info.n}
+        {LABEL_NOTE[p.state]}
+      </p>
+    )}
+    {p.state === "picture" && (
+      <div className="pl-picture" data-testid="picture-only">
+        <p className="pl-picture-title">This page is a picture.</p>
+        <p>I could not read it. A person needs to check this page.</p>
+      </div>
+    )}
+    {p.state === "failed" && (
+      <div className="pl-picture" data-testid="page-failed">
+        <p className="pl-picture-title">I could not read this page.</p>
+        <p>Nothing on it was changed. A person needs to check it.</p>
+      </div>
+    )}
     <div
       ref={wrap}
       className="pl-page"
@@ -214,7 +256,7 @@ export function PageView(p: PageViewProps) {
       <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
       <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
       <div className="pl-overlay">
-        {!p.reduced && (
+        {!reduced && info.n === 1 && (
           <div className="pl-marks" aria-hidden="true">
             {marks.map((it, k) => (
               <span key={k} className="pl-mark" style={{ ...boxStyle(boxOf(info, itemRect(it), 1)), animationDelay: `${Math.round(k * step)}ms` }} />
@@ -228,7 +270,7 @@ export function PageView(p: PageViewProps) {
           </div>
         ))}
 
-        {nowHere && !nowHere.mathId && <span className="pl-now" style={boxStyle(boxOf(info, nowHere.rect, 1.5))} aria-hidden="true" />}
+        {nowHere && !nowHere.mathId && !nowHere.note && <span className="pl-now" style={boxStyle(boxOf(info, nowHere.rect, 1.5))} aria-hidden="true" />}
 
         {p.readings.map((r, k) => {
           const answer = p.answers[r.id];
@@ -253,7 +295,7 @@ export function PageView(p: PageViewProps) {
               onBlur={() => p.onMathBlur(r)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
+              {near && crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
             </button>
           );
         })}
@@ -298,19 +340,13 @@ export function PageView(p: PageViewProps) {
             </span>
           );
         })()}
-
-        {p.pictureOnly && (
-          <div className="pl-picture" data-testid="picture-only">
-            <p className="pl-picture-title">This page is a picture.</p>
-            <p>I could not read it. A person needs to check this page.</p>
-          </div>
-        )}
       </div>
       </div>
       </div>
     </div>
+    </div>
   );
-}
+});
 
 /** Places the full page so only the cropped part shows through the frame. */
 function sheetStyle(c: Box): React.CSSProperties {

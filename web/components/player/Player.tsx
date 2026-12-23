@@ -9,24 +9,23 @@ import {
   useRef,
   useState,
 } from "react";
-import { fixPdf } from "@/lib/engine-client";
+import { EngineStopped, fixOpen, openInEngine } from "@/lib/engine-client";
 import { cropReadings } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
 import { Hero } from "./Hero";
-import { PageView, type NowMark } from "./PageView";
+import { PageView, type NowMark, type PageState } from "./PageView";
 import { Controls } from "./Controls";
 import { Needs } from "./Needs";
 import { Finish } from "./Finish";
-import { picturePages, type FullReport } from "./report";
+import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
+import { standing, type FullReport } from "./report";
 import {
   cueTarget,
-  fixedScript,
   fixedWords,
   matchSpot,
-  todayScript,
   union,
   wordRect,
   type Line,
@@ -50,6 +49,8 @@ const EXPLORE_KEYS: Key[] = [
   "End",
 ];
 const FIX_DEBOUNCE_MS = 350;
+/** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
+const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
@@ -70,6 +71,53 @@ function download(data: BlobPart, type: string, filename: string) {
 
 type Played = Cursor & { mode: Mode };
 
+const NO_READINGS: Reading[] = [];
+const NO_DRAWINGS: PageRead["facts"]["drawings"] = [];
+
+/** The same function for the whole life of the player, always running the newest version, so 60 pages don't redraw. */
+function useStable<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void {
+  const latest = useRef(fn);
+  useLayoutEffect(() => {
+    latest.current = fn;
+  });
+  return useCallback((...args: A) => latest.current(...args), []);
+}
+
+function stateOf(p: PageRead | null | undefined): PageState {
+  if (!p) return "waiting";
+  if (p.failed) return "failed";
+  if (p.facts.picture) return "picture";
+  return p.facts.blank ? "blank" : "read";
+}
+
+function scrollToEl(el: HTMLElement, reduced: boolean) {
+  const lenis = getLenis();
+  const top = window.scrollY + el.getBoundingClientRect().top - SCROLL_MARGIN_PX;
+  if (lenis) lenis.scrollTo(top, { duration: 0.7 });
+  else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+}
+
+/** The page the teacher is looking at: the last one that starts above the middle of the screen. */
+function pageInView(): number {
+  let n = 1;
+  for (const el of document.querySelectorAll<HTMLElement>(".pl-leaf")) {
+    if (el.getBoundingClientRect().top > window.innerHeight * 0.45) break;
+    n = Number(el.dataset.leaf);
+  }
+  return n;
+}
+
+/** Writes the fixed PDF from the file that is open in the reader, opening it again if the reader had to restart. */
+async function writeFixed(doc: { id: number; bytes: Uint8Array; name: string }, readings: Reading[], answers: Record<string, string>, skip: number[]) {
+  try {
+    return await fixOpen(doc.id, readings, answers, FIX_TIMEOUT_MS);
+  } catch (err) {
+    if (err instanceof EngineStopped || !/no longer open/.test(String(err))) throw err;
+    await openInEngine(doc.id, doc.bytes, doc.name, skip);
+    return fixOpen(doc.id, readings, answers, FIX_TIMEOUT_MS);
+  }
+}
+
 /** Worksheets are mostly set in Helvetica or Arial, so measuring in it puts the lit word on the printed word. */
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 function measureText(s: string): number {
@@ -82,7 +130,7 @@ function measureText(s: string): number {
 
 export function Player() {
   const e = useEngineDoc();
-  const { doc, readings, engine } = e;
+  const { doc, pages, engine } = e;
   const [style, setStyle] = useState<FractionStyle>("teacher");
   const [mode, setMode] = useState<Mode>("fixed");
   // the phone dock steps aside once the finish is on screen, so it never covers the downloads
@@ -118,10 +166,12 @@ export function Player() {
     report: FullReport;
   } | null>(null);
   const [fixError, setFixError] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const [failedKey, setFailedKey] = useState("");
   const [cropState, setCropState] = useState<{
-    key: string;
+    doc: number;
     crops: Record<string, string>;
-  }>({ key: "", crops: {} });
+  }>({ doc: 0, crops: {} });
   const [reduced] = useState(
     () => typeof window !== "undefined" && prefersReducedMotion(),
   );
@@ -133,22 +183,22 @@ export function Player() {
   useEffect(() => () => stopVoice.current?.(), []);
 
   // ---- the two scripts ----
-  const all = useMemo(() => readings ?? [], [readings]);
-  const today = useMemo(
-    () => (doc ? todayScript(doc.texts, all) : []),
-    [doc, all],
-  );
-  const fixedLines = useMemo(
-    () => (doc ? fixedScript(doc.texts, all, answers) : []),
-    [doc, all, answers],
-  );
-  const lines = useRef<{ today: Line[]; fixed: Line[] }>({
+  const all = useMemo(() => pages.flatMap((p) => p?.readings ?? NO_READINGS), [pages]);
+  const count = doc?.count ?? 0;
+  const ready = doc ? readyPages(pages, doc.texts) : 0;
+  const [today, fixedLines] = useMemo(() => {
+    const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
+    return [lines("today"), lines("fixed")];
+  }, [doc, pages, ready, answers]);
+  // the voice reads from here, so pages that are read while it plays join the end of the line
+  const lines = useRef<{ today: Line[]; fixed: Line[]; done: boolean }>({
     today: [],
     fixed: [],
+    done: false,
   });
   useLayoutEffect(() => {
-    lines.current = { today, fixed: fixedLines };
-  }, [today, fixedLines]);
+    lines.current = { today, fixed: fixedLines, done: ready >= count };
+  }, [today, fixedLines, ready, count]);
   const byMode = useMemo(
     () => ({ today, fixed: fixedLines }),
     [today, fixedLines],
@@ -166,8 +216,9 @@ export function Player() {
     setExplore(null);
     setTouched(true);
     setPlaying(true);
-    stopVoice.current = readFrom(lines.current[m], spot, {
+    stopVoice.current = readFrom({ at: (i) => lines.current[m][i], done: () => lines.current.done }, spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
+      onWait: () => setLive("Reading the next page. The voice goes on when it is ready."),
       onSilent: () => {
         setNoVoice(true);
         setLive(NO_VOICE);
@@ -182,14 +233,20 @@ export function Player() {
 
   const onPlay = useCallback(() => {
     if (playing) return stop();
+    const startAt = () => {
+      if (count < 2) return 0;
+      // start with the page on the screen, or the last one that is ready before it
+      const at = Math.min(pageInView(), ready);
+      return Math.max(0, lines.current[mode].findIndex((l) => l.page >= at));
+    };
     const spot =
       cursor && cursor.mode === mode
         ? cursor
         : cursor
           ? matchSpot(lines.current[cursor.mode], cursor, lines.current[mode])
-          : { line: 0, piece: 0 };
+          : { line: startAt(), piece: 0 };
     playFrom(mode, spot);
-  }, [playing, stop, cursor, mode, playFrom]);
+  }, [playing, stop, cursor, mode, playFrom, count, ready]);
 
   // the demo: flip mid-play and carry on from the same place on the page
   const onMode = useCallback(
@@ -218,7 +275,7 @@ export function Player() {
     if (!playing || !cursor) return null;
     const line = byMode[cursor.mode][cursor.line];
     const here = line?.pieces[cursor.piece];
-    if (!line || !here) return null;
+    if (!line || !here || line.note) return null;
     const onPage = line.pieces.filter((x) => x.page === here.page);
     return { page: here.page, rect: onPage.reduce((r, x) => union(r, x.rect), here.rect) };
   }, [playing, cursor, byMode]);
@@ -226,8 +283,10 @@ export function Player() {
   // ---- what is lit on the page ----
   const now: (NowMark & { page: number }) | null = useMemo(() => {
     if (cursor) {
-      const piece = byMode[cursor.mode][cursor.line]?.pieces[cursor.piece];
+      const line = byMode[cursor.mode][cursor.line];
+      const piece = line?.pieces[cursor.piece];
       if (!piece) return null;
+      if (line.note) return { page: piece.page, rect: piece.rect, note: true, mode: cursor.mode };
       if (piece.mathId)
         return {
           page: piece.page,
@@ -267,6 +326,7 @@ export function Player() {
       before: line.text.slice(0, a),
       word: line.text.slice(a, b),
       after: line.text.slice(b),
+      note: line.note,
     };
   }, [cursor, byMode]);
 
@@ -274,7 +334,7 @@ export function Player() {
   useEffect(() => {
     if (!now) return;
     const el = document.querySelector<HTMLElement>(
-      `.pl-page[data-page="${now.page}"] ${now.mathId ? `[data-id="${now.mathId}"]` : ".pl-now"}`,
+      `.pl-leaf[data-leaf="${now.page}"] ${now.note ? ".pl-picture" : now.mathId ? `[data-id="${now.mathId}"]` : ".pl-now"}`,
     );
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -292,35 +352,45 @@ export function Player() {
   }, [now, reduced]);
 
   // ---- open a file ----
+  const clean = useCallback(() => {
+    stop();
+    setCursor(null);
+    setPressed(null);
+    setExplore(null);
+    setAnswers({});
+    setFixed(null);
+    setFixError(null);
+    setFailedKey("");
+    setTouched(false);
+  }, [stop]);
+
   const startFile = useCallback(
     async (file: File, from: DOMRect | null) => {
-      stop();
-      setCursor(null);
-      setAnswers({});
-      setFixed(null);
-      setFixError(null);
-      setTouched(false);
+      clean();
       flipFrom.current = from;
       setLive(`Opening ${file.name}.`);
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
+      if (tooBig) return e.fail(tooBig);
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+      } catch (err) {
+        console.error("Could not read the dropped file", err); // a folder, or a file that moved
+        return e.fail({ message: "I couldn't open that.", hint: "Drop one PDF file, not a folder.", offerSample: true });
+      }
       await e.open(file.name, bytes, style);
     },
-    [e, style, stop],
+    [e, style, clean],
   );
 
   const startSample = useCallback(
     async (from: DOMRect | null) => {
-      stop();
-      setCursor(null);
-      setAnswers({});
-      setFixed(null);
-      setFixError(null);
-      setTouched(false);
+      clean();
       flipFrom.current = from;
       setLive("Opening the New York page.");
       await e.openSample(style);
     },
-    [e, style, stop],
+    [e, style, clean],
   );
 
   // the whole screen takes a drop, at any time
@@ -365,7 +435,7 @@ export function Player() {
   }, [e, startFile]);
 
   // the dropped page flies from the tile to its place, then focus goes to the headline
-  const docKey = doc ? `${doc.name}:${doc.bytes.length}` : "";
+  const docKey = doc?.id ?? 0;
   useLayoutEffect(() => {
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
@@ -393,93 +463,91 @@ export function Player() {
   }, [docKey]);
 
   useEffect(() => {
-    if (e.problem) problemRef.current?.focus();
+    if (!e.problem) return;
+    stopVoice.current?.();
+    problemRef.current?.focus();
   }, [e.problem]);
 
   // ---- status ----
-  const unsure = all.filter((r) => r.status !== "ok");
-  const left = unsure.filter((r) => !answers[r.id]).length;
-  const readCount = all.length - left;
-  const working = !!doc && !readings;
+  const unsure = useMemo(() => all.filter((r) => r.status !== "ok"), [all]);
+  const many = count > 1;
+  const reading = !!doc && ready < count;
+  const working = !!doc && ready === 0;
+  const report = fixed?.report ?? null;
+  const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
+  const left = stands.left;
+  const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
-    : working
-      ? "Reading your page…"
-      : all.length === 0
+    : working || (reading && !all.length)
+      ? many
+        ? "Reading your worksheet…"
+        : "Reading your page…"
+      : !all.length
         ? "I didn't find any math here."
-        : `I found ${all.length} ${all.length === 1 ? "piece" : "pieces"} of math.`;
+        : reading
+          ? `I found ${pieces(all.length)} so far.`
+          : `I found ${pieces(all.length)}.`;
   const sub = working
     ? e.progress && engine === "loading"
       ? `Getting the reader ready: ${e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
-    : left
-      ? `${left} ${left === 1 ? "needs" : "need"} you before the PDF is done.`
-      : all.length
-        ? "Press play, then flip the switch while it reads."
-        : "There were no fractions, powers or roots on this page.";
+    : reading
+      ? "You can press play now. I'll keep reading the rest."
+      : left
+        ? `${left} ${left === 1 ? "needs" : "need"} you before the ${stands.read > 0 && stands.inPdf === 0 ? "file" : "PDF"} is done.`
+        : all.length
+          ? "Press play, then flip the switch while it reads."
+          : `There were no fractions, powers or roots ${many ? "in this file" : "on this page"}.`;
 
-  const resultNote =
-    doc && readings
-      ? `${title} ${left ? `${left} ${left === 1 ? "needs" : "need"} your choice.` : ""}`.trim()
-      : "";
+  // said twice at most: when the first page can be heard, and when the whole file is read
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : `${title} ${left ? `${left} ${left === 1 ? "needs" : "need"} your choice.` : ""}`.trim();
 
-  // pictures of the "Can't tell" marks for their cards
+  // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
+  const cropped = useRef<{ doc: number; ids: Set<string> }>({ doc: 0, ids: new Set() });
   useEffect(() => {
     if (!doc || !unsureKey) return;
-    let liveRun = true;
-    const key = `${docKey}|${unsureKey}`;
-    cropReadings(doc.pdf, unsure)
-      .then((c) => liveRun && setCropState({ key, crops: c }))
-      .catch((err) => console.error("crop failed", err));
-    return () => {
-      liveRun = false;
-    };
+    if (cropped.current.doc !== doc.id) cropped.current = { doc: doc.id, ids: new Set() };
+    const mine = cropped.current;
+    const missing = unsure.filter((r) => !mine.ids.has(r.id));
+    if (!missing.length) return;
+    missing.forEach((r) => mine.ids.add(r.id));
+    cropReadings(doc.pdf, missing)
+      .then((c) => {
+        if (cropped.current === mine) setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
+      })
+      .catch((err) => {
+        if (cropped.current !== mine) return;
+        missing.forEach((r) => mine.ids.delete(r.id));
+        console.error("Could not cut out the marks", err);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, docKey, unsureKey]);
-  const crops =
-    cropState.key === `${docKey}|${unsureKey}` ? cropState.crops : {};
+  }, [docKey, unsureKey]);
+  const crops = doc && cropState.doc === doc.id ? cropState.crops : {};
 
-  // ---- the fixed PDF is written as soon as the live reader is done, and again after each answer ----
-  const fixKey = `${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}`;
+  // ---- the fixed PDF is written as soon as every page is read, and again after each answer; never two at once ----
+  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}`;
   useEffect(() => {
-    if (!doc || !readings || engine !== "ready") return;
-    if (fixed?.key === fixKey) return;
-    let liveRun = true;
+    if (!doc || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
     const t = setTimeout(() => {
-      fixPdf(doc.bytes, readings, answers)
+      const skip = pages.flatMap((p, i) => (p?.failed ? [i + 1] : []));
+      setFixing(true);
+      writeFixed(doc, all, answers, skip)
         .then((res) => {
-          if (!liveRun) return;
-          setFixed({
-            key: fixKey,
-            bytes: res.bytes,
-            report: res.report as FullReport,
-          });
+          setFixed({ key: fixKey, bytes: res.bytes, report: res.report as FullReport });
           setFixError(null);
         })
         .catch((err) => {
-          if (!liveRun) return;
-          console.error("fix failed", err);
-          setFixError(
-            "I couldn't write the fixed PDF. Your original file is unchanged. The web copy still works.",
-          );
-        });
+          console.error("Could not write the fixed PDF", err);
+          setFailedKey(fixKey);
+          setFixError("I couldn't write the fixed PDF. Your original file is unchanged. The web copy still works.");
+        })
+        .finally(() => setFixing(false));
     }, FIX_DEBOUNCE_MS);
-    return () => {
-      liveRun = false;
-      clearTimeout(t);
-    };
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, readings, engine, fixKey]);
-
-  const report: FullReport | null = useMemo(() => {
-    if (!doc) return null;
-    const base = fixed?.report ?? e.bakedReport;
-    const counts = doc.texts.map(
-      (t) => t.items.filter((i) => i.str.trim()).length,
-    );
-    return { ...(base ?? {}), pages_picture_only: picturePages(base, counts) };
-  }, [doc, fixed, e.bakedReport]);
+  }, [docKey, engine, fixing, fixed, failedKey, fixKey]);
 
   const onPdf = useCallback(() => {
     if (!doc || !fixed) return;
@@ -496,10 +564,15 @@ export function Player() {
 
   const onWeb = useCallback(() => {
     if (!doc) return;
-    const html = buildWebCopy(baseName(doc.name), doc.texts, all, answers);
+    const notes: Record<number, string> = {};
+    pages.forEach((p, i) => {
+      if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} A person needs to check it.`;
+      else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} A person needs to check it.`;
+    });
+    const html = buildWebCopy(baseName(doc.name), doc.texts, all, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
     setLive("Web copy saved. Check your downloads.");
-  }, [doc, all, answers]);
+  }, [doc, pages, all, answers]);
 
   const onStyle = useCallback(
     (s: FractionStyle) => {
@@ -517,6 +590,8 @@ export function Player() {
   );
 
   const onAnswer = useCallback((id: string, text: string | null) => {
+    stop(); // the words after this one just changed
+    setCursor(null);
     setAnswers((a) => {
       const next = { ...a };
       if (text) next[id] = text;
@@ -524,7 +599,7 @@ export function Player() {
       return next;
     });
     setLive(text ? `Done. It will say: ${text}.` : "Cleared. Pick again.");
-  }, []);
+  }, [stop]);
 
   const say = useCallback(
     (text: string) => {
@@ -537,19 +612,18 @@ export function Player() {
   );
 
   // ---- a piece of math on the page ----
-  const ownText = useCallback(
-    (id: string) => {
-      for (const l of today)
-        for (const p of l.pieces) if (p.mathId === id) return p.text;
-      return "";
-    },
-    [today],
-  );
+  const ownWords = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const l of today) for (const p of l.pieces) if (p.mathId && !map.has(p.mathId)) map.set(p.mathId, p.text);
+    return map;
+  }, [today]);
+  const ownText = useCallback((id: string) => ownWords.get(id) ?? "", [ownWords]);
 
   // while the page plays, every piece of math wears what it says in the current mode, so a still frame shows Today vs Fixed
+  const wearing = playing || !!cursor;
   const tags = useMemo(
     () =>
-      playing || cursor
+      wearing
         ? Object.fromEntries(
             all.map((r) => [
               r.id,
@@ -557,10 +631,10 @@ export function Player() {
             ]),
           )
         : null,
-    [playing, cursor, all, mode, ownText, answers],
+    [wearing, all, mode, ownText, answers],
   );
 
-  const onMathPress = useCallback(
+  const onMathPress = useStable(
     (r: Reading) => {
       stop();
       setCursor(null);
@@ -576,10 +650,9 @@ export function Player() {
         setPressed((p) => (p?.id === r.id ? null : p)),
       );
     },
-    [stop, mode, ownText, answers],
   );
 
-  const onMathKey = useCallback(
+  const onMathKey = useStable(
     (r: Reading, ev: React.KeyboardEvent<HTMLButtonElement>) => {
       const k = ev.key as Key;
       if (r.status !== "ok" && !answers[r.id] && k === "Enter") {
@@ -609,7 +682,6 @@ export function Player() {
       setLive(res.say);
       stopVoice.current = sayOnce(res.say);
     },
-    [answers, explore, reduced, stop, style],
   );
 
   const onMathBlur = useCallback(
@@ -618,19 +690,26 @@ export function Player() {
   );
 
   const again = useCallback(() => {
-    stop();
-    setCursor(null);
-    setAnswers({});
-    setFixed(null);
+    clean();
     e.reset();
     setLive("Ready for another worksheet.");
-  }, [e, stop]);
+  }, [e, clean]);
+
+  const jump = useCallback(
+    (id: string) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      scrollToEl(el, reduced);
+      el.focus({ preventScroll: true });
+    },
+    [reduced],
+  );
 
   const cueId = useMemo(
     () => (!touched && doc ? cueTarget(doc.texts, all) : null),
     [touched, doc, all],
   );
-  const ready = !!readings && (today.length > 0 || fixedLines.length > 0);
+  const canPlay = today.length > 0 || fixedLines.length > 0;
 
   // ---- screens ----
   const liveRegion = (
@@ -716,20 +795,20 @@ export function Player() {
       items={unsure}
       answers={answers}
       crops={crops}
+      taggedPages={stands.tagged}
       onHear={say}
       onAnswer={onAnswer}
     />
   );
   const finish = (
     <Finish
-      found={all.length}
-      read={readCount}
-      left={left}
-      report={report}
-      fixReady={!!fixed && fixed.key === fixKey}
-      fixError={fixError}
+      now={stands}
+      count={count}
+      reading={reading}
+      writing={engine === "ready"}
+      fixReady={fixed?.key === fixKey}
+      fixError={failedKey === fixKey ? fixError : null}
       style={style}
-      styleBusy={e.styleBusy}
       onStyle={onStyle}
       onPdf={onPdf}
       onWeb={onWeb}
@@ -765,6 +844,26 @@ export function Player() {
             <p className="pl-sub" data-testid="sub">
               {sub}
             </p>
+            {many && (
+              <div className="pl-counter" data-testid="page-counter">
+                <p>{reading ? (engine === "reading" && e.readingPage ? `Reading page ${e.readingPage} of ${count}` : `${count} pages to read`) : `Read ${count - stands.failed.length} of ${count} pages`}</p>
+                <div className="pl-bar" role="progressbar" aria-label="Pages read" aria-valuemin={0} aria-valuemax={count} aria-valuenow={ready}>
+                  <span style={{ transform: `scaleX(${ready / count})` }} />
+                </div>
+              </div>
+            )}
+            {many && !reading && (
+              <div className="pl-jumps">
+                {left > 0 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
+                    Answer the {left} I can&apos;t tell
+                  </button>
+                )}
+                <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
+                  Go to the downloads
+                </button>
+              </div>
+            )}
             {e.check && (
               <p className="pl-check" data-testid="check">
                 {e.check}
@@ -773,7 +872,7 @@ export function Player() {
             <div className="pl-side-controls">
               <Controls
                 playing={playing}
-                ready={ready}
+                ready={canPlay}
                 mode={mode}
                 onPlay={onPlay}
                 onMode={onMode}
@@ -788,44 +887,33 @@ export function Player() {
           </aside>
 
           <div className="pl-pages" aria-label="Your worksheet">
-            {doc.infos.map((info) => (
-              <PageView
-                key={`${docKey}-${info.n}`}
-                pdf={doc.pdf}
-                info={info}
-              focus={focus && focus.page === info.n ? focus.rect : null}
-                items={doc.texts[info.n - 1]?.items ?? []}
-                readings={all.filter((r) => r.page === info.n)}
-                answers={answers}
-                drawings={
-                  report?.pages_with_unread_drawings?.find(
-                    (d) => d.page === info.n,
-                  )?.drawings ?? []
-                }
-                pictureOnly={!!report?.pages_picture_only?.includes(info.n)}
-                now={now && now.page === info.n ? now : null}
-                explore={
-                  explore &&
-                  all.find((r) => r.id === explore.id)?.page === info.n
-                    ? {
-                        id: explore.id,
-                        rect: partRect(
-                          all.find((r) => r.id === explore.id)!,
-                          explore.path,
-                        ),
-                        say: explore.say,
-                      }
-                    : null
-                }
-                cueId={cueId}
-                tags={tags}
-                tagMode={mode}
-                reduced={reduced}
-                onMathKey={onMathKey}
-                onMathPress={onMathPress}
-                onMathBlur={onMathBlur}
-              />
-            ))}
+            {doc.infos.map((info, i) => {
+              const page = pages[i];
+              const inside = explore ? page?.readings.find((r) => r.id === explore.id) : undefined;
+              return (
+                <PageView
+                  key={`${docKey}-${info.n}`}
+                  pdf={doc.pdf}
+                  info={info}
+                  state={stateOf(page)}
+                  numbered={many}
+                  focus={focus?.page === info.n ? focus.rect : null}
+                  items={doc.texts[i].items}
+                  readings={page?.readings ?? NO_READINGS}
+                  answers={answers}
+                  drawings={page?.facts.drawings ?? NO_DRAWINGS}
+                  now={now?.page === info.n ? now : null}
+                  explore={explore && inside ? { id: explore.id, rect: partRect(inside, explore.path), say: explore.say } : null}
+                  cueId={cueId}
+                  tags={tags}
+                  tagMode={mode}
+                  reduced={reduced}
+                  onMathKey={onMathKey}
+                  onMathPress={onMathPress}
+                  onMathBlur={onMathBlur}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -838,7 +926,7 @@ export function Player() {
       <div className="pl-dock" data-away={finishInView || undefined} inert={finishInView || undefined}>
         <Controls
           playing={playing}
-          ready={ready}
+          ready={canPlay}
           mode={mode}
           onPlay={onPlay}
           onMode={onMode}

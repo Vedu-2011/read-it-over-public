@@ -111,7 +111,7 @@ export const Hero = forwardRef<HTMLButtonElement, HeroProps>(function Hero({ onF
       </div>
       <p className="pl-sample-line" data-intro>
         <button type="button" className="pl-quiet" onClick={(e) => onSample(localTile.current?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect())} onPointerEnter={onIntent} onFocus={onIntent} data-testid="sample">
-          or use the New York page
+          or try New York&apos;s 2023 Grade 3 test page
         </button>
       </p>
       <input

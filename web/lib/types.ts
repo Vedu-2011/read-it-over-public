@@ -8,6 +8,7 @@ export type Why =
   | "glyph_unused"
   | "layout_mismatch"
   | "unknown_symbol"
+  | "page_commands_broken"
   | "picture_only";
 
 export interface Glyph {

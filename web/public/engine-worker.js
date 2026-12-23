@@ -29,11 +29,15 @@ async function boot(id) {
       pyodide.FS.writeFile("/home/pyodide/engine/" + f, await res.text());
     }),
   );
+  const session = await fetch("/py/session.py");
+  if (!session.ok) throw new Error("Could not load the file /py/session.py");
+  pyodide.FS.writeFile("/home/pyodide/session.py", await session.text());
   await pyodide.runPythonAsync(`
 import sys, json
 sys.path.insert(0, "/home/pyodide")
 import engine
 from engine.fix import fix as _fix
+import session
 `);
   return { pyodide, engineSha: manifest.sha };
 }
@@ -48,10 +52,55 @@ function ensureBoot(id) {
   return pyodideReady;
 }
 
+/** The file that is open now: { doc, session (Python), pages }. One at a time, so memory never holds two worksheets. */
+let open = null;
+
+function sessionFor(doc) {
+  if (!open || open.doc !== doc) throw new Error("That file is no longer open.");
+  return open.session;
+}
+
 async function handle(msg) {
   const { id, cmd } = msg;
   const { pyodide, engineSha } = await ensureBoot(id);
   if (cmd === "load") return { engineSha };
+  if (cmd === "open") {
+    pyodide.globals.set("_session", null); // let go of the last file
+    open?.session.destroy();
+    open = null;
+    pyodide.globals.set("pdf_js", msg.bytes);
+    pyodide.globals.set("doc_name", msg.name || "");
+    pyodide.globals.set("skip_json", JSON.stringify(msg.skip || []));
+    try {
+      const session = await pyodide.runPythonAsync(`session.open_pdf(bytes(pdf_js.to_py()), doc_name, json.loads(skip_json))`);
+      open = { doc: msg.doc, session };
+      return { pages: session.count, engineSha };
+    } finally {
+      pyodide.globals.delete("pdf_js"); // Python has its own copy now
+    }
+  }
+  if (cmd === "readPage") {
+    pyodide.globals.set("_session", sessionFor(msg.doc));
+    pyodide.globals.set("page_n", msg.page);
+    pyodide.globals.set("fraction_style", msg.style === "over" ? "over" : "teacher");
+    const out = await pyodide.runPythonAsync(`json.dumps(_session.read(page_n, fraction_style), ensure_ascii=False)`);
+    return { ...JSON.parse(out), page: msg.page, engineSha };
+  }
+  if (cmd === "fixOpen") {
+    pyodide.globals.set("_session", sessionFor(msg.doc));
+    pyodide.globals.set("readings_json", JSON.stringify(msg.readings));
+    pyodide.globals.set("answers_json", JSON.stringify(msg.answers || {}));
+    const pair = await pyodide.runPythonAsync(`
+_out_bytes, _out_report = _session.fix(json.loads(readings_json), json.loads(answers_json))
+[_out_bytes, json.dumps(_out_report, ensure_ascii=False)]
+`);
+    const proxy = pair.get(0);
+    const result = { bytes: proxy.toJs(), report: JSON.parse(pair.get(1)), engineSha };
+    proxy.destroy();
+    pair.destroy();
+    pyodide.globals.delete("_out_bytes");
+    return result;
+  }
   if (cmd === "read") {
     pyodide.globals.set("pdf_js", msg.bytes);
     pyodide.globals.set("doc_name", msg.name || "");
@@ -78,12 +127,17 @@ _out_report_json = json.dumps(_out_report, ensure_ascii=False)
   throw new Error("Unknown command " + cmd);
 }
 
-self.onmessage = async (event) => {
-  const msg = event.data;
+async function answer(msg) {
   try {
     const result = await handle(msg);
     self.postMessage({ id: msg.id, type: "done", result });
   } catch (err) {
     self.postMessage({ id: msg.id, type: "error", message: String((err && err.message) || err) });
   }
+}
+
+/** One command at a time: they share Python's globals, so two at once could mix up their pages. */
+let queue = Promise.resolve();
+self.onmessage = (event) => {
+  queue = queue.then(() => answer(event.data));
 };

@@ -23,6 +23,8 @@ export interface Line {
   page: number;
   text: string;
   pieces: Piece[];
+  /** my own words about the page (it is a picture, I could not read it), not words from the file */
+  note?: boolean;
 }
 
 const LINE_TOLERANCE = 0.6; // share of the text height two items can differ by and still be one line
@@ -203,7 +205,7 @@ export function cueTarget(pages: PageText[], readings: Reading[]): string | null
     const b = r.bbox as Rect;
     const blocks = (o: Rect) => o[1] < b[3] && o[3] > b[1] && o[0] >= b[2] - 1 && o[0] < b[2] + CUE_ROOM_PT;
     // a closing "?" or "." right after the math is small enough for the cue to sit over
-    const items = (pages[r.page - 1]?.items ?? []).filter((it) => it.str.trim() && !/^[\s?.,;:!)]+$/.test(it.str)).map(itemRect);
+    const items = (pages.find((p) => p.page === r.page)?.items ?? []).filter((it) => it.str.trim() && !/^[\s?.,;:!)]+$/.test(it.str)).map(itemRect);
     const others = readings.filter((o) => o.id !== r.id && o.page === r.page).map((o) => o.bbox as Rect);
     // text that belongs to this piece of math (its own glyphs) is not in the way
     if (![...items.filter((it) => !insideBox(it, b)), ...others].some(blocks)) return r.id;

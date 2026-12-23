@@ -8,13 +8,14 @@ export interface ControlsProps {
   onPlay: () => void;
   onMode: (m: Mode) => void;
   /** the line being read, split around the current word */
-  caption: { before: string; word: string; after: string } | null;
+  caption: { before: string; word: string; after: string; note?: boolean } | null;
   dock?: boolean;
 }
 
 /** One big play control and the one switch. The switch can flip mid-play and carries on from the same spot. */
 export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }: ControlsProps) {
   const id = dock ? "dock" : "side";
+  const says = caption?.note ? "My note" : mode === "today" ? "The file says" : "Fixed";
   return (
     <div className={dock ? "pl-controls pl-controls-dock" : "pl-controls"} data-mode={mode}>
       <button
@@ -65,7 +66,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }
 
       {dock && caption && (
         <p className="pl-caption pl-caption-dock" aria-hidden="true" data-testid="caption-dock">
-          <span className="pl-caption-tag">{mode === "today" ? "The file says" : "Fixed"}</span>
+          <span className="pl-caption-tag">{says}</span>
           {caption.before}
           <mark className="pl-caption-word">{caption.word}</mark>
           {caption.after}
@@ -76,7 +77,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }
         <p className="pl-caption" aria-hidden="true" data-testid="caption">
           {caption ? (
             <>
-              <span className="pl-caption-tag">{mode === "today" ? "The file says" : "Fixed"}</span>
+              <span className="pl-caption-tag">{says}</span>
               {caption.before}
               <mark className="pl-caption-word">{caption.word}</mark>
               {caption.after}

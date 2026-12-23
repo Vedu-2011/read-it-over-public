@@ -1,10 +1,12 @@
 // The fix report as the shipped engine writes it (docs/CONTRACTS.md), wider than lib/types FixReport.
 import type { FixReport, Reading } from "@/lib/types";
+import type { PageRead } from "./reading";
 import type { Rect } from "./script";
 
 export interface FullReport extends FixReport {
   pages_picture_only?: number[];
-  pages_not_fixed?: { page: number; formulas: number; why?: string }[];
+  /** formulas = the ids of the readings that could not be tagged */
+  pages_not_fixed?: { page: number; formulas: string[]; why?: string }[];
   pages_with_unread_drawings?: { page: number; drawings: { bbox: Rect; kind: string; marks?: number }[] }[];
 }
 
@@ -24,11 +26,41 @@ export function sameReadings(a: Reading[], b: Reading[]): boolean {
   });
 }
 
-/** Pages with no text at all are pictures, whatever else is known. Merged with the engine's own list. */
-export function picturePages(report: FullReport | null, textCounts: number[]): number[] {
-  const set = new Set(report?.pages_picture_only ?? []);
-  textCounts.forEach((n, i) => {
-    if (n === 0) set.add(i + 1);
+/** Everything the finish says, counted from what was really read and really written. */
+export interface Standing {
+  found: number;
+  /** readings with words: the engine was sure, or the teacher answered */
+  read: number;
+  left: number;
+  /** of `read`, how many are in the fixed PDF (the report's own count once the PDF is written) */
+  inPdf: number;
+  /** pages with math whose tags came with the file: the engine never writes over them */
+  tagged: number[];
+  picture: number[];
+  failed: number[];
+  drawings: { page: number; kinds: string[] }[];
+  /** pages where the PDF writer gave up on some math, and how many pieces */
+  notFixed: { page: number; pieces: number }[];
+}
+
+export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null): Standing {
+  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, tagged: [], picture: [], failed: [], drawings: [], notFixed: [] };
+  pages.forEach((p, i) => {
+    if (!p) return;
+    const page = i + 1;
+    const read = p.readings.filter((r) => r.status === "ok" || answers[r.id]).length;
+    s.found += p.readings.length;
+    s.read += read;
+    if (p.failed) s.failed.push(page);
+    if (p.facts.picture) s.picture.push(page);
+    if (p.facts.tagged && p.readings.length) s.tagged.push(page);
+    if (!p.facts.tagged && !p.facts.broken) s.inPdf += read;
+    if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
   });
-  return [...set].sort((x, y) => x - y);
+  s.left = s.found - s.read;
+  if (report?.formulas_written) s.inPdf = report.formulas_written.length;
+  s.notFixed = (report?.pages_not_fixed ?? [])
+    .filter((n) => !s.tagged.includes(n.page) && n.formulas.length > 0)
+    .map((n) => ({ page: n.page, pieces: n.formulas.length }));
+  return s;
 }

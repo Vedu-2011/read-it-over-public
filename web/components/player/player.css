@@ -221,6 +221,34 @@
   font-size: 1.08rem;
   max-width: 44ch;
 }
+/* how far the reading has come, for a file with more than one page */
+.pl-counter {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pl-bar {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--paper-3);
+}
+.pl-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cobalt);
+  transform-origin: 0 50%;
+  transition: transform 300ms var(--ease-out);
+}
+.pl-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .pl-check {
   display: flex;
   align-items: baseline;
@@ -254,6 +282,10 @@
   }
   .pl-pages .pl-page {
     border-radius: 0;
+  }
+  .pl-leaf-label,
+  .pl-leaf .pl-picture {
+    margin-inline: 16px;
   }
 }
 .pl-more {
@@ -323,9 +355,6 @@
 }
 .pl-page[data-cropped] {
   overflow: hidden;
-}
-.pl-page[data-cropped] .pl-picture {
-  inset: 0;
 }
 .pl-canvas {
   position: absolute;
@@ -586,22 +615,30 @@
   background: var(--persimmon-soft);
 }
 
+/* one page of the file: its number, a card if I could not read it, then the page itself */
+.pl-leaf {
+  max-width: 860px;
+  min-width: 0;
+}
+.pl-leaf-label {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
 .pl-picture {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
   display: grid;
-  place-content: center;
-  gap: 8px;
-  padding: 10%;
-  text-align: center;
-  border-radius: 6px;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 10px;
   color: var(--ink);
   background: color-mix(in oklab, var(--persimmon-soft) 88%, var(--pl-white));
-  font-size: max(15px, 2.6cqw);
+  font-size: 1.05rem;
 }
 .pl-picture-title {
-  font-size: 1.6em;
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.03em;
 }
@@ -921,10 +958,11 @@
 }
 .pl-need-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .pl-need-row input {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
   min-height: 48px;
   padding: 0 14px;
@@ -1211,6 +1249,7 @@
   .pl-now,
   .pl-part,
   .pl-switch-thumb,
+  .pl-bar span,
   .pl-tile {
     transition: none;
   }
@@ -1289,4 +1328,10 @@ body:has(.pl-open) .site-head {
   font-size: 0.95rem;
   line-height: 1.4;
   color: var(--cobalt-ink);
+}
+
+/* headings a jump button lands on: focus is for the screen reader and the next Tab, the scroll shows the eye */
+.pl-h2:focus,
+.pl-band-say:focus {
+  outline: none;
 }

@@ -13,6 +13,8 @@ export interface Cursor extends Spot {
 export interface ReaderEvents {
   onWord: (c: Cursor) => void;
   onEnd: () => void;
+  /** the lines ran out but more pages are on their way: the voice waits for them */
+  onWait?: () => void;
   /** the voice never started: the words keep lighting up on a timer, without sound */
   onSilent?: () => void;
 }
@@ -57,10 +59,20 @@ function wordsOf(line: Line, fromPiece: number): { text: string; offset: number;
   return { text, offset, words };
 }
 
+/** The lines to read. A long worksheet is still being read while the voice plays, so lines can be added at the end. */
+export interface LineSource {
+  at: (i: number) => Line | undefined;
+  /** true once no more lines will come */
+  done: () => boolean;
+}
+const WAIT_FOR_PAGE_MS = 200;
+
 let alive: SpeechSynthesisUtterance[] = []; // kept so the browser cannot collect an utterance mid-sentence
 
 /** Plays from `spot` to the end. Returns stop(). */
-export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => void {
+export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents): () => void {
+  const source: LineSource = Array.isArray(from) ? { at: (i) => from[i], done: () => true } : from;
+  let waiting = false;
   let stopped = false;
   let silentPlay = false; // the voice missed its start in this play: the rest of this play runs on the timer
   let timers: ReturnType<typeof setTimeout>[] = [];
@@ -72,12 +84,19 @@ export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => voi
 
   const sayLine = (li: number, fromPiece: number) => {
     if (stopped) return;
-    if (li >= lines.length) {
-      stopped = true;
-      ev.onEnd();
+    const line = source.at(li);
+    if (!line) {
+      if (source.done()) {
+        stopped = true;
+        ev.onEnd();
+        return;
+      }
+      if (!waiting) ev.onWait?.();
+      waiting = true;
+      later(() => sayLine(li, 0), WAIT_FOR_PAGE_MS);
       return;
     }
-    const line = lines[li];
+    waiting = false;
     const { text, words } = wordsOf(line, fromPiece);
     if (!words.length) return sayLine(li + 1, 0);
     let done = false;

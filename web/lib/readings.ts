@@ -23,7 +23,12 @@ export function whyText(r: Reading): string {
       return "There's a symbol here I don't know yet.";
     case "picture_only":
       return "This part is a picture, not text, so I can't read it.";
-    default:
-      return r.problems?.[0] || "I'm not sure about this one.";
+    case "page_commands_broken":
+      return "The drawing commands on this page are damaged, so I'm not sure I saw every mark.";
+    default: {
+      // the engine's own note is shown only when it is a sentence, never when it looks like code
+      const note = r.problems?.[0] ?? "";
+      return /^[A-Za-z][A-Za-z0-9 ,.']* [A-Za-z0-9 ,.']+$/.test(note) ? note : "I'm not sure about this one.";
+    }
   }
 }

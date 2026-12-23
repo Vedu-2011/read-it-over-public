@@ -1,36 +1,44 @@
 "use client";
-// Opening a worksheet: the page shows at once, the reader runs behind it. The New York page shows the result the
-// same engine made ahead of time, then the live reader checks it again here and says whether it matches.
+// Opening a worksheet: the first page shows at once, then the reader works through the file one page at a time behind it.
+// The New York page shows the result the same engine made ahead of time, then the live reader checks it again here and
+// says whether it matches.
 import { useCallback, useRef, useState } from "react";
-import { loadEngine, readPdf, type Progress } from "@/lib/engine-client";
-import { looksLikePdf, openPdf, pageTexts } from "@/lib/pdf";
-import type { FractionStyle, Reading } from "@/lib/types";
+import { EngineStopped, loadEngine, openInEngine, readPage, type Progress } from "@/lib/engine-client";
+import { openPdf, pageText } from "@/lib/pdf";
+import type { FractionStyle } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
-import { pageInfos, type PageInfo, type PdfDoc } from "./pages";
-import { sameReadings, type Baked, type FullReport } from "./report";
+import { pageInfo, type PageInfo, type PdfDoc } from "./pages";
+import {
+  DAMAGED, FAILED_PAGE, LOCKED, NO_FACTS, NO_READER, SCAN, TRIPPED,
+  engineProblem, fileProblem, type PageRead, type Problem,
+} from "./reading";
+import { sameReadings, type Baked } from "./report";
 
-export const MAX_BYTES = 25 * 1024 * 1024;
 export const SAMPLE_URL = "/samples/ny2023-grade3-page9.pdf";
 export const SAMPLE_BAKED_URL = "/samples/baked/ny2023-grade3-page9.json";
 export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 9.pdf";
 
+/** One page may take this long before I give up on it and move to the next. */
+const PAGE_TIMEOUT_MS = 90_000;
+/** After this many stuck pages the rest of the file is marked as not read instead of making the teacher wait. */
+const MAX_STOPS = 2;
+/** New pages are put on the screen in groups this long apart, so a long file never redraws the list 60 times. */
+const SHOW_EVERY_MS = 200;
+
 export interface Doc {
+  id: number;
   name: string;
   bytes: Uint8Array;
   pdf: PdfDoc;
+  /** pages in the file; infos and texts fill up to it */
+  count: number;
   infos: PageInfo[];
   texts: PageText[];
   sample: boolean;
 }
 
-export type EngineState = "idle" | "loading" | "ready" | "failed";
-
-export interface Problem {
-  message: string;
-  hint?: string;
-  /** a scan or a broken file: offer the New York page */
-  offerSample: boolean;
-}
+/** loading = the reader itself is still coming down; reading = it is working through the pages */
+export type EngineState = "idle" | "loading" | "reading" | "ready" | "failed";
 
 let sampleCache: Promise<{ bytes: Uint8Array; baked: Baked | null }> | null = null;
 function fetchSample() {
@@ -51,17 +59,24 @@ function fetchSample() {
   return sampleCache;
 }
 
+const bakedPage = (b: Baked, style: FractionStyle): PageRead => ({ readings: b.readings[style], facts: NO_FACTS, failed: false });
+const hasText = (t: PageText) => t.items.some((i) => i.str.trim());
+/** Timings anyone can check in the browser's performance panel; the speed test reads the same marks. */
+const mark = (name: string) => performance.mark(`rio:${name}`);
+
 let warmed = false;
+/** The file on the screen. A new fraction style starts a new reading run but keeps the same file. */
+let openId = 0;
+const stillOpen = (id: number) => openId === id;
 
 export function useEngineDoc() {
   const [doc, setDoc] = useState<Doc | null>(null);
-  const [readings, setReadings] = useState<Reading[] | null>(null);
+  const [pages, setPages] = useState<(PageRead | null)[]>([]);
   const [engine, setEngine] = useState<EngineState>("idle");
+  const [readingPage, setReadingPage] = useState(0);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [check, setCheck] = useState<string | null>(null);
-  const [bakedReport, setBakedReport] = useState<FullReport | null>(null);
-  const [styleBusy, setStyleBusy] = useState(false);
   const run = useRef(0);
   const baked = useRef<Baked | null>(null);
 
@@ -72,49 +87,138 @@ export function useEngineDoc() {
     void import("pdfjs-dist").catch(() => {});
     void fetchSample().catch(() => {});
     loadEngine((p) => setProgress(p)).catch((err) => {
-        warmed = false; // try again on the next read
-        console.error("Read It Over: the reader did not load ahead of time", err);
-      });
+      warmed = false; // try again on the next read
+      console.error("Read It Over: the reader did not load ahead of time", err);
+    });
   }, []);
 
   const fail = useCallback((p: Problem) => {
+    run.current++;
+    openId = 0;
     setProblem(p);
-    setDoc(null);
-    setReadings(null);
+    setCheck(null);
+    setDoc((old) => {
+      void old?.pdf.loadingTask.destroy();
+      return null;
+    });
+    setPages([]);
+    setEngine("idle");
   }, []);
 
-  const liveRead = useCallback(
+  /** Reads every page in order. A page that breaks or hangs is marked and passed; it never stops the rest. */
+  const readAll = useCallback(
     async (id: number, d: Doc, style: FractionStyle) => {
+      const live = () => id === run.current;
+      const skip: number[] = [];
+      const result: (PageRead | null)[] = Array(d.count).fill(null);
+      const put = (n: number, page: PageRead) => {
+        result[n - 1] = page;
+        setPages((old) => {
+          const next = old.length === d.count ? [...old] : Array<PageRead | null>(d.count).fill(null);
+          next[n - 1] = page;
+          return next;
+        });
+      };
       setEngine("loading");
+      setReadingPage(0);
+      let known: number;
       try {
-        const res = await readPdf(d.bytes, d.name, style, (p) => id === run.current && setProgress(p));
-        if (id !== run.current) return;
-        const b = baked.current;
-        if (d.sample && b) {
-          const same = sameReadings(b.readings[style], res.readings);
-          setCheck(
-            same
-              ? `Checked again in your browser: the same ${res.readings.length} readings.`
-              : "Checked again in your browser: the reader here gave a different answer, so you are now seeing the live one.",
-          );
-        }
-        setReadings(res.readings);
-        setEngine("ready");
+        await loadEngine((p) => live() && setProgress(p));
+        if (!live()) return;
+        mark("reader-ready");
+        known = (await openInEngine(d.id, d.bytes, d.name, skip)).pages;
       } catch (err) {
-        if (id !== run.current) return;
-        console.error("Read It Over engine error", err);
-        setEngine("failed");
-        const raw = String((err as Error)?.message || err);
-        const net = /fetch|network|import|Failed to load/i.test(raw);
+        if (!live()) return;
+        console.error("Read It Over: could not start reading", err);
+        const why = engineProblem(String((err as Error)?.message || err));
         if (d.sample && baked.current) {
-          setCheck(net ? "I couldn't download the reader to check this again, so the fixed PDF is not ready. Check your internet connection." : "The reader stopped while checking this page again.");
+          setEngine("failed");
+          setCheck(
+            why === NO_READER
+              ? "I couldn't download the reader to check this again, so the fixed PDF is not ready. Check your internet connection."
+              : "The reader stopped while checking this page again.",
+          );
           return;
         }
-        fail(
-          net
-            ? { message: "I couldn't download the math reader.", hint: "Check your internet connection and try again. Your file was not sent anywhere.", offerSample: false }
-            : { message: "Something in this PDF tripped me up.", hint: "The file may use a layout I don't handle yet. The New York page shows what I can do.", offerSample: true },
+        fail(why);
+        return;
+      }
+      if (!live()) return;
+      setEngine("reading");
+
+      for (let n = 1; n <= d.count; n++) {
+        setReadingPage(n);
+        if (n > known || skip.length >= MAX_STOPS) {
+          put(n, FAILED_PAGE);
+          continue;
+        }
+        try {
+          const res = await readPage(d.id, n, style, PAGE_TIMEOUT_MS);
+          if (!live()) return;
+          put(n, { readings: res.readings, facts: res.facts, failed: false });
+          mark(`page-${n}`);
+        } catch (err) {
+          if (!live()) return;
+          console.error(`Read It Over: page ${n} stopped the reader`, err);
+          put(n, FAILED_PAGE);
+          if (err instanceof EngineStopped) {
+            skip.push(n);
+            try {
+              await openInEngine(d.id, d.bytes, d.name, skip);
+            } catch (again) {
+              if (!live()) return;
+              console.error("Read It Over: the reader did not come back", again);
+              fail(engineProblem(String((again as Error)?.message || again)));
+              return;
+            }
+            if (!live()) return;
+          }
+        }
+      }
+
+      const done = result as PageRead[];
+      if (d.sample && baked.current) {
+        const found = done.flatMap((p) => p.readings);
+        setCheck(
+          sameReadings(baked.current.readings[style], found)
+            ? `Checked again in your browser: the same ${found.length} readings.`
+            : "Checked again in your browser: the reader here gave a different answer, so you are now seeing the live one.",
         );
+      } else if (done.every((p) => p.failed)) {
+        fail(TRIPPED);
+        return;
+      } else if (done.every((p) => p.facts.picture || p.facts.blank)) {
+        fail({ ...SCAN, message: d.count > 1 ? "Every page in this file is a picture, so I can't read it." : "This page is a picture, so I can't read it." });
+        return;
+      }
+      setEngine("ready");
+      mark("all-pages");
+    },
+    [fail],
+  );
+
+  /** The rest of the pages' sizes and text, put on the screen in groups. */
+  const showRest = useCallback(
+    async (d: Doc) => {
+      const infos = [...d.infos];
+      const texts = [...d.texts];
+      let shown = performance.now();
+      try {
+        for (let n = infos.length + 1; n <= d.count; n++) {
+          infos.push(await pageInfo(d.pdf, n));
+          // a page whose text can't be pulled out still shows, and the reader has its own say about it
+          texts.push(await pageText(d.pdf, n).catch(() => ({ page: n, items: [] })));
+          if (!stillOpen(d.id)) return;
+          if (n === d.count || performance.now() - shown > SHOW_EVERY_MS) {
+            shown = performance.now();
+            const [i, t] = [[...infos], [...texts]];
+            setDoc((old) => (old?.id === d.id ? { ...old, infos: i, texts: t } : old));
+          }
+        }
+      } catch (err) {
+        if (!stillOpen(d.id)) return;
+        console.error("Could not read the PDF's pages", err);
+        fail(DAMAGED);
       }
     },
     [fail],
@@ -123,76 +227,65 @@ export function useEngineDoc() {
   const open = useCallback(
     async (name: string, bytes: Uint8Array, style: FractionStyle, sample = false): Promise<boolean> => {
       const id = ++run.current;
-      setProblem(null);
-      setCheck(null);
-      setReadings(null);
-      setBakedReport(null);
-      setStyleBusy(false);
+      const live = () => id === run.current;
       baked.current = null;
-      if (bytes.length > MAX_BYTES) {
-        fail({ message: "That file is bigger than 25 MB.", hint: "Try a smaller worksheet, or split the PDF.", offerSample: false });
+      const wrong = fileProblem(bytes);
+      if (wrong) {
+        fail(wrong);
         return false;
       }
-      if (!looksLikePdf(bytes)) {
-        fail({ message: "That file isn't a PDF.", hint: "Save the worksheet as a PDF first, then drop it here.", offerSample: true });
-        return false;
-      }
-      let pdf: PdfDoc;
+      let pdf: PdfDoc | null = null;
+      const infos: PageInfo[] = [];
+      const texts: PageText[] = [];
       try {
         pdf = await openPdf(bytes);
-      } catch (err) {
-        if (id !== run.current) return false;
-        const msg = String((err as Error)?.name || err);
-        fail(
-          msg.includes("Password")
-            ? { message: "This PDF is locked with a password.", hint: "Open it, save an unlocked copy, and try again.", offerSample: false }
-            : { message: "I couldn't open this PDF.", hint: "It may be damaged. Try saving it again from the program that made it.", offerSample: true },
-        );
-        return false;
-      }
-      if (id !== run.current) return false;
-      let texts: Awaited<ReturnType<typeof pageTexts>>;
-      let infos: Awaited<ReturnType<typeof pageInfos>>;
-      try {
-        [texts, infos] = await Promise.all([pageTexts(pdf), pageInfos(pdf)]);
-      } catch (err) {
-        if (id !== run.current) return false;
-        console.error("Could not read the PDF's pages", err);
-        fail({ message: "Something in this PDF tripped me up.", hint: "Try saving it again from the program that made it.", offerSample: true });
-        return false;
-      }
-      if (id !== run.current) return false;
-      const textCount = texts.reduce((n, p) => n + p.items.filter((i) => i.str.trim()).length, 0);
-      if (textCount === 0) {
-        fail({
-          message: texts.length > 1 ? "These pages are pictures, so I can't read them." : "This page is a picture, so I can't read it.",
-          hint: "A scanned page has no text inside it. If you have the original file (Word, Google Docs), save that as a PDF and drop it here.",
-          offerSample: true,
-        });
-        return false;
-      }
-      const d: Doc = { name, bytes, pdf, infos, texts, sample };
-      if (sample) {
-        const b = (await fetchSample().catch(() => null))?.baked ?? null;
-        if (id !== run.current) return false;
-        baked.current = b;
-        if (b) {
-          setReadings(b.readings[style]);
-          setBakedReport(b.report);
-          setCheck("Read ahead of time by this same reader. Checking it again here…");
+        // normally one page; a file that starts with pictures is looked through until a page with text turns up
+        for (let n = 1; n <= pdf.numPages && live(); n++) {
+          infos.push(await pageInfo(pdf, n));
+          texts.push(await pageText(pdf, n));
+          if (hasText(texts[n - 1])) break;
         }
+      } catch (err) {
+        void pdf?.loadingTask.destroy();
+        if (!live()) return false;
+        console.error("Could not open the PDF", err);
+        fail(String((err as Error)?.name || err).includes("Password") ? LOCKED : DAMAGED);
+        return false;
       }
-      setDoc(d);
-      void liveRead(id, d, style);
+      const b = sample ? ((await fetchSample().catch(() => null))?.baked ?? null) : null;
+      if (!live()) {
+        void pdf.loadingTask.destroy();
+        return false;
+      }
+      if (!texts.some(hasText)) {
+        void pdf.loadingTask.destroy();
+        fail(SCAN);
+        return false;
+      }
+      const d: Doc = { id, name, bytes, pdf, count: pdf.numPages, infos, texts, sample };
+      baked.current = b;
+      openId = id;
+      setProblem(null);
+      setCheck(b ? "Read ahead of time by this same reader. Checking it again here…" : null);
+      setPages(b ? [bakedPage(b, style)] : Array(d.count).fill(null));
+      setDoc((old) => {
+        void old?.pdf.loadingTask.destroy();
+        return d;
+      });
+      mark("open");
+      void showRest(d);
+      void readAll(id, d, style);
       return true;
     },
-    [fail, liveRead],
+    [fail, readAll, showRest],
   );
 
   const openSample = useCallback(
     async (style: FractionStyle) => {
+      const asked = run.current;
       try {
         const { bytes } = await fetchSample();
+        if (asked !== run.current) return false; // another file was dropped meanwhile
         return await open(SAMPLE_NAME, bytes, style, true);
       } catch {
         fail({ message: "I couldn't load the New York page.", hint: "Check your internet connection and try again.", offerSample: false });
@@ -202,29 +295,30 @@ export function useEngineDoc() {
     [open, fail],
   );
 
-  /** A new fraction style: the New York page swaps at once (both styles were read ahead), then the live reader runs again. */
+  /** A new fraction style: the New York page swaps at once (both styles were read ahead), then the live reader runs again.
+   *  A dropped file keeps its old words on each page until that page has been read again. */
   const restyle = useCallback(
     async (style: FractionStyle) => {
       if (!doc) return;
       const id = ++run.current;
-      setStyleBusy(true);
-      if (doc.sample && baked.current) setReadings(baked.current.readings[style]);
-      await liveRead(id, doc, style);
-      if (id === run.current) setStyleBusy(false);
+      if (doc.sample && baked.current) setPages([bakedPage(baked.current, style)]);
+      await readAll(id, doc, style);
     },
-    [doc, liveRead],
+    [doc, readAll],
   );
 
   const reset = useCallback(() => {
     run.current++;
-    setStyleBusy(false);
-    setDoc(null);
-    setReadings(null);
+    openId = 0;
+    setDoc((old) => {
+      void old?.pdf.loadingTask.destroy();
+      return null;
+    });
+    setPages([]);
     setProblem(null);
     setCheck(null);
-    setBakedReport(null);
-    setEngine((e) => (e === "ready" ? "idle" : e));
+    setEngine("idle");
   }, []);
 
-  return { doc, readings, engine, progress, problem, check, bakedReport, styleBusy, warm, open, openSample, restyle, reset };
+  return { doc, pages, engine, readingPage, progress, problem, check, warm, open, openSample, restyle, reset, fail };
 }

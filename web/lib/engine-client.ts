@@ -11,7 +11,16 @@ type Pending = {
   resolve: (v: unknown) => void;
   reject: (e: Error) => void;
   onProgress?: (p: Progress) => void;
+  timer?: ReturnType<typeof setTimeout>;
 };
+
+/** The reader took too long or stopped, and was shut down. Open the file again to carry on. */
+export class EngineStopped extends Error {
+  name = "EngineStopped";
+}
+
+/** After one of these, the Python runtime answers nothing any more, so it has to start again. */
+const FATAL = /fatally failed|out of memory|memory access out of bounds|call stack|unreachable/i;
 
 let worker: Worker | null = null;
 let nextId = 1;
@@ -29,21 +38,35 @@ function getWorker(): Worker {
       return;
     }
     pending.delete(msg.id);
-    if (msg.type === "done") p.resolve(msg.result);
-    else p.reject(new Error(msg.message));
+    clearTimeout(p.timer);
+    if (msg.type === "done") return p.resolve(msg.result);
+    if (FATAL.test(msg.message)) {
+      shutDown(msg.message);
+      return p.reject(new EngineStopped(msg.message));
+    }
+    p.reject(new Error(msg.message));
   };
-  worker.onerror = (event) => {
-    for (const p of pending.values()) p.reject(new Error(event.message || "The engine stopped."));
-    pending.clear();
-    worker = null;
-  };
+  worker.onerror = (event) => shutDown(event.message || "The engine stopped.");
   return worker;
 }
 
-function call<T>(payload: Record<string, unknown>, onProgress?: (p: Progress) => void, transfer: Transferable[] = []): Promise<T> {
+/** Ends the worker for good, so a page that hangs can never hang the rest. The next call starts a new one. */
+function shutDown(why: string) {
+  worker?.terminate();
+  worker = null;
+  const waiting = [...pending.values()];
+  pending.clear();
+  for (const p of waiting) {
+    clearTimeout(p.timer);
+    p.reject(new EngineStopped(why));
+  }
+}
+
+function call<T>(payload: Record<string, unknown>, onProgress?: (p: Progress) => void, transfer: Transferable[] = [], timeoutMs = 0): Promise<T> {
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress });
+    const timer = timeoutMs ? setTimeout(() => shutDown("The reader took too long."), timeoutMs) : undefined;
+    pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress, timer });
     getWorker().postMessage({ id, ...payload }, transfer);
   });
 }
@@ -64,4 +87,31 @@ export function fixPdf(bytes: Uint8Array, readings: Reading[], answers: Record<s
     undefined,
     [copy.buffer],
   );
+}
+
+/** What the reader knows about one page besides its math. */
+export interface PageFacts {
+  /** nothing on it is text: a scan or a pasted picture */
+  picture: boolean;
+  /** nothing on it at all */
+  blank: boolean;
+  /** someone already put reading tags on it; the engine never rewrites those */
+  tagged: boolean;
+  /** its drawing commands are damaged, so the engine leaves it alone */
+  broken: boolean;
+  drawings: { bbox: [number, number, number, number]; kind: string }[];
+}
+
+/** Opens a file in the reader. `skip` = pages that stopped the reader before. */
+export function openInEngine(doc: number, bytes: Uint8Array, name: string, skip: number[], onProgress?: (p: Progress) => void) {
+  const copy = bytes.slice();
+  return call<{ pages: number; engineSha: string }>({ cmd: "open", doc, bytes: copy, name, skip }, onProgress, [copy.buffer]);
+}
+
+export function readPage(doc: number, page: number, style: FractionStyle, timeoutMs: number) {
+  return call<{ page: number; readings: Reading[]; facts: PageFacts; engineSha: string }>({ cmd: "readPage", doc, page, style }, undefined, [], timeoutMs);
+}
+
+export function fixOpen(doc: number, readings: Reading[], answers: Record<string, string>, timeoutMs: number) {
+  return call<{ bytes: Uint8Array; report: FixReport; engineSha: string }>({ cmd: "fixOpen", doc, readings, answers }, undefined, [], timeoutMs);
 }

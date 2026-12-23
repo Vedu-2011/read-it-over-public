@@ -42,7 +42,8 @@ function lines(pieces: Piece[]): Piece[][] {
 
 // Builds a stand-alone HTML page: the text of each page line by line, with each expression as MathML
 // (or the confirmed words) where it sits. Expressions nobody confirmed stay as the page's own text.
-export function buildWebCopy(title: string, pages: PageText[], readings: Reading[], answers: Record<string, string>): string {
+// `notes` = a plain sentence for each page that could not be read, so no page is ever empty without a word.
+export function buildWebCopy(title: string, pages: PageText[], readings: Reading[], answers: Record<string, string>, notes: Record<number, string> = {}): string {
   const body: string[] = [];
   for (const pg of pages) {
     const rs = readings.filter((r) => r.page === pg.page && (r.status === "ok" || answers[r.id]));
@@ -54,6 +55,7 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
     }
     for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0], y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
     body.push(`<section aria-labelledby="p${pg.page}"><h2 id="p${pg.page}">Page ${pg.page}</h2>`);
+    if (notes[pg.page]) body.push(`<p><strong>${esc(notes[pg.page])}</strong></p>`);
     for (const line of lines(pieces)) {
       const html = line
         .map((p) => {

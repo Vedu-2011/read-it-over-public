@@ -85,24 +85,21 @@ export function cameraOn(f: Box, crop: Box | null, maxScale: number): Camera {
   return { x: clamp(50 - s * (fl + fw / 2)), y: clamp(CAMERA_EYE_PCT - s * (ft + fh / 2)), s };
 }
 
-export async function pageInfos(pdf: PdfDoc): Promise<PageInfo[]> {
-  const out: PageInfo[] = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const page = await pdf.getPage(n);
-    const vp = page.getViewport({ scale: 1 });
-    out.push({ n, w: vp.width, h: vp.height, t: [...vp.transform] });
-  }
-  return out;
+export async function pageInfo(pdf: PdfDoc, n: number): Promise<PageInfo> {
+  const page = await pdf.getPage(n);
+  const vp = page.getViewport({ scale: 1 });
+  return { n, w: vp.width, h: vp.height, t: [...vp.transform] };
 }
 
 const MAX_DPR = 2.5;
 
-/** Draws one page into a canvas at the size it is shown (sharp on retina screens). */
 /** The widest canvas I draw, so a zoomed page stays sharp without eating memory. */
 const MAX_CANVAS_PX = 4096;
 
-export async function drawPage(pdf: PdfDoc, n: number, canvas: HTMLCanvasElement, cssWidth: number, zoom = 1): Promise<void> {
+/** Draws one page into a canvas at the size it is shown (sharp on retina screens). Returns false if it was called off. */
+export async function drawPage(pdf: PdfDoc, n: number, canvas: HTMLCanvasElement, cssWidth: number, zoom: number, signal: AbortSignal): Promise<boolean> {
   const page = await pdf.getPage(n);
+  if (signal.aborted) return false;
   const base = page.getViewport({ scale: 1 });
   const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
   const px = Math.min(MAX_CANVAS_PX, cssWidth * dpr * zoom);
@@ -111,12 +108,25 @@ export async function drawPage(pdf: PdfDoc, n: number, canvas: HTMLCanvasElement
   off.width = Math.ceil(viewport.width);
   off.height = Math.ceil(viewport.height);
   const ctx = off.getContext("2d");
-  if (!ctx) return;
-  await page.render({ canvas: off, canvasContext: ctx, viewport }).promise;
+  if (!ctx) return false;
+  const task = page.render({ canvas: off, canvasContext: ctx, viewport });
+  const cancel = () => task.cancel();
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    await task.promise;
+  } catch (err) {
+    if (signal.aborted) return false;
+    throw err;
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+  if (signal.aborted) return false;
   // swap in one go, so a resize never shows a blank page
   canvas.width = off.width;
   canvas.height = off.height;
   canvas.getContext("2d")?.drawImage(off, 0, 0);
+  off.width = off.height = 0; // hand the memory back now, not when the browser gets to it
+  return true;
 }
 
 /** A picture of the marks inside one box, cut from the drawn page, so the marks themselves can lift. */

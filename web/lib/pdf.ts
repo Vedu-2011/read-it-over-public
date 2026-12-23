@@ -26,20 +26,23 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
   return m.getDocument({ data: bytes.slice() }).promise;
 }
 
-// Text of every page in PDF points (bottom-left origin), for the scan check and the web copy.
+// Text of one page in PDF points (bottom-left origin).
+export async function pageText(doc: PdfDoc, n: number): Promise<PageText> {
+  const page = await doc.getPage(n);
+  const tc = await page.getTextContent();
+  const items = [];
+  for (const it of tc.items) {
+    if (!("str" in it)) continue;
+    const [, , , d, e, f] = it.transform as number[];
+    items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d) });
+  }
+  return { page: n, items };
+}
+
+// Text of every page, for the scan check and the web copy.
 export async function pageTexts(doc: PdfDoc): Promise<PageText[]> {
   const out: PageText[] = [];
-  for (let n = 1; n <= doc.numPages; n++) {
-    const page = await doc.getPage(n);
-    const tc = await page.getTextContent();
-    const items = [];
-    for (const it of tc.items) {
-      if (!("str" in it)) continue;
-      const [, , , d, e, f] = it.transform as number[];
-      items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d) });
-    }
-    out.push({ page: n, items });
-  }
+  for (let n = 1; n <= doc.numPages; n++) out.push(await pageText(doc, n));
   return out;
 }
 
