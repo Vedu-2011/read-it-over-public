@@ -108,6 +108,25 @@ test("the frame on a can't tell card is orange while it waits and blue once I an
   await expect(page.locator("main")).not.toContainText(/needs? you\b|left for you|needs? a person/i);
 });
 
+test("on a phone the pause button stays while the voice is still going, down to the footer that is cut away", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect(page.getByTestId("play-dock")).toHaveAttribute("aria-label", "Pause");
+  const gone = await page.evaluate(async () => {
+    const button = document.querySelector('[data-testid="play-dock"]')!;
+    let away = 0;
+    while (button.getAttribute("aria-label") === "Pause") {
+      if (document.querySelector(".pl-dock")!.hasAttribute("data-away")) away++;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return away;
+  });
+  expect(gone).toBe(0);
+  expect((await spoken(page)).join(" ")).toContain("Session 1");
+});
+
 for (const [width, height] of SIZES) {
   test(`while the sample plays, its words sit over the fraction in the question, never on the question or past the paper (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });

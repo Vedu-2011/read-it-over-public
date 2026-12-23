@@ -413,6 +413,9 @@ export function Player() {
       return;
     }
     if (!following.current) return;
+    // a footer in the margin I cut away ("GO ON", "Page 8"): there is nothing to see there, so the page stays with the math
+    const paper = el.closest<HTMLElement>(".pl-page[data-cropped]")?.getBoundingClientRect();
+    if (paper && (r.top >= paper.bottom || r.bottom <= paper.top)) return;
     const lenis = getLenis();
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
