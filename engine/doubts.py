@@ -52,12 +52,13 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _painted_over(page, used)
     out += _line_wrap(page, used)
     out += _odd_widths(page, used)
+    out += sorted({why for i, why in page.maybe_labels.items() if i in used})
     for node in _walk(tree):
         if node["t"] == "num":
             out += _number_gaps(page, node)
         elif node["t"] == "row":
             out += _numbers_side_by_side(node)
-        elif node["t"] == "frac":
+        elif node["t"] == "frac" and node["bar"]:
             out += _column_above(page, node, used)
             out += _segmented_bar(page, node)
     return out
@@ -167,11 +168,16 @@ def _whole_number_before(page: PageContent, tree: dict, used: set[int]) -> list[
     first = tree["c"][0] if tree["t"] == "row" and tree["c"] else tree
     if first["t"] != "frac":
         return []
-    bar = Box(*first["bar"])
     ids = glyph_ids(first)
     size = max((page.glyphs[i].size for i in ids), default=12.0)
+    if first["bar"]:
+        bar = Box(*first["bar"])
+    else:                                              # typed with a slash: the numbers themselves are the line
+        bar = vbox(page.glyphs[ids[0]])
+        for i in ids[1:]:
+            bar = bar.union(vbox(page.glyphs[i]))
     for g in page.glyphs:
-        if g.i in used or not g.visible or g.ch not in DIGITS:
+        if g.i in used or g.i in page.labels or not g.visible or g.ch not in DIGITS:
             continue
         b = vbox(g)
         if b.y0 <= bar.cy <= b.y1 + 0.3 * size and 0 <= bar.x0 - b.x1 <= WHOLE_REACH * size:

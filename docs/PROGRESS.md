@@ -65,5 +65,11 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
 - Next: roots with a typed top line.
 
+### Job 050, real worksheets (fh1)
+- (fh1, Dec 23) Tell fh2 and fh6: a typed fraction ("1/2") is now a `frac` node with an empty `bar` and `"g": [slash]`. Anything that draws the bar must
+  skip an empty one. See docs/CONTRACTS.md. The browser copy of the engine needs `engine/labels.py` too.
+- Step 1: list numbers, dashes and bullets stay out of the math, and small mixed numbers are not powers. On DEV-3 (practice worksheets) real wrong
+  readings with status ok went from 5 to 0, and right readings (allowing wording) from 58 to 85 of 201.
+
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from .doubts import doubts
 from .glyphs import PageContent
-from .rules import FUNCTION_NAMES, ORDINALS, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
+from .rules import FUNCTION_NAMES, MIXED_LOW, ORDINALS, POWER_HIGH, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
 from .speech import UNIT_WORDS, SpeechError, _parenthesised, parse_speech, to_speech
 from .tree import LEAF_TYPES, canonical, children, glyph_ids
 
@@ -31,6 +31,8 @@ MARK_INK = {".": (0.0, 0.12), "\u00b7": (0.2, 0.35), "\u02d9": (0.55, 0.7), "-":
             "\u2010": (0.2, 0.33), "\u2013": (0.2, 0.3), "\u2212": (0.2, 0.3), "_": (-0.2, -0.08)}
 REACH = 0.65        # how far to look for the next mark on the row, em
 JOINERS = set("\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u00b7\u22c5*/^")      # nothing starts or ends with one of these
+MINUS_SIGNS = set("-\u2212\u2013")
+DIGITS_AND_SIGNS = set("0123456789($.") | MINUS_SIGNS
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
 CARRY_ON = JOINERS | set("+-\u2212\u00b1~|%\u00b0\u221a\u2220!\u2032'$\u00a2")   # next to the region, the expression goes on
 EDGE_SIGNS = set("+-\u2212\u2013\u2014\u00d7\u00f7=<>\u2264\u2265\u221a()")
@@ -132,7 +134,7 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
                  bbox: Box) -> list[tuple[str, str]]:
     """A number, letter or sign touching the region from outside means part of the expression was left behind:
     "2(3x + 1)" must not be read when the page says "-2(3x + 1)"."""
-    inside, out = set(glyph_list), []
+    inside, out = set(glyph_list) | page.labels, []
     size = max((page.glyphs[i].size for i in glyph_list), default=12.0)
     first = min(glyph_list, key=lambda i: vbox(page.glyphs[i]).x0, default=0)
     for g in page.glyphs:
@@ -208,7 +210,7 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box) -> list[tu
     if any(a in JOINERS and b in JOINERS and a + b not in ("<=", ">=") for a, b in zip(text, text[1:])
            if one_line):
         out.append(("glyph_unused", "two signs in a row with nothing between them"))
-    left, right = _row_neighbours(page, set(glyph_list), bbox, size)
+    left, right = _row_neighbours(page, set(glyph_list) | page.labels, bbox, size)
     for side, near in (("before", left), ("after", right)):
         if not near:
             continue
@@ -233,6 +235,20 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box) -> list[tu
         if ch.isdigit() and side == "before":
             base = page.glyphs[marks[0].i]
             carries = abs(g.origin[1] - base.origin[1]) > TOL_ROW * size and g.size < 0.93 * size      # log base 2
+        if side == "before" and ch in "xX" and text[0] in DIGITS_AND_SIGNS and _word_from(page, g, -1) in ("x", "X"):
+            carries = True                                   # "4 cm x 60 = 240" is not "60 = 240"
+        if side == "before" and text[0] in MINUS_SIGNS and (ch.isdigit() or ch in ")]"):
+            carries = True                                   # "2203.50 - 339 = ..." is not "minus 339 = ..."
+        if side == "before" and text[0] in MINUS_SIGNS and ch.isalpha() and len(marks) > 1 and \
+                len(_word_from(page, g, -1)) > 1 and \
+                vbox(marks[1]).x0 - vbox(marks[0]).x1 > 0.2 * size and bbox.x0 - vbox(g).x1 < 0.6 * size:
+            carries = True                                   # "$90 kg - 30 = 60": a minus with a space on both sides
+        if side == "after" and ch in ".," and then is not None and (then.ch or "").isdigit() and \
+                vbox(then).x0 - vbox(g).x1 <= EDGE_GAP * size and vbox(g).x0 - bbox.x1 <= EDGE_GAP * size:
+            carries = True                                   # "0.333..." is not "0"
+        if side == "after" and text[-1].isdigit() and vbox(g).x0 - bbox.x1 <= EDGE_GAP * size and \
+                (ch == "\u2026" or ch == "." and then is not None and then.ch == "." and vbox(then).x0 - vbox(g).x1 <= EDGE_GAP * size):
+            carries = True                                   # nor is it "0.333"
         if carries:
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) right {side} the expression would carry it on"))
     return out
@@ -423,7 +439,7 @@ class Layout:
         if node["t"] in LEAF_TYPES:
             return statistics.median(self.page.glyphs[i].origin[1] for i in node["g"])
         if node["t"] == "frac":
-            return Box(*node["bar"]).cy - 0.3 * self.size(node) if node.get("bar") else self.box(node).y0
+            return Box(*node["bar"]).cy - 0.3 * self.size(node) if node.get("bar") else self.baseline(node["n"])
         if node["t"] in ("sup", "sub"):
             return self.baseline(node["b"])
         if node["t"] == "mixed":
@@ -468,7 +484,7 @@ class Layout:
 
     def _frac(self, node: dict) -> list[str]:
         if not node.get("bar"):
-            return ["fraction without a bar"]
+            return self._typed(node, "fraction", node["n"], node["d"]) if node.get("g") else ["fraction without a bar"]
         bar = Box(*node["bar"])
         out = []
         for part, side in ((node["n"], "top"), (node["d"], "bottom")):
@@ -486,21 +502,21 @@ class Layout:
                 out.append(f"fraction {side} is not centred on its bar")
         return out
 
-    def _caret(self, node: dict) -> list[str]:
-        """A power typed with a caret, "x^2": base, caret and power side by side on one line."""
-        parts = [self.box(node["b"]), vbox(self.page.glyphs[node["g"][0]]), self.box(node["e"])]
-        size = self.size(node["b"])
+    def _typed(self, node: dict, name: str, first: dict, last: dict) -> list[str]:
+        """A power typed with a caret, "x^2", or a fraction typed with a slash, "3/4": three marks on one line."""
+        parts = [self.box(first), vbox(self.page.glyphs[node["g"][0]]), self.box(last)]
+        size = self.size(first)
         out = []
         for a, b in zip(parts, parts[1:]):
-            if not -TOL_OVERLAP * size <= b.x0 - a.x1 <= 0.3 * size:
-                out.append("a typed power is not written as base, caret and power side by side")
-        if abs(self.baseline(node["e"]) - self.baseline(node["b"])) > TOL_ROW * size:
-            out.append("a typed power is not on its base's line")
+            if not -TOL_OVERLAP * size <= b.x0 - a.x1 <= (0.55 if name == "fraction" else 0.3) * size:
+                out.append(f"a typed {name} is not written side by side")
+        if abs(self.baseline(last) - self.baseline(first)) > TOL_ROW * size:
+            out.append(f"a typed {name} is not on one line")
         return out
 
     def _script(self, node: dict, script: dict, up: bool) -> list[str]:
         if up and node.get("g"):
-            return self._caret(node)
+            return self._typed(node, "power", node["b"], node["e"])
         base = node["b"]
         raised = "".join(self.page.glyphs[i].ch or "" for i in glyph_ids(script)).lower()
         if up and base["t"] == "num" and raised in ("o", "th", "st", "nd", "rd"):
@@ -517,6 +533,8 @@ class Layout:
             out.append(f"power is not raised the right amount (shift {shift:.1f} pt)")
         if not up and not -hi <= shift <= -0.1 * bsize:
             out.append(f"subscript is not lowered the right amount (shift {shift:.1f} pt)")
+        if up and script["t"] == "frac" and base["t"] == "num" and self.box(script).y0 - self.baseline(base) < POWER_HIGH * bsize:
+            out.append("a small fraction this low may be part of a mixed number, not a power")
         gap = self.box(script).x0 - self.box(base).x1
         if not -TOL_OVERLAP * bsize <= gap <= TOL_H * bsize:
             out.append(f"{'power' if up else 'subscript'} is not right after its base (gap {gap:.1f} pt)")
@@ -531,6 +549,8 @@ class Layout:
             out.append(f"whole number is not right before its fraction (gap {gap:.1f} pt)")
         if not f.y0 - TOL_V * size <= w.cy <= f.y1 + TOL_V * size:
             out.append("whole number is not level with its fraction")
+        if f.y0 - self.baseline(node["w"]) > MIXED_LOW * size:
+            out.append("a fraction raised this high may be a power, not part of a mixed number")
         return out
 
     def _root(self, node: dict) -> list[str]:

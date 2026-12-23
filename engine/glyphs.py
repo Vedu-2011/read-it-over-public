@@ -127,6 +127,8 @@ class PageContent:
     pieces: list[Line] = field(default_factory=list)  # small parts of bigger paint nobody can read: a short stroke in a
                                    # big path, a big path showing only through a small clip, a fill through clipped text
     notes: list[tuple[float, float, float, float]] = field(default_factory=list)  # notes a viewer draws on top
+    labels: set[int] = field(default_factory=set)    # glyphs of list labels, "4)" (engine/labels.py, set by find_math)
+    maybe_labels: dict[int, str] = field(default_factory=dict)  # glyphs that may be a list label: why
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)

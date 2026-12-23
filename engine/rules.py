@@ -18,6 +18,10 @@ DIGITS = set("0123456789")
 OPERATORS = set("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260\u00b7\u22c5*()[]")
 HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
+MIXED_LOW = 0.1        # a small fraction whose bottom is at most this far above the line belongs to a mixed number (em)
+MIXED_DEEP = -0.25     # ... and one that hangs this far below the line cannot be a power, whatever its size (em)
+TINY = 0.65            # a fraction set this small beside its number could be either (font size ratio)
+POWER_HIGH = 0.2       # a fraction used as a power has its bottom at least this far above the line (em)
 LONG_DASHES = {"\u2014", "\u2013", "\u2015", "\u2212"}
 BULLETS = {"\u2022", "\u25cf", "\u2219"}
 POINT_MARKS = {".", ","}                # sets, not strings: a glyph with no character (None) is simply not in them
@@ -102,6 +106,7 @@ class PageMath:
         self.rule_glyphs = {i for ids, _box in self.typed_rules.values() for i in ids}
         self.atoms = [i for i in self.atoms if i not in self.rule_glyphs]
         self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
+        self.labels: set[int] = set()                # glyphs of list labels ("4)"), never part of the math
         self._word_letters: dict[int, bool] = {}     # filled on first ask; atoms and boxes never change after here
 
     # ------------------------------------------------------------ helpers
@@ -370,7 +375,7 @@ class PageMath:
                 region = region.union(self.bar_box(k))
             size = statistics.median(self.g(i).size for i in glyph_ids)
             for j in self.atoms:
-                if j in glyph_ids or j in taken:
+                if j in glyph_ids or j in taken or j in self.labels:
                     continue
                 g = self.g(j)
                 if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in POINT_MARKS
@@ -558,7 +563,7 @@ class RegionParser:
         while k < len(items):
             box, node, baseline, size = items[k]
             raised = baseline - base_line
-            if out and not self._is_sign(out[-1][1]) and size <= SUP_RATIO * out[-1][3] and SUP_RAISE[0] * out[-1][3] <= raised <= SUP_RAISE[1] * out[-1][3] + 2:
+            if out and not self._is_sign(out[-1][1]) and not self._sits_low(out[-1], items[k], base_line) and size <= SUP_RATIO * out[-1][3] and SUP_RAISE[0] * out[-1][3] <= raised <= SUP_RAISE[1] * out[-1][3] + 2:
                 # consecutive raised small items form the exponent of the previous item
                 group = [items[k]]
                 k += 1
@@ -592,6 +597,16 @@ class RegionParser:
             k += 1
         nodes = self.tokens([(b, n) for b, n, _, _ in out])
         return row(nodes)
+
+    def _sits_low(self, before, item, base_line: float) -> bool:
+        """The small fraction of "45 1/2" set in one line reaches down to the line the 45 sits on; a power does not.
+        A tiny fraction that only just reaches it stays a power, and the checker says can't tell (POWER_HIGH)."""
+        low = (item[0].y0 - base_line) / max(before[3], 0.1)
+        return item[1]["t"] == "frac" and self._digit(before[1]) and \
+            (low <= MIXED_DEEP or low <= MIXED_LOW and item[3] > TINY * before[3])
+
+    def _digit(self, node: dict) -> bool:
+        return node["t"] == "num" or node["t"] == "_glyph" and self.pm.g(node["i"]).ch in DIGITS
 
     def _is_sign(self, node: dict) -> bool:
         """An operator cannot carry a power: the small raised fraction after "=" just starts the next part."""
@@ -667,7 +682,7 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _carets(_typed_times([part for _, n in out for part in self._apart(n)]))
+        return _typed_fractions(_carets(_typed_times([part for _, n in out for part in self._apart(n)])))
 
     def _apart(self, node: dict) -> list[dict]:
         """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
@@ -701,6 +716,7 @@ class RegionParser:
         return node
 
 
+SLASHES = {"/", "\u2044"}
 TYPED_COMPARE = {"<": "\u2264", ">": "\u2265"}
 
 
@@ -736,6 +752,27 @@ def _carets(nodes: list[dict]) -> list[dict]:
     return out
 
 
+def _typed_fractions(nodes: list[dict]) -> list[dict]:
+    """"3/4" and "88/0.4" typed with a slash are fractions, said "three fourths" and "eighty eight over zero point
+    four". Only one number or letter on each side, and only when the marks next to them cannot pull them apart:
+    "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by"."""
+    out, k = [], 0
+    while k < len(nodes):
+        n = nodes[k]
+        if n["t"] == "op" and n["v"] in SLASHES and out and k + 1 < len(nodes) and out[-1]["t"] in ("num", "id") \
+                and nodes[k + 1]["t"] in ("num", "id"):
+            before = out[-2] if len(out) > 1 else None
+            after = nodes[k + 2] if k + 2 < len(nodes) else None
+            if (before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
+                    (after is None or after["t"] == "op" and after["v"] not in SLASHES | set("^([{|%!")):
+                out.append({"t": "frac", "n": out.pop(), "d": nodes[k + 1], "bar": [], "g": list(n["g"])})
+                k += 2
+                continue
+        out.append(n)
+        k += 1
+    return out
+
+
 def _same_line(a: Box, b: Box) -> bool:
     overlap = min(a.y1, b.y1) - max(a.y0, b.y0)
     return overlap > 0.4 * min(a.y1 - a.y0, b.y1 - b.y0)
@@ -762,6 +799,8 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
         if found:
             seeds.append((set(found[0]), set(found[1]), set(), "fraction"))
     for pair in pm.power_seeds():
+        if pm.labels.intersection(pair):
+            continue
         seeds.append((set(pair), set(), set(), "power"))
     roots = pm.root_seeds()
     for rad, inside, overbar in roots:
