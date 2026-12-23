@@ -36,3 +36,16 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Ordinals only for whole/whole with bottom 2–20 or 100, and only when the words can't be heard two ways:
   20/4 → "twenty over four" (not "twenty fourths" = 1/24?), 100/4 → "one hundred over four", 21/100 → "twenty one
   over one hundred", 20/100 → "twenty hundredths". Tested for every top 0–120 × bottom 0–120, plain and as mixed numbers.
+
+### Relation model, confidence cut, DEV table, browser run (fh1 job 020 steps 3–7, Dec 22)
+- `engine.read(pdf, doc, mode="model")` or CLI `--mode model` builds trees with the trained relation model
+  (`engine/relations.py`, weights `engine/model/relations.json`). Default stays `mode="rules"`.
+- Readings gain an extension field `"mode": "rules" | "model"`. In model mode `confidence` is the calibrated chance
+  the tree is right; below the cut 0.9285 the reading is `cant_tell` with `why: "low_confidence"`. If the checker
+  fails a model reading, its confidence is capped at 0.2 (same as rules mode).
+- DEV table, one command: `python -m engine.dev.dev_table` → `docs/evidence/DEV-TABLE.md` + `dev-table.json`.
+  Rules and model TIE on DEV (80/108 wording-tolerant, 59/108 official). Model + checker: 86 answered, 7 wrong;
+  rules + checker: 95 answered, 15 wrong (cut picked on DEV, so optimistic).
+- Whole engine runs in Pyodide: `node engine/browser_check/engine_run.mjs in.pdf outdir info.json`
+  (`docs/BROWSER-CHECK.md`). NY file: about 3.6 s per mode, byte-identical to the Mac.
+- Retrain: `python -m engine.dev.train_relations` (about 35 s, fixed seed), then `python -m engine.dev.dev_table --pick-cut`.
