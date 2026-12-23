@@ -264,9 +264,9 @@
   bottom: clamp(20px, 5vh, 56px);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between; /* its ends stand under the ends of the headline */
   gap: clamp(20px, 3vw, 48px);
-  padding: 0 clamp(40px, 8vw, 160px);
+  padding: 0 calc(clamp(16px, 3.2vw, 52px) + 0.5vw) 0 calc(clamp(16px, 3.2vw, 52px) + 0.9vw);
 }
 /* the page's warm glow tints this row but never washes out its words (same as past the first screen) */
 html:has(.hero-more) body::after {
@@ -278,7 +278,7 @@ html:has(.hero-more) body::after {
 }
 .hero-more p {
   max-width: 50ch;
-  font-size: clamp(1.0625rem, 1.45vw, 1.5rem);
+  font-size: clamp(1.0625rem, 1.55vw, 1.9rem);
   line-height: 1.4;
   letter-spacing: -0.015em;
   color: var(--ink);
@@ -290,10 +290,10 @@ html:has(.hero-more) body::after {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 60px;
-  padding: 0 26px;
+  min-height: clamp(60px, 4.4vw, 84px);
+  padding: 0 clamp(26px, 2.2vw, 42px);
   border-radius: 10px;
-  font-size: clamp(1.0625rem, 1.3vw, 1.35rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.8rem);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: #fff;

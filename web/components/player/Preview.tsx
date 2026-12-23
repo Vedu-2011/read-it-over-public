@@ -7,6 +7,8 @@ type Phase = "idle" | "before" | "after";
 
 /** The stem of Question 16 as it is printed: these marks, plus the bar of its fraction. In the file's own order. */
 const STEM = ORDER.filter((m) => m.stem || m.id === "q" || m.group === 0);
+/** Answer choices A to D, printed under it: a wide card has room to show where the question goes on. */
+const REST = ["A", "B", "C", "D"].map((letter, i) => ({ letter, marks: ORDER.filter((m) => m.id === letter || m.group === i + 1), bar: BARS[i + 1] }));
 const PRINTED = STEM.filter((m) => m.stem).length; // the words before the "?"
 const PAD = 2.4;
 const X0 = Math.min(...STEM.map((m) => m.box[0])) - PAD;
@@ -58,6 +60,14 @@ export function Preview() {
             <path key={m.id} d={m.d} transform={`scale(${1 / UNIT})`} data-lit={lit(i, m.group) || undefined} />
           ))}
           <rect x={BARS[0][0]} y={BARS[0][1]} width={BARS[0][2] - BARS[0][0]} height={BARS[0][3] - BARS[0][1]} data-lit={lit(-1, 0) || undefined} />
+          {REST.map(({ letter, marks, bar }) => (
+            <g key={letter} className="pl-show-choice" data-choice={letter}>
+              {marks.map((m) => (
+                <path key={m.id} d={m.d} transform={`scale(${1 / UNIT})`} />
+              ))}
+              <rect x={bar[0]} y={bar[1]} width={bar[2] - bar[0]} height={bar[3] - bar[1]} />
+            </g>
+          ))}
         </svg>
       </div>
       <div className="pl-show-pair">

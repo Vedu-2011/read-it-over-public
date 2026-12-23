@@ -16,6 +16,7 @@ import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
 import { takeSample } from "@/lib/handoff";
+import { TAGGED_SHORT } from "./copy";
 import { Hero } from "./Hero";
 import { PageView, type NowMark, type PageState } from "./PageView";
 import { Controls } from "./Controls";
@@ -149,6 +150,12 @@ function measureText(s: string): number {
   return measureCtx ? measureCtx.measureText(s).width : s.length;
 }
 
+/** From the first line with math to the last one. */
+function mathLines(lines: Line[]): Line[] {
+  const math = lines.flatMap((l, i) => (l.pieces.some((p) => p.mathId) ? i : []));
+  return math.length ? lines.slice(math[0], math[math.length - 1] + 1) : lines;
+}
+
 /** The fixer and its file picker. The picker lives out here, in every state of the page: a file chosen while the sample
  *  opens behind the file window still arrives. */
 export function Player() {
@@ -235,6 +242,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     () => typeof window !== "undefined" && prefersReducedMotion(),
   );
   const stopVoice = useRef<(() => void) | null>(null);
+  const [heard, setHeard] = useState(false); // this file has been played: its math goes on wearing its words
+  const ended = useRef(false); // the voice came to the end by itself, nobody paused it
   const playSoon = useRef(false); // the sample was asked for: it plays as soon as it is open
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
@@ -252,7 +261,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
     const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
-    return [lines("today"), lines("fixed")];
+    // the New York page is here for Question 16: its lines with math, not the page number and "GO ON" under them
+    return doc?.sample ? [mathLines(lines("today")), mathLines(lines("fixed"))] : [lines("today"), lines("fixed")];
   }, [doc, pages, ready, answers]);
   // the voice reads from here, so pages that are read while it plays join the end of the line
   const lines = useRef<{ today: Line[]; fixed: Line[]; done: boolean }>({
@@ -269,6 +279,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   );
 
   const stop = useCallback(() => {
+    ended.current = false;
     stopVoice.current?.();
     stopVoice.current = null;
     setPlaying(false);
@@ -281,7 +292,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setPressed(null);
     setExplore(null);
     setTouched(true);
+    setHeard(true);
     setPlaying(true);
+    ended.current = false;
     setNoVoice(false); // said again if there is still no voice this time
     stopVoice.current = readFrom({ at: (i) => lines.current[m][i], done: () => lines.current.done }, spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
@@ -292,6 +305,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       },
       onEnd: () => {
         stopVoice.current = null;
+        ended.current = true;
         setPlaying(false);
         setCursor(null);
       },
@@ -328,16 +342,15 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           ? "Today: what the file says now."
           : "Fixed: the fixed reading.",
       );
-      if (!cursor) return;
-      const spot = matchSpot(
-        lines.current[cursor.mode],
-        cursor,
-        lines.current[m],
-      );
+      const start = { line: 0, piece: 0 };
+      // the New York page has read its question to the end: the other side of the switch reads it too
+      if (!cursor) return void (doc?.sample && ended.current && playFrom(m, start));
+      // on the New York page the switch compares the question itself: past its first line, it starts there again
+      const spot = doc?.sample && cursor.line > 0 ? start : matchSpot(lines.current[cursor.mode], cursor, lines.current[m]);
       if (playing) playFrom(m, spot);
       else setCursor(null);
     },
-    [mode, cursor, playing, playFrom],
+    [mode, cursor, playing, playFrom, doc],
   );
 
   // ---- the line the page camera follows: only while the voice plays ----
@@ -453,7 +466,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
     const leaf = el.closest<HTMLElement>(".pl-leaf")?.getBoundingClientRect();
-    const atPage = leaf && r.top - leaf.top < lift ? leaf.top : null;
+    // a page that fits above the bar lands whole, and then stays put for every word on it
+    const whole = !!leaf && leaf.height <= window.innerHeight - dock - LAND_MARGIN_PX;
+    const atPage = leaf && (whole || r.top - leaf.top < lift) ? leaf.top : null;
     // going up the header comes back, so the page keeps room under it
     const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
     if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
@@ -479,6 +494,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setFixError(null);
     setFailedKey("");
     setTouched(false);
+    setHeard(false);
   }, [stop]);
 
   const startFile = useCallback(
@@ -574,6 +590,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setFixError(null);
     setFailedKey("");
     setTouched(false);
+    setHeard(false);
     if (docKey) setLive(""); // no file = the page just said why, so that stays
   }
   useLayoutEffect(() => {
@@ -594,13 +611,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     };
   }, [docKey]);
 
-  // The sample was asked for, so it plays without a second press, from its first line with math: that is what it is here to
-  // show. Runs after the page above is in place and its lines are known.
+  // The sample was asked for, so it plays without a second press. Runs after the page above is in place and its lines are known.
   useEffect(() => {
     if (!playSoon.current || !doc?.sample || !fixedLines.length) return;
     playSoon.current = false;
     following.current = true;
-    playFrom("fixed", { line: Math.max(0, fixedLines.findIndex((l) => l.pieces.some((p) => p.mathId))), piece: 0 });
+    playFrom("fixed", { line: 0, piece: 0 });
   }, [doc, fixedLines, playFrom]);
 
   // A state test opens on its cover. Once every page is read, the first page with math comes into view by itself, unless
@@ -663,7 +679,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
   // a long file says this with its buttons and its map; one page has neither
-  const sub = many && !reading && all.length ? "" : working
+  const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
       ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
@@ -802,8 +818,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [today]);
   const ownText = useCallback((id: string) => ownWords.get(id) ?? "", [ownWords]);
 
-  // while the page plays, every piece of math wears what it says in the current mode, so a still frame shows Today vs Fixed
-  const wearing = playing || !!cursor;
+  // once the page has played or the switch says Today, every piece of math wears what it says in the current mode, so the
+  // page still shows Today against Fixed after the voice stops
+  const wearing = (heard || mode === "today") && !explore;
   const tagWords = useCallback(
     (r: Reading) => {
       if (mode === "today") return ownText(r.id) || "nothing";
@@ -924,9 +941,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   );
 
   const cueId = useMemo(
-    () => (!touched && doc ? cueTarget(doc.texts, all) : null),
-    [touched, doc, all],
+    () => (!touched && !wearing && doc ? cueTarget(doc.texts, all) : null),
+    [touched, wearing, doc, all],
   );
+  const dockAway = finishInView && !playing; // while the voice goes on, its pause button stays in reach
   const canPlay = today.length > 0 || fixedLines.length > 0;
 
   // ---- screens ----
@@ -1163,7 +1181,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         </div>
       </div>
 
-      <div className="pl-dock" data-away={finishInView || undefined} inert={finishInView || undefined}>
+      <div className="pl-dock" data-away={dockAway || undefined} inert={dockAway || undefined}>
         <Controls
           playing={playing}
           ready={canPlay}

@@ -122,20 +122,27 @@
   gap: 12px;
 }
 @media (min-width: 900px) {
+  .pl-well {
+    justify-content: stretch;
+  }
+  /* the two buttons are the drop area: they take all the height its words leave */
   .pl-well-actions {
+    flex: 1;
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
   }
 }
 .pl-go {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 14px;
   min-height: clamp(72px, 10vh, 96px);
   padding: 12px 24px;
   border: 0;
   border-radius: 10px;
   font: inherit;
-  font-size: clamp(1.0625rem, 1.25vw, 1.35rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.7rem);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.22;
@@ -171,7 +178,7 @@
   }
 }
 .pl-limits {
-  grid-column: 1;
+  grid-column: 1 / -1;
   font-size: 1rem;
   line-height: 1.45;
   color: var(--ink-2);
@@ -292,6 +299,44 @@
   }
 }
 
+.pl-show-choice {
+  display: none;
+}
+/* a wide card has room for more of the printed question: as many of its answers as fit whole */
+@media (min-width: 900px) {
+  .pl-show-print {
+    container-type: size;
+    padding-block: clamp(20px, 2.6vh, 36px) 10px;
+  }
+  .pl-show-print svg {
+    overflow: visible;
+  }
+  /* width over height of the room there is, against where each answer ends on the page (q16-order.ts) */
+  @container (max-aspect-ratio: 2.72) {
+    .pl-show-print svg {
+      align-self: start;
+    }
+    .pl-show-choice[data-choice="A"] {
+      display: inline;
+    }
+  }
+  @container (max-aspect-ratio: 1.82) {
+    .pl-show-choice[data-choice="B"] {
+      display: inline;
+    }
+  }
+  @container (max-aspect-ratio: 1.36) {
+    .pl-show-choice[data-choice="C"] {
+      display: inline;
+    }
+  }
+  @container (max-aspect-ratio: 1.09) {
+    .pl-show-choice[data-choice="D"] {
+      display: inline;
+    }
+  }
+}
+
 /* tablet and phone: the drop area, then the result under it */
 @media (max-width: 899px) {
   .pl-tool {
@@ -310,7 +355,7 @@
 }
 @media (max-width: 699px) {
   .pl-hero {
-    gap: 18px;
+    gap: 14px;
     padding-top: 4px;
   }
   .pl-steps {
@@ -340,6 +385,11 @@
 }
 
 /* ---------- open: the page and the player ---------- */
+.pl-open {
+  /* above the warm edge glow, like the first screen: it tints the paper around the work, never the words or the page */
+  position: relative;
+  z-index: 61;
+}
 .pl-grid {
   display: flex;
   flex-direction: column;
@@ -778,11 +828,18 @@
   white-space: nowrap;
   color: var(--cobalt-ink);
   background: color-mix(in oklab, var(--cobalt) 12%, var(--pl-white));
-  transform: translateY(-50%);
+  --cue-y: -50%;
+  transform: translateY(var(--cue-y));
   pointer-events: none;
   animation: pl-cue 2.6s var(--ease-out) 1.2s infinite both;
 }
-.pl-cue::before {
+.pl-cue[data-side="above"] {
+  --cue-y: calc(-100% - 0.3em);
+}
+.pl-cue[data-side="below"] {
+  --cue-y: 0.3em;
+}
+.pl-cue[data-side="right"]::before {
   content: "";
   width: 0;
   height: 0;
@@ -792,13 +849,13 @@
 @keyframes pl-cue {
   0%,
   100% {
-    transform: translateY(-50%) translateX(0);
+    transform: translateY(var(--cue-y)) translateX(0);
   }
   12% {
-    transform: translateY(-50%) translateX(-6px);
+    transform: translateY(var(--cue-y)) translateX(-6px);
   }
   24% {
-    transform: translateY(-50%) translateX(0);
+    transform: translateY(var(--cue-y)) translateX(0);
   }
 }
 
@@ -1975,13 +2032,6 @@ body:has(.pl-open) .site-head {
   .pl-cam {
     transition: none;
     transform: none !important;
-  }
-}
-
-/* Phone: room under the last page so the dock never sits over its last lines. */
-@media (max-width: 699px) {
-  .pl-top {
-    padding-bottom: 112px;
   }
 }
 

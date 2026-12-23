@@ -66,7 +66,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
     onAnswer(r.id, text, guess);
   };
   const words = typed.replace(/\s+/g, " ").trim();
-  // one main button: my guess while the box is empty, your words as soon as there are any
+  // I am not sure of my guess, so nothing is pushed until you type: then your words are the main button
   const useMine = !words && !!r.speech;
   return (
     <li ref={card} className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
@@ -133,7 +133,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
               </button>
               <button
                 type={useMine ? "button" : "submit"}
-                className="pl-btn"
+                className={useMine ? "pl-btn-quiet" : "pl-btn"}
                 disabled={!words && !r.speech}
                 onClick={useMine ? () => answerWith(r.speech, true) : undefined}
                 data-testid={useMine ? "use-guess" : "done-typed"}

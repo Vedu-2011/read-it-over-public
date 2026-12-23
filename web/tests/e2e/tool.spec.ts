@@ -62,7 +62,7 @@ test("the three steps say where I am: add, check, download", async ({ page }) =>
 
 test("under the drop area: the file stays here, and what I can't read yet", async ({ page }) => {
   await page.goto("/fix/");
-  await expect(page.getByTestId("limits")).toHaveText("Your file stays on this computer. I can’t read graphs, tables or scanned pages yet.");
+  await expect(page.getByTestId("limits")).toHaveText("Your file stays on this computer. I can’t read graphs, tables or scanned pages yet. PDFs with their own reading tags get a web copy.");
 });
 
 test("another file after the sample does not start talking by itself", async ({ page }) => {
@@ -149,7 +149,57 @@ test("on a phone the pause button stays while the voice is still going, down to 
     return away;
   });
   expect(gone).toBe(0);
-  expect((await spoken(page)).join(" ")).toContain("Session 1");
+  const said = (await spoken(page)).join(" ");
+  expect(said).toContain("four halves"); // the last answer was read
+  expect(said).not.toMatch(/Session 1|GO ON/i); // the foot of the page is not part of the question
+});
+
+/** Every line said since `from`, once the voice has come to its own end. */
+const toTheEnd = async (page: Page, from = 0) => {
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause");
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Play", { timeout: 60_000 });
+  return (await spoken(page)).slice(from);
+};
+
+test("the sample reads Question 16 to its end, keeps its words on the page, and the switch then reads the other side", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  const fixed = await toTheEnd(page);
+  expect(fixed.join(" ")).toContain("four fourths");
+  await expect(page.locator(".pl-tag")).toHaveCount(5); // a still page goes on showing what each piece says
+  await page.getByTestId("mode-today-side").click();
+  const today = await toTheEnd(page, fixed.length);
+  expect(today[0]).toMatch(/Which fraction/); // from the question, not from where the voice stopped
+  expect(today.join(" ")).not.toMatch(/fourths|halves/);
+  await expect(page.locator(".pl-tag").first()).not.toContainText("fourths");
+});
+
+test("the sample: a switch late in the answers starts the question again, and a switch while paused stays quiet", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect.poll(async () => (await spoken(page)).join(" "), { timeout: 20_000 }).toContain("two halves"); // answer B
+  const before = (await spoken(page)).length;
+  await page.getByTestId("mode-today-side").click();
+  await expect.poll(async () => (await spoken(page)).slice(before).some((s) => /Which fraction/.test(s))).toBe(true);
+  await page.getByTestId("play").click();
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Play");
+  const quiet = (await spoken(page)).length;
+  await page.getByTestId("mode-fixed-side").click();
+  await page.waitForTimeout(800);
+  expect((await spoken(page)).length).toBe(quiet);
+});
+
+test("on a phone the sample comes to rest with its heading whole or out of sight, never cut", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect.poll(async () => (await spoken(page)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(2000); // the first glide to the page is over
+  const title = (await page.getByTestId("headline").boundingBox())!;
+  expect(title.y >= 0 || title.y + title.height <= 0, `the heading is cut at ${title.y}`).toBe(true);
 });
 
 for (const [width, height] of SIZES) {

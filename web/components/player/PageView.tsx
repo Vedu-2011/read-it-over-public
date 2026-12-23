@@ -430,9 +430,12 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           const r = p.readings.find((x) => x.id === p.cueId);
           if (!r) return null;
           const b = boxOf(info, r.bbox, MATH_PAD_PT);
+          const size = { width: tagWidth(CUE_WORDS, "today", pageW, drawnWidth), height: tagHeight(pageW, sheetH) * CUE_TALL };
+          const spot = drawnWidth ? clearBeside(b, [size], print, view, TAG_GAP_PCT) : null;
+          if (!spot) return null; // no clear paper near it: the side of the page says it too
           return (
-            <span className="pl-cue" style={{ left: `${b.left + b.width + 1.2}%`, top: `${b.top + b.height / 2}%` }} aria-hidden="true">
-              Press to hear
+            <span className="pl-cue" data-side={spot.place.side} style={placeStyle(spot.place, b)} aria-hidden="true">
+              {CUE_WORDS}
             </span>
           );
         })()}
@@ -464,6 +467,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   );
 });
 
+const CUE_WORDS = "Press to hear";
+/** The cue has more paper around its words than a tag has. */
+const CUE_TALL = 1.35;
 const TAP_MARKS_PX = 26;
 /** One line of marks at reading size; a very wide formula shrinks to fit the screen. */
 function tapMarksStyle(r: Reading): React.CSSProperties {

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { SplitText } from "gsap/SplitText";
 import { EASE, INTRO_DONE_EVENT, introAllowed, setupGsap } from "@/lib/motion/gsap";
-import { CANT_YET, STAYS } from "./copy";
+import { CANT_YET, STAYS, TAGGED_LIMIT } from "./copy";
 import { Preview } from "./Preview";
 import { Steps } from "./Steps";
 
@@ -55,7 +55,7 @@ export function Hero({ onChoose, onSample, onIntent, dragging }: HeroProps) {
         <h1 id="pl-title" data-intro>
           Fix the math in a worksheet PDF
         </h1>
-        <p>For teachers whose students use screen readers: it writes the fractions, powers and roots it can read into the PDF as words.</p>
+        <p>For teachers whose students use screen readers: it writes the math it can read into the PDF as words.</p>
       </div>
       <Steps at={1} />
       <div className="pl-tool">
@@ -89,7 +89,7 @@ export function Hero({ onChoose, onSample, onIntent, dragging }: HeroProps) {
         </div>
         <Preview />
         <p className="pl-limits" data-testid="limits">
-          {STAYS} {CANT_YET}
+          {STAYS} {CANT_YET} {TAGGED_LIMIT}
         </p>
       </div>
     </section>
