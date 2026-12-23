@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass, field
 from pypdf import PdfReader
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
+from . import ink
 from .fonts import Font, load_font
 
 Matrix = tuple[float, float, float, float, float, float]
@@ -118,6 +119,7 @@ class PageContent:
     drawn: list[Line] = field(default_factory=list)  # bigger painted paths (kind "big"): grids, boxes, graph axes
     broken: int = 0                # drawing commands skipped because they were malformed; > 0 means do not trust the page
     covered: set[int] = field(default_factory=set)   # glyphs with a filled shape or picture painted over their middle
+    unsure: dict[int, str] = field(default_factory=dict)  # glyphs that may not show: why ("faint", "cut", "layer", "note")
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -151,6 +153,11 @@ class _GState:
     fill_alpha: float = 1.0
     stroke_alpha: float = 1.0
     clip: tuple[float, float, float, float] | None = None   # box around the clipping path; nothing outside it shows
+    outlines: tuple = ()            # clip paths that are not plain rectangles: ((polygons, even_odd), ...)
+    fill_lum: float | None = 0.0    # how light the fill colour is, 0 black to 1 white (None: unknown)
+    stroke_lum: float | None = 0.0
+    fill_cs_def: object = None      # the colour space array, for Indexed palettes
+    stroke_cs_def: object = None
 
     def copy(self) -> "_GState":
         return _GState(**self.__dict__)
@@ -199,29 +206,6 @@ def _colorspace_kind(name, resources) -> str:
     return family
 
 
-def _is_white(op: bytes, operands, cs_kind: str = "DeviceGray") -> bool | None:
-    try:
-        vals = [float(v) for v in operands if not isinstance(v, NameObject)]
-    except (TypeError, ValueError):
-        return None
-    if op in (b"g", b"G"):
-        return len(vals) == 1 and vals[0] >= 0.999
-    if op in (b"rg", b"RG"):
-        return len(vals) == 3 and min(vals) >= 0.999
-    if op in (b"k", b"K"):
-        return len(vals) == 4 and max(vals) <= 0.001
-    if op in (b"sc", b"scn", b"SC", b"SCN"):
-        if cs_kind in ("Separation", "DeviceN"):
-            return bool(vals) and max(vals) <= 0.001  # tint 0 = no ink
-        if cs_kind == "DeviceGray" and len(vals) == 1:
-            return vals[0] >= 0.999
-        if cs_kind == "DeviceRGB" and len(vals) == 3:
-            return min(vals) >= 0.999
-        if cs_kind == "DeviceCMYK" and len(vals) == 4:
-            return max(vals) <= 0.001
-    return None
-
-
 class _Walker:
     def __init__(self, reader_or_writer, page, page_number: int):
         self.doc = reader_or_writer
@@ -230,6 +214,10 @@ class _Walker:
         self.out = PageContent(page=page_number, mediabox=tuple(float(v) for v in box))
         self.font_cache: dict[int, Font] = {}
         self.glyph_count = 0
+        self.root = ink.document_root(reader_or_writer)
+        self.layer_off = 0             # inside this many layers that are off
+        self.layer_unsure = 0          # inside this many layers the reader cannot work out
+        self.text_clip: list | None = None   # glyph boxes of text drawn in a clipping mode (4-7) since BT
 
     # ------------------------------------------------------------ fonts
     def _font(self, resources, name) -> Font | None:
@@ -255,14 +243,14 @@ class _Walker:
             self.out.broken += 1              # the drawing commands cannot be parsed at all
             return
         stack: list[_GState] = []
-        mc_stack: list[int | None] = []
+        mc_stack: list[tuple[int | None, str | None]] = []
         tm = tlm = IDENTITY
         path: list[list[tuple[float, float]]] = []
         path_start: int | None = None
         clip_next = False
 
         def current_mcid() -> int | None:
-            for m in reversed(mc_stack):
+            for m, _ in reversed(mc_stack):
                 if m is not None:
                     return m
             return None
@@ -284,33 +272,34 @@ class _Walker:
                     self._ext_gstate(operands[0], resources, gs)
                 elif op == b"w":
                     gs.line_width = _num(operands[0])
-                elif op == b"cs":
-                    gs.fill_cs = _colorspace_kind(operands[0], resources)
-                    gs.fill_white = False  # cs resets the colour to its initial value, which is never white
-                elif op == b"CS":
-                    gs.stroke_cs = _colorspace_kind(operands[0], resources)
-                    gs.stroke_white = False
-                elif op in (b"g", b"rg", b"k"):
-                    gs.fill_cs = _CS_FOR_OP[op]
-                    gs.fill_white = bool(_is_white(op, operands))
-                elif op in (b"G", b"RG", b"K"):
-                    gs.stroke_cs = _CS_FOR_OP[op]
-                    gs.stroke_white = bool(_is_white(op, operands))
-                elif op in (b"sc", b"scn"):
-                    gs.fill_white = bool(_is_white(op, operands, gs.fill_cs))
-                elif op in (b"SC", b"SCN"):
-                    gs.stroke_white = bool(_is_white(op, operands, gs.stroke_cs))
+                elif op in (b"cs", b"CS"):
+                    _set_space(gs, op == b"cs", _colorspace_kind(operands[0], resources),
+                               ink.colour_def(operands[0], resources))
+                elif op in (b"g", b"rg", b"k", b"G", b"RG", b"K"):
+                    fill = op in (b"g", b"rg", b"k")
+                    kind = _CS_FOR_OP[op]
+                    setattr(gs, "fill_cs" if fill else "stroke_cs", kind)
+                    _set_colour(gs, fill, kind, operands)
+                elif op in (b"sc", b"scn", b"SC", b"SCN"):
+                    fill = op in (b"sc", b"scn")
+                    _set_colour(gs, fill, gs.fill_cs if fill else gs.stroke_cs, operands)
                 # ---- marked content
                 elif op == b"BMC":
-                    mc_stack.append(None)
+                    mc_stack.append((None, None))
                 elif op == b"BDC":
-                    mc_stack.append(self._mcid(operands, resources))
+                    layer = ink.layer_state(self._props(operands, resources), self.root) \
+                        if str(operands[0]) == "/OC" else None
+                    mc_stack.append((self._mcid(operands, resources), layer))
+                    self._enter_layer(layer, +1)
                 elif op == b"EMC":
                     if mc_stack:
-                        mc_stack.pop()
+                        self._enter_layer(mc_stack.pop()[1], -1)
                 # ---- text state
                 elif op == b"BT":
                     tm = tlm = IDENTITY
+                    self.text_clip = []
+                elif op == b"ET":
+                    self._end_text_clip(gs)
                 elif op == b"Tf":
                     gs.font = self._font(resources, operands[0])
                     gs.font_size = _num(operands[1])
@@ -371,7 +360,10 @@ class _Walker:
                     self._clip(path, gs, clip_next)
                     path, path_start, clip_next = [], None, False
                 elif op in (b"W", b"W*"):
-                    clip_next = True          # the path becomes the clip when it is next painted or ended
+                    clip_next = op            # the path becomes the clip when it is next painted or ended
+                elif op == b"sh":
+                    if not self.layer_off:    # a shading fills the whole clip (or page) like a filled box
+                        self._cover(gs.clip or self.out.mediabox, gs)
                 # ---- XObjects and images
                 elif op == b"Do":
                     self._do(operands[0], resources, stream, gs, depth)
@@ -381,6 +373,8 @@ class _Walker:
                     self._cover(_bbox(corners), gs)
             except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError, OverflowError):
                 self.out.broken += 1          # an operand of the wrong type: skip it, and say the page is broken
+        for _, layer in mc_stack:             # marked content left open at the end of a stream ends with it
+            self._enter_layer(layer, -1)
 
     # ------------------------------------------------------------ helpers
     @staticmethod
@@ -395,16 +389,36 @@ class _Walker:
         if "/CA" in state:
             gs.stroke_alpha = _num(state["/CA"])
 
-    def _mcid(self, operands, resources) -> int | None:
+    @staticmethod
+    def _props(operands, resources):
         if len(operands) < 2:
             return None
         props = operands[1]
         if isinstance(props, NameObject) and resources is not None and "/Properties" in resources:
             props = resources["/Properties"].get_object().get(props)
             props = props.get_object() if props is not None else None
+        return props
+
+    def _mcid(self, operands, resources) -> int | None:
+        props = self._props(operands, resources)
         if isinstance(props, DictionaryObject) and "/MCID" in props:
             return int(props["/MCID"])
         return None
+
+    def _enter_layer(self, layer: str | None, step: int) -> None:
+        if layer == "off":
+            self.layer_off = max(0, self.layer_off + step)
+        elif layer == "unsure":
+            self.layer_unsure = max(0, self.layer_unsure + step)
+
+    def _end_text_clip(self, gs: _GState) -> None:
+        """Text drawn in modes 4-7 adds its outline to the clip at ET: later marks show only inside the letters."""
+        boxes, self.text_clip = self.text_clip, None
+        if not boxes:
+            return
+        polys = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, y0, x1, y1 in boxes]
+        gs.outlines = gs.outlines + (ink.outline(polys, False),)
+        gs.clip = _intersect(gs.clip, _bbox([p for poly in polys for p in poly]))
 
     def _show(self, string, gs: _GState, tm: Matrix, ref: OpRef, mcid: int | None) -> Matrix:
         font = gs.font
@@ -412,7 +426,7 @@ class _Walker:
             return tm
         data = _string_bytes(string)
         size, th = gs.font_size, gs.h_scale
-        visible = _text_shows(gs)
+        visible = _text_shows(gs) and not self.layer_off
         for char_no, gc in enumerate(font.decode(data)):
             trm = mul(mul((size * th, 0, 0, size, 0, gs.rise), tm), gs.ctm)
             if gc.box is not None:
@@ -420,13 +434,23 @@ class _Walker:
             else:
                 x0, y0, x1, y1 = 0.0, font.descent, gc.width, font.ascent
             corners = [apply(trm, x, y) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
-            shows = visible and _inside_clip(_bbox(corners), gs.clip)
+            box = _bbox(corners)
+            shows = visible and _inside_clip(box, gs.clip)
+            if gs.render_mode >= 4 and self.text_clip is not None:
+                self.text_clip.append(box)
+            if shows and (gc.ch is None or gc.ch.strip()):
+                why = "layer" if self.layer_unsure else "faint" if _text_faint(gs) else \
+                    "cut" if ink.clip_test(box, gs.clip, gs.outlines) != "in" else None
+                if why:
+                    self.out.unsure[self.glyph_count] = why
+            elif gs.render_mode in (0, 2, 4, 6) and gs.fill_white and gs.fill_alpha > FAINT and not self.layer_off:
+                self._cover(box, gs)          # an opaque white letter or box hides what was drawn under it
             tm_ctm = mul(tm, gs.ctm)
             eff_size = abs(size) * (tm_ctm[2] ** 2 + tm_ctm[3] ** 2) ** 0.5
             origin = apply(trm, 0, 0)
             end = apply(trm, gc.width, 0)
             self.out.glyphs.append(Glyph(
-                i=self.glyph_count, ch=gc.ch, code=gc.code, bbox=_bbox(corners), size=eff_size,
+                i=self.glyph_count, ch=gc.ch, code=gc.code, bbox=box, size=eff_size,
                 font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
                 advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
                 op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
@@ -467,10 +491,12 @@ class _Walker:
         if stroked:
             x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2
         w, h = x1 - x0, y1 - y0
-        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white)) and \
+        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white)) and not self.layer_off and \
             (gs.fill_alpha if filled else gs.stroke_alpha) > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip)
-        if filled:
+        if filled and not self.layer_off:
             self._cover((x0, y0, x1, y1), gs)
+        if stroked and not self.layer_off and gs.stroke_alpha > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip):
+            self._stroke_cover(path, pen)
         kind = None
         if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
             kind, thickness = "hbar", h
@@ -491,15 +517,30 @@ class _Walker:
                                    points=tuple(points), op=ref, start=start, visible=visible))
 
     @staticmethod
-    def _clip(path, gs: _GState, clip_next: bool) -> None:
+    def _clip(path, gs: _GState, clip_next) -> None:
         points = [p for sub in path for p in sub]
         if not clip_next or not points:
             return
-        x0, y0, x1, y1 = _bbox(points)
-        if gs.clip is not None:
-            cx0, cy0, cx1, cy1 = gs.clip
-            x0, y0, x1, y1 = max(x0, cx0), max(y0, cy0), min(x1, cx1), min(y1, cy1)
-        gs.clip = (x0, y0, x1, y1)
+        gs.clip = _intersect(gs.clip, _bbox(points))
+        polys = [sub for sub in path if len(sub) >= 2]
+        if not ink.is_plain_rect(polys):
+            gs.outlines = gs.outlines + (ink.outline(polys, clip_next == b"W*"),)
+
+    def _stroke_cover(self, path, pen: float) -> None:
+        """A thick stroked line over the middle of a glyph hides it, whatever its colour (a white pen over a digit)."""
+        if pen < COVER_MIN:
+            return
+        segments = []
+        for sub in path:
+            pts = sub + [sub[0]] if len(sub) >= 3 else sub
+            segments += list(zip(pts, pts[1:]))
+        for g in self.out.glyphs:
+            gx0, gy0, gx1, gy1 = g.bbox
+            if pen < 0.5 * min(gx1 - gx0, gy1 - gy0):
+                continue
+            centre = ((gx0 + gx1) / 2, (gy0 + gy1) / 2)
+            if any(ink.near_segment(centre, a, b, pen / 2) for a, b in segments):
+                self.out.covered.add(g.i)
 
     def _cover(self, box: tuple[float, float, float, float], gs: _GState) -> None:
         """A filled shape or a picture painted after a glyph and over its middle may hide it (a white box over a
@@ -524,6 +565,9 @@ class _Walker:
             return
         xobj = ref.get_object()
         subtype = xobj.get("/Subtype")
+        layer = ink.layer_state(xobj["/OC"], self.root) if "/OC" in xobj else None
+        if layer == "off" or self.layer_off:
+            return                            # a picture or form in a layer that is off is not drawn
         if subtype == "/Image":
             corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
             self.out.images.append(Image(_bbox(corners), OpRef(stream, -1)))
@@ -534,11 +578,60 @@ class _Walker:
         inner = gs.copy()
         matrix = tuple(_num(v) for v in xobj.get("/Matrix", IDENTITY))
         inner.ctm = mul(matrix, gs.ctm)
+        if "/BBox" in xobj:                   # a form shows only what falls inside its own box
+            bx0, by0, bx1, by1 = (_num(v) for v in xobj["/BBox"])
+            corners = [apply(inner.ctm, x, y) for x, y in ((bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1))]
+            self._clip([corners], inner, b"W")
         form_res = xobj.get("/Resources")
         form_res = form_res.get_object() if form_res is not None else resources
         path = stream + (str(name),)
         self.out.forms[path] = ref
+        self._enter_layer(layer, +1)
         self.walk(ContentStream(xobj, self.doc), form_res, path, inner, depth + 1)
+        self._enter_layer(layer, -1)
+
+
+def _set_space(gs: _GState, fill: bool, kind: str, cs_def) -> None:
+    """cs / CS: a new colour space starts at its first colour, black for most, palette entry 0 for Indexed."""
+    prefix = "fill" if fill else "stroke"
+    setattr(gs, f"{prefix}_cs", kind)
+    setattr(gs, f"{prefix}_cs_def", cs_def)
+    setattr(gs, f"{prefix}_white", False)
+    setattr(gs, f"{prefix}_lum", 0.0)
+    if kind == "Indexed":
+        _set_colour(gs, fill, kind, [0])
+
+
+def _set_colour(gs: _GState, fill: bool, kind: str, operands) -> None:
+    prefix = "fill" if fill else "stroke"
+    try:
+        vals = [float(v) for v in operands if not isinstance(v, NameObject)]
+    except (TypeError, ValueError):
+        vals = []
+    if kind == "Indexed":
+        found = ink.palette_colour(getattr(gs, f"{prefix}_cs_def"), vals[0]) if vals else None
+        kind, vals = found if found else ("Other", [])
+    setattr(gs, f"{prefix}_white", ink.is_white(kind, vals))
+    setattr(gs, f"{prefix}_lum", ink.lightness(kind, vals))
+
+
+def _text_faint(gs: _GState) -> bool:
+    """Text so pale or see-through that a person can hardly see it on white paper."""
+    def faint(lum, alpha):
+        return alpha < ink.THIN_ALPHA or (lum is not None and lum >= ink.PALE)
+    fill, stroke = faint(gs.fill_lum, gs.fill_alpha), faint(gs.stroke_lum, gs.stroke_alpha)
+    mode = gs.render_mode
+    if mode in (0, 4):
+        return fill
+    if mode in (1, 5):
+        return stroke
+    return fill and stroke
+
+
+def _intersect(clip, box):
+    if clip is None:
+        return box
+    return (max(box[0], clip[0]), max(box[1], clip[1]), min(box[2], clip[2]), min(box[3], clip[3]))
 
 
 def _text_shows(gs: _GState) -> bool:
@@ -571,7 +664,17 @@ def read_page(doc, page, page_number: int) -> PageContent:
     content = page.get_contents()
     if content is not None and not isinstance(content, ContentStream):
         content = ContentStream(content, doc)
-    walker.walk(content, resources, (), _GState())
+    page_box = walker.out.mediabox
+    try:
+        page_box = _intersect(page_box, tuple(float(v) for v in page.cropbox))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        pass
+    walker.walk(content, resources, (), _GState(clip=page_box))
+    for x0, y0, x1, y1 in ink.note_boxes(page):  # a viewer draws notes on top of the page
+        for g in walker.out.glyphs:
+            cx, cy = (g.bbox[0] + g.bbox[2]) / 2, (g.bbox[1] + g.bbox[3]) / 2
+            if g.visible and x0 <= cx <= x1 and y0 <= cy <= y1:
+                walker.out.unsure.setdefault(g.i, "note")
     return walker.out
 
 

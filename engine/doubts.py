@@ -163,10 +163,20 @@ def _turned_text(page: PageContent, used: set[int]) -> list[str]:
     return []
 
 
+UNSURE_WHY = {
+    "faint": "some of this text is so pale or see-through that it may not show",
+    "cut": "some of this text is cut off by a clip or the page edge, so part of it may not show",
+    "layer": "some of this text is in a layer that may be turned off",
+    "note": "a note drawn on top of the page sits over some of this text",
+}
+
+
 def _painted_over(page: PageContent, used: set[int]) -> list[str]:
+    out = []
     if used & page.covered:
-        return ["a shape or picture is painted over part of this, so some of it may be hidden"]
-    return []
+        out.append("a shape or picture is painted over part of this, so some of it may be hidden")
+    whys = sorted({page.unsure[i] for i in used if i in page.unsure})
+    return out + [UNSURE_WHY[w] for w in whys]
 
 
 def _line_wrap(page: PageContent, used: set[int]) -> list[str]:
