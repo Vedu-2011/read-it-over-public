@@ -4,11 +4,11 @@ from __future__ import annotations
 import io
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ContentStream, DictionaryObject, NameObject, BooleanObject
+from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, BooleanObject
 
 from .drawings import unread_drawings
 from .glyphs import read_pages
-from .marking import PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
+from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
 from .structure import SPOKEN, StructEditor
 
 FIX_VERSION = "rules-2"
@@ -107,13 +107,41 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
     n = page_content.page
     content = ContentStream(page.get_contents(), writer)
     ops = list(content.operations)
-    marked = scan_marked(ops)
-    key = page.get("/StructParents")
-    parents = editor.page_parents(int(key)) if key is not None and own_key else None
-    why_page = ("page_has_no_tag_list" if key is None else "two_pages_share_a_tag_list" if not own_key
-                else "tags_do_not_match" if parents is None else None)
-    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor) for r in every}
+    try:                     # nothing is changed until the plan is whole; a tag list this code cannot read is left
+        why, active, plan, segments, new_ops = _plan_into_tags(page, page_content, ops, readings, every, editor,
+                                                               own_key)
+    except (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError):
+        why, active, plan, segments, new_ops = {r["id"]: "tags_do_not_match" for r in every}, {}, None, {}, ops
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
+    if active:
+        if any(len(segs) > 1 for segs in segments.values()):
+            content.operations = exact_numbers(new_ops)
+            page[NameObject("/Contents")] = writer._add_object(content)
+        editor.apply_into_tags(page.indirect_reference, plan["parents"], plan,
+                               {f: r["alt"] for f, r in active.items()})
+        report["formulas_written"].extend(r["id"] for _, r in sorted(active.items()))
+    written = {r["id"] for r in active.values()}
+    for r in readings:
+        if r["id"] not in written:
+            report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged", "tag_why": why[r["id"]]})
+    for entry in report["formulas_skipped"]:
+        if entry["id"] in spoken and "tag_why" not in entry:
+            entry["tag_why"] = "already_spoken"
+    if readings and not written:
+        report["pages_already_tagged"].append(n)
+    report["pages_written_into_tags"].append({"page": n, "written": len(written), "already_spoken": len(spoken),
+                                              "left": len(every) - len(written) - len(spoken)})
+
+
+def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEditor, own_key: bool):
+    named = _named_props(page)
+    marked = scan_marked(ops, _named_mcids(named))
+    key = _whole_number(page.get("/StructParents"))
+    parents = editor.page_parents(key) if key is not None and own_key else None
+    why_page = ("page_has_no_tag_list" if page.get("/StructParents") is None else "tags_do_not_match" if key is None
+                else "two_pages_share_a_tag_list" if not own_key else "tags_do_not_match" if parents is None
+                else "command_split_across_streams" if _split_across_streams(page, ops) else None)
+    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor, named) for r in every}
     active = {f: r for f, r in enumerate(readings) if why[r["id"]] is None}
     plan, segments, new_ops = None, {}, ops
     view = _view_box(page, page_content)
@@ -130,25 +158,123 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         for f, reason in failed.items():
             why[active.pop(f)["id"]] = reason
     if active:
-        if any(len(segs) > 1 for segs in segments.values()):
-            content.operations = exact_numbers(new_ops)
-            page[NameObject("/Contents")] = writer._add_object(content)
-        editor.apply_into_tags(page.indirect_reference, parents, plan, {f: r["alt"] for f, r in active.items()})
-        report["formulas_written"].extend(r["id"] for _, r in sorted(active.items()))
-    written = {r["id"] for r in active.values()}
-    for r in readings:
-        if r["id"] not in written:
-            report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged", "tag_why": why[r["id"]]})
-    for entry in report["formulas_skipped"]:
-        if entry["id"] in spoken and "tag_why" not in entry:
-            entry["tag_why"] = "already_spoken"
-    if readings and not written:
-        report["pages_already_tagged"].append(n)
-    report["pages_written_into_tags"].append({"page": n, "written": len(written), "already_spoken": len(spoken),
-                                              "left": len(every) - len(written) - len(spoken)})
+        plan = {**plan, "parents": parents}
+    return why, active, plan, segments, new_ops
 
 
-def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor) -> str | None:
+def _split_across_streams(page, ops: list) -> bool:
+    """A page drawn from several streams where a string, comment, picture or word starts in one stream and ends in
+    the next. Viewers read that in different ways, so rewriting it as one stream could change the picture."""
+    contents = page.get("/Contents")
+    contents = contents.get_object() if contents is not None else None
+    if not isinstance(contents, ArrayObject) or len(contents) < 2:
+        return False
+    datas = [stream.get_object().get_data() for stream in contents]
+    for k, data in enumerate(datas[:-1]):
+        nxt = next((d for d in datas[k + 1:] if d), b"")
+        if not _ends_between_commands(data) or (data and nxt and _regular(data[-1]) and _regular(nxt[0])):
+            return True
+    return False
+
+
+DELIMITERS = b"()<>[]{}/%"
+WHITE = b" \t\r\n\f\x00"
+
+
+def _regular(byte: int) -> bool:
+    return byte not in DELIMITERS and byte not in WHITE
+
+
+def _ends_between_commands(data: bytes) -> bool:
+    """True when the stream ends outside every string, hex string, comment and inline picture."""
+    i, n = 0, len(data)
+    while i < n:
+        c = data[i]
+        if c == 0x25:                                      # % comment, to the end of the line
+            while i < n and data[i] not in b"\r\n":
+                i += 1
+            if i >= n:
+                return False
+        elif c == 0x28:                                    # ( string ), may nest, \ escapes
+            depth = 1
+            i += 1
+            while i < n and depth:
+                if data[i] == 0x5C:
+                    i += 1
+                elif data[i] == 0x28:
+                    depth += 1
+                elif data[i] == 0x29:
+                    depth -= 1
+                i += 1
+            if depth:
+                return False
+            continue
+        elif c == 0x3C and data[i + 1:i + 2] != b"<":     # < hex string >
+            end = data.find(b">", i)
+            if end < 0:
+                return False
+            i = end
+        elif c == 0x3C:
+            i += 1
+        elif data[i:i + 2] == b"ID" and (i == 0 or not _regular(data[i - 1])) and \
+                (i + 2 >= n or not _regular(data[i + 2])):           # inline picture: skip to EI
+            k = i + 3
+            while True:
+                k = data.find(b"EI", k)
+                if k < 0:
+                    return False
+                if not _regular(data[k - 1]) and (k + 2 >= n or not _regular(data[k + 2])):
+                    break
+                k += 2
+            i = k + 2
+            continue
+        i += 1
+    return True
+
+
+def _whole_number(value) -> int | None:
+    value = value.get_object() if hasattr(value, "get_object") else value
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) != int(value):
+        return None
+    return int(value)
+
+
+def _named_props(page) -> dict[str, DictionaryObject]:
+    """The page resources' property lists, by name (/Span /MC1 BDC uses /MC1 from here)."""
+    resources = page.get("/Resources")
+    resources = resources.get_object() if resources is not None else None
+    props = resources.get("/Properties") if isinstance(resources, DictionaryObject) else None
+    props = props.get_object() if props is not None else None
+    if not isinstance(props, DictionaryObject):
+        return {}
+    return {str(name): value.get_object() for name, value in props.items()
+            if isinstance(value.get_object(), DictionaryObject)}
+
+
+def _named_mcids(named: dict) -> dict[str, int]:
+    out = {}
+    for name, value in named.items():
+        if "/MCID" in value:
+            mcid = _whole_number(value["/MCID"])
+            if mcid is None:
+                raise CannotSplit("tags_do_not_match")
+            out[name] = mcid
+    return out
+
+
+OWN_WORDS = ("/ActualText", "/Alt", "/E")
+
+
+def _own_words(props, named: dict) -> str:
+    """The words a mark says instead of what it draws (ActualText, Alt, E), inline or kept in the resources."""
+    if isinstance(props, NameObject):
+        props = named.get(str(props))
+    if not isinstance(props, DictionaryObject):
+        return ""
+    return " ".join(str(props.get(k, "") or "") for k in OWN_WORDS).strip()
+
+
+def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, named: dict) -> str | None:
     """None when the formula may be written; "already_spoken", or why it is left, otherwise."""
     if _in_form(page_content, r):
         return "inside_form_xobject"
@@ -159,11 +285,14 @@ def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor) -> 
             return "math_marked_as_decoration"
         return "math_outside_every_tag"
     found = []
+    at = {page_content.glyphs[g["i"]].op.index for g in r["glyphs"]}
     for p in pieces:
         piece = marked.pieces[p]
-        props = ops[piece.start][0][1]
-        text = str(props.get("/ActualText", "") or "") if hasattr(props, "get") else ""
-        if text.strip():
+        text = _own_words(ops[piece.start][0][1], named)
+        for i in range(piece.start + 1, piece.end if piece.end >= 0 else len(ops)):   # a mark inside, around the math
+            if ops[i][1] == b"BDC" and len(ops[i][0]) > 1 and any(i < k < marked.match.get(i, -1) for k in at):
+                text = (text + " " + _own_words(ops[i][0][1], named)).strip()
+        if text:
             found.append(("spoken" if SPOKEN.search(text) else "words", text))
         elif piece.mcid is not None and piece.mcid < len(parents):
             found.append(editor.said(parents[piece.mcid]))

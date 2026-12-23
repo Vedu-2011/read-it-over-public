@@ -276,9 +276,12 @@ class MarkedPage:
     q_depth: list                 # op index -> graphics-state depth before it
     bt_depth: list                # op index -> 1 inside BT ... ET, else 0
     mcids: set                    # every MCID the page's own content uses
+    repeated: frozenset = frozenset()   # MCIDs that more than one piece uses
 
 
-def scan_marked(ops: list) -> MarkedPage:
+def scan_marked(ops: list, named_mcids: dict | None = None) -> MarkedPage:
+    """named_mcids: {property list name in the page resources: the MCID it holds}, for pieces like /Span /MC1 BDC."""
+    named_mcids = named_mcids or {}
     match: dict[int, int] = {}
     stack: list[int] = []
     q_depth, q, bt_depth, bt = [], 0, [], 0
@@ -297,7 +300,7 @@ def scan_marked(ops: list) -> MarkedPage:
             stack.append(i)
         elif op == b"EMC" and stack:
             match[stack.pop()] = i
-    pieces, mcids = [], set()
+    pieces, mcids, repeated = [], set(), set()
     for i, (operands, op) in enumerate(ops):
         if op != b"BDC" or len(operands) < 2:
             continue
@@ -305,11 +308,18 @@ def scan_marked(ops: list) -> MarkedPage:
         if isinstance(props, DictionaryObject):
             if "/MCID" not in props:
                 continue
-            mcid = int(props["/MCID"])
+            mcid = _whole(props["/MCID"])
+            if mcid is None:
+                raise CannotSplit("tags_do_not_match")
+            repeated.update({mcid} & mcids)
             mcids.add(mcid)
             pieces.append(MarkedPiece(i, match.get(i, -1), mcid, False, False))
         elif isinstance(props, NameObject) and str(operands[0]) not in ("/OC", "/Artifact"):
-            pieces.append(MarkedPiece(i, match.get(i, -1), None, True, False))
+            mcid = named_mcids.get(str(props))       # an MCID kept in the resources counts like any other
+            if mcid is not None:
+                repeated.update({mcid} & mcids)
+                mcids.add(mcid)
+            pieces.append(MarkedPiece(i, match.get(i, -1), mcid, True, False))
     pieces = [p for p in pieces if p.mcid is not None or not _inside_any(p, pieces)]   # a named group inside a
     piece_of = [-1] * len(ops)                                                          # tagged piece is kept whole
     nested = set()
@@ -320,7 +330,14 @@ def scan_marked(ops: list) -> MarkedPage:
                 nested.update((n, piece_of[i]))
             piece_of[i] = n
     pieces = [MarkedPiece(p.start, p.end, p.mcid, p.named, n in nested) for n, p in enumerate(pieces)]
-    return MarkedPage(pieces, piece_of, match, q_depth, bt_depth, mcids)
+    return MarkedPage(pieces, piece_of, match, q_depth, bt_depth, mcids, frozenset(repeated))
+
+
+def _whole(value) -> int | None:
+    """A whole number from the file, or None for anything else (a name, a string, 1.5)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(value) if float(value) == int(value) else None
 
 
 def _inside_any(p: MarkedPiece, pieces: list) -> bool:
@@ -365,6 +382,8 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
                 raise CannotSplit("tag_details_kept_elsewhere")
             if piece.nested or piece.end < 0:
                 raise CannotSplit("tags_not_nested_properly")
+            if piece.mcid in marked.repeated:
+                raise CannotSplit("tag_number_used_twice")
             cuts: list = []
             plans[n] = _cut_piece(ops, piece, marked, by_op, owners, bar_label, cuts)
             if any(_moves_an_edge_glyph(ops, by_op, op_index, moved, edge) for op_index, moved in cuts):
@@ -478,6 +497,7 @@ def _cut_piece(ops, piece: MarkedPiece, marked: MarkedPage, by_op, owners, bar_l
     if not any(t[0] != "glue" for t in tokens):
         raise CannotSplit("nothing_drawn_in_the_tag")
     _fill_neutral(tokens)
+    _check_no_drawing_in_math(tokens)
     emitted, labels = _emit(ops, tokens)
     if len(labels) > 1:
         _check_nesting(emitted)
@@ -551,16 +571,19 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool, cuts:
 
 
 # A cut inside one text command makes the viewer add up glyph positions in two runs instead of one. The sums can
-# differ in the last float digits, so a glyph that starts exactly on a pixel edge may land one pixel over. That can
+# differ in the last float digits, so a glyph that starts exactly on a snap point may land one step over. That can
 # hit the rest of the command and every later command on the same text line, in any tag. A cut is refused when one
-# of those glyphs sits on a pixel edge at the 150 dpi the pictures are checked at; other zoom levels were not checked.
+# of those glyphs sits on a snap point at the 150 dpi the pictures are checked at. Measured with PDFium at 150 dpi:
+# the standard fonts snap at thirds of a pixel, an embedded font flipped at a whole pixel; 70 cuts with glyphs on
+# half pixels changed nothing. Other zoom levels and other viewers were not checked.
 LINE_ENDS = (b"Td", b"TD", b"Tm", b"T*", b"'", b'"', b"BT", b"ET")
 CHECK_DPI = 150
-EDGE_PX = 0.005
+SNAPS_PER_PX = 3
+EDGE_PX = 0.003
 
 
 def _on_pixel_edge(glyphs: list, box: tuple) -> frozenset:
-    """Glyphs whose start, along the way the text runs, sits within EDGE_PX of a pixel edge at CHECK_DPI."""
+    """Glyphs whose start, along the way the text runs, sits within EDGE_PX of a snap point at CHECK_DPI."""
     x0, y1 = box[0], box[3]
     out = set()
     for g in glyphs:
@@ -569,7 +592,7 @@ def _on_pixel_edge(glyphs: list, box: tuple) -> frozenset:
             coords.append((g.origin[0] - x0) * CHECK_DPI / 72)
         if abs(g.matrix[1]) > 1e-9:
             coords.append((y1 - g.origin[1]) * CHECK_DPI / 72)
-        if any(abs(v - round(v)) < EDGE_PX for v in coords):
+        if any(abs(v * SNAPS_PER_PX - round(v * SNAPS_PER_PX)) < EDGE_PX * SNAPS_PER_PX for v in coords):
             out.add(g.i)
     return frozenset(out)
 
@@ -628,6 +651,23 @@ def _fill(tokens: list, last: list) -> None:
             tokens[k] = (t[0], last[0]) + tuple(t[2:])
         else:
             last[0] = t[1]
+
+
+def _check_no_drawing_in_math(tokens: list) -> None:
+    for t in tokens:
+        if t[0] == "block" and t[1] == "mixed":
+            _check_no_drawing_in_math(t[2])
+        elif t[0] != "glue" and t[1] not in (None, WORDS) and _draws_more(t):
+            raise CannotSplit("drawing_next_to_the_math")
+
+
+def _draws_more(token) -> bool:
+    """A picture, a shading or a drawn group (which may hold words of its own): never hidden behind the math's Alt."""
+    if token[0] == "atom":
+        return any(op[1] in OTHER_DRAWS for op in token[2])
+    if token[0] in ("group", "block"):
+        return any(_draws_more(t) for t in token[2])
+    return False
 
 
 def _flat_ops(ops: list, token) -> list:

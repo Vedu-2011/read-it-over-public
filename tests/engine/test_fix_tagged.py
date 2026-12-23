@@ -285,6 +285,15 @@ def test_cut_that_could_move_a_glyph_on_a_pixel_edge_is_skipped(tmp_path):
     assert report["pages_already_tagged"] == [1]
 
 
+def test_cut_that_could_move_a_glyph_on_a_third_of_a_pixel_is_skipped(tmp_path):
+    # Tc 0.1 at 50.4 pt puts the "e" of "true?" at 308.333 px: PDFium snaps the standard font at thirds of a pixel,
+    # and a cut moved that "e" one step over (fresh reviewer, job 040)
+    content = b"/P <</MCID 0>> BDC BT /F1 12 Tf 0.1 Tc 50.4 600 Td (Is 3 + 4 = 7 true?) Tj ET EMC\n"
+    out, report, _, _ = run(tmp_path, content, [("P", [0])])
+    assert report["formulas_written"] == []
+    assert [e.get("tag_why") for e in report["formulas_skipped"]] == ["cut_on_a_pixel_edge"]
+
+
 def test_space_opening_the_next_piece_inside_the_math_joins_it(tmp_path):
     # "3" in a piece of its own, " + 4 = 7 true?" in the next: the space before "+" sits between two parts of the math
     content = (b"/Span <</MCID 0>> BDC BT /F1 12 Tf 72.1 600 Td (Is ) Tj ET EMC\n"

@@ -243,6 +243,42 @@ class StructEditor:
             node = obj.get("/P")
         return None
 
+    def _mcid_uses(self) -> dict[int, dict[int, int]]:
+        """{page object number: {MCID: how many times a tag in the tree lists it}}, counted once per file."""
+        if getattr(self, "_uses", None) is None:
+            uses: dict[int, dict[int, int]] = {}
+            seen: set[int] = set()
+            stack = [self.root.get("/K")]
+            while stack:
+                node = stack.pop()
+                if isinstance(node, IndirectObject):
+                    if node.idnum in seen:
+                        continue
+                    seen.add(node.idnum)
+                obj = node.get_object() if node is not None else None
+                if isinstance(obj, ArrayObject):
+                    stack.extend(obj)
+                    continue
+                if not isinstance(obj, DictionaryObject) or "/MCID" in obj or obj.get("/Type") == "/OBJR":
+                    continue
+                own_page = obj.get("/Pg")
+                for kid in _kid_list(obj):
+                    kid_obj = kid.get_object() if isinstance(kid, IndirectObject) else kid
+                    if isinstance(kid_obj, DictionaryObject) and "/MCID" in kid_obj:
+                        page = kid_obj.get("/Pg", own_page)
+                        mcid = _whole(kid_obj["/MCID"])
+                    elif isinstance(kid_obj, (int, NumberObject)) and not isinstance(kid_obj, bool):
+                        page, mcid = own_page, int(kid_obj)
+                    else:
+                        stack.append(kid)
+                        continue
+                    if isinstance(page, IndirectObject) and mcid is not None and "/Stm" not in (
+                            kid_obj if isinstance(kid_obj, DictionaryObject) else {}):
+                        per_page = uses.setdefault(page.idnum, {})
+                        per_page[mcid] = per_page.get(mcid, 0) + 1
+            self._uses = uses
+        return self._uses
+
     def plan_into_tags(self, page_ref, parents, segments: dict[int, list[Segment]]) -> tuple[dict, dict[int, str]]:
         """Plan, without changing anything, where each formula goes. Returns (plan, {formula: why not})."""
         failed: dict[int, str] = {}
@@ -255,7 +291,11 @@ class StructEditor:
                 continue
             refs[ref.idnum] = ref
             by_elem.setdefault(ref.idnum, []).append(old)
+        uses = self._mcid_uses().get(page_ref.idnum, {})
         for idnum, olds in by_elem.items():
+            for old in olds:
+                if uses.get(old, 0) != 1:              # listed by two tags (or by none the tree reaches)
+                    _fail(failed, segments[old], "tags_do_not_match")
             entries, found = self._split_kids(refs[idnum], page_ref, segments, olds)
             for old in olds:
                 if found.get(old) != 1:
@@ -388,7 +428,9 @@ def _mcid_of(kid, own_page, page_ref) -> int | None:
     elif isinstance(obj, DictionaryObject) and "/MCID" in obj and obj.get("/Type", "/MCR") == "/MCR" \
             and "/Stm" not in obj:
         page = obj.get("/Pg", own_page)
-        mcid = int(obj["/MCID"])
+        mcid = _whole(obj["/MCID"])
+        if mcid is None:
+            raise ValueError("an MCID that is not a whole number")
     else:
         return None
     if not isinstance(page, IndirectObject) or page.idnum != page_ref.idnum:
@@ -406,6 +448,13 @@ def _mc_item(kid, seg: Segment):
     copy = DictionaryObject({key: value for key, value in obj.items()})
     copy[NameObject("/MCID")] = NumberObject(seg.mcid)
     return copy
+
+
+def _whole(value) -> int | None:
+    value = value.get_object() if isinstance(value, IndirectObject) else value
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) != int(value):
+        return None
+    return int(value)
 
 
 def _number_tree_get(node, key: int, depth: int):
