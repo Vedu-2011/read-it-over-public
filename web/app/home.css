@@ -1048,8 +1048,8 @@ html.on-dark .qs-compare kbd {
   transition: background 300ms var(--ease-out), transform 300ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .rl-btn:hover .rl-crop {
-    background: #fbe3d2;
+  .rl-btn:hover .rl-words {
+    color: var(--cobalt);
   }
 }
 .rl-tile[data-playing] .rl-words {

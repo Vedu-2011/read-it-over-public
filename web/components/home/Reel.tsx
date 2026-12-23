@@ -78,8 +78,8 @@ export function Reel() {
         gsap.timeline({
           scrollTrigger: { trigger: tile, containerAnimation: track, start: "left right", end: "right left", scrub: true },
         })
-          .fromTo(tile, { scale: 0.78, rotate: 7 * tilt, yPercent: 14 }, { scale: 1.06, rotate: 0, yPercent: 0, ease: "power2.out" })
-          .to(tile, { scale: 0.86, rotate: -5 * tilt, yPercent: -6, ease: "power2.in" });
+          .fromTo(tile, { scale: 0.86, rotate: 6 * tilt, yPercent: 10 }, { scale: 1, rotate: 0, yPercent: 0, ease: "power2.out" })
+          .to(tile, { scale: 0.9, rotate: -4 * tilt, yPercent: -5, ease: "power2.in" });
       });
     }, el);
     return () => ctx.revert();
