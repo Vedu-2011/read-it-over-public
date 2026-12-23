@@ -33,9 +33,12 @@ const STEM_CAP_PT = 9.15;
 const DIGIT_PT = 8.7;
 const LIT_SCALE = 0.16;
 const GATHERED_WIDTH = 0.93;
-const WORDS_GROW = 0.35;
+const WORDS_GROW = 0.2;
+/** The gathered line stands in three rows, still in the stored order: the words, then the marks that start each row. */
+const ROW_STARTS = ["q", "B2b"];
+const ROW_DIGIT_H = 0.25;
 /** "four fourths" in two lines, right of the printed "?", in points. */
-const BIG_WORDS = { x: 270.2, y: 306.4, size: 7.4, width: 28 };
+const BIG_WORDS = { x: 272.4, y: 306.4, size: 7.4, width: 28 };
 
 interface Cam { x: number; y: number; s: number; r: number; ax: number }
 interface Slot { x: number; y: number; s: number }
@@ -85,7 +88,21 @@ export function makeFilm(W: number, H: number): Film {
     x += w;
   });
   const travel = x - 0.72 * W;
-  const smallS = (GATHERED_WIDTH * W) / x;
+
+  // --- gathered: the whole stored line at once, in rows that each fill the width
+  const rowOf = (() => { let r = 0; return ORDER.map((m) => (ROW_STARTS.includes(m.id) ? ++r : r)); })();
+  const gathered: Slot[] = ORDER.map((m, i) => {
+    const row = ORDER.filter((_, k) => rowOf[k] === rowOf[i]);
+    const pts = row.map((q) => q.box[2] - q.box[0]);
+    const inkPt = pts.reduce((a, b) => a + b, 0);
+    const wide = GATHERED_WIDTH * W;
+    const s = rowOf[i] === 0 ? wide / (inkPt + 4.6 * (row.length - 1)) : Math.min((ROW_DIGIT_H * H) / DIGIT_PT, (wide * 0.8) / inkPt);
+    const gap = (wide - inkPt * s) / (row.length - 1);
+    const k = row.indexOf(m);
+    const left = (W - wide) / 2 + pts.slice(0, k).reduce((a, b) => a + b * s + gap, 0);
+    const y = rowOf[i] === 0 ? 0.25 * H - (310.5 - center(m)[1]) * s : (rowOf[i] === 1 ? 0.45 : 0.745) * H;
+    return { x: left + (pts[k] * s) / 2, y, s };
+  });
   const slideAt = (p: number) => span(p, CUT.strip[0], CUT.strip[1]) * travel;
 
   // --- the cameras
@@ -161,10 +178,9 @@ export function makeFilm(W: number, H: number): Film {
       const nx = (sx - W / 2) / W;
       const wave = Math.max(-1.2, Math.min(1.2, nx));
       const sy = slot.y + (m.stem ? 0 : wave * wave * 0.07 * H * (i % 2 ? 1 : -1));
-      // gathered: the same line, small enough to see all of it, in the middle of the screen
-      const gx = mix(sx, W * (1 - GATHERED_WIDTH) * 0.5 + slot.x * smallS, gather);
-      const gy = mix(sy, 0.5 * H + (slot.y - 0.5 * H) * smallS, gather);
-      const gs = mix(slot.s, slot.s * smallS, gather);
+      const gx = mix(sx, gathered[i].x, gather);
+      const gy = mix(sy, gathered[i].y, gather);
+      const gs = mix(slot.s, gathered[i].s, gather);
       const arc = Math.sin(t * Math.PI) * 0.12 * H * (i % 2 ? 1 : -1);
       const lit = 1 + (m.group >= 0 && t === 0 ? glow[m.group] * LIT_SCALE : 0);
       return {

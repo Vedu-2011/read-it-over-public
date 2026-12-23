@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useWide } from "@/lib/motion/useWide";
-import { mix, prefersReducedMotion, smooth, span } from "@/lib/motion/env";
+import { mix, prefersReducedMotion, smooth } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { useTone } from "@/lib/motion/useTone";
 import { Depth } from "./Depth";
@@ -12,25 +11,21 @@ import { FixedSheet } from "./FixedSheet";
  *  anywhere on the page opens in the fixer (PdfDrop). The link plays the cobalt wipe into /fix. */
 export function Closing() {
   const root = useRef<HTMLElement>(null);
-  const wide = useWide();
   useTone(root, "flat");
 
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !wide) return;
+    if (!el || prefersReducedMotion()) return;
     const sheet = el.querySelector<HTMLElement>(".cl-sheet")!;
-    const l1 = el.querySelector<HTMLElement>(".cl-l1")!;
-    const l2 = el.querySelector<HTMLElement>(".cl-l2")!;
     const unscrub = scrubSection(el, 0.5, (p) => {
-      sheet.style.transform = `translate3d(${mix(34, 0, p)}vw, ${mix(64, -39, p)}vh, 0) rotate(${mix(-15, -4, smooth(p))}deg)`;
-      l1.style.transform = `translate3d(${mix(7, 0, smooth(span(p, 0, 0.6)))}vw, 0, 0)`;
-      l2.style.transform = `translate3d(${mix(-9, 0, smooth(span(p, 0, 0.6)))}vw, 0, 0)`;
+      // the page comes down from above and lands just clear of the headline
+      sheet.style.transform = `translate3d(${mix(14, 0, p)}vw, ${mix(-46, 0, p)}vh, 0) rotate(${mix(14, -3, smooth(p))}deg)`;
     });
     return () => {
       unscrub();
-      [sheet, l1, l2].forEach((n) => { n.style.transform = ""; });
+      sheet.style.transform = "";
     };
-  }, [wide]);
+  }, []);
 
   return (
     <section ref={root} className="cl" aria-labelledby="cl-title">

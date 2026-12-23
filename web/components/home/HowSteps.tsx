@@ -1,14 +1,13 @@
 "use client";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { useWide } from "@/lib/motion/useWide";
-import { clamp01, mix, prefersReducedMotion } from "@/lib/motion/env";
+import { useEffect, useRef, useState } from "react";
+import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { setTone } from "@/lib/motion/tone";
 import { useTone } from "@/lib/motion/useTone";
-import { BARS, CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import { CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import { ONE_WORDS, PIECES, QUESTION_MARKS, sceneAt } from "@/lib/steps-scene";
 import shapes from "@/lib/reel-shapes.json";
 import reel from "@/lib/reel.json";
-import { Depth } from "./Depth";
 
 /** One sentence a step. The longer story, with every number, is on /how. */
 const STEPS = [
@@ -17,57 +16,55 @@ const STEPS = [
   "It rebuilds each one, or says “Can’t\u00a0tell”.",
   "The words go into the same PDF.",
 ] as const;
-
-/** Where the camera looks on page 9 at each step: a point in PDF points, how many points fit across, and a tilt. */
-interface Shot { x: number; y: number; across: number; tilt: number }
-const WIDE_SHOTS: Shot[] = [
-  { x: 162, y: 340, across: 240, tilt: -4 },
-  { x: 166, y: 390, across: 262, tilt: 3 },
-  { x: 188, y: 398, across: 304, tilt: -2 },
-  { x: 229, y: 372, across: 312, tilt: -4 },
-];
-const PHONE_SHOTS: Shot[] = [
-  { x: 176, y: 372, across: 216, tilt: -3 },
-  { x: 176, y: 396, across: 220, tilt: 2 },
-  { x: 208, y: 402, across: 262, tilt: -2 },
-  { x: 238, y: 400, across: 286, tilt: -3 },
-];
-/** The still picture of step one has read this many marks. */
-const PHONE_LIT = 9;
-const BASE_ACROSS = 200;
-/** Share of step three after which the one it could not read slides in. */
-const CANT_ENTERS = 0.34;
-
 const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
-const shotStyle = (s: Shot): CSSProperties => ({
-  transform: `rotate(${s.tilt}deg) scale(${(BASE_ACROSS / s.across).toFixed(4)}) translate(-${pc(s.x, PAGE_W)}, -${pc(s.y, PAGE_H)})`,
-});
 
-/** Page 9 of the real test with its marks as shapes, so each step can light the marks it is talking about.
- *  `lit` = how many marks have been read so far. */
-function StepPage({ step, lit, shot }: { step: number; lit: number; shot: Shot }) {
-  const last = ORDER[Math.min(lit, ORDER.length) - 1];
+/** Share of step three after which the one it could not read slides in. */
+const CANT_ENTERS = 0.42;
+/** The still picture of step one (reduced motion) has read this many marks. */
+const STILL_LIT = 5;
+
+/** One step of the story, drawn from Question 16's own printed marks. Every word, letter and fraction is one piece that
+ *  travels from step to step, measured from the space it is given. `lit` = how many marks have been read so far. */
+function StepScene({ step, lit }: { step: number; lit: number }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ W: 1440, H: 900 });
+  useEffect(() => {
+    const el = root.current!;
+    const ro = new ResizeObserver(() => setSize({ W: el.clientWidth, H: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { W, H } = size;
+  const { at, page, words, tag } = sceneAt(step, lit, W, H);
+  const mark = ORDER[Math.max(1, Math.min(lit, QUESTION_MARKS)) - 1];
   return (
-    <div className="hs-sheet" data-step={step} style={shotStyle(shot)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/q16/page9.webp" alt="" width={2448} height={3168} loading="lazy" decoding="async" />
-      <svg viewBox={`0 0 ${PAGE_W * UNIT} ${PAGE_H * UNIT}`}>
-        {ORDER.map((m, i) => (
-          <path key={m.id} d={m.d} fillRule="evenodd" className={`hs-m ${m.group >= 0 ? "is-math" : ""} ${i < lit ? "is-read" : ""}`} />
-        ))}
-        {BARS.map((b) => (
-          <rect key={b[1]} x={b[0] * UNIT} y={b[1] * UNIT} width={(b[2] - b[0]) * UNIT} height={(b[3] - b[1]) * UNIT} className={`hs-m is-math ${lit >= ORDER.length ? "is-read" : ""}`} />
+    <div ref={root} className="hs-scene" data-step={step} aria-hidden="true">
+      <div className="hs-sheet" style={{ width: PAGE_W * page.k, transform: `translate(${page.x.toFixed(1)}px, ${page.y.toFixed(1)}px) rotate(${page.r}deg)` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/q16/page9.webp" alt="" width={2448} height={3168} loading="lazy" decoding="async" />
+      </div>
+      <svg className="hs-marks" width={W} height={H}>
+        {PIECES.map((p, i) => (
+          <g key={p.id} className={p.group >= 0 ? "is-math" : ""} style={{ transform: at[i], transitionDelay: step === 3 ? "0ms" : `${i * 22}ms` }}>
+            <g transform={`scale(${1 / UNIT})`}>
+              {p.marks.map((m) => <path key={m.id} d={m.d} fillRule="evenodd" className={ORDER.indexOf(m) < lit ? "is-read" : ""} />)}
+              {p.bar && <rect x={p.bar[0] * UNIT} y={p.bar[1] * UNIT} width={(p.bar[2] - p.bar[0]) * UNIT} height={(p.bar[3] - p.bar[1]) * UNIT} className={lit >= QUESTION_MARKS ? "is-read" : ""} />}
+            </g>
+          </g>
         ))}
       </svg>
-      {step === 0 && last && (
-        <span className="hs-at tnum" style={{ left: pc(last.box[2] + 3, PAGE_W), top: pc(last.box[3], PAGE_H) }}>
-          x {Math.round(last.box[0])}, y {Math.round(last.box[1])}
-        </span>
-      )}
-      <span className="hs-word hs-word-top" data-on={step >= 2} style={{ left: pc(271, PAGE_W), top: pc(306.4, PAGE_H) }}><i>Formula</i> four fourths</span>
-      {CHOICES.map((c, i) => (
-        <span key={c.words} className="hs-word" data-on={step >= 2} style={{ left: pc(c.x, PAGE_W), top: pc(c.y, PAGE_H), transitionDelay: `${(i + 1) * 70}ms` }}><i>Formula</i> {c.words}</span>
-      ))}
+      <div className="hs-sheet hs-tags" style={{ width: PAGE_W * page.k, transform: `translate(${page.x.toFixed(1)}px, ${page.y.toFixed(1)}px) rotate(${page.r}deg)` }}>
+        <span className="hs-word" style={{ left: pc(273, PAGE_W), top: pc(306.4, PAGE_H) }}>four fourths</span>
+        {CHOICES.map((c, i) => (
+          <span key={c.words} className="hs-word" style={{ left: pc(c.x, PAGE_W), top: pc(c.y, PAGE_H), transitionDelay: `${step === 3 ? 700 + (i + 1) * 90 : 0}ms` }}>{c.words}</span>
+        ))}
+      </div>
+      <span className="hs-at tnum" style={{ transform: `translate(${tag.x.toFixed(1)}px, ${tag.y.toFixed(1)}px)` }}>
+        x {Math.round(mark.box[0])}, y {Math.round(mark.box[1])}
+      </span>
+      <p className="hs-one-words" style={{ left: words.x, top: words.y, fontSize: words.size }}>
+        {ONE_WORDS.split(" ").map((w) => <span key={w} className="hs-w"><span>{w}</span> </span>)}
+      </p>
     </div>
   );
 }
@@ -91,63 +88,56 @@ function CantTell({ on }: { on: boolean }) {
   );
 }
 
-/** Phones and reduced motion: the same step as one full-width band. */
+/** Reduced motion: the same step standing still. */
 function StackedStep({ i }: { i: number }) {
   const li = useRef<HTMLLIElement>(null);
   useTone(li, i === STEPS.length - 1 ? "cobalt" : "flat");
   return (
     <li ref={li} className="hs-one" data-step={i}>
       <h3>{STEPS[i]}</h3>
-      <div className="hs-stage" aria-hidden="true"><StepPage step={i} lit={i ? ORDER.length : PHONE_LIT} shot={PHONE_SHOTS[i]} /></div>
+      <StepScene step={i} lit={i ? ORDER.length : STILL_LIT} />
       {i === 2 && <CantTell on />}
     </li>
   );
 }
 
-/** Scroll four: how it works, one step a screen, on the real page. */
+/** Scroll four: how it works, one step a screen. The question's own marks rearrange themselves for each step. */
 export function HowSteps() {
   const root = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
   const [lit, setLit] = useState(1);
   const [cant, setCant] = useState(false);
-  const wide = useWide();
 
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !wide) return;
-    const drift = el.querySelector<HTMLElement>(".hs-drift")!;
+    if (!el || prefersReducedMotion()) return;
     const owner = {};
     const unscrub = scrubSection(el, 0.3, (p) => {
       const at = Math.min(STEPS.length - 0.0001, p * STEPS.length);
       const s = Math.floor(at);
       const q = at - s;
       setStep(s);
-      setLit(s > 0 ? ORDER.length : Math.max(1, Math.round(clamp01(q * 1.25) * ORDER.length)));
-      drift.style.transform = `translate3d(${mix(1.6, -1.6, q)}vw, ${mix(2.4, -2.4, q)}vh, 0)`;
+      setLit(s > 0 ? ORDER.length : Math.max(1, Math.round(clamp01(q * 1.3) * QUESTION_MARKS)));
       setCant(s === 2 && q > CANT_ENTERS);
-      setTone(owner, s === STEPS.length - 1 && p < 0.9999 ? "cobalt" : null);
+      setTone(owner, p <= 0 || p > 0.9999 ? null : s === STEPS.length - 1 ? "cobalt" : "flat");
     });
     return () => { unscrub(); setTone(owner, null); };
-  }, [wide]);
+  }, []);
 
   return (
     <section ref={root} className="hs" aria-labelledby="hs-title">
       <h2 id="hs-title" className="sr-only">How it works</h2>
-      <div className="hs-pin hs-wide" data-step={step}>
-        <Depth pieces={[{ glyph: "x", drift: 0.5, style: { width: "44vw", left: "-15vw", bottom: "-20vh", rotate: "-14deg" } }]} />
+      <div className="hs-pin" data-step={step}>
+        <StepScene step={step} lit={lit} />
         <ol className="hs-say">
           {STEPS.map((s, i) => (
             <li key={s} data-on={i === step} data-past={i < step}><h3>{s.split(" ").map((w, k) => <span key={k} className="hs-w"><span style={{ transitionDelay: `${k * 28}ms` }}>{w}</span> </span>)}</h3></li>
           ))}
         </ol>
-        <div className="hs-stage" aria-hidden="true"><div className="hs-drift"><StepPage step={step} lit={lit} shot={WIDE_SHOTS[step]} /></div></div>
         <CantTell on={cant} />
       </div>
-
       <ol className="hs-stack">
-        {STEPS.map((s, i) => (
-          <StackedStep key={s} i={i} />
-        ))}
+        {STEPS.map((s, i) => <StackedStep key={s} i={i} />)}
       </ol>
     </section>
   );

@@ -1,20 +1,20 @@
 "use client";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
-import { useWide } from "@/lib/motion/useWide";
 import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { scrollToY } from "@/lib/motion/lenis";
 import { sayLines } from "@/lib/hear";
 import reel from "@/lib/reel.json";
 import shapes from "@/lib/reel-shapes.json";
-import { Depth } from "./Depth";
 
 interface Shape { box: number[]; marks: { i: number; ch: string; d: string }[]; rest?: string }
 const SHAPES = shapes as unknown as Record<string, Shape>;
 type Tile = (typeof reel.tiles)[number];
-const TILES: Tile[] = reel.tiles;
-/** The clay marks behind slide this far while the row in front slides about four times as far. */
-const FAR_VW = 150;
+/** Five of the traced expressions, small ones and wide ones in turn. All eight stay in reel.json. */
+const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4", "ma2021g8-p6-e1", "ny2023g6-p10-e1"];
+const TILES: Tile[] = SHOWN.map((id) => reel.tiles.find((t) => t.id === id)!);
+/** Clay marks that stand in the wide gaps between expressions, never behind words. Keyed by the tile before the gap. */
+const CLAY: Record<number, string> = { 0: "two", 2: "root", 3: "x" };
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 
 /** The real printed expression, traced from the released PDF. */
@@ -29,11 +29,11 @@ function Expression({ id }: { id: string }) {
 }
 
 /** One real expression: as printed, the words, and what the file stores. Press anywhere on it to hear it. */
-function TileItem({ t, at, onPress }: { t: Tile; at: number | null; onPress: () => void }) {
+function TileItem({ t, at, clay, onPress }: { t: Tile; at: number | null; clay?: string; onPress: () => void }) {
   const playing = at !== null;
   const starts = wordStarts(t.words);
   return (
-    <li className="rl-tile" data-playing={playing}>
+    <li className="rl-tile" data-playing={playing} data-clay={!!clay}>
       <button type="button" className="rl-btn" data-testid="reel-tile" onClick={onPress} aria-pressed={playing}>
         <span className="sr-only">Hear: </span>
         <Expression id={t.id} />
@@ -52,11 +52,13 @@ function TileItem({ t, at, onPress }: { t: Tile; at: number | null; onPress: () 
           <span>{t.label}</span>
         </span>
       </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {clay && <img className={`rl-clay is-${clay}`} src={`/depth/${clay}.webp`} alt="" width={1000} height={1000} loading="lazy" decoding="async" />}
     </li>
   );
 }
 
-/** Scroll five: real expressions from released, non-frozen state tests, each about a third of the screen tall, sliding past. */
+/** Scroll five: real expressions from released, non-frozen state tests, each about half the screen tall, sliding past. */
 export function Reel() {
   const root = useRef<HTMLElement>(null);
   const [playing, setPlaying] = useState<{ id: string; at: number } | null>(null);
@@ -74,23 +76,23 @@ export function Reel() {
     });
   };
 
-  const wide = useWide();
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !wide) return;
+    if (!el || prefersReducedMotion()) return;
     const track = el.querySelector<HTMLElement>(".rl-track")!;
-    const far = el.querySelector<HTMLElement>(".rl-far")!;
+    const clay = [...el.querySelectorAll<HTMLElement>(".rl-clay")];
     const parts = [...el.querySelectorAll<HTMLElement>(".rl-tile")].map((li) => ({ li, eq: li.querySelector<SVGElement>(".rl-eq")!, mid: 0 }));
     let dist = 0;
     let at = 0;
     const paint = () => {
       const W = window.innerWidth;
-      far.style.transform = `translate3d(${-at * FAR_VW}vw, 0, 0)`;
+      // far away, so it slides a little slower than the row and turns as it goes
+      clay.forEach((img, i) => { img.style.transform = `translate3d(${(at - (i + 1) / 4) * 26}vw, ${(at - (i + 1) / 4) * (i % 2 ? -60 : 60)}vh, 0) rotate(${(at - 0.5) * (i % 2 ? 50 : -50)}deg)`; });
       track.style.transform = `translate3d(${-at * dist}px, 0, 0)`;
       // the printed math runs a little ahead of its words and leans with the slide, so each one has weight
       parts.forEach(({ eq, mid }, i) => {
         const off = Math.max(-1, Math.min(1, (mid - at * dist - W / 2) / W));
-        eq.style.transform = `translate3d(${off * 9}vw, ${off * off * (i % 2 ? 5 : -5)}vh, 0) rotate(${off * (i % 2 ? -7 : 7)}deg)`;
+        eq.style.transform = `translate3d(${off * 6}vw, ${off * off * (i % 2 ? 4 : -4)}vh, 0) rotate(${off * (i % 2 ? -7 : 7)}deg)`;
       });
     };
     const measure = () => {
@@ -106,41 +108,34 @@ export function Reel() {
       window.removeEventListener("resize", measure);
       unscrub();
       track.style.transform = "";
-      far.style.transform = "";
+      clay.forEach((img) => { img.style.transform = ""; });
       parts.forEach((q) => { q.eq.style.transform = ""; });
     };
-  }, [wide]);
+  }, []);
 
   // keep a focused expression on screen: the row only moves with the page's own scroll
   const onFocus = useCallback((e: React.FocusEvent<HTMLElement>) => {
     const li = (e.target as HTMLElement).closest<HTMLElement>(".rl-tile");
     const el = root.current;
     const track = el?.querySelector<HTMLElement>(".rl-track");
-    if (!li || !el || !track || !wide || prefersReducedMotion()) return;
+    if (!li || !el || !track || prefersReducedMotion()) return;
     const box = li.getBoundingClientRect();
     if (box.left >= 0 && box.right <= window.innerWidth && Math.abs(el.getBoundingClientRect().top) < el.offsetHeight) return;
     const dist = track.scrollWidth - window.innerWidth;
     const p = clamp01((li.offsetLeft + li.offsetWidth / 2 - window.innerWidth / 2) / dist);
     scrollToY(el.getBoundingClientRect().top + window.scrollY + p * (el.offsetHeight - window.innerHeight), 0.9);
-  }, [wide]);
+  }, []);
 
   return (
     <section ref={root} className="rl" aria-labelledby="rl-title">
       <div className="rl-pin">
-        <div className="rl-far">
-          <Depth pieces={[
-            { glyph: "two", drift: 0.3, style: { width: "50vw", left: "62vw", top: "-14vh", rotate: "12deg" } },
-            { glyph: "root", drift: 0.5, style: { width: "54vw", left: "128vw", bottom: "-30vh", rotate: "-10deg" } },
-            { glyph: "four", drift: 0.3, style: { width: "50vw", left: "192vw", top: "-20vh", rotate: "9deg" } },
-          ]} />
-        </div>
         <div className="rl-track">
           <div className="rl-head">
             <h2 id="rl-title" className="rl-h">More from real tests.</h2>
             <p className="rl-sub">Each one is cut from a released New York or Massachusetts test. Press one to hear the words Read It Over writes.</p>
           </div>
           <ul className="rl-row" onFocus={onFocus}>
-            {TILES.map((t) => <TileItem key={t.id} t={t} at={playing?.id === t.id ? playing.at : null} onPress={() => press(t)} />)}
+            {TILES.map((t, i) => <TileItem key={t.id} t={t} clay={CLAY[i]} at={playing?.id === t.id ? playing.at : null} onPress={() => press(t)} />)}
           </ul>
         </div>
       </div>
