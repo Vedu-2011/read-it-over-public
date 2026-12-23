@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .glyphs import PageContent
+from .speech import UNIT_WORDS
 from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
 
 WEIGHTS = Path(__file__).resolve().parent / "model" / "finder.json"
@@ -52,6 +53,8 @@ SHORT_WORDS = set("an as at be by do go he if in is it me my no of oh on or so t
 TOUCHING = {TYPE[t] for t in ("digit", "integer", "decimal", "var", "greek")}
 BEHIND = TOUCHING | {TYPE["capital"], TYPE["capital_choice"], TYPE["article"], TYPE["blank"], TYPE["question"]}
 CARRIES = OPERATOR_IDS | {TYPE["slash"], TYPE["hyphen"]}
+UNITS = set(UNIT_WORDS)
+NUMBERS = {TYPE["integer"], TYPE["digit"], TYPE["decimal"]}
 _DECIMAL = re.compile(r"\d{1,3}(,\d{3})+(\.\d+)?|\d*\.\d+")
 
 N_EXTRA = 9
@@ -287,7 +290,7 @@ def math_runs(pt: PageTokens, probs: np.ndarray, cut: float) -> list[set[int]]:
         groups.setdefault(find(k), []).append(k)
     out = []
     for members in groups.values():
-        members = _balance(sorted(members, key=lambda k: toks[k].box.x0), pt)
+        members = _balance_bars(_balance(sorted(members, key=lambda k: toks[k].box.x0), pt), pt)
         for part in _split(members, toks):
             part = _trim(part, toks)
             if part:
@@ -330,17 +333,44 @@ def _balance(row: list[int], pt: PageTokens) -> list[int]:
     return row
 
 
+def _balance_bars(row: list[int], pt: PageTokens) -> list[int]:
+    """|x - 3| = 7: a region with an odd number of absolute value bars takes in the bar right beside it."""
+    toks = pt.tokens
+    if sum(toks[k].type == TYPE["bar_sign"] for k in row) % 2 == 0:
+        return row
+    for right in (False, True):
+        near = (pt.right[row[-1]] if right else pt.left[row[0]])[:1]
+        if near and near[0] not in row and toks[near[0]].type == TYPE["bar_sign"] and \
+                _within(toks[row[-1]] if right else toks[row[0]], toks[near[0]], right):
+            return row + near if right else near + row
+    return row
+
+
 def _split(row: list[int], toks: list[Token]) -> list[list[int]]:
     """A comma with a gap after it separates two expressions, unless it is inside brackets."""
     parts, depth = [[]], 0
     for k in row:
         name = TYPES[toks[k].type]
         depth += (name == "open") - (name == "close")
-        if name in ("comma", "colon") and depth <= 0:
+        if name in ("comma", "colon") and depth <= 0 and not _ratio_colon(row, k, toks):
             parts.append([])
             continue
         parts[-1].append(k)
     return parts
+
+
+def _ratio_colon(row: list[int], k: int, toks: list[Token]) -> bool:
+    """"1:2" is a ratio: a colon with a number right before it and right after it on the same line."""
+    t = toks[k]
+    if t.text != ":":
+        return False
+    at = row.index(k)
+    if at == 0 or at + 1 >= len(row):
+        return False
+    a, b = toks[row[at - 1]], toks[row[at + 1]]
+    numbers = {TYPE["integer"], TYPE["digit"], TYPE["decimal"]}
+    return a.type in numbers and b.type in numbers and t.box.x0 - a.box.x1 <= 0.4 * t.size and \
+        b.box.x0 - t.box.x1 <= 0.4 * t.size and abs(a.base - b.base) <= 0.1 * t.size
 
 
 def _trim(part: list[int], toks: list[Token]) -> list[int]:
@@ -404,6 +434,25 @@ def _whole(part: list[int], pt: PageTokens) -> list[int]:
             if sign.type == TYPE["function"] and not right:
                 part = [chain[0]] + part
                 continue
+            more = _percent_of(part, chain, toks, right)
+            if more:
+                part = part + more if right else more[::-1] + part
+                continue
+            if sign.text == ":" and len(chain) > 1 and _ratio_colon([edge, chain[0], chain[1]][::1 if right else -1],
+                                                                  chain[0], toks):
+                part = part + chain[:2] if right else chain[1::-1] + part
+                continue
+            if right and sign.text.lower() in UNITS and toks[edge].type in NUMBERS:
+                part = part + chain[:1]             # "15 cm"
+                continue
+            if sign.type in CARRIES and len(chain) > 2 and toks[chain[1]].text.lower() in UNITS and \
+                    toks[chain[2]].type in NUMBERS and not right and _within(toks[chain[1]], toks[chain[2]], False):
+                part = chain[2::-1] + part          # "12 cm + 3 cm"
+                continue
+            if sign.text == "^" and len(chain) > 1 and toks[chain[1]].type in TOUCHING and \
+                    _within(sign, toks[chain[1]], right):
+                part = part + chain[:2] if right else chain[1::-1] + part
+                continue
             if sign.type not in CARRIES or len(chain) < 2 or not _within(sign, toks[chain[1]], right) or \
                     toks[chain[1]].type not in BEHIND | ({TYPE["close"]} if not right else {TYPE["open"]}):
                 break
@@ -414,6 +463,20 @@ def _whole(part: list[int], pt: PageTokens) -> list[int]:
                     break
             part = part + chain[:2] if right else chain[1::-1] + part
     return part
+
+
+def _percent_of(part: list[int], chain: list[int], toks: list[Token], right: bool) -> list[int]:
+    """"25% of 80 = 20" is one expression: take "25% of" on the left, or "of 80" after "25%"."""
+    names = [TYPES[toks[j].type] for j in chain[:3]]
+    of = lambda j: toks[j].text.lower() == "of"
+    numbers = ("integer", "digit", "decimal")
+    if not right and len(chain) >= 3 and of(chain[0]) and names[1] == "percent" and names[2] in numbers:
+        return chain[:3] if all(_within(toks[a], toks[b], False) for a, b in zip([part[0]] + chain[:2], chain[:3])) \
+            else []
+    if right and len(chain) >= 2 and toks[part[-1]].type == TYPE["percent"] and of(chain[0]) and names[1] in numbers:
+        return chain[:2] if all(_within(toks[a], toks[b], True) for a, b in zip([part[-1]] + chain[:1], chain[:2])) \
+            else []
+    return []
 
 
 def _within(a: Token, b: Token, right: bool) -> bool:

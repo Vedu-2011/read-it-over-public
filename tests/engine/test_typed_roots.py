@@ -36,21 +36,43 @@ def test_dashes_that_do_not_start_at_the_sign_are_not_a_top_line():
 
 
 def test_a_number_sticking_out_past_a_short_rule_is_cant_tell():
-    """The rule covers 16 and the 4 sits after it. Said aloud, "square root of sixteen four" sounds like the root of
-    164, so it must not be ok."""
+    """The rule covers 16 and the 4 sits after it. More likely the typist made the rule too short, so not ok."""
     content = SIGN + b"BT /F1 12 Tf 106.6 606.3 Td (--) Tj ET\nBT /F1 12 Tf 107.5 600 Td (164) Tj ET\n"
     assert [s for s in said(content) if s[0] == "ok"] == []
 
 
-def test_a_drawn_root_with_a_letter_after_it_is_cant_tell():
+def test_a_letter_right_after_a_typed_rule_is_cant_tell():
+    content = SIGN + RULE + b"BT /F1 12 Tf 107.5 600 Td (16) Tj ET\nBT /F1 12 Tf 125 600 Td (x) Tj ET\n"
+    assert [s for s in said(content) if s[0] == "ok"] == []
+
+
+def test_a_drawn_root_with_a_letter_after_it_says_where_the_root_ends():
     content = SIGN + b"106.6 609.5 12 0.6 re f\nBT /F1 12 Tf 107.5 600 Td (16) Tj ET\nBT /F1 12 Tf 121.5 600 Td (x) Tj ET\n"
-    assert [s for s in said(content) if s[0] == "ok"] == []
+    assert said(content) == [("ok", "square root of sixteen end root x")]
 
 
-def test_a_power_with_a_letter_after_it_is_cant_tell():
-    """ "two to the power of n x" could be 2^(nx)."""
+def test_a_power_with_a_letter_after_it_says_where_the_power_ends():
+    """ "two to the power of n x" could be 2^(nx), so the reading says "end power"."""
     content = b"BT /F1 12 Tf 72 600 Td (y = 2) Tj /F1 7 Tf 30 5 Td (n) Tj /F1 12 Tf 6 -5 Td (x) Tj ET\n"
-    assert [s for s in said(content) if s[0] == "ok"] == []
+    assert said(content) == [("ok", "y equals two to the power of n end power x")]
+
+
+def test_end_words_read_back_the_same_tree():
+    from engine.speech import parse_speech, to_speech
+    from engine.tree import canonical
+    for text in ["x to the power of twelve end power y to the power of twenty four",
+                 "square root of two end root x", "a sub one end sub b sub two"]:
+        assert to_speech(parse_speech(text)) == text
+    # an inner plain power inside an outer power whose end words come later cannot be read back the same way
+    nested = {"t": "sup", "b": {"t": "id", "v": "x", "g": []}, "e": {"t": "row", "c": [
+        {"t": "sup", "b": {"t": "id", "v": "y", "g": []}, "e": {"t": "num", "v": "5", "g": []}},
+        {"t": "id", "v": "z", "g": []}]}}
+    said_text = to_speech(nested)
+    try:
+        same = canonical(parse_speech(said_text)) == canonical(nested)
+    except Exception:
+        same = False
+    assert not same
 
 
 def test_typed_rule_is_tagged_inside_the_formula(tmp_path):

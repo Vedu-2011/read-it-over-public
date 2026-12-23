@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from .glyphs import PageContent
 from .rules import FUNCTION_NAMES, ORDINALS, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
-from .speech import SpeechError, parse_speech, to_speech
+from .speech import UNIT_WORDS, SpeechError, parse_speech, to_speech
 from .tree import LEAF_TYPES, canonical, children, glyph_ids
 
 TOL_V = 0.35       # vertical tolerance, em
@@ -58,7 +58,8 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
             problems.append(("low_confidence", f"the words {speech!r} read back as a different expression"))
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
-    problems += [("low_confidence", msg) for msg in _check_spoken_ends(tree)]
+    problems += _check_signs(page, tree)
+    problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
     if speech and re.search(r"\b(s i n|c o s|t a n|l o g)\b", speech):
         problems.append(("low_confidence", "a function name was split into letters"))
     if not problems:
@@ -182,8 +183,6 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box) -> list[tu
     out = []
     if sum(c in "([{" for c in text) != sum(c in ")]}" for c in text):
         out.append(("glyph_unused", "a bracket has no partner in the region"))
-    if re.search(r"\d\s?(cm|mm|km|ft)(?![a-z])", "".join(text)):
-        out.append(("low_confidence", "a unit such as cm would be said as two letters"))
     if text[0] in JOINERS:
         out.append(("glyph_unused", f"the region starts with {text[0]!r}, so something before it is missing"))
     if text[-1] in JOINERS | {"+", "-", "\u2212", "/"}:
@@ -266,28 +265,78 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
     return out
 
 
-def _open_end(node: dict) -> str | None:
-    """The name of a part whose spoken words stop with no end marker, so whatever is said next sounds like it is
-    still inside: "square root of sixteen" + "four" sounds like the root of 164."""
-    t = node["t"]
-    if t == "root" and node["c"]["t"] in ("num", "id"):
-        return "root"
-    e = node.get("e")
-    if t == "sup" and e["t"] in ("num", "id") and not (e["t"] == "num" and e["v"] in ("2", "3")):
-        return "power"
-    if t == "sub" and node["s"]["t"] in ("num", "id"):
-        return "small number below"
-    return None     # "five over nine x" stays: a plain fraction binds tight, as the test-makers read it
+UNITS = set(UNIT_WORDS)
+NEXT_TO_FACTORIAL = set("=+-\u2212\u00d7\u00f7<>\u2264\u2265\u2260)]}")
 
 
-def _check_spoken_ends(tree: dict) -> list[str]:
+def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """Marks that mean one thing in math and another in a sentence. "5!" is a factorial only with a sign after it
+    ("5! = 120"); "x!=3" is a typed "not equal". "1:2" is a ratio; "3:45" could be a time. "12 cm" must keep the cm
+    together so it is said "twelve centimeters", not "twelve c m"."""
+    out = []
+    for kids in _sequences(tree):
+        for k, c in enumerate(kids):
+            prev = kids[k - 1] if k else None
+            after = kids[k + 1] if k + 1 < len(kids) else None
+            if c["t"] == "id" and prev is not None and prev["t"] == "num" and after is not None and \
+                    after["t"] == "id" and (c["v"] + after["v"]).lower() in UNITS:
+                out.append(("low_confidence", f"{c['v']}{after['v']} after a number is a unit said as two letters"))
+            if c["t"] != "op" or c["v"] not in "!:" or len(c["v"]) != 1:
+                continue
+            if c["v"] == "!":
+                if prev is None or not (prev["t"] in ("num", "id", "sup") or _is_op(prev, ")")) or \
+                        _gap(page, prev, c) > 0.15 * _size(page, c):
+                    out.append(("low_confidence", "a ! that does not sit right after a number"))
+                elif after is None or after["t"] != "op" or after["v"] not in NEXT_TO_FACTORIAL:
+                    out.append(("low_confidence", "a ! at the end could be an exclamation mark, not a factorial"))
+                elif after["v"] == "=" and _gap(page, c, after) < 0.15 * _size(page, c):
+                    out.append(("low_confidence", "!= could be a typed 'is not equal to'"))
+                continue
+            if prev is None or after is None or prev["t"] not in ("num", "id") or after["t"] not in ("num", "id"):
+                out.append(("low_confidence", "a colon that is not between two numbers is not a ratio"))
+            elif after["t"] == "num" and len(after["v"]) == 2 and after["v"].isdigit() and int(after["v"]) < 60 \
+                    and prev["t"] == "num" and len(prev["v"]) <= 2:
+                out.append(("low_confidence", f"{prev['v']}:{after['v']} could be a time of day, not a ratio"))
+    return out
+
+
+def _sequences(tree: dict):
+    """Every run of side-by-side parts: each row's items, and each part that stands alone (a numerator "5!")."""
+    if tree["t"] != "row":
+        yield [tree]
+    for n in _walk(tree):
+        if n["t"] == "row":
+            yield n["c"]
+        else:
+            yield from ([c] for c in children(n) if c["t"] != "row")
+
+
+def _is_op(node: dict, v: str) -> bool:
+    return node["t"] == "op" and node["v"] == v
+
+
+def _gap(page: PageContent, a: dict, b: dict) -> float:
+    ga, gb = glyph_ids(a), glyph_ids(b)
+    if not ga or not gb:
+        return 0.0
+    return min(vbox(page.glyphs[i]).x0 for i in gb) - max(vbox(page.glyphs[i]).x1 for i in ga)
+
+
+def _size(page: PageContent, node: dict) -> float:
+    return max((page.glyphs[i].size for i in glyph_ids(node)), default=12.0)
+
+
+def _check_after_roots(tree: dict) -> list[str]:
+    """A number right after a root ("square root of sixteen" then "4") is almost never real math: more likely the
+    top line is just too short. A typed top line (dashes) is never exact, so nothing may follow it but a sign."""
     out = []
     for n in _walk(tree):
         kids = n.get("c") if n["t"] == "row" else None
         for a, b in zip(kids or [], (kids or [])[1:]):
-            name = _open_end(a)
-            if name and (b["t"] != "op" or b["v"] in "([{"):
-                out.append(f"said aloud, what comes after the {name} would sound like part of it")
+            if a["t"] != "root" or (b["t"] == "op" and b["v"] not in "([{|"):
+                continue
+            if b["t"] == "num" or len(a["g"]) > 1:
+                out.append("something sits right after a root; its top line may be too short")
     return out
 
 
@@ -395,7 +444,21 @@ class Layout:
                 out.append(f"fraction {side} is not centred on its bar")
         return out
 
+    def _caret(self, node: dict) -> list[str]:
+        """A power typed with a caret, "x^2": base, caret and power side by side on one line."""
+        parts = [self.box(node["b"]), vbox(self.page.glyphs[node["g"][0]]), self.box(node["e"])]
+        size = self.size(node["b"])
+        out = []
+        for a, b in zip(parts, parts[1:]):
+            if not -TOL_OVERLAP * size <= b.x0 - a.x1 <= 0.3 * size:
+                out.append("a typed power is not written as base, caret and power side by side")
+        if abs(self.baseline(node["e"]) - self.baseline(node["b"])) > TOL_ROW * size:
+            out.append("a typed power is not on its base's line")
+        return out
+
     def _script(self, node: dict, script: dict, up: bool) -> list[str]:
+        if up and node.get("g"):
+            return self._caret(node)
         base = node["b"]
         raised = "".join(self.page.glyphs[i].ch or "" for i in glyph_ids(script)).lower()
         if up and base["t"] == "num" and raised in ("o", "th", "st", "nd", "rd"):

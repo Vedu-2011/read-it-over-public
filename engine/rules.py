@@ -589,7 +589,7 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_times([part for _, n in out for part in self._apart(n)])
+        return _carets(_typed_times([part for _, n in out for part in self._apart(n)]))
 
     def _apart(self, node: dict) -> list[dict]:
         """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
@@ -629,6 +629,29 @@ def _typed_times(nodes: list[dict]) -> list[dict]:
     for k in range(1, len(out) - 1):
         if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and out[k - 1]["t"] == out[k + 1]["t"] == "num":
             out[k] = leaf("op", "\u00d7", out[k]["g"])
+    return out
+
+
+def _carets(nodes: list[dict]) -> list[dict]:
+    """"x^2" and "10^-3" typed with a caret are powers. Only a plain number or letter (with a minus sign) after the
+    caret, and nothing but a sign after that: "x^2y" could mean x to the 2y, so it stays as typed (can't tell)."""
+    out, k = [], 0
+    while k < len(nodes):
+        n = nodes[k]
+        if n["t"] == "op" and n["v"] == "^" and out and out[-1]["t"] in ("num", "id"):
+            sign = nodes[k + 1] if k + 1 < len(nodes) and nodes[k + 1]["t"] == "op" and \
+                nodes[k + 1]["v"] in ("-", "\u2212") else None
+            at = k + 1 + (sign is not None)
+            e = nodes[at] if at < len(nodes) else None
+            after = nodes[at + 1] if at + 1 < len(nodes) else None
+            if e is not None and e["t"] in ("num", "id") and (after is None or after["t"] == "op" and
+                                                                after["v"] not in "(^[{|"):
+                exp = row([sign, e]) if sign else e
+                out.append({"t": "sup", "b": out.pop(), "e": exp, "g": list(n["g"])})
+                k = at + 1
+                continue
+        out.append(n)
+        k += 1
     return out
 
 

@@ -13,6 +13,11 @@ Tree nodes: {"t":"num"|"id"|"op"|"text","v":"4","g":[0]} · {"t":"row","c":[..]}
 {"t":"sub","b":node,"s":node} · {"t":"root","c":node,"i":node|null} · {"t":"mixed","w":node,"f":node}
 Extensions (fh1, Dec 22): `"problems": [..]` (what the checker saw) and `"mode": "rules" | "model"`. In model mode `confidence` is
 calibrated on documents the model never trained on; rules mode keeps 0.9 (ok) / 0.2 (cant_tell).
+Tree extras (fh1, job 040): a root whose top line is typed as a row of dashes has `"g": [radical, dash, dash, ..]` and `"bar"` = the dashes' box.
+A power typed with a caret (`x^2`) is `{"t":"sup","b":..,"e":..,"g":[caret]}`. Absolute value bars are `{"t":"op","v":"|"}` leaves in a row.
+New spoken words: "absolute value of .. end absolute value", "factorial", "1:2" = "one to two", "25%" = "twenty five percent",
+units after a number ("twelve centimeters", "one centimeter"). After a plain power, root or small number below, the speech adds
+"end power" / "end root" / "end sub" when the next part of the row would sound like it is still inside ("x to the power of twelve end power y").
 `"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
 and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
 

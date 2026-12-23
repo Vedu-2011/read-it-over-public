@@ -35,7 +35,7 @@ def children(node: dict) -> list[dict]:
 
 def glyph_ids(node: dict) -> list[int]:
     """Every glyph index the tree uses, with repeats (so the checker can catch double use)."""
-    out = list(node.get("g", [])) if node["t"] in LEAF_TYPES or node["t"] in ("root", "frac") else []
+    out = list(node.get("g", [])) if node["t"] in LEAF_TYPES or node["t"] in ("root", "frac", "sup") else []
     for child in children(node):
         out.extend(glyph_ids(child))
     return out
