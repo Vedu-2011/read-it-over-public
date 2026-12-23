@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest
+pdfminer.six    # reference reader in tests only
+pikepdf         # file checks in tests only
+pypdfium2       # pixel comparison (Chrome's PDF renderer) in tests only
+pillow

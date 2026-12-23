@@ -1,0 +1,134 @@
+{
+  "page": 9,
+  "page_is_tagged": true,
+  "method": "pypdf structure-tree walk + engine.glyphs text per MCID (not a screen reader)",
+  "tag_tree": [
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "A rule was used to create the number pattern shown below."
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "?"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": ",  9,"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "?"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": ",  21,  27"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "What two numbers are missing from the pattern?"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "A3 and 12B3 and 15C6 and 12D6 and 15"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "Which fraction is equivalent to"
+    },
+    {
+      "depth": 4,
+      "role": "Formula",
+      "text": "4 4",
+      "alt": "four fourths"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "?"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "A"
+    },
+    {
+      "depth": 4,
+      "role": "Formula",
+      "text": "2 1",
+      "alt": "two over one"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "B"
+    },
+    {
+      "depth": 4,
+      "role": "Formula",
+      "text": "2 2",
+      "alt": "two halves"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "C"
+    },
+    {
+      "depth": 4,
+      "role": "Formula",
+      "text": "4 1",
+      "alt": "four over one"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "D"
+    },
+    {
+      "depth": 4,
+      "role": "Formula",
+      "text": "4 2",
+      "alt": "four halves"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "15"
+    },
+    {
+      "depth": 3,
+      "role": "P",
+      "text": "16Page 8"
+    }
+  ],
+  "reading_order": [
+    "A rule was used to create the number pattern shown below.",
+    "?",
+    ",  9,",
+    "?",
+    ",  21,  27",
+    "What two numbers are missing from the pattern?",
+    "A3 and 12B3 and 15C6 and 12D6 and 15",
+    "Which fraction is equivalent to",
+    "[math] four fourths",
+    "?",
+    "A",
+    "[math] two over one",
+    "B",
+    "[math] two halves",
+    "C",
+    "[math] four over one",
+    "D",
+    "[math] four halves",
+    "15",
+    "16Page 8"
+  ]
+}

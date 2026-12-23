@@ -1,0 +1,63 @@
+{
+  "ops_before": 282,
+  "ops_after": 284,
+  "wrapped_ops": [
+    123,
+    129
+  ],
+  "seconds_edit": 0.975,
+  "python": "3.14.2",
+  "numpy": "2.4.6",
+  "pypdf": "7.4.2",
+  "n_ops_read": 282,
+  "out_len": 2709876,
+  "seconds_pyodide_core": 8.41,
+  "seconds_packages": 5.68,
+  "seconds_total": 17.95,
+  "pyodide": "314.0.8",
+  "network_files": 10,
+  "network_mb": 9.76,
+  "network_detail": [
+    [
+      "/pyodide/v314.0.8/full/pyodide.js",
+      7975
+    ],
+    [
+      "/pyodide/v314.0.8/full/pyodide-lock.json",
+      25046
+    ],
+    [
+      "/pyodide/v314.0.8/full/pyodide.asm.mjs",
+      262424
+    ],
+    [
+      "/pyodide/v314.0.8/full/python_stdlib.zip",
+      2505568
+    ],
+    [
+      "/pyodide/v314.0.8/full/pyodide.asm.wasm",
+      3440137
+    ],
+    [
+      "/pyodide/v314.0.8/full/micropip-0.11.1-py3-none-any.whl",
+      111432
+    ],
+    [
+      "/pyodide/v314.0.8/full/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+      2930317
+    ],
+    [
+      "/simple/pypdf/",
+      35841
+    ],
+    [
+      "/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl.metadata",
+      2953
+    ],
+    [
+      "/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl",
+      442256
+    ]
+  ],
+  "chromium": "159.0.8154.6"
+}

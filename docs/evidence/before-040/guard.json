@@ -1,0 +1,923 @@
+{
+ "dev": {
+  "ma2024g10": {
+   "eligible": 103,
+   "answered": 85,
+   "exact": 85
+  },
+  "ny2023g3": {
+   "eligible": 5,
+   "answered": 5,
+   "exact": 5
+  }
+ },
+ "ny": {
+  "ok": 150,
+  "same": 150,
+  "different": [],
+  "readings": [
+   [
+    "ny2023g4",
+    10,
+    "p10-e1",
+    "two one over two"
+   ],
+   [
+    "ny2023g4",
+    10,
+    "p10-e2",
+    "six one over two"
+   ],
+   [
+    "ny2023g4",
+    15,
+    "p15-e1",
+    "four over two"
+   ],
+   [
+    "ny2023g4",
+    15,
+    "p15-e2",
+    "two over one"
+   ],
+   [
+    "ny2023g4",
+    15,
+    "p15-e3",
+    "one over two"
+   ],
+   [
+    "ny2023g4",
+    15,
+    "p15-e4",
+    "one over four"
+   ],
+   [
+    "ny2023g4",
+    15,
+    "p15-e5",
+    "seven thousand two hundred twenty five divided by six"
+   ],
+   [
+    "ny2023g4",
+    20,
+    "p20-e1",
+    "one over four less than two over eight"
+   ],
+   [
+    "ny2023g4",
+    20,
+    "p20-e2",
+    "one over three greater than three over six"
+   ],
+   [
+    "ny2023g4",
+    20,
+    "p20-e3",
+    "three over six equals five over eight"
+   ],
+   [
+    "ny2023g4",
+    20,
+    "p20-e4",
+    "two over three equals four over six"
+   ],
+   [
+    "ny2023g4",
+    21,
+    "p21-e1",
+    "twelve times n equals three"
+   ],
+   [
+    "ny2023g4",
+    21,
+    "p21-e2",
+    "three times twelve equals n"
+   ],
+   [
+    "ny2023g4",
+    21,
+    "p21-e3",
+    "three divided by n equals twelve"
+   ],
+   [
+    "ny2023g4",
+    21,
+    "p21-e4",
+    "twelve divided by three equals n"
+   ],
+   [
+    "ny2023g4",
+    21,
+    "p21-e5",
+    "twenty four times eleven"
+   ],
+   [
+    "ny2023g4",
+    22,
+    "p22-e1",
+    "one three over four"
+   ],
+   [
+    "ny2023g4",
+    22,
+    "p22-e2",
+    "three over four"
+   ],
+   [
+    "ny2023g4",
+    27,
+    "p27-e1",
+    "two over twelve plus seven over twelve"
+   ],
+   [
+    "ny2023g4",
+    30,
+    "p30-e1",
+    "one over four"
+   ],
+   [
+    "ny2023g5",
+    8,
+    "p8-e1",
+    "thirty two times ten to power of four"
+   ],
+   [
+    "ny2023g5",
+    9,
+    "p9-e1",
+    "four over five"
+   ],
+   [
+    "ny2023g5",
+    9,
+    "p9-e2",
+    "three over ten"
+   ],
+   [
+    "ny2023g5",
+    10,
+    "p10-e1",
+    "two one over five"
+   ],
+   [
+    "ny2023g5",
+    10,
+    "p10-e2",
+    "two three over ten"
+   ],
+   [
+    "ny2023g5",
+    10,
+    "p10-e3",
+    "two one over two"
+   ],
+   [
+    "ny2023g5",
+    10,
+    "p10-e4",
+    "two three over four"
+   ],
+   [
+    "ny2023g5",
+    12,
+    "p12-e1",
+    "one one over two"
+   ],
+   [
+    "ny2023g5",
+    12,
+    "p12-e2",
+    "one one over two times three over two"
+   ],
+   [
+    "ny2023g5",
+    12,
+    "p12-e3",
+    "one one over two times one over two"
+   ],
+   [
+    "ny2023g5",
+    12,
+    "p12-e4",
+    "one one over two times two"
+   ],
+   [
+    "ny2023g5",
+    12,
+    "p12-e5",
+    "one one over two times one"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e1",
+    "two one over two"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e2",
+    "three over four"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e3",
+    "one three over four"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e4",
+    "one seven over eight"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e5",
+    "two three over eight"
+   ],
+   [
+    "ny2023g5",
+    13,
+    "p13-e6",
+    "three one over four"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e1",
+    "four over nine"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e2",
+    "one over six"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e3",
+    "five over fifteen"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e4",
+    "seven over eighteen"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e5",
+    "ten over fifteen"
+   ],
+   [
+    "ny2023g5",
+    15,
+    "p15-e6",
+    "eleven over eighteen"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e1",
+    "three three over eight"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e2",
+    "one five over six"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e3",
+    "one thirteen over twenty four"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e4",
+    "two eleven over twenty four"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e5",
+    "two thirteen over twenty four"
+   ],
+   [
+    "ny2023g5",
+    21,
+    "p21-e6",
+    "five five over twenty four"
+   ],
+   [
+    "ny2023g5",
+    23,
+    "p23-e1",
+    "one over three"
+   ],
+   [
+    "ny2023g5",
+    26,
+    "p26-e1",
+    "forty two times five over eight"
+   ],
+   [
+    "ny2023g5",
+    28,
+    "p28-e1",
+    "open parenthesis six times ten close parenthesis plus open parenthesis seven times one close parenthesis plus open parenthesis two times one over ten close parenthesis plus open parenthesis three times one over one hundred close parenthesis"
+   ],
+   [
+    "ny2023g5",
+    29,
+    "p29-e1",
+    "one over two"
+   ],
+   [
+    "ny2023g6",
+    7,
+    "p7-e1",
+    "minus one one over three"
+   ],
+   [
+    "ny2023g6",
+    7,
+    "p7-e2",
+    "c equals d plus four hundred fifty"
+   ],
+   [
+    "ny2023g6",
+    7,
+    "p7-e3",
+    "d equals c plus four hundred fifty"
+   ],
+   [
+    "ny2023g6",
+    7,
+    "p7-e4",
+    "four hundred fifty d equals c"
+   ],
+   [
+    "ny2023g6",
+    7,
+    "p7-e5",
+    "four hundred fifty c equals d"
+   ],
+   [
+    "ny2023g6",
+    9,
+    "p9-e1",
+    "fourteen minus eight y"
+   ],
+   [
+    "ny2023g6",
+    9,
+    "p9-e2",
+    "fourteen minus y over eight"
+   ],
+   [
+    "ny2023g6",
+    9,
+    "p9-e3",
+    "eight y minus fourteen"
+   ],
+   [
+    "ny2023g6",
+    9,
+    "p9-e4",
+    "y over eight minus fourteen"
+   ],
+   [
+    "ny2023g6",
+    10,
+    "p10-e1",
+    "three open parenthesis seven minus two close parenthesis plus five to power of three over two"
+   ],
+   [
+    "ny2023g6",
+    12,
+    "p12-e1",
+    "five z plus open parenthesis nine divided by three close parenthesis"
+   ],
+   [
+    "ny2023g6",
+    13,
+    "p13-e1",
+    "open parenthesis minus four comma eight close parenthesis"
+   ],
+   [
+    "ny2023g6",
+    13,
+    "p13-e2",
+    "open parenthesis minus four comma four close parenthesis"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e1",
+    "five b plus c to power of three"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e2",
+    "b equals seven"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e3",
+    "c equals four"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e4",
+    "eight open parenthesis two a plus three b close parenthesis minus two b"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e5",
+    "sixteen a plus b"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e6",
+    "sixteen a plus eight b"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e7",
+    "sixteen a plus twenty two b"
+   ],
+   [
+    "ny2023g6",
+    14,
+    "p14-e8",
+    "sixteen a plus twenty four b"
+   ],
+   [
+    "ny2023g6",
+    21,
+    "p21-e1",
+    "six three over four"
+   ],
+   [
+    "ny2023g6",
+    21,
+    "p21-e2",
+    "eight three over four"
+   ],
+   [
+    "ny2023g6",
+    21,
+    "p21-e3",
+    "ten three over eight"
+   ],
+   [
+    "ny2023g6",
+    21,
+    "p21-e4",
+    "fourteen five over eight"
+   ],
+   [
+    "ny2023g6",
+    22,
+    "p22-e1",
+    "four open parenthesis three m plus one close parenthesis"
+   ],
+   [
+    "ny2023g6",
+    22,
+    "p22-e2",
+    "seven m plus one"
+   ],
+   [
+    "ny2023g6",
+    22,
+    "p22-e3",
+    "seven m plus five"
+   ],
+   [
+    "ny2023g6",
+    22,
+    "p22-e4",
+    "twelve m plus one"
+   ],
+   [
+    "ny2023g6",
+    22,
+    "p22-e5",
+    "twelve m plus four"
+   ],
+   [
+    "ny2023g6",
+    28,
+    "p28-e1",
+    "eight one over four"
+   ],
+   [
+    "ny2023g6",
+    28,
+    "p28-e2",
+    "three over four"
+   ],
+   [
+    "ny2023g6",
+    29,
+    "p29-e1",
+    "seven times open parenthesis five minus three close parenthesis to power of three minus twenty divided by four"
+   ],
+   [
+    "ny2023g6",
+    31,
+    "p31-e1",
+    "five three over four"
+   ],
+   [
+    "ny2023g7",
+    8,
+    "p8-e1",
+    "minus one point five plus two over five plus open parenthesis minus seven close parenthesis plus two point six"
+   ],
+   [
+    "ny2023g7",
+    8,
+    "p8-e2",
+    "open parenthesis minus five point five plus two point six close parenthesis plus two over five"
+   ],
+   [
+    "ny2023g7",
+    8,
+    "p8-e3",
+    "open parenthesis minus eight point five plus two point six close parenthesis plus two over five"
+   ],
+   [
+    "ny2023g7",
+    8,
+    "p8-e4",
+    "open parenthesis minus one over five plus two over five close parenthesis plus open parenthesis minus four point four close parenthesis"
+   ],
+   [
+    "ny2023g7",
+    8,
+    "p8-e5",
+    "open parenthesis minus one over five plus two over five close parenthesis plus open parenthesis minus nine point six close parenthesis"
+   ],
+   [
+    "ny2023g7",
+    9,
+    "p9-e1",
+    "seven one over two"
+   ],
+   [
+    "ny2023g7",
+    9,
+    "p9-e2",
+    "five three over four"
+   ],
+   [
+    "ny2023g7",
+    9,
+    "p9-e3",
+    "six three over four"
+   ],
+   [
+    "ny2023g7",
+    9,
+    "p9-e4",
+    "two one over two"
+   ],
+   [
+    "ny2023g7",
+    9,
+    "p9-e5",
+    "six two over three"
+   ],
+   [
+    "ny2023g7",
+    15,
+    "p15-e1",
+    "y equals one point five x"
+   ],
+   [
+    "ny2023g7",
+    15,
+    "p15-e2",
+    "y equals fifteen x"
+   ],
+   [
+    "ny2023g7",
+    15,
+    "p15-e3",
+    "x equals one point five y"
+   ],
+   [
+    "ny2023g7",
+    15,
+    "p15-e4",
+    "x equals fifteen y"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e1",
+    "six one over two"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e2",
+    "two over three"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e3",
+    "six one over two"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e4",
+    "six five over six"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e5",
+    "seven one over six"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e6",
+    "nine three over four"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e7",
+    "one over twelve"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e8",
+    "one over seven"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e9",
+    "one over four"
+   ],
+   [
+    "ny2023g7",
+    21,
+    "p21-e10",
+    "one over three"
+   ],
+   [
+    "ny2023g7",
+    22,
+    "p22-e1",
+    "one point zero nine d plus two point five nine less than or equal to fifteen"
+   ],
+   [
+    "ny2023g7",
+    22,
+    "p22-e2",
+    "one point zero nine d plus two point five nine greater than or equal to fifteen"
+   ],
+   [
+    "ny2023g7",
+    22,
+    "p22-e3",
+    "one point zero nine plus two point five nine d less than or equal to fifteen"
+   ],
+   [
+    "ny2023g7",
+    22,
+    "p22-e4",
+    "one point zero nine plus two point five nine d greater than or equal to fifteen"
+   ],
+   [
+    "ny2023g7",
+    25,
+    "p25-e1",
+    "three over four"
+   ],
+   [
+    "ny2023g7",
+    25,
+    "p25-e2",
+    "three over five"
+   ],
+   [
+    "ny2023g7",
+    26,
+    "p26-e1",
+    "one over two open parenthesis eighteen y minus two y plus ten close parenthesis"
+   ],
+   [
+    "ny2023g7",
+    33,
+    "p33-e1",
+    "one over three"
+   ],
+   [
+    "ny2023g8",
+    8,
+    "p8-e1",
+    "open parenthesis minus two comma three close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    8,
+    "p8-e2",
+    "open parenthesis minus four comma five close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    8,
+    "p8-e3",
+    "open parenthesis minus four comma six close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    8,
+    "p8-e4",
+    "open parenthesis six comma minus four close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    9,
+    "p9-e1",
+    "one point two five greater than zero point three"
+   ],
+   [
+    "ny2023g8",
+    9,
+    "p9-e2",
+    "open parenthesis minus eleven comma eight close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    9,
+    "p9-e3",
+    "open parenthesis minus two comma minus four close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    11,
+    "p11-e1",
+    "one over sixteen"
+   ],
+   [
+    "ny2023g8",
+    11,
+    "p11-e2",
+    "open parenthesis two to power of minus four end power close parenthesis to power of minus one"
+   ],
+   [
+    "ny2023g8",
+    11,
+    "p11-e3",
+    "open parenthesis two to power of four close parenthesis to power of minus one"
+   ],
+   [
+    "ny2023g8",
+    11,
+    "p11-e4",
+    "open parenthesis two to power of eight close parenthesis to power of minus two"
+   ],
+   [
+    "ny2023g8",
+    11,
+    "p11-e5",
+    "open parenthesis two to power of minus eight end power close parenthesis to power of minus two"
+   ],
+   [
+    "ny2023g8",
+    12,
+    "p12-e1",
+    "open parenthesis zero comma minus five close parenthesis"
+   ],
+   [
+    "ny2023g8",
+    12,
+    "p12-e2",
+    "y equals minus nine over five x minus five"
+   ],
+   [
+    "ny2023g8",
+    12,
+    "p12-e3",
+    "y equals nine over five x minus five"
+   ],
+   [
+    "ny2023g8",
+    12,
+    "p12-e4",
+    "y equals minus five over nine x minus five"
+   ],
+   [
+    "ny2023g8",
+    12,
+    "p12-e5",
+    "y equals five over nine x minus five"
+   ],
+   [
+    "ny2023g8",
+    14,
+    "p14-e1",
+    "y equals zero point three five x plus two"
+   ],
+   [
+    "ny2023g8",
+    15,
+    "p15-e1",
+    "y equals three x plus two"
+   ],
+   [
+    "ny2023g8",
+    16,
+    "p16-e1",
+    "one over two"
+   ],
+   [
+    "ny2023g8",
+    16,
+    "p16-e2",
+    "one over two"
+   ],
+   [
+    "ny2023g8",
+    21,
+    "p21-e1",
+    "y equals one over two x plus one"
+   ],
+   [
+    "ny2023g8",
+    21,
+    "p21-e2",
+    "y equals one over two x minus two"
+   ],
+   [
+    "ny2023g8",
+    21,
+    "p21-e3",
+    "y equals two x plus one"
+   ],
+   [
+    "ny2023g8",
+    21,
+    "p21-e4",
+    "y equals two x minus two"
+   ],
+   [
+    "ny2023g8",
+    25,
+    "p25-e1",
+    "x to power of three equals one hundred twenty five"
+   ],
+   [
+    "ny2023g8",
+    27,
+    "p27-e1",
+    "minus eight minus five x equals twenty"
+   ],
+   [
+    "ny2023g8",
+    29,
+    "p29-e1",
+    "twenty four x plus thirty three equals three open parenthesis five x plus twenty one close parenthesis minus nine"
+   ],
+   [
+    "ny2023g8",
+    33,
+    "p33-e1",
+    "five to power of seven over five to power of three"
+   ],
+   [
+    "ny2023g8",
+    33,
+    "p33-e2",
+    "five to power of six times five to power of minus two"
+   ]
+  ]
+ },
+ "dev_wrong_ok": 0,
+ "dev_found": 90
+}

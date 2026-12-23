@@ -1,0 +1,3 @@
+# run time (also what the browser loads through Pyodide)
+numpy>=2.0
+pypdf==7.4.2

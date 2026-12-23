@@ -1,0 +1,47 @@
+{
+ "held_out_year": 2023,
+ "seed": 20261223,
+ "epochs": 24,
+ "made_up_pages": 400,
+ "train_docs": [
+  "ma2021g3",
+  "ma2021g4",
+  "ma2021g5",
+  "ma2021g6",
+  "ma2021g7",
+  "ma2021g8",
+  "ma2021g10",
+  "ma2022g3",
+  "ma2022g4",
+  "ma2022g5",
+  "ma2022g6"
+ ],
+ "cal_docs": [
+  "ma2022g7",
+  "ma2022g8",
+  "ma2022g10"
+ ],
+ "token_scores": {
+  "CAL real": {
+   "math_tokens": 697,
+   "found": 687,
+   "said_math": 723,
+   "recall": 0.9857,
+   "precision": 0.9502
+  },
+  "CAL made-up": {
+   "math_tokens": 5107,
+   "found": 5095,
+   "said_math": 5132,
+   "recall": 0.9977,
+   "precision": 0.9928
+  },
+  "HELD OUT 2023": {
+   "math_tokens": 1322,
+   "found": 1295,
+   "said_math": 1308,
+   "recall": 0.9796,
+   "precision": 0.9901
+  }
+ }
+}
