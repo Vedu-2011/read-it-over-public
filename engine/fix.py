@@ -22,7 +22,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     writer.pdf_header = reader.pdf_header        # pypdf would write %PDF-1.3 otherwise
     pages = read_pages(pdf_bytes)
     report = {"version": FIX_VERSION, "formulas_written": [], "formulas_skipped": [], "pages_tagged": [],
-              "pages_already_tagged": [], "struct_tree_created": False, "marked_set": False}
+              "pages_already_tagged": [], "pages_picture_only": [], "struct_tree_created": False, "marked_set": False}
 
     by_page: dict[int, list[dict]] = {}
     for r in readings:
@@ -37,6 +37,8 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     covered_all = True
     for page_content in pages:
         n = page_content.page
+        if page_content.images and not any(g.visible for g in page_content.glyphs):
+            report["pages_picture_only"].append(n)            # a scan or a pasted picture: there is no text to fix
         page = writer.pages[n - 1]
         if "/StructParents" in page or any(g.mcid is not None for g in page_content.glyphs):
             if n in by_page:

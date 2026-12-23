@@ -3,8 +3,9 @@ import io
 
 import pytest
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DictionaryObject, FloatObject, NameObject
+from pypdf.generic import DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject
 
+from engine.fix import fix
 from engine.reader import read
 
 from .pdfmaker import make_pdf
@@ -62,3 +63,20 @@ def test_text_painted_fully_transparent_is_not_read():
     out = io.BytesIO()
     writer.write(out)
     assert read(out.getvalue()) == []
+
+
+def test_a_page_that_is_only_a_picture_is_reported():
+    reader = PdfReader(io.BytesIO(make_pdf(b"q 500 0 0 600 50 90 cm /Im0 Do Q", FONTS)))
+    writer = PdfWriter(clone_from=reader)
+    picture = DecodedStreamObject()
+    picture.set_data(b"\x80")
+    picture.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Image"),
+                    NameObject("/Width"): NumberObject(1), NameObject("/Height"): NumberObject(1),
+                    NameObject("/ColorSpace"): NameObject("/DeviceGray"), NameObject("/BitsPerComponent"): NumberObject(8)})
+    writer.pages[0]["/Resources"][NameObject("/XObject")] = DictionaryObject(
+        {NameObject("/Im0"): writer._add_object(picture)})
+    out = io.BytesIO()
+    writer.write(out)
+    assert fix(out.getvalue(), read(out.getvalue()))[1]["pages_picture_only"] == [1]
+    plain = make_pdf(b"BT /F1 12 Tf 72 700 Td (Hello) Tj ET", FONTS)
+    assert fix(plain, read(plain))[1]["pages_picture_only"] == []

@@ -33,6 +33,7 @@ MathML and page pixels don't change.
 Why pypdf: checked Dec 22, pikepdf has no browser build (not in Pyodide's package list, no wasm wheel on PyPI). pypdf 7.4.2 is pure Python, BSD license. pikepdf/qpdf are fine for tests on the Mac.
 engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, answers={}) -> (pdf_bytes, report)
 CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
+report["pages_picture_only"]: page numbers that are one picture with no text. The app MUST tell the teacher these pages were not read.
 
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).

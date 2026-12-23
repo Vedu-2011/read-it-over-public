@@ -64,7 +64,7 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (173 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (174 pass, 1 known edge case marked xfail).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
@@ -83,7 +83,23 @@ file takes 4.1 s to read and 1.0 s to fix, and grade 8 (36 pages) takes 6.1 s an
 16 pages timed. The fixed files are byte-identical to the ones desktop Python makes
 (`docs/evidence/browser-finder-run.json`). Phones and school laptops will be slower; I have not timed one.
 
+## Compared with plain Claude
+
+I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evidence/PLAIN-AI.md`). My app never calls it.
+
+- **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
+- **From the text stored in the file, the way you would paste it, it cannot get what the file lost.** On five New York
+  tests, 104 of the 150 expressions my app reads came back right. The rest were mostly "can't tell".
+- **All 150 of my app's confident readings on those five tests match what Claude read from the pictures.**
+
+So my app is not a better reader than a big AI model. It writes the words into the same PDF, on the right marks, in the
+browser, with nothing uploaded and no cost per page, and it says "can't tell" when its checks fail.
+
 ## Limits (read these)
+
+- Pages that are one big picture are not read at all. That is 19 of the 198 pages in New York's 2023 tests. The report
+  lists them (`pages_picture_only`).
+- Numbers and fractions inside drawn tables and diagrams are often shapes, not text, and are missed.
 
 - Rules build the expressions by default. The relation model did not beat them on real DEV files, so it is opt-in.
   Fractions and mixed numbers are checked on real files most; powers and roots have few real examples.
