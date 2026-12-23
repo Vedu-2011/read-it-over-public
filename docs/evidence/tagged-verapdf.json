@@ -1,0 +1,283 @@
+{
+ "tool": "veraPDF 1.30.0, PDF/UA-1 profile (--flavour ua1)",
+ "code": "tagged @ e1ee8bb",
+ "files": 49,
+ "what": "failed rules before (original practice file) and after this branch's fix; every practice file that has tags",
+ "same_on_origin_next": {
+  "ma2024g4": "this branch's output is byte-identical to origin/next's fix (nothing written into tags); the two new rules come from the fixer already on next",
+  "ny2023g6": "origin/next's fix of the same file fails the same rules with the same counts"
+ },
+ "rows": {
+  "amsi-decimals": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "amsi-fractions": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "amsi-lineq": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "amsi-percent": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g10": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g3": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g4": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2021g8": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g10": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g3": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g4": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2022g8": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g10": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g3": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g4": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2023g8": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g10": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g3": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g4": {
+   "new_failed_rules": [
+    "5-1",
+    "7.21.4.2-2"
+   ],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ma2024g8": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "ny2023g3": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {}
+  },
+  "ny2023g4": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {}
+  },
+  "ny2023g5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {}
+  },
+  "ny2023g6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {
+    "7.21.7-1": [
+     1,
+     2
+    ]
+   }
+  },
+  "ny2023g7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {}
+  },
+  "ny2023g8": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1"
+   ],
+   "more_failed_checks": {}
+  },
+  "sis-em1": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sis-em7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sis-hm4": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sis-mm5": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sm35-4p50": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sm35-5p23": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sm35-p9": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "sm67-7p76": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "umsmp-6ch6": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [],
+   "more_failed_checks": {}
+  },
+  "umsmp-8ch1": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1",
+    "7.1-3"
+   ],
+   "more_failed_checks": {}
+  },
+  "umsmp-8ch7": {
+   "new_failed_rules": [],
+   "rules_no_longer_failed": [
+    "6.2-1",
+    "7.1-3"
+   ],
+   "more_failed_checks": {}
+  }
+ }
+}

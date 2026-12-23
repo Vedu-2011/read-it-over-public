@@ -80,3 +80,43 @@ and the block. Anything else is skipped with a plain reason.
    it can be proved safe.
 5. Never: Artifact math (moving it into the tags would change what is decoration), math that already has spoken words
    (reported as already spoken), math under a tag whose Alt or ActualText covers more than the math.
+
+## Results (job 040, branch `tagged` @ e1ee8bb, merged with origin/next e54176a)
+
+**Practice number: of the 201 DEV-3 practice pieces, 42 could be written into the file before and 143 after.**
+On pages that already had tags: 0 of 144 before, 101 after. Lost: 0 (no piece written before is skipped now).
+Source: `docs/evidence/tagged-practice.json`, made by `engine/dev/tagged_practice.py --next <origin/next engine>`.
+"Written" means the fixer put a Formula tag with the spoken words into the saved file. No screen reader was tested.
+
+Why the other 58 practice pieces are left: the reading was not found (35), cutting a text command could move a glyph
+on a pixel edge (7), the math spans table cells or would land straight in a row (6), unknown symbol (3), layout
+mismatch (2), the math crosses two tags (2), the math is marked as decoration (2), a glyph not used (1).
+
+Full check on all 51 practice files (`engine/dev/tagged_check.py`, `docs/evidence/tagged-check.json`):
+
+| check | result |
+|---|---|
+| files with a problem (walker, pictures, untagged bytes, fixing twice) | 0 of 51 |
+| pages whose picture changed at 150 dpi (of 316 pages whose content changed) | 0 |
+| files with no tags byte-identical to origin/next's fix | 2 of 2 |
+| second fix wrote anything or changed a tag or page | never |
+| math written into existing tags | 2,278 |
+| math the file already speaks, left alone and reported | 1,088 |
+| tagged state test files (ma2021-ma2024, ny2023) that now get math written into their tags | 15 of 34 |
+| tagged DEV-3 files that now get math written into their tags | 12 of 15 |
+
+The walker (`engine/dev/tag_walk.py`, pikepdf, written apart from the fixer) reads the tag tree from the top and
+compares the text and order before and after; the only change it allows is a new Formula tag around the math.
+
+veraPDF 1.30.0 (PDF/UA-1) on all 49 tagged practice files, before vs after (`docs/evidence/tagged-verapdf.json`):
+no failed rule that this branch adds. One file (ma2024g4) shows two new failed rules (PDF/UA identification, CIDSet),
+but nothing was written into it and its output is byte-identical to origin/next's fix, so they come from the fixer
+already on next. An earlier run found cells of a table moved under a Formula on amsi-decimals (TD outside TR); that
+is fixed and tested (`would_change_a_table_or_list`).
+
+Three fresh Claude reviewers tried to break it (7, then 4, then 5 findings, plus one found by veraPDF). Each finding
+has a test in `tests/engine/test_fix_tagged_attacks.py` that fails on the code before the fix.
+
+Still skipped on purpose: a drawing-state change (q/Q, colour) that a cut would split (262 readings on all files),
+marked pieces inside the cut (46), tags with their own other words (44), glyphs on a pixel edge (41), words between
+parts of the math (34), math inside a drawn group (16), Figures that also hold words, PDF 2.0 namespaced tags.

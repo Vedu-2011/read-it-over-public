@@ -3,27 +3,27 @@
   "labels": 201,
   "on_tagged_pages": 144,
   "written_before": 42,
-  "written_after": 123,
+  "written_after": 143,
   "on_tagged_pages_written_before": 0,
-  "on_tagged_pages_written_after": 81,
+  "on_tagged_pages_written_after": 101,
   "lost": 0,
   "left_because": {
    "not_found": 35,
-   "words_inside_the_math": 21,
-   "cut_on_a_pixel_edge": 8,
-   "math_crosses_two_tags": 6,
+   "cut_on_a_pixel_edge": 7,
+   "would_change_a_table_or_list": 6,
    "unknown_symbol": 3,
    "layout_mismatch": 2,
+   "math_crosses_two_tags": 2,
    "math_marked_as_decoration": 2,
    "glyph_unused": 1
   },
   "left_because_on_tagged_pages": {
-   "words_inside_the_math": 21,
    "not_found": 20,
-   "cut_on_a_pixel_edge": 8,
-   "math_crosses_two_tags": 6,
+   "cut_on_a_pixel_edge": 7,
+   "would_change_a_table_or_list": 6,
    "unknown_symbol": 3,
    "layout_mismatch": 2,
+   "math_crosses_two_tags": 2,
    "math_marked_as_decoration": 2,
    "glyph_unused": 1
   },
@@ -31,12 +31,12 @@
    "amsi-decimals": {
     "labels": 10,
     "before": 0,
-    "after": 6
+    "after": 7
    },
    "amsi-fractions": {
     "labels": 6,
     "before": 0,
-    "after": 3
+    "after": 6
    },
    "amsi-lineq": {
     "labels": 13,
@@ -46,7 +46,7 @@
    "amsi-percent": {
     "labels": 24,
     "before": 0,
-    "after": 4
+    "after": 18
    },
    "orcca-p1": {
     "labels": 29,
@@ -61,7 +61,7 @@
    "sis-mm5": {
     "labels": 10,
     "before": 0,
-    "after": 4
+    "after": 8
    },
    "sm35-4p50": {
     "labels": 3,
@@ -71,7 +71,7 @@
    "sm35-5p23": {
     "labels": 7,
     "before": 0,
-    "after": 3
+    "after": 2
    },
    "sm35-p9": {
     "labels": 15,
@@ -81,7 +81,7 @@
    "sm67-7p76": {
     "labels": 11,
     "before": 0,
-    "after": 4
+    "after": 3
    },
    "umsmp-6ch6": {
     "labels": 15,
@@ -123,8 +123,8 @@
    "tagged_page": true,
    "reading": "p8-e2",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-decimals",
@@ -233,8 +233,8 @@
    "tagged_page": true,
    "reading": "p4-e3",
    "before": false,
-   "after": false,
-   "left_because": "cut_on_a_pixel_edge"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-fractions",
@@ -243,8 +243,8 @@
    "tagged_page": true,
    "reading": "p4-e4",
    "before": false,
-   "after": false,
-   "left_because": "cut_on_a_pixel_edge"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-fractions",
@@ -263,8 +263,8 @@
    "tagged_page": true,
    "reading": "p4-e6",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-lineq",
@@ -273,8 +273,8 @@
    "tagged_page": true,
    "reading": "p12-e1",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-lineq",
@@ -284,7 +284,7 @@
    "reading": "p12-e2",
    "before": false,
    "after": false,
-   "left_because": "math_crosses_two_tags"
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -294,7 +294,7 @@
    "reading": "p12-e3",
    "before": false,
    "after": false,
-   "left_because": "math_crosses_two_tags"
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -303,8 +303,8 @@
    "tagged_page": true,
    "reading": "p12-e4",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -313,8 +313,8 @@
    "tagged_page": true,
    "reading": "p12-e5",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-lineq",
@@ -364,7 +364,7 @@
    "reading": "p12-e9",
    "before": false,
    "after": false,
-   "left_because": "math_crosses_two_tags"
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -373,8 +373,8 @@
    "tagged_page": true,
    "reading": "p12-e10",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -384,7 +384,7 @@
    "reading": "p12-e11",
    "before": false,
    "after": false,
-   "left_because": "math_crosses_two_tags"
+   "left_because": "would_change_a_table_or_list"
   },
   {
    "doc": "amsi-lineq",
@@ -463,8 +463,8 @@
    "tagged_page": true,
    "reading": "p6-e6",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -473,8 +473,8 @@
    "tagged_page": true,
    "reading": "p6-e7",
    "before": false,
-   "after": false,
-   "left_because": "cut_on_a_pixel_edge"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -483,8 +483,8 @@
    "tagged_page": true,
    "reading": "p6-e8",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -493,8 +493,8 @@
    "tagged_page": true,
    "reading": "p6-e9",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -513,8 +513,8 @@
    "tagged_page": true,
    "reading": "p6-e10",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -523,8 +523,8 @@
    "tagged_page": true,
    "reading": "p6-e11",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -543,8 +543,8 @@
    "tagged_page": true,
    "reading": "p6-e13",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -553,8 +553,8 @@
    "tagged_page": true,
    "reading": "p5-e1",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -563,8 +563,8 @@
    "tagged_page": true,
    "reading": "p5-e2",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -583,8 +583,8 @@
    "tagged_page": true,
    "reading": "p5-e4",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -593,8 +593,8 @@
    "tagged_page": true,
    "reading": "p5-e5",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -603,8 +603,8 @@
    "tagged_page": true,
    "reading": "p5-e6",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -613,8 +613,8 @@
    "tagged_page": true,
    "reading": "p5-e7",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "amsi-percent",
@@ -633,8 +633,8 @@
    "tagged_page": true,
    "reading": "p5-e9",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "orcca-p1",
@@ -973,8 +973,8 @@
    "tagged_page": true,
    "reading": "p3-e2",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sis-mm5",
@@ -983,8 +983,8 @@
    "tagged_page": true,
    "reading": "p3-e3",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
   },
   {
    "doc": "sis-mm5",
@@ -993,8 +993,8 @@
    "tagged_page": true,
    "reading": "p3-e4",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sis-mm5",
@@ -1003,8 +1003,8 @@
    "tagged_page": true,
    "reading": "p3-e5",
    "before": false,
-   "after": false,
-   "left_because": "cut_on_a_pixel_edge"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sis-mm5",
@@ -1023,8 +1023,8 @@
    "tagged_page": true,
    "reading": "p2-e2",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sis-mm5",
@@ -1033,8 +1033,8 @@
    "tagged_page": true,
    "reading": "p2-e3",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
   },
   {
    "doc": "sis-mm5",
@@ -1043,8 +1043,8 @@
    "tagged_page": true,
    "reading": "p2-e4",
    "before": false,
-   "after": false,
-   "left_because": "words_inside_the_math"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sis-mm5",
@@ -1053,8 +1053,8 @@
    "tagged_page": true,
    "reading": "p2-e5",
    "before": false,
-   "after": false,
-   "left_because": "cut_on_a_pixel_edge"
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "sm35-4p50",
@@ -1103,8 +1103,8 @@
    "tagged_page": true,
    "reading": "p2-e2",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
   },
   {
    "doc": "sm35-5p23",
@@ -1353,8 +1353,8 @@
    "tagged_page": true,
    "reading": "p2-e5",
    "before": false,
-   "after": true,
-   "left_because": null
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
   },
   {
    "doc": "sm67-7p76",
