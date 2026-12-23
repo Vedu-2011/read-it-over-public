@@ -1312,7 +1312,7 @@
   line-height: 30px;
   color: var(--ink);
   background: var(--pl-white);
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--night) 8%, transparent), 0 10px 24px -18px color-mix(in oklab, var(--persimmon-ink) 60%, transparent);
   resize: none;
   overflow: hidden;
 }
@@ -1461,30 +1461,40 @@
   display: grid;
   gap: 12px;
 }
-/* each side hugs its own words, so a short line is not a big empty box on a wide screen */
+/* two columns straight on the blue, with room between them instead of boxes inside the box */
+.pl-pair {
+  row-gap: 28px;
+}
 @media (min-width: 760px) {
   .pl-pair {
-    grid-template-columns: repeat(2, fit-content(calc(50% - 6px)));
-  }
-  .pl-says {
-    min-width: min(100%, 15rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 5vw, 80px);
   }
 }
 .pl-says {
-  padding: clamp(18px, 2.4vw, 32px);
-  border-radius: 12px;
-  color: var(--night);
-  background: var(--persimmon);
-}
-.pl-says[data-now] {
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--paper);
 }
 .pl-says h3 {
-  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
   font-size: 1.05rem;
   font-weight: 500;
   letter-spacing: -0.01em;
+  color: color-mix(in oklab, var(--paper) 82%, var(--cobalt));
+}
+/* a small swatch says which color means what: persimmon is what it said, paper is what it says now */
+.pl-says h3::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--persimmon);
+}
+.pl-says[data-now] h3::before {
+  background: var(--paper);
 }
 .pl-says p {
   font-size: clamp(1.45rem, 2.7vw, 2.5rem);
@@ -1497,8 +1507,8 @@
 .pl-says mark {
   padding: 0 0.16em;
   border-radius: 0.14em;
-  color: inherit;
-  background: color-mix(in oklab, var(--paper) 42%, var(--persimmon));
+  color: var(--night);
+  background: var(--persimmon);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
@@ -1506,8 +1516,8 @@
   white-space: nowrap;
 }
 .pl-says[data-now] mark {
-  color: #fff;
-  background: var(--cobalt);
+  color: var(--cobalt-ink);
+  background: var(--paper);
 }
 .pl-wait {
   flex-basis: 100%;
@@ -1587,12 +1597,13 @@
     background: #fff;
   }
   .pl-band .pl-btn-quiet:hover {
-    background: color-mix(in oklab, var(--paper) 26%, var(--cobalt));
+    background: color-mix(in oklab, var(--paper) 14%, var(--cobalt));
   }
 }
 .pl-band .pl-btn-quiet {
-  background: color-mix(in oklab, var(--paper) 16%, var(--cobalt));
+  background: transparent;
   color: var(--paper);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--paper) 70%, var(--cobalt));
 }
 .pl-warn {
   color: var(--persimmon-ink);
@@ -1622,7 +1633,7 @@
   margin: 0;
   padding: 18px clamp(16px, 2.4vw, 28px);
   border-radius: 14px;
-  background: color-mix(in oklab, var(--cobalt) 6%, var(--paper));
+  background: color-mix(in oklab, var(--pl-white) 55%, var(--paper));
 }
 .pl-style legend {
   float: left;
@@ -1778,14 +1789,19 @@ body:has(.pl-open) .site-head {
 .pl-side > .pl-check {
   order: 2;
 }
+/* play comes first; the jumps to the cards and the downloads are the next step, under it */
+.pl-side > .pl-jumps {
+  margin-top: 4px;
+}
 .pl-open[data-playing] .pl-side .pl-sub,
-.pl-open[data-playing] .pl-side .pl-check {
+.pl-open[data-playing] .pl-side .pl-check,
+.pl-open[data-playing] .pl-side .pl-jumps {
   display: none;
 }
 @media (min-width: 1024px) {
   .pl-open[data-playing] .pl-side .pl-caption {
-    max-width: 15ch;
-    font-size: clamp(2.1rem, 3.5vw, 3.6rem);
+    max-width: 16ch;
+    font-size: clamp(1.9rem, 2.9vw, 3.1rem);
     line-height: 1.12;
   }
 }

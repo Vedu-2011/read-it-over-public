@@ -1033,25 +1033,6 @@ export function Player() {
                 </div>
               </div>
             )}
-            {many && (firstMath > 1 || !reading) && (
-              <div className="pl-jumps">
-                {reading && firstMath > 1 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
-                    See the first math, on page {firstMath}
-                  </button>
-                )}
-                {!reading && left > 0 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
-                    Answer the {left === 1 ? "one" : left} I can&apos;t tell
-                  </button>
-                )}
-                {!reading && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
-                    Go to the downloads
-                  </button>
-                )}
-              </div>
-            )}
             {e.check && (
               <p className="pl-check" data-testid="check">
                 {e.check}
@@ -1073,6 +1054,25 @@ export function Player() {
                 </p>
               )}
             </div>
+            {many && (firstMath > 1 || !reading) && (
+              <div className="pl-jumps">
+                {reading && firstMath > 1 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
+                    See the first math, on page {firstMath}
+                  </button>
+                )}
+                {!reading && left > 0 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
+                    Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                  </button>
+                )}
+                {!reading && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
+                    Go to the downloads
+                  </button>
+                )}
+              </div>
+            )}
             {many && <PageMap key={docKey} marks={marks} onPick={toPage} testId="map" />}
           </aside>
 

@@ -119,7 +119,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }}
-                placeholder="three fourths"
+                placeholder="Type the words here"
                 autoComplete="off"
                 enterKeyHint="done"
                 data-testid="type-answer"
