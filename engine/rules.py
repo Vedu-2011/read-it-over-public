@@ -241,8 +241,9 @@ class PageMath:
         # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow,
         # so each candidate remembers how far down both lists it already looked and only checks the new ones.
         open_ids = [i for i in sorted(glyph_pool) if self._stack_side_ok(self.box[i], bb, span, side, size)]
-        seen = {i: (0, 0) for i in open_ids}
+        seen = {i: 0 for i in open_ids}
         taken: set[int] = set()
+        near_taken = _Grid(size)      # got_g by place, so "beside" only looks at taken glyphs close by
         changed = True
         while changed:
             changed = False
@@ -250,14 +251,15 @@ class PageMath:
                 if i in taken:
                     continue
                 b = self.box[i]
-                done_a, done_g = seen[i]
                 attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
-                               for a in anchors[done_a:])
-                beside = not attached and any(_beside(self.box[k], b, size) for k in got_g[done_g:])
-                seen[i] = (len(anchors), len(got_g))
+                               for a in anchors[seen[i]:])
+                seen[i] = len(anchors)
+                beside = not attached and any(_beside(self.box[k], b, size)
+                                              for k in near_taken.near(b, 0.4 * size))
                 if attached or beside:
                     got_g.append(i)
                     taken.add(i)
+                    near_taken.add(i, b)
                     changed = True
             for k in sorted(bar_pool):
                 if k == bar or k in got_b:
@@ -445,6 +447,39 @@ def _gap_to(anchor: Box, b: Box, side: str | None) -> float:
     if side == "d":
         return anchor.y0 - b.y1
     return max(b.y0 - anchor.y1, anchor.y0 - b.y1, 0.0)
+
+
+class _Grid:
+    """Boxes filed under every square (one font size wide) they cover, so a search only looks at nearby ones."""
+    MAX_CELLS = 64          # a box covering more squares than this is kept on a list that is always searched
+
+    def __init__(self, size: float):
+        self.cell = max(size, 1.0)
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        self.wide: list[int] = []
+
+    def _span(self, lo: float, hi: float) -> range:
+        return range(int(lo // self.cell), int(hi // self.cell) + 1)
+
+    def add(self, key: int, b: Box) -> None:
+        xs, ys = self._span(b.x0, b.x1), self._span(b.y0, b.y1)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            self.wide.append(key)
+            return
+        for cx in xs:
+            for cy in ys:
+                self.cells.setdefault((cx, cy), []).append(key)
+
+    def near(self, b: Box, reach: float) -> set[int]:
+        """Every box that could be within reach of b sideways and overlap it up and down (and maybe more)."""
+        xs, ys = self._span(b.x0 - reach, b.x1 + reach), self._span(b.y0, b.y1)
+        if len(xs) * len(ys) > self.MAX_CELLS:
+            return {k for keys in self.cells.values() for k in keys} | set(self.wide)
+        got = set(self.wide)
+        for cx in xs:
+            for cy in ys:
+                got.update(self.cells.get((cx, cy), ()))
+        return got
 
 
 def _beside(a: Box, b: Box, size: float) -> bool:
