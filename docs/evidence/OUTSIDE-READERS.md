@@ -8,12 +8,13 @@ the file: pdf.js, PDFium, macOS PDFKit + CoreGraphics, Chromium's accessibility 
 readings written into the fixed files, pdf.js finds 11,347 as the Alt of exactly one Formula tag with the right
 words on each side (10,727 by page position, 620 matching the original file's own order), PDFium and Apple's
 tag tree find 11,289. The other 180 readings are each explained below: 84 are our fix reading a bracket or a
-neighbouring line in the wrong place (findings for the engine), the rest come from the original file's own drawing
-order or from the check itself. Chromium's accessibility tree and PDFKit's text give only the drawn letters, never
-a tag's Alt, so they say no to every reading on both the original and the fixed file; that is those readers, not the
-file. Page text kept every letter, page pictures in PDFium are identical, links, bookmarks, labels, language and
-title are the same; the one change a reader shows outside the formulas is that Chromium now reads 21 picture labels
-the publisher had already written (two umsmp files). qpdf warnings went down from 4,076 to 0.
+neighbouring line in the wrong place (findings for the engine); the rest come from the original file's own drawing
+order, from the check itself, or (3) from a PDFium box too thin to place. Chromium's accessibility tree and PDFKit's
+text never give a formula's Alt, only its drawn letters, so they say no to every reading on both the original and
+the fixed file; that is those readers, not the file. Page text kept every letter, page pictures in PDFium are
+identical, links, bookmarks, labels, language and title are the same; outside the formulas, the one change a reader
+shows is that Chromium now reads 21 picture labels the publisher had already written (two umsmp files, explained
+below). qpdf warnings went down from 4,076 to 0.
 
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
@@ -35,9 +36,12 @@ and the 17 DEV-3 practice worksheets from `data/worksheets-files.csv`. No frozen
 `outside_readers/files.py` refuses any path with "frozen" in it, and any worksheet that is not in the
 `worksheets/dev3/` folder or not on the practice list.
 
-The fix wrote formulas into 8 of them (NY grades 3 to 8, orcca-p1, wallace-algebra). The other 43
-have every page already tagged by their publisher, and this engine leaves tagged pages alone (3,731 sure readings
-"not written on purpose: page_already_tagged"). For those 43 files only the "nothing else changed" checks apply.
+The fix wrote formulas into 8 of them (NY grades 3 to 8, orcca-p1, wallace-algebra). In the other 43 every sure
+reading is on a page the publisher already tagged, and this engine does not write into tagged pages (3,731 sure
+readings "not written on purpose: page_already_tagged"; ma2024 grades 3 to 7 have no sure reading at all). For those
+43 files only the "nothing else changed" checks apply. Two of them, umsmp-8ch1 and umsmp-8ch7, are not fully tagged:
+the publisher tagged 78 of 80 pages and set `/Marked false`; the fix tags pages 1 and 2 (text paragraphs, no
+formula) and sets `/Marked true`.
 The `tagged` branch writes into tagged pages too; see "Second engine" below.
 
 ## Readers
@@ -107,7 +111,7 @@ the original drawing order: `outside_readers/explain.py`.
 | Cause | readings | pdf.js | PDFium (= Apple) | Whose fault |
 |---|---:|---:|---:|---|
 | **fix moved it**: the words read next to the formula are drawn on the other side of it in the original | 84 | 84 | 84 | **our file** (engine) |
-| **drawn that way in the original**: tag order = the original's drawing order; the source draws those words there | 45 | 26 | 42 | our file kept the source's order |
+| **drawn that way in the original**: tag order agrees with the original's drawing order; the source draws those words there | 45 | 26 | 42 | our file kept the source's order |
 | **drawn on top of the formula**: the next mark sits inside the formula's box (a check mark over "=") | 48 | 9 | 48 | the check: there is no before or after |
 | **reader's box too thin**: PDFium gives the next text piece a box about 1 point tall | 3 | 0 | 3 | the reader (pdf.js says yes) |
 
@@ -125,9 +129,13 @@ What each looks like (checked by eye):
   their `; y = …`, p184 swaps two lines of exponent rules; orcca p215 a chart label.
 - **drawn that way in the original (45).** NY question numbers drawn last on the page, so the words after the last
   formula are "28 29 Page" at the top left (ny2023g3 p18, g4 p10, g6 p7/p9/p14, g7 p8/p15/p22, g8 p8/p9/p12/p21/p29);
-  a display formula drawn after the question below it (ny2023g6 p12, g8 p27); orcca word labels under an equation
+  a display formula drawn after the question below it (ny2023g6 p12, g8 p27); a fraction drawn after the sentence it
+  sits in, so "centimeter wide?" to its right comes before it (ny2023g5 p9); orcca word labels under an equation
   ("bill plus 19% of bill is $150", p85, p110, p355) drawn in between the formula's parts; the next column or grid
-  item in orcca.
+  item in orcca; point labels on a graph drawn in their own order (wallace p483). In wallace p313 the formula is the
+  top piece of a tall bracket and the next words are the fraction inside it; the page test cannot place that one
+  (the check, not the file). "Drawn that way" means the next words are drawn on the side the tags put them, or among
+  the formula's own marks.
 - **drawn on top (48).** orcca's worked answers put a check mark ✓ over the "=" of the checked equation (p44, p104,
   p105, p110 and others). It is read right after the formula, which is fine; the page has no before or after for it.
 - **too thin (3).** ny2023g8 p9 e1 and e2, wallace-algebra p19 e11: PDFium's box for the next text piece is about
@@ -145,15 +153,17 @@ Compared before and after for all 51 files:
 - links, bookmarks, page labels, language and title: pdf.js, PDFium and PDFKit (whatever each reports). PDFium shows
   a link inside the file only as "other", so links to other pages are checked properly by pdf.js and PDFKit only;
 - form fields: pdf.js and PDFKit, by field name (not by value or position). PDFium is not asked for fields;
-- the tags a file already had: pdf.js and PDFium;
+- the tags a file already had: pdf.js on every file that had tags; PDFium only where the original says
+  `/Marked true` (PDFium reads no tags from umsmp-8ch1 and 8ch7 before the fix, and the NY books had none);
 - page pictures at 150 dpi in two renderers (PDFium and CoreGraphics), 2,335 pages each.
 
-- **40 of 51 files: everything the same** in every reader. The other 11: the 8 files the fix wrote into (text order
+- **40 of 51 files: everything the same** in every reader, except qpdf warnings that went away (Warnings below).
+  The other 11: the 8 files the fix wrote into (text order
   and CoreGraphics edge pixels, below), ma2024g4 (veraPDF can open only the fixed file, see Warnings), and umsmp-8ch1
   and umsmp-8ch7 (Chromium now reads picture labels the publisher already wrote, below).
 - **Links, form field names, bookmarks, page labels, language, title: the same in all 51 files**, in every reader
   above that reports them.
-- **Tags already in the file: unchanged** on every already-tagged page (pdf.js and PDFium).
+- **Tags already in the file: unchanged** on every already-tagged page (pdf.js; PDFium where it reads them).
 - **Text: same letters, new order** on some pages of the 8 files the fix wrote into. pdf.js text is the same in all
   51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14), and Chromium's on the same 17
   pages (it uses PDFium's text): ny2023g6 p14 now reads
@@ -164,13 +174,14 @@ Compared before and after for all 51 files:
   Before the fix it said "Unlabeled image"; after, it reads the Figure tag's Alt that was already in the original:
   "Product Shot 1" on 8ch7, and on 8ch1 a web address the publisher left as the label of a lined-paper picture. The
   fix wrote no formula into these files, but it sets /MarkInfo /Marked from false to true, and Chromium uses a file's
-  tags only when that is true. The tag tree is the same before and after (pdf.js and PDFium). This is the right flag
-  for these fully tagged files (veraPDF rule 6.2-1 goes away), but it is a change that reaches the accessibility tree,
-  so it is listed here. Those 16 pages are the only Chromium text changes outside the 8 files.
+  tags only when that is true. The publisher's Figure tags and their Alt are the same before and after (pdf.js); the
+  fix only adds tags for pages 1 and 2. Setting the flag on a file whose pages are now all tagged is right (veraPDF
+  rule 6.2-1 goes away), but it is a change that reaches the accessibility tree, so it is listed here. Those 16 pages are the only Chromium text changes outside the 8 files.
 - **PDFium pictures: 0 pages differ** out of 2,335.
 - **CoreGraphics pictures: 13 pages differ in 7 files** (NY p2 of every grade, the last page of every grade, one
-  pixel on orcca p378). The largest change is 49 of 255 in 55 pixels on NY p2; on the last NY pages it is at most 12
-  of 255 (1,154 pixels on ny2023g6 p34). Nothing is visible, even at 4× contrast. On every one of those pages the
+  pixel on orcca p378): 55 pixels on NY p2, at most 1,154 pixels on a last page (ny2023g6 p34). Measured on the
+  difference images (not in the saved tables): the largest change is 49 of 255 on NY p2 and at most 12 of 255 on the
+  last NY pages. Nothing is visible, even at 4× contrast. On every one of those pages the
   drawing commands are exactly the same once the tag marks (BDC/BMC/EMC) are left out (pypdf), so this is CoreGraphics
   smoothing glyph edges differently inside a mark, not a changed page.
 
@@ -178,7 +189,8 @@ Compared before and after for all 51 files:
 
 - **qpdf `--check`: never more.** 28 files went from exit 3 (warnings) to exit 0; total warnings 4,076 → 0. No file
   has a warning after that it did not have before.
-- **veraPDF PDF/UA-1: failed rules never up in number**, and failed checks never up. NY files lose rule 6.2-1
+- **veraPDF PDF/UA-1: failed rules never up in number**, failed checks never up in total, and on no rule up
+  (failed checks are saved per rule). NY files lose rule 6.2-1
   (MarkInfo Marked); umsmp-8ch1 and 8ch7 lose 6.2-1 and 7.1-3. Two exceptions to read carefully:
   - orcca-p1 and wallace-algebra each gain rule **7.2-22, "natural language for text in Alt attribute shall be
     determined"**, while losing 6.2-1 and 7.1-11 (failed rules 8 → 7, failed checks 525,819 → 456,685 and 202,719 →
@@ -211,9 +223,15 @@ with it, reads them with the same readers and writes `tables.md` there; that is 
 - Apple's tag tree check uses PDFium's words and boxes under each tag; only the tag order and Alt are Apple's.
 - "Once" is counted per page and per words: two identical formulas on one page must give two tags.
 - "Kept order" looks for the neighbour's words as a piece of the original page's text. When those words appear more
-  than once on the page (19 pdf.js and 3 PDFium kept-order cases), the match could be a different spot.
+  than once on the page the match could be a different spot (a reviewer counted 8 such pdf.js cases and 0 PDFium on
+  the side that relied on the original).
 - The cause of each pdf.js no is worked out from PDFium's tag order and the file's drawing order; pdf.js and PDFium
   give the same tag order on these files, and the same cause wherever both say no.
 - Chromium's tree was read from `chrome://accessibility` in Playwright's own Chromium (headless, silent), not in the
   Chrome app a person uses, and only its page count and text are compared.
 - These are the 51 practice files. No frozen file was used, so these numbers are not test results.
+- The command runs on this Mac only: the practice PDFs live outside the repo (`~/Hackathons/_data/forge`), and pdf.js
+  and Playwright are loaded from the site's worktrees. It stops with a plain message if a tool or file is missing,
+  and it exits with an error, comparing nothing, if any reader fails.
+- These numbers are for engine/ as in `next` at e54176a. `next` has moved on since; rerun the command on it to
+  update them.

@@ -309,15 +309,19 @@ def warning_notes(w: dict) -> list[str]:
     if w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["qpdf_new_warnings"]:
         notes.append(f"qpdf warnings {w['qpdf_warnings'][0]} → {w['qpdf_warnings'][1]}, new: {w['qpdf_new_warnings']}")
     ea, eb = w["vera_error"]
-    if eb and not ea:
+    if ea and eb:
+        notes.append("veraPDF could not open either file")
+    elif eb and not ea:
         notes.append(f"veraPDF could not open the fixed file: {str(eb)[:80]}")
     elif ea and not eb:
         notes.append(f"veraPDF could not open the original ({str(ea)[:60]}...); it opens the fixed file: "
                      f"{w['vera_failed_rules'][1]} failed rules")
-    elif not ea and (w["vera_new_rules"] or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
+    elif w["vera_new_rules"] or w.get("vera_rules_up") or \
+            (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0):
         notes.append(f"veraPDF rules {w['vera_failed_rules'][0]} → {w['vera_failed_rules'][1]} (new "
                      f"{w['vera_new_rules']}, gone {w['vera_gone_rules']}), failed checks "
-                     f"{w['vera_failed_checks'][0]} → {w['vera_failed_checks'][1]}")
+                     f"{w['vera_failed_checks'][0]} → {w['vera_failed_checks'][1]}"
+                     + (f", more failed checks on rules {w['vera_rules_up']}" if w.get("vera_rules_up") else ""))
     return notes
 
 
@@ -384,7 +388,11 @@ def analyse(out: Path, names: list[str]) -> dict:
                     "vera_failed_rules": [len(va.get("failed_rules", [])), len(vb.get("failed_rules", []))],
                     "vera_new_rules": sorted(set(vb.get("failed_rules", [])) - set(va.get("failed_rules", []))),
                     "vera_gone_rules": sorted(set(va.get("failed_rules", [])) - set(vb.get("failed_rules", []))),
-                    "vera_failed_checks": [va.get("failed_checks"), vb.get("failed_checks")]}
+                    "vera_failed_checks": [va.get("failed_checks"), vb.get("failed_checks")],
+                    "vera_rules_up": sorted(k for k, n in (vb.get("failed_checks_by_rule") or {}).items()
+                                            if "failed_checks_by_rule" in va
+                                            and n > va["failed_checks_by_rule"].get(k, 0)),
+                    "vera_by_rule_saved": "failed_checks_by_rule" in va and "failed_checks_by_rule" in vb}
 
         per_file[name] = {
             "sure": len(sure), "written": len(written), "sure_not_written": dict(not_written),

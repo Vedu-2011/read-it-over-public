@@ -21,13 +21,13 @@ def main() -> int:
     data = src.read_bytes()
     readings = read(data, doc=src.name)
     fixed, report = fix(data, readings)
-    (out / f"{name}.fixed.pdf").write_bytes(fixed)
     with open(out / f"{name}.readings.jsonl", "w") as f:
         for r in readings:
             slim = {k: r.get(k) for k in ("id", "page", "bbox", "speech", "status", "why")}
             slim["glyph_text"] = "".join(g.get("ch") or "" for g in r.get("glyphs", []))
             f.write(json.dumps(slim, ensure_ascii=False) + "\n")
     (out / f"{name}.report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    (out / f"{name}.fixed.pdf").write_bytes(fixed)   # last, so a kept fixed file always has its own readings
     print(f"{name}: {len(readings)} readings, {len(report['formulas_written'])} written")
     return 0
 
