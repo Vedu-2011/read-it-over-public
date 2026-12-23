@@ -63,7 +63,9 @@ const CROP_SCALE = 3;
 const PAD_PT = 5;
 
 // One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).
-export async function cropReadings(doc: PdfDoc, readings: Reading[]): Promise<Record<string, string>> {
+// `aroundPt` also shows that much of the page on both sides, with a frame around the marks that were read. Someone who has
+// to say the math needs what is printed next to it, like the blank in "__?__ x 3/6 = 15 x 1/6".
+export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 0): Promise<Record<string, string>> {
   const crops: Record<string, string> = {};
   const pages = [...new Set(readings.map((r) => r.page))];
   for (const n of pages) {
@@ -78,8 +80,8 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[]): Promise<Re
     await page.render({ canvas, canvasContext: ctx, viewport }).promise;
     for (const r of readings.filter((x) => x.page === n)) {
       const [x0, y0, x1, y1] = r.bbox;
-      const [ax, ay] = viewport.convertToViewportPoint(x0 - PAD_PT, y0 - PAD_PT) as number[];
-      const [bx, by] = viewport.convertToViewportPoint(x1 + PAD_PT, y1 + PAD_PT) as number[];
+      const [ax, ay] = viewport.convertToViewportPoint(x0 - PAD_PT - aroundPt, y0 - PAD_PT - aroundPt / 8) as number[];
+      const [bx, by] = viewport.convertToViewportPoint(x1 + PAD_PT + aroundPt, y1 + PAD_PT + aroundPt / 8) as number[];
       const rect = [ax, ay, bx, by];
       const left = Math.max(0, Math.floor(Math.min(rect[0], rect[2])));
       const top = Math.max(0, Math.floor(Math.min(rect[1], rect[3])));
@@ -89,7 +91,15 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[]): Promise<Re
       const c = document.createElement("canvas");
       c.width = w;
       c.height = h;
-      c.getContext("2d")?.drawImage(canvas, left, top, w, h, 0, 0, w, h);
+      const cut = c.getContext("2d");
+      cut?.drawImage(canvas, left, top, w, h, 0, 0, w, h);
+      if (cut && aroundPt) {
+        const [px, py] = viewport.convertToViewportPoint(x0 - 3, y0 - 3) as number[];
+        const [qx, qy] = viewport.convertToViewportPoint(x1 + 3, y1 + 3) as number[];
+        cut.strokeStyle = "#ff5a1f";
+        cut.lineWidth = 1.2 * CROP_SCALE;
+        cut.strokeRect(Math.min(px, qx) - left, Math.min(py, qy) - top, Math.abs(qx - px), Math.abs(qy - py));
+      }
       crops[r.id] = c.toDataURL("image/png");
     }
     page.cleanup();

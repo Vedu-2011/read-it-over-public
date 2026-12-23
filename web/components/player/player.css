@@ -963,7 +963,7 @@
 }
 .pl-need {
   display: grid;
-  grid-template-columns: minmax(90px, 150px) 1fr;
+  grid-template-columns: minmax(160px, 280px) 1fr;
   gap: 20px;
   padding: 18px;
   border-radius: 12px;

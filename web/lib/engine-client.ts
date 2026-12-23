@@ -17,6 +17,8 @@ type Pending = {
 };
 
 /** The reader took too long or stopped, and was shut down. Open the file again to carry on. */
+export const OLD_WORK = "The reader was stuck on older work.";
+
 export class EngineStopped extends Error {
   name = "EngineStopped";
 }
@@ -79,7 +81,7 @@ export function hurryOldWork(graceMs: number) {
   for (const p of pending.values()) {
     if (!p.canHang) continue;
     clearTimeout(p.timer);
-    p.timer = setTimeout(() => shutDown("The reader was stuck on older work."), graceMs);
+    p.timer = setTimeout(() => shutDown(OLD_WORK), graceMs);
   }
 }
 

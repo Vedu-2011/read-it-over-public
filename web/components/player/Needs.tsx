@@ -46,7 +46,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
     <li ref={card} className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
       <div className="pl-need-crop">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {crop ? <img src={crop} alt={`The marks on page ${r.page}`} /> : <span>Page {r.page}</span>}
+        {crop ? <img src={crop} alt={`The marks on page ${r.page}, in a frame, with what is printed next to them`} /> : <span>Page {r.page}</span>}
       </div>
       <div className="pl-need-body">
         <p className="pl-need-tag">{answer ? `Done, page ${r.page}` : `Can't tell, page ${r.page}`}</p>

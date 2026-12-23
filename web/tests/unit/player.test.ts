@@ -128,6 +128,16 @@ describe("explore by keyboard", () => {
     expect(sayNode(row(num("5"), text("km/hr")))).toBe("five kilometers per hour");
     expect(sayNode(row(num("1"), text("cm"), op("+"), num("12"), text("cm")))).toBe("one centimeter plus twelve centimeters");
     expect(sayNode(row(num("3"), op("+"), text("blank")))).toBe("three plus blank");
+    // two different expressions never sound the same
+    const x: MathNode = { t: "id", v: "x" };
+    const half: MathNode = { t: "frac", n: num("1"), d: num("2") };
+    const all: MathNode = { t: "frac", n: row(x, op("+"), num("1")), d: num("2") };
+    expect(sayNode(all, "over")).toBe("begin fraction x plus one over two end fraction");
+    expect(sayNode(row(x, op("+"), half), "over")).toBe("x plus one over two");
+    expect(sayNode({ t: "root", c: row(x, op("+"), num("1")) })).toBe("square root of x plus one end root");
+    expect(sayNode({ t: "root", c: num("8"), i: num("3") })).toBe("cube root of eight");
+    expect(sayNode(row(op("|"), x, op("|"), op("+"), num("1")))).toBe("absolute value of x end absolute value plus one");
+    expect(sayNode({ t: "frac", n: num("20"), d: num("4") })).toBe("twenty over four");
   });
 });
 

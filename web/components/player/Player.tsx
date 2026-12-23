@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { EngineStopped, fixOpen, openInEngine } from "@/lib/engine-client";
+import { EngineStopped, OLD_WORK, fixOpen, openInEngine } from "@/lib/engine-client";
 import { cropReadings } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
@@ -49,6 +49,7 @@ const EXPLORE_KEYS: Key[] = [
   "End",
 ];
 const FIX_DEBOUNCE_MS = 350;
+const AROUND_PT = 64; // how much of the page a "Can't tell" card shows on each side: a blank or a word printed next to the math
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
@@ -424,9 +425,9 @@ export function Player() {
         return e.fail({ message: "I couldn't open that.", hint: "Drop one PDF file, not a folder.", offerSample: true });
       }
       if (mine !== ticket.current) return;
-      await e.open(file.name, bytes, style);
+      await e.open(file.name, bytes);
     },
-    [e, style, clean],
+    [e, clean],
   );
 
   const startSample = useCallback(
@@ -434,9 +435,9 @@ export function Player() {
       clean();
       flipFrom.current = from;
       setLive("Opening the New York page.");
-      await e.openSample(style);
+      await e.openSample();
     },
-    [e, style, clean],
+    [e, clean],
   );
 
   // the whole screen takes a drop, at any time
@@ -496,7 +497,7 @@ export function Player() {
     setFixError(null);
     setFailedKey("");
     setTouched(false);
-    setLive("");
+    if (docKey) setLive(""); // no file = the page just said why, so that stays
   }
   useLayoutEffect(() => {
     stopVoice.current?.();
@@ -587,7 +588,7 @@ export function Player() {
     const missing = unsure.filter((r) => !mine.ids.has(r.id));
     if (!missing.length) return;
     missing.forEach((r) => mine.ids.add(r.id));
-    cropReadings(doc.pdf, missing)
+    cropReadings(doc.pdf, missing, AROUND_PT)
       .then((c) => {
         if (cropped.current === mine) setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
       })
@@ -600,6 +601,10 @@ export function Player() {
   }, [docKey, unsureKey]);
   const crops = doc && cropState.doc === doc.id ? cropState.crops : {};
 
+  const keyNow = useRef(fixKey);
+  useEffect(() => {
+    keyNow.current = fixKey;
+  }, [fixKey]);
   // ---- the fixed PDF is written as soon as every page is read, and again after each answer; never two at once ----
   useEffect(() => {
     if (!doc || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
@@ -613,6 +618,7 @@ export function Player() {
         })
         .catch((err) => {
           console.error("Could not write the fixed PDF", err);
+          if (keyNow.current !== fixKey || String(err).includes(OLD_WORK)) return; // the words changed meanwhile: this one was dropped, it did not fail
           setFailedKey(fixKey);
           setFixError("I couldn't write the fixed PDF. Your original file is unchanged. The web copy still works.");
         })
@@ -651,6 +657,7 @@ export function Player() {
     (s: FractionStyle) => {
       stop();
       setCursor(null);
+      setPressed(null);
       setStyle(s);
       setLive(
         s === "teacher"
@@ -665,6 +672,7 @@ export function Player() {
   const onAnswer = useCallback((id: string, text: string | null, guess = false) => {
     stop(); // the words after this one just changed
     setCursor(null);
+    setPressed(null);
     setPicks((a) => {
       const next = { ...a };
       if (text) next[id] = { text, guess };
@@ -678,6 +686,7 @@ export function Player() {
     (text: string) => {
       stop();
       setCursor(null);
+      setPressed(null);
       setLive(text);
       stopVoice.current = sayOnce(text, undefined, onSilent);
     },

@@ -163,6 +163,71 @@ test("two files in a row: words typed for the first never reach the second, even
 
   await page.getByTestId("again").click();
   await expect(page.getByTestId("choose")).toBeFocused();
+  await expect(page.getByTestId("status")).toHaveText("Ready for another worksheet.");
+});
+
+test("a new fraction style while the next file opens: that file still comes, read in the new style", async ({ page }) => {
+  // SAMPLE: the second file takes 2.5 s to open inside the page library
+  await page.addInitScript(() => {
+    const real = Worker.prototype.postMessage;
+    let files = 0;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const send = () => (real as (...a: unknown[]) => void).apply(this, args);
+      if ((args[0] as { action?: string })?.action !== "GetDocRequest" || ++files !== 2) return send();
+      (window as unknown as { __slow: boolean }).__slow = true;
+      setTimeout(send, 2500);
+    };
+  });
+  await page.goto("/fix/");
+  await drop(page, "crowded.pdf");
+  await expect(page.getByTestId("page-counter").or(page.getByTestId("headline"))).toContainText("I found 7", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await dropOver(page, "mixed.pdf");
+  await page.waitForFunction(() => (window as unknown as { __slow?: boolean }).__slow);
+  await page.getByTestId("style-over").check();
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  const bytes = fs.readFileSync((await web.path())!).toString("latin1");
+  expect(bytes).toMatch(/ over (two|three|four|five|six|eight)/);
+  expect(bytes).not.toMatch(/(halves|thirds|fourths|fifths|sixths|eighths)/);
+});
+
+test("the New York page fails to load after I dropped my own file: my file stays", async ({ page }) => {
+  await page.route("**/samples/*.pdf", async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.abort();
+  });
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await dropOver(page, "crowded.pdf");
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 90_000 });
+  await page.waitForTimeout(4500);
+  await expect(page.getByTestId("problem")).toHaveCount(0);
+  await expect(page.locator(".pl-file")).toHaveText("crowded.pdf");
+});
+
+test("changing my mind while it speaks: the page never keeps the old words, and the card shows what is printed next to the math (SAMPLE: first reading forced)", async ({ page }) => {
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  const mark = page.getByTestId("math-unsure").first();
+  const id = await mark.getAttribute("data-id");
+  const need = page.locator(`#pl-need-${id}`);
+  const picture = need.locator("img");
+  await expect(picture).toBeVisible();
+  // 3 dots a point: the marks alone would be under 300 dots wide here, so this one has the page around them too
+  expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
+
+  await need.getByTestId("type-answer").fill("zebra words that take a good long while to say out loud so I can press change");
+  await need.getByTestId("done-typed").click();
+  const same = page.locator(`[data-id="${id}"]`).first();
+  await same.evaluate((el: HTMLElement) => el.click());
+  await expect(page.locator(".pl-bubble-words")).toContainText("zebra words");
+  await need.getByRole("button", { name: "Change" }).evaluate((el: HTMLElement) => el.click());
+  await expect(page.locator(".pl-bubble")).toHaveCount(0);
 });
 
 test("a page that hangs in one file does not take the next file down with it", async ({ page }) => {

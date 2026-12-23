@@ -36,12 +36,12 @@ const ORD: Record<number, [string, string]> = {
   20: ["twentieth", "twentieths"], 100: ["hundredth", "hundredths"],
 };
 const OPS: Record<string, string> = {
-  "+": "plus", "-": "minus", "−": "minus", "–": "minus", "×": "times", "·": "times", "*": "times", "÷": "divided by",
+  "+": "plus", "-": "minus", "−": "minus", "–": "minus", "×": "multiplied by", "·": "multiplied by", "*": "multiplied by", "÷": "divided by",
   "/": "divided by", "=": "equals", "<": "is less than", ">": "is greater than", "≤": "is less than or equal to",
   "≥": "is greater than or equal to", "≠": "is not equal to", "(": "open parenthesis", ")": "close parenthesis",
   "[": "open bracket", "]": "close bracket", ",": "comma", "%": "percent", "|": "absolute value", "π": "pi", "!": "factorial",
   ":": "to", "°": "degrees", "?": "question mark",
-  "$": "dollar sign",
+  "$": "dollar sign", "{": "open brace", "}": "close brace", "→": "maps to", ".": "point", "⋅": "multiplied by", "•": "multiplied by",
 };
 // Units printed short, said the way the engine says them (engine/tree.py UNIT_WORDS): one, more than one.
 const UNITS: Record<string, [string, string]> = {
@@ -53,25 +53,10 @@ const UNITS: Record<string, [string, string]> = {
 /** "cm" → "centimeters", "km/hr" → "kilometers per hour". Any other text is said as written. */
 function sayText(v: string, one = false): string {
   const [top, bottom, more] = v.toLowerCase().split("/");
-  if (more !== undefined || !UNITS[top]) return v;
+  if (more !== undefined || !UNITS[top]) return v.toLowerCase();
   const said = UNITS[top][one ? 0 : 1];
   if (bottom === undefined) return said;
-  return bottom ? `${said} per ${UNITS[bottom]?.[0] ?? bottom}` : v;
-}
-
-/** The parts of a row in one breath: "$339" is "three hundred thirty nine dollars", "1 cm" is "one centimeter". */
-function sayRow(kids: MathNode[], style: "teacher" | "over"): string {
-  const out: string[] = [];
-  for (let k = 0; k < kids.length; k++) {
-    const [node, next] = [kids[k], kids[k + 1]];
-    const before = kids[k - 1];
-    if (node.t === "op" && node.v === "$" && (next?.t === "num" || next?.t === "mixed") && (!kids[k + 2] || kids[k + 2].t === "op") && (!before || before.t === "op")) {
-      out.push(sayNode(next, style), next.v === "1" ? "dollar" : "dollars");
-      k++;
-    } else if (node.t === "text" && before?.t === "num") out.push(sayText(node.v ?? "", before.v === "1"));
-    else out.push(sayNode(node, style));
-  }
-  return out.filter(Boolean).join(" ");
+  return bottom ? `${said} per ${UNITS[bottom]?.[0] ?? bottom}` : v.toLowerCase();
 }
 
 function under1000(n: number): string {
@@ -89,11 +74,12 @@ function under1000(n: number): string {
 /** "1,250" → "one thousand two hundred fifty", "3.5" → "three point five". Anything else is said as written. */
 export function numberWords(raw: string): string {
   const s = raw.replace(/,/g, "");
-  if (!/^\d+(\.\d+)?$/.test(s)) return raw;
-  const [whole, frac] = s.split(".");
+  if (!/^\d*(\.\d*)?$/.test(s) || !/\d/.test(s)) return raw;
+  const [whole = "", frac] = s.split(".");
   let n = Number(whole);
   let words: string;
-  if (!Number.isSafeInteger(n) || n >= 1e12) words = whole.split("").map((d) => ONES[+d]).join(" ");
+  if (!Number.isSafeInteger(n) || n >= 1e12 || /^0\d/.test(whole)) // "007" is read digit by digit
+    words = whole.split("").map((d) => ONES[+d]).join(" ");
   else {
     const parts: string[] = [];
     for (const [size, name] of [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]] as const) {
@@ -105,12 +91,58 @@ export function numberWords(raw: string): string {
     if (n > 0 || !parts.length) parts.push(under1000(n));
     words = parts.join(" ");
   }
-  if (frac) words += " point " + frac.split("").map((d) => ONES[+d]).join(" ");
+  if (frac !== undefined) words += frac ? " point " + frac.split("").map((d) => ONES[+d]).join(" ") : " point";
   return words;
 }
 
-function isWhole(n?: MathNode): n is MathNode & { v: string } {
-  return !!n && n.t === "num" && !!n.v && /^\d+$/.test(n.v);
+// The rest follows engine/speech.py word for word, so a part never sounds like something else: "begin fraction … end fraction"
+// keeps (x + 1)/2 apart from x + 1/2. tests/real/words.mjs holds the two against each other on real files.
+const isNum = (n: MathNode | null | undefined, v: string) => n?.t === "num" && n.v === v;
+const isPlain = (n: MathNode | null | undefined) => !!n && (n.t === "num" || n.t === "id" || (n.t === "text" && n.v === "blank"));
+const kidsOf = (n: MathNode | null | undefined): MathNode[] => (n?.t === "row" && Array.isArray(n.c) ? n.c : []);
+const isOp = (n: MathNode | undefined, chars: string) => n?.t === "op" && !!n.v && chars.includes(n.v);
+
+/** "twenty fourths" could be heard as 1/24, so those say "over". Same rule as the engine's ordinal_allowed. */
+function ordinalFor(n?: MathNode, d?: MathNode): string | null {
+  const plain = (x?: MathNode) => x?.t === "num" && /^(0|[1-9]\d*)$/.test(x.v ?? "");
+  if (!plain(n) || !plain(d)) return null;
+  const bottom = Number(d!.v);
+  const names = ORD[bottom];
+  if (!names) return null;
+  const top = numberWords(n!.v!).split(" ");
+  const last = top[top.length - 1];
+  if (bottom === 100 ? top.length > 1 : ["hundred", "thousand", "million", "billion"].includes(last) || (TENS.includes(last) && bottom < 10)) return null;
+  return names[n!.v === "1" ? 0 : 1];
+}
+
+/** A part said with no end words needs them when the next part would sound like it is still inside. */
+function openTail(node: MathNode): string {
+  if (node.t === "root" && isPlain(node.c as MathNode)) return "end root";
+  if (node.t === "sup" && isPlain(node.e) && !isNum(node.e, "2") && !isNum(node.e, "3")) return "end power";
+  if (node.t === "sub" && isPlain(node.s)) return "end sub";
+  return "";
+}
+
+/** The parts of a row in one breath: "$339" is "three hundred thirty nine dollars", "1 cm" is "one centimeter". */
+function sayRow(kids: MathNode[], style: "teacher" | "over"): string {
+  const out: string[] = [];
+  let barOpen = false;
+  for (let k = 0; k < kids.length; k++) {
+    const [before, node, next, after] = [kids[k - 1], kids[k], kids[k + 1], kids[k + 2]];
+    const amount = isOp(node, "$") && (next?.t === "num" || next?.t === "mixed") && (!before || (before.t === "op" && !isOp(before, ")]}|%$"))) && (!after || (after.t === "op" && !isOp(after, "([{|$%°!")));
+    if (amount) {
+      out.push(sayNode(next, style), isNum(next, "1") ? "dollar" : "dollars");
+      k++;
+    } else if (isOp(node, "|")) {
+      barOpen = !barOpen;
+      out.push(barOpen ? "absolute value of" : "end absolute value");
+    } else if (node.t === "text") out.push(sayText(node.v ?? "", isNum(before, "1")));
+    else {
+      out.push(sayNode(node, style));
+      if (next && (next.t !== "op" || isOp(next, "([{|"))) out.push(openTail(node));
+    }
+  }
+  return out.filter(Boolean).join(" ");
 }
 
 /** Says one part of an expression. Fractions follow the app's spoken style (docs/CONTRACTS.md). */
@@ -122,31 +154,31 @@ export function sayNode(node: MathNode | null | undefined, style: "teacher" | "o
     case "op":
       return OPS[node.v ?? ""] ?? node.v ?? "";
     case "id":
-      return node.v ?? "";
+      return (node.v ?? "").toLowerCase();
     case "text":
       return sayText(node.v ?? "");
     case "row":
-      return sayRow(Array.isArray(node.c) ? node.c : [], style);
+      return sayRow(kidsOf(node), style);
     case "frac": {
-      if (style === "teacher" && isWhole(node.n) && isWhole(node.d)) {
-        const top = Number(node.n.v);
-        const ord = ORD[Number(node.d.v)];
-        if (ord) return `${numberWords(node.n.v)} ${top === 1 ? ord[0] : ord[1]}`;
-      }
-      return `${sayNode(node.n, style)} over ${sayNode(node.d, style)}`;
+      const name = style === "teacher" ? ordinalFor(node.n, node.d) : null;
+      if (name) return `${sayNode(node.n)} ${name}`;
+      const said = `${sayNode(node.n, style)} over ${sayNode(node.d, style)}`;
+      return isPlain(node.n) && isPlain(node.d) ? said : `begin fraction ${said} end fraction`;
     }
     case "sup": {
-      const e = sayNode(node.e, style);
-      if (e === "two") return `${sayNode(node.b, style)} squared`;
-      if (e === "three") return `${sayNode(node.b, style)} cubed`;
-      return `${sayNode(node.b, style)} to the power of ${e}`;
+      const kids = kidsOf(node.b);
+      const wrapped = isPlain(node.b) || (isOp(kids[0], "(") && isOp(kids[kids.length - 1], ")"));
+      const base = wrapped ? sayNode(node.b, style) : `open parenthesis ${sayNode(node.b, style)} close parenthesis`;
+      if (isNum(node.e, "2")) return `${base} squared`;
+      if (isNum(node.e, "3")) return `${base} cubed`;
+      return `${base} to the power of ${sayNode(node.e, style)}${isPlain(node.e) ? "" : " end power"}`;
     }
     case "sub":
-      return `${sayNode(node.b, style)} sub ${sayNode(node.s, style)}`;
+      return `${sayNode(node.b, style)} sub ${sayNode(node.s, style)}${isPlain(node.s) ? "" : " end sub"}`;
     case "root": {
-      const inner = sayNode(node.c as MathNode, style);
-      if (node.i) return `root ${sayNode(node.i, style)} of ${inner}`;
-      return `square root of ${inner}`;
+      const inner = node.c as MathNode;
+      const head = !node.i ? "square root of" : isNum(node.i, "3") ? "cube root of" : `root index ${sayNode(node.i, style)} of`;
+      return `${head} ${sayNode(inner, style)}${isPlain(inner) ? "" : " end root"}`;
     }
     case "mixed":
       return `${sayNode(node.w, style)} and ${sayNode(node.f, style)}`;

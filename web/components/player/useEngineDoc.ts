@@ -80,6 +80,9 @@ export function useEngineDoc() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [check, setCheck] = useState<string | null>(null);
   const run = useRef(0);
+  const asks = useRef(0); // counts the files asked for, so an older one that comes in late never wins
+  const opening = useRef(0); // the run that is opening a new file right now
+  const spoken = useRef<FractionStyle>("teacher"); // how fractions are said, as last picked
   const baked = useRef<Baked | null>(null);
 
   /** The visitor moved toward the tool: start the reader and the page library now, so the drop feels instant. */
@@ -237,8 +240,10 @@ export function useEngineDoc() {
   );
 
   const open = useCallback(
-    async (name: string, bytes: Uint8Array, style: FractionStyle, sample = false): Promise<boolean> => {
+    async (name: string, bytes: Uint8Array, sample = false): Promise<boolean> => {
+      asks.current++;
       const id = ++run.current;
+      opening.current = id;
       const live = () => id === run.current;
       baked.current = null;
       const wrong = fileProblem(bytes);
@@ -277,6 +282,8 @@ export function useEngineDoc() {
         fail(SCAN);
         return false;
       }
+      opening.current = 0;
+      const style = spoken.current; // it may have been changed while the file was opening
       const d: Doc = { id, name, bytes, pdf, count: pdf.numPages, infos, texts, sample };
       baked.current = b;
       openId = id;
@@ -296,13 +303,14 @@ export function useEngineDoc() {
   );
 
   const openSample = useCallback(
-    async (style: FractionStyle) => {
-      const asked = run.current;
+    async () => {
+      const asked = ++asks.current;
       try {
         const { bytes } = await fetchSample();
-        if (asked !== run.current) return false; // another file was dropped meanwhile
-        return await open(SAMPLE_NAME, bytes, style, true);
+        if (asked !== asks.current) return false; // another file was dropped meanwhile
+        return await open(SAMPLE_NAME, bytes, true);
       } catch {
+        if (asked !== asks.current) return false;
         fail({ message: "I couldn't load the New York page.", hint: "Check your internet connection and try again.", offerSample: false });
         return false;
       }
@@ -314,7 +322,8 @@ export function useEngineDoc() {
    *  A dropped file keeps its old words on each page until that page has been read again. */
   const restyle = useCallback(
     async (style: FractionStyle) => {
-      if (!doc) return;
+      spoken.current = style;
+      if (!doc || (opening.current && opening.current === run.current)) return; // a file on its way in is read in this style anyway
       const id = ++run.current;
       if (doc.sample && baked.current) setPages([bakedPage(baked.current, style)]);
       await readAll(id, doc, style);
@@ -323,6 +332,7 @@ export function useEngineDoc() {
   );
 
   const reset = useCallback(() => {
+    asks.current++;
     run.current++;
     openId = 0;
     setDoc((old) => {
