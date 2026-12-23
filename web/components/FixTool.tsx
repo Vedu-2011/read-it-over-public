@@ -50,6 +50,7 @@ export function FixTool() {
   const [over, setOver] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState<"pdf" | "web" | null>(null);
+  const [restyling, setRestyling] = useState(false);
   const [report, setReport] = useState<FixReport | null>(null);
   const [fixError, setFixError] = useState<string | null>(null);
   const [style, setStyle] = useState<FractionStyle>("teacher");
@@ -98,6 +99,7 @@ export function FixTool() {
         );
       }
 
+      setRestyling(false);
       setPhase({ kind: "loading", progress: null });
       setStatus("Loading the math reader.");
       let readings: Reading[];
@@ -173,15 +175,19 @@ export function FixTool() {
       setReport(null);
       setFixError(null);
       setStatus("Changing how fractions are said.");
+      setRestyling(true);
       try {
         const res = await readPdf(doc.bytes, doc.name, next);
         if (id !== runId.current) return;
         setDoc({ ...doc, readings: orderForReview(res.readings) });
+        setPhase({ kind: "results" });
         setStatus(next === "teacher" ? "Done. Fractions are now said like “four fourths”." : "Done. Fractions are now said like “four over four”.");
       } catch (err) {
         if (id !== runId.current) return;
         console.error("restyle failed", err);
         fail("I couldn't change how fractions are said.", "Try choosing the file again.");
+      } finally {
+        if (id === runId.current) setRestyling(false);
       }
     },
     [doc, fail],
@@ -282,7 +288,7 @@ export function FixTool() {
         </div>
       </section>
 
-      <StylePicker style={style} disabled={phase.kind === "loading" || phase.kind === "reading" || busy !== null} onChange={restyle} />
+      <StylePicker style={style} disabled={phase.kind === "loading" || phase.kind === "reading" || busy !== null || restyling} onChange={restyle} />
 
       {phase.kind === "loading" && <LoadingPanel progress={phase.progress} />}
       {phase.kind === "reading" && (
@@ -331,10 +337,10 @@ export function FixTool() {
 
           {doc.readings.length > 0 && (
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <button type="button" className="btn btn-cobalt" onClick={downloadPdf} disabled={busy !== null} data-testid="download-pdf">
+              <button type="button" className="btn btn-cobalt" onClick={downloadPdf} disabled={busy !== null || restyling} data-testid="download-pdf">
                 {busy === "pdf" ? "Writing the PDF…" : "Download fixed PDF"}
               </button>
-              <button type="button" className="btn btn-ink" onClick={downloadWeb} disabled={busy !== null} data-testid="download-web">
+              <button type="button" className="btn btn-ink" onClick={downloadWeb} disabled={busy !== null || restyling} data-testid="download-web">
                 Accessible web copy
               </button>
             </div>

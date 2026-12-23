@@ -9,7 +9,7 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const $ = (id) => document.getElementById(id);
 const src = new URLSearchParams(location.search).get("src");
 
-const state = { name: "", bytes: null, readings: [], crops: {}, choices: {}, style: "teacher", runId: 0 };
+const state = { name: "", bytes: null, readings: [], crops: {}, choices: {}, style: "teacher", runId: 0, reading: false, writing: false };
 
 // ---- engine worker ----
 const worker = new Worker("engine-worker.js", { type: "module" });
@@ -34,6 +34,19 @@ function call(payload, onProgress) {
 // ---- small view helpers ----
 function say(text) { $("status").textContent = text; }
 function show(id, on = true) { $(id).hidden = !on; }
+// While a read or a write is running, the style setting and the download wait, so the PDF always matches the setting.
+function syncButtons() {
+  $("style").disabled = state.reading;
+  $("download").disabled = state.reading || state.writing || state.readings.length === 0;
+  $("hear").disabled = !firstSpoken();
+}
+// Runs one read (new file or new style). Only the newest read may clear the busy flag.
+async function reading(job) {
+  const id = ++state.runId;
+  state.reading = true;
+  syncButtons();
+  try { await job(id); } finally { if (id === state.runId) { state.reading = false; syncButtons(); } }
+}
 function fail(message, hint = "") {
   show("loading", false);
   show("permission", false);
@@ -86,8 +99,8 @@ $("file").addEventListener("change", async (e) => {
 });
 
 // ---- reading ----
-async function run(name, bytes) {
-  const id = ++state.runId;
+function run(name, bytes) { return reading((id) => readFile(id, name, bytes)); }
+async function readFile(id, name, bytes) {
   show("error", false);
   show("results", false);
   if (bytes.length > MAX_BYTES) return fail("That file is bigger than 25 MB.", "Try a smaller worksheet, or split the PDF.");
@@ -132,10 +145,12 @@ async function run(name, bytes) {
   await showNetwork();
 }
 
-async function restyle(style) {
+function restyle(style) {
   state.style = style;
   if (!state.bytes) return;
-  const id = ++state.runId;
+  return reading((id) => readStyle(id, style));
+}
+async function readStyle(id, style) {
   say("Changing how fractions are said.");
   try {
     const { readings } = await call({ cmd: "read", bytes: state.bytes.slice(), name: state.name, style });
@@ -144,6 +159,7 @@ async function restyle(style) {
     render();
     say(style === "teacher" ? "Done. Fractions are now said like “four fourths”." : "Done. Fractions are now said like “four over four”.");
   } catch (err) {
+    if (id !== state.runId) return;
     console.error(err);
     fail("I couldn't change how fractions are said.", "Try choosing the file again.");
   }
@@ -205,8 +221,8 @@ function render() {
   $("results-h").textContent = readings.length === 0 ? "I didn't find any fractions, powers or roots."
     : `I found ${readings.length} math ${readings.length === 1 ? "expression" : "expressions"}.`;
   $("results-name").textContent = state.name;
-  $("hear").disabled = !firstSpoken();
-  $("download").disabled = readings.length === 0;
+  syncButtons();
+  show("error", false);
   show("heard", false);
   show("fix-error", false);
 
@@ -227,13 +243,14 @@ function unsureRow(r) {
     input.addEventListener("change", () => {
       state.choices[r.id] = { kind, text: state.choices[r.id]?.text || "" };
       typed.hidden = kind !== "typed";
+      syncButtons();
       if (kind === "typed") typed.focus();
     });
     return el("label", { className: "choice" }, input, el("span", { textContent: label }));
   };
   const typed = el("input", { type: "text", placeholder: "for example: seven fourths", "aria-label": "What this expression says, in words", value: current.text || "" });
   typed.hidden = current.kind !== "typed";
-  typed.addEventListener("input", () => { state.choices[r.id] = { kind: "typed", text: typed.value }; });
+  typed.addEventListener("input", () => { state.choices[r.id] = { kind: "typed", text: typed.value }; syncButtons(); });
   const fs = el("fieldset", {},
     el("legend", { className: "row" }, cropImg(r), el("span", {}, el("span", { className: "muted", textContent: `Page ${r.page} ` }), el("span", { textContent: whyText(r) }))),
     ...(r.speech ? [radio("guess", `Say “${r.speech}”`)] : []),
@@ -269,13 +286,19 @@ $("hear").addEventListener("click", () => {
   const words = firstSpoken();
   if (!words) return;
   speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(words));
+  const u = new SpeechSynthesisUtterance(words);
+  // Prefer a voice that runs on this computer, so the words aren't sent to a speech service.
+  const local = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith("en"));
+  if (local) u.voice = local;
+  speechSynthesis.speak(u);
   $("heard").textContent = `Saying: “${words}”`;
   show("heard");
 });
 
 $("download").addEventListener("click", async () => {
-  $("download").disabled = true;
+  if (state.writing) return;
+  state.writing = true;
+  syncButtons();
   show("fix-error", false);
   say("Writing the fixed PDF.");
   try {
@@ -293,7 +316,8 @@ $("download").addEventListener("click", async () => {
     $("fix-error").textContent = "I couldn't write the fixed PDF. Your original file is unchanged.";
     show("fix-error");
   } finally {
-    $("download").disabled = false;
+    state.writing = false;
+    syncButtons();
     await showNetwork();
   }
 });
@@ -306,6 +330,7 @@ async function showNetwork() {
   const parts = [`Requests that left this computer: ${total}.`];
   if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of this PDF from ${new URL(src).host}.`);
   parts.push(other.length ? `${other.length} went somewhere else:` : "Nothing else went out. Your file was not uploaded. The reader itself is packed inside the extension.");
+  parts.push("“Hear the first math” uses a voice on this computer when Chrome has one.");
   $("net-summary").textContent = parts.join(" ");
   $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));
   $("net").dataset.other = String(other.length);

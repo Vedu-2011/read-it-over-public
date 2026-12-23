@@ -118,6 +118,16 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   expect(bytes.includes(Buffer.from("four fourths"))).toBe(true);
   expect(bytes.includes(Buffer.from("four over four"))).toBe(false);
 
+  // change the setting after the file is read: the rows and the next download follow it
+  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
+  await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
+  await expect(page.locator("#style")).toBeEnabled();
+  await expect(page.getByTestId("row-ok")).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
+  const [dl2] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
+  const bytes2 = fs.readFileSync((await dl2.path())!);
+  expect(bytes2.includes(Buffer.from("four over four"))).toBe(true);
+  expect(bytes2.includes(Buffer.from("four fourths"))).toBe(false);
+
   // the same promise as the website: every request is a GET with no body, to the extension or the PDF's own site
   const bad = requests.filter((r) => !["GET", "HEAD"].includes(r.method) || r.body > 0);
   expect(bad).toEqual([]);
@@ -150,10 +160,12 @@ test("the four over four setting changes the downloaded PDF; Can't tell items ar
   await expect(page.getByRole("heading", { name: /Can’t tell: 1 needs you/ })).toBeVisible();
   await expect(unsure.getByRole("radio", { name: "Leave it out" })).toBeChecked();
   await expect(page.getByTestId("row-ok")).toHaveCount(4);
-  await expect(page.getByTestId("row-ok").first()).toHaveText(/two over two|two over one/);
+  await expect(page.getByTestId("row-ok").first()).toHaveText(/two over one/);
+  await expect(page.getByTestId("row-ok").nth(1)).toHaveText(/two over two/);
   expect(await axe(page)).toEqual([]);
   await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 0.");
 
+  await expect(page.locator("#hear")).toBeEnabled();
   await unsure.getByRole("radio", { name: "Type what it says" }).check();
   await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
