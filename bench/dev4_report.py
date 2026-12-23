@@ -190,7 +190,7 @@ def render(data: dict, results: list[dict], table: dict) -> str:
               + (", ".join(f"{k} {v}" for k, v in w["left_because"].items()) or "none") + ".", "",
               "## By maker program", ""]
     for name, block in default["by_program"].items():
-        lines += [f"### {name} ({len(block['docs'])} documents: {', '.join(block['docs'])})", "",
+        lines += [f"### {name} ({len(block['docs'])} document{'' if len(block['docs']) == 1 else 's'}: {', '.join(block['docs'])})", "",
                   *table_md(name, block["total"], block["intervals"]), ""]
     lines += ["## By document", "", "| document | program | labels | found | right, wording allowed | right | can't tell | "
               "missed | wrong but ok |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]

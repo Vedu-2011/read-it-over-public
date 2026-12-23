@@ -29,7 +29,7 @@ The fixer (engine/fix.py) wrote 90 of 293 labeled expressions into the PDF as a 
 
 ## By maker program
 
-### InDesign (1 documents: tea-fluency6)
+### InDesign (1 document: tea-fluency6)
 
 | InDesign | count of 45 | share (95% range) |
 |---|---:|---|
@@ -53,7 +53,7 @@ The fixer (engine/fix.py) wrote 90 of 293 labeled expressions into the PDF as a 
 | wrong but ok, not just wording | 1 | 2% (0% to 11%) |
 | missed | 11 | 17% |
 
-### Prince (1 documents: im-summer6)
+### Prince (1 document: im-summer6)
 
 | Prince | count of 8 | share (95% range) |
 |---|---:|---|
@@ -107,3 +107,13 @@ The fixer (engine/fix.py) wrote 90 of 293 labeled expressions into the PDF as a 
 | missed | 139 | 47% |
 
 Every miss and every wrong but ok is sorted by cause, with a picture, in ~/Hackathons/_data/forge/worksheets4/causes.md (outside git) for lane fh4.
+
+## After the run (added later, not part of the first look)
+
+I added this section after the run. Nothing in it changes the numbers above, which stay the first look.
+
+- The engine was not changed for this job: `git diff origin/tagged -- engine/` is empty, so the run used the same engine as `origin/tagged` (c561b05). The commit named above, b3c2baa, is the label lock on branch dev4.
+- The labels were locked first: label commit b3c2baa at 2026-12-23 14:22:08 -0800, run at 14:22:16, this file's first commit 7c6585c at 14:23:04.
+- The two "1 documents" headings above now say "1 document" (wording only).
+- Causes, from the saved readings with no new engine run (bench/dev4_causes.py): of the 140 misses and wrong but ok, 66 are the Word math font with no character for (, ), =; 18 have no text (picture or handwriting); 16 are read right word for word at the same place but overlap the label box a bit under one half; 8 are the Prince file whose text has no usable character map; 7 short expressions; 6 lines mixing words and math; 6 on the right side of a wide page; 4 colon ratios; 3 numbers with ft²; 3 long divisions; 2 answer-box puzzles; 1 wording ("end sub").
+- The 16 box cases are a labeling artifact, not engine mistakes. Before the lock I tightened the label boxes to glyph height = font size, while the engine's boxes use the font's ascent and descent and sit about 2.4 pt higher (about 4.9 pt on the Cambria Math Word files), so one-line math overlaps 0.47 to 0.49, under the scorer's 0.5. Counting just those 16 as found and right would give found 170 of 293 and right 126 of 293. That is a sensitivity check made after the run, by hand from the saved rows; it is not the first-look number and should not be quoted as one.
