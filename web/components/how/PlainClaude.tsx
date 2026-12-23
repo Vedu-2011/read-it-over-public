@@ -18,9 +18,9 @@ const AGREE = [
 export function PlainClaude() {
   return (
     <>
-      <p className="how-big">Claude reads more. Mine runs free in your browser, writes the words into the PDF, and says &ldquo;Can&rsquo;t tell&rdquo; instead of guessing.</p>
+      <p className="how-big">Mine runs free in your browser, writes the words into the PDF, and says &ldquo;Can&rsquo;t tell&rdquo; instead of guessing.</p>
 
-      <h3 className="vs-title">Found and read right, on the pages with an answer key</h3>
+      <h3 className="vs-title">Found and read right, on practice pages with an answer key</h3>
       <ul className="vs" data-testid="plain-ai">
         {KEYED.map((r) => (
           <li key={r.who} className={r.mine ? "vs-row is-mine" : "vs-row"}>
@@ -32,9 +32,10 @@ export function PlainClaude() {
           </li>
         ))}
       </ul>
+      <div className="how-foot">
       <p className="how-quiet">
-        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favour my app. The test files I set aside
-        were not used.
+        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favour my app.{" "}
+        <span data-testid="final-slot">The final test, on files I have not opened, is not run yet. I run it once, at the end.</span>
       </p>
 
       <More about="the comparison with Claude">
@@ -46,7 +47,7 @@ export function PlainClaude() {
           {KEYED.map((r) => <li key={r.who}><b>{r.who}:</b> {r.n} of {KEYED_TOTAL}. {r.note}</li>)}
         </ul>
         <p>
-          This count is looser than the strict one under &ldquo;Rules or a model&rdquo; below: a label counts as found when it matches an answer
+          This count is looser than the strict one under &ldquo;Rules or a model?&rdquo; in the notes below: a label counts as found when it matches an answer
           exactly, or its words appear as whole words inside one of that reader&rsquo;s longer answers for the same page. All three readers were scored the same way.
         </p>
         <h4>New York 2023, grades 4 to 8 (no answer key)</h4>
@@ -71,10 +72,6 @@ export function PlainClaude() {
           words into the PDF itself, and it says &ldquo;Can&rsquo;t tell&rdquo; instead of guessing. Asking Claude about these pages cost $3.95.
         </p>
       </More>
-
-      <div className="final-slot" data-testid="final-slot">
-        <p className="final-label">Final test, on files I have not opened</p>
-        <p className="final-empty">Not run yet. I run it once, at the end, and the number goes here.</p>
       </div>
     </>
   );

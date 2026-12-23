@@ -33,8 +33,29 @@
   text-wrap: balance;
 }
 .how-h2.is-giant {
+  max-width: 8.4em;
+  font-size: clamp(3.9rem, 15.4vw, 22rem);
+  line-height: 0.86;
+}
+#cant .how-h2 {
   max-width: none;
-  font-size: clamp(3.6rem, 13vw, 16rem);
+  margin-left: -0.05em;
+  font-size: 19.6vw;
+  white-space: nowrap;
+}
+/* what a scene says, along its foot: the sentence, then More detail at the right */
+.how-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(20px, 5vw, 110px);
+  align-items: end;
+  margin-top: clamp(28px, 6vh, 90px);
+}
+.how-foot > * {
+  margin-top: 0;
+}
+.how-side {
+  align-self: flex-end;
 }
 .how-big {
   margin: clamp(22px, 3.4vw, 60px) 0 0;
@@ -52,17 +73,6 @@
   line-height: 1.5;
   color: var(--ink-2);
 }
-.how-intro {
-  padding: clamp(40px, 9vh, 110px) var(--side) clamp(48px, 10vh, 120px);
-}
-.story-source {
-  margin: clamp(20px, 2.4vw, 40px) 0 0;
-  max-width: 56ch;
-  color: var(--ink-2);
-  font-size: clamp(1.05rem, 1.4vw, 1.5rem);
-  line-height: 1.45;
-}
-
 /* ---------- More detail ---------- */
 .more {
   margin-top: clamp(20px, 2.2vw, 36px);
@@ -353,50 +363,27 @@ path.ss-m,
 }
 .how-huge {
   margin: 0 0 0 -0.04em;
-  font-size: clamp(7rem, 34vw, 44rem);
+  font-size: 64vw;
   font-weight: 600;
   letter-spacing: -0.075em;
-  line-height: 0.86;
+  line-height: 0.8;
   color: var(--cobalt);
   white-space: nowrap;
-}
-.how-huge span {
-  font-size: 0.34em;
-  letter-spacing: -0.05em;
 }
 .is-night .how-huge {
   color: var(--persimmon);
 }
-.how-huge + .how-big {
-  margin-top: 0.7em;
-}
-.how-pair {
-  margin: 0.1em 0 0 -0.03em;
-  font-size: clamp(6rem, 25vw, 32rem);
-  letter-spacing: -0.075em;
-  line-height: 0.95;
-  white-space: nowrap;
-}
-.how-pair b {
-  font-weight: 600;
-}
-.how-pair b:first-child {
-  color: var(--cobalt);
-}
-.how-pair span {
-  font-size: 0.24em;
-  letter-spacing: -0.03em;
-}
 .say-swap {
   display: grid;
-  margin: clamp(24px, 4vw, 70px) 0 0;
-  font-size: clamp(3rem, 14.2vw, 18rem);
+  margin: clamp(24px, 5vh, 70px) 0 0 -0.03em;
+  font-size: 17.6vw;
   letter-spacing: -0.065em;
   line-height: 0.95;
   white-space: nowrap;
 }
 .say-swap s {
-  font-size: 0.55em;
+  font-size: 0.5em;
+  letter-spacing: -0.045em;
   color: var(--persimmon-ink);
   text-decoration-thickness: 0.07em;
 }
@@ -404,48 +391,121 @@ path.ss-m,
   font-weight: 600;
   color: var(--cobalt-ink);
 }
-.how-lines {
-  display: grid;
-  gap: 0.55em;
-  margin: clamp(30px, 4.6vw, 80px) 0 0;
-  padding: 0;
+/* ---------- Notes: one full-width list, big questions that open ---------- */
+.how-notes {
+  background: var(--paper-2);
+  padding: clamp(90px, 15vh, 170px) 0 clamp(60px, 10vh, 120px);
+}
+.how-notes > .how-h2 {
+  padding: 0 var(--side);
+  margin-bottom: clamp(24px, 5vh, 60px);
+}
+.note {
+  padding: clamp(18px, 3.2vh, 38px) var(--side);
+  scroll-margin-top: 80px;
+}
+.note[open],
+.note.experts {
+  background: var(--paper);
+  padding-bottom: clamp(44px, 8vh, 96px);
+}
+.note summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em clamp(16px, 3vw, 60px);
+  cursor: pointer;
   list-style: none;
-  font-size: clamp(1.75rem, 4.9vw, 6.2rem);
+}
+.note summary::-webkit-details-marker {
+  display: none;
+}
+.note summary::after {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: clamp(20px, 2.2vw, 38px);
+  aspect-ratio: 1;
+  margin-left: auto;
+  background: var(--ink);
+  clip-path: polygon(42% 0, 58% 0, 58% 42%, 100% 42%, 100% 58%, 58% 58%, 58% 100%, 42% 100%, 42% 58%, 0 58%, 0 42%, 42% 42%);
+  transition: rotate 300ms var(--ease-out);
+}
+.note[open] summary::after {
+  rotate: 45deg;
+}
+.note h3 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4.7vw, 5.8rem);
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
 }
+.note-short {
+  color: var(--cobalt);
+  font-size: clamp(1.25rem, 2.6vw, 3.2rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .note summary:hover h3 {
+    color: var(--cobalt);
+  }
+}
+.note-body {
+  margin-top: clamp(22px, 3vw, 50px);
+  font-size: clamp(1.1rem, 1.55vw, 1.8rem);
+  letter-spacing: -0.01em;
+  line-height: 1.42;
+}
+.note-body > p,
+.note-body > ul:not(.how-lines) {
+  max-width: 66ch;
+  margin: 0;
+}
+.note-body > * + p {
+  margin-top: 0.9em;
+}
+.note-body ul {
+  padding: 0;
+  list-style: none;
+}
+.note-body li + li {
+  margin-top: 0.9em;
+}
+.how-lines {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.7vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.how-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.2em clamp(20px, 5vw, 110px);
+  align-items: baseline;
+}
 .how-lines span {
-  display: block;
-  margin-top: 0.7em;
-  max-width: 58ch;
   font-size: clamp(1.05rem, 1.45vw, 1.7rem);
   font-weight: 400;
   letter-spacing: -0.015em;
   line-height: 1.4;
 }
-.how-sources {
-  display: grid;
-  gap: 1.3em;
-  margin: clamp(30px, 4vw, 70px) 0 0;
-  padding: 0;
-  max-width: 72ch;
-  list-style: none;
-  font-size: clamp(1.1rem, 1.55vw, 1.8rem);
-  line-height: 1.4;
-}
-.experts ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.experts-said {
+  max-width: 26ch !important;
+  font-size: clamp(1.6rem, 3.6vw, 4.6rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
 }
 .experts-who {
-  margin: 1.2em 0 0;
-  font-size: clamp(1.05rem, 1.45vw, 1.7rem);
+  margin: 0.8em 0 0;
   font-weight: 600;
 }
-.how-experts {
-  padding: 0 var(--side) clamp(80px, 14vh, 160px);
+.experts li > p:last-child {
+  max-width: 60ch;
+  margin: 0.4em 0 0;
 }
 
 /* ---------- Next to plain Claude ---------- */
@@ -507,22 +567,6 @@ path.ss-m,
   color: #fff;
   background: var(--cobalt-ink);
 }
-.final-slot {
-  margin-top: clamp(50px, 9vh, 110px);
-}
-.final-label {
-  margin: 0;
-  font-size: clamp(1.7rem, 4vw, 5rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-.final-empty {
-  margin: 0.8em 0 0;
-  font-size: clamp(1.1rem, 1.6vw, 1.9rem);
-  color: var(--ink-2);
-}
-
 /* ---------- New York's missing letters ---------- */
 .letters-pair {
   display: grid;
@@ -550,16 +594,12 @@ path.ss-m,
 .letters {
   margin: clamp(40px, 7vh, 90px) 0 0;
 }
-.letters-scroll {
-  overflow-x: auto;
-}
 .letters img {
   display: block;
-  width: 100%;
-  min-width: 720px;
+  width: calc(100% + 2 * var(--side));
+  max-width: none;
   height: auto;
-  padding: 2.2vw;
-  box-sizing: border-box;
+  margin: 0 calc(var(--side) * -1);
   background: #fff;
 }
 .letters figcaption {
@@ -587,14 +627,12 @@ path.ss-m,
       animation-range: entry 10% cover 42%;
     }
     .how-huge,
-    .how-pair,
     .say-swap b {
       animation: how-slide linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 48%;
     }
-    .letters-row dd,
-    .how-lines li {
+    .letters-row dd {
       animation: how-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 34%;
@@ -624,17 +662,40 @@ path.ss-m,
   .beat-2 .ss-all,
   .beat-3 .ss-all,
   .beat-4 .ss-all {
-    transform: translateY(900px);
+    transform: translateY(1900px);
   }
   .story-foot {
-    bottom: 46svh;
+    bottom: 38svh;
+    font-size: 1.55rem;
+  }
+  .how-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* on a phone the printed line is cropped on purpose, to the letters that go missing */
+  .letters img {
+    height: 34vw;
+    object-fit: cover;
+    object-position: 60% 50%;
+  }
+  .note summary {
+    flex-wrap: wrap;
+    position: relative;
+    padding-right: 44px;
+  }
+  .note summary::after {
+    position: absolute;
+    right: 0;
+    top: 0.2em;
+  }
+  .how-lines li {
+    grid-template-columns: minmax(0, 1fr);
   }
   .story-text {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .how-band {
-    min-height: 0;
+    min-height: 88svh;
   }
   .vs-row {
     flex-direction: column;

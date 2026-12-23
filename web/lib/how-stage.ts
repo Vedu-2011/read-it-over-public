@@ -30,12 +30,12 @@ export const VIEW = { w: 6900, h: 2700 };
 const ROW_W = 6560;
 const ROW_GAP = 190;
 const ROW_Y = 600;
-const PHONE_ROWS_Y = [100, 2900];
+const PHONE_ROWS_Y = [100, 3300];
 const PHONE_PER_ROW = 4;
 const PHONE_GAP = 420;
 const SCORE_DROP = 660; // clear of the y's tail
-const PHONE_SCORE_DROP = [980, 560];
-const WORD = { scale: 0.62, y: 2560, phoneY: 5300 };
+const PHONE_SCORE_DROP = [1060, 660];
+const WORD = { scale: 0.62, y: 2560, phoneY: 7100 };
 
 const ids = [...S.expr.glyphs].sort((a, b) => a - b);
 const byId = new Map(S.marks.map((m) => [m.i, m]));

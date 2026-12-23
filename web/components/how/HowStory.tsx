@@ -64,6 +64,7 @@ const STEPS: { title: string; line: React.ReactNode; more: React.ReactNode }[] =
           Copy it out with PDFium, the PDF engine inside Chrome, and you get <b className="story-q">{copiedText}</b>. The y and the x come
           out as nothing at all (more on that below).
         </p>
+        <p>{S.source}. Everything here is the engine&rsquo;s own output on that page.</p>
       </>
     ),
   },
@@ -173,5 +174,3 @@ export function HowStory() {
     </div>
   );
 }
-
-export const STORY_SOURCE = S.source;

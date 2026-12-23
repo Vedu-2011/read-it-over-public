@@ -25,7 +25,7 @@ export function MissingLetters() {
   return (
     <>
       <p className="how-huge" aria-hidden="true">{L.total}</p>
-      <p className="how-big">math letters on {L.pages} pages come out of the file as nothing at all.</p>
+      <p className="how-big letters-say">math letters on {L.pages} pages come out of the file as nothing at all.</p>
 
       <dl className="letters-pair">
         <div className="letters-row is-before">
@@ -40,10 +40,8 @@ export function MissingLetters() {
         </div>
       </dl>
       <figure className="letters">
-        <div className="letters-scroll" tabIndex={0} role="region" aria-label="The printed line, scrolls sideways on small screens">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={L.line.image.src} width={L.line.image.w} height={L.line.image.h} loading="lazy" decoding="async" alt={`The printed line: ${L.line.after}, with the 3 written as a power of c.`} />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={L.line.image.src} width={L.line.image.w} height={L.line.image.h} loading="lazy" decoding="async" alt={`The printed line: ${L.line.after}, with the 3 written as a power of c.`} />
         <figcaption>{L.line.source}</figcaption>
       </figure>
 

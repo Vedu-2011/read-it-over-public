@@ -10,7 +10,7 @@ export function ResultsTable({ data }: { data: ResultsData }) {
   const ready = data.columns.length > 0 && data.rows.length > 0;
   if (!ready) {
     return (
-      <p className="how-big" data-testid="results-empty">
+      <p data-testid="results-empty">
         The results go here after the final test on files the reader has never seen. Until that run is done, I’m not showing any scores.
       </p>
     );

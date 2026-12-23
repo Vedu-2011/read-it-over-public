@@ -12,20 +12,20 @@ export function ExpertNotes({ data }: { data: ExpertData }) {
   const items = data.items.filter((i) => i.who.trim() && i.said.trim());
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="experts-h" className="experts" data-testid="experts">
-      <h2 id="experts-h" className="how-h2">
-        What experts told me, and what I changed
-      </h2>
-      <p className="how-quiet">One person’s advice, shared without their name. It is not an endorsement.</p>
+    <section aria-labelledby="experts-h" className="note experts" data-testid="experts">
+      <h3 id="experts-h">What experts told me, and what I changed</h3>
+      <div className="note-body">
       <ul>
         {items.map((item) => (
           <li key={item.who + item.said}>
-            <p className="how-big">{item.said}</p>
+            <p className="experts-said">{item.said}</p>
             <p className="experts-who">{item.who}</p>
-            {item.changed && <p className="how-quiet">What I changed: {item.changed}</p>}
+            {item.changed && <p>What I changed: {item.changed}</p>}
           </li>
         ))}
       </ul>
+      <p>One person’s advice, shared without their name. It is not an endorsement.</p>
+      </div>
     </section>
   );
 }
