@@ -6,10 +6,12 @@ hard straight lines, and D had no words beside it.
 
 ## Cause, in one line
 
-`.qs-sheet` (the exam page in Question 16) had `will-change: transform`. That freezes the scale Chrome draws the sheet
-at. In the close-up on one choice the sheet is shown at about 17x and Chrome draws it at **8.54x**. When the camera
-pulls back to the whole question, the frozen 8.54x stays, now across the whole 2115x2675 sheet: **one layer held 465 to
-494 MB of tiles**. Chrome has 512 MB for tiles, so it runs out and leaves blocks of the screen undrawn.
+`.qs-sheet` (the exam page in Question 16) had `will-change: transform`. With it, Chrome kept the scale it drew the
+sheet at (what I saw in every run here; I did not find it written down as a rule). In the close-up on one choice the
+sheet is shown at about 17x and Chrome draws it at **8.54x**. When the camera pulls back to the whole question, Chrome
+keeps drawing at 8.54x the part of the 2115x2675 sheet that is on screen and around it: **one layer held 465 to
+494 MB of tiles**. On this Mac Chrome tops out at about 513 MB of tiles, so it runs out and leaves blocks of the screen
+undrawn.
 It only happens scrolling DOWN through the pull-back (zooming in first and then out). Scrolling up, the sheet stays at
 1x to 1.3x and holds 8 to 34 MB.
 
@@ -33,7 +35,10 @@ Nothing else changed. The look is the same (stills below).
   It scrolls the whole page down and up with the wheel at 60, 220, 30 and 400 px per 16 ms, resting 1.6 s at every
   scene (hero, 7 points of the Question 16 film, top and middle of every later section, end).
   `--gpu-mb=256` gives Chrome a smaller memory budget (like a Mac with less free memory or many tabs).
-  `--hide` hides and shows the tab at the Question 16 stops on every upward pass.
+  `--hide` freezes the page and wakes it again (CDP `Page.setWebLifecycleState`, what Chrome does to a background tab)
+  at the Question 16 stops on every upward pass. Headless Chromium cannot really hide a page: with another tab in
+  front, or the window minimized, `document.visibilityState` stayed `visible` (I checked). My first 10-minute run used
+  "another tab in front", so it did NOT hide anything; it counts only as a 10-minute scroll run.
 
 ## Which suspect it was (one pass down and up, old build, peak tile memory)
 
@@ -70,7 +75,9 @@ The other layers are small: body glow 6 MB, page 4.5 MB, `.rl-track` 8 to 9 MB, 
 | old, 5 min, 256 MB budget | 38 | **1** (q16 fixed) | 257.9 (at the cap) | `.qs-sheet` @8.54x |
 | new, 5 min, default budget | 32 | 0 | 104.1 | under 11 MB |
 | new, 5 min, 256 MB budget | 31 | 0 | 105.3 | under 11 MB |
-| new, 10 min, default budget, tab hidden and shown | 57 | 0 | 109.0 | `.rl-track` 8590x860 @1x, 10.5 MB |
+| new, 10 min, default budget | 57 | 0 | 109.0 | `.rl-track` 8590x860 @1x, 10.5 MB |
+| new, 5 min, default budget, freeze and wake at Question 16 | 37 | 0 | 110.1 | `.rl-track` 8590x860 @1x, 10.5 MB |
+| live preview (paintfix--read-it-over-previews.netlify.app), 4 min, 256 MB budget | 25 | 0 | 122.1 | body glow 1512x860 @1x, 10.5 MB |
 | new, /how, 3 min | 24 | 0 | 121.5 | page 1512x16181 @1x, 16.4 MB |
 | new, /fix, 3 min | 55 | 0 | 79.1 | page 1512x988 @1x, 6 MB |
 
@@ -99,8 +106,9 @@ Headless timing is noisy, so read this only as "not worse".
 `web/tests/e2e/paint.spec.ts` scrolls down through the close-up and the pull-back at 1512x860 at 2x, reads every
 layer's tile memory from a cc trace and fails if any layer holds more than 4 screens of tiles (79 MB).
 On the old build it fails: `layer 76 2115x2675 drawn at 8.54x holds 305 MB`. On the new build it passes.
-A second test scrolls fast up and down, hides and shows the tab, and checks that all five sets of words
-("four fourths" and A to D) are on screen and not clipped at rest.
+A second test scrolls fast up and down, freezes and wakes the page, and checks that all five sets of words
+("four fourths" and A to D) are revealed at rest: on screen, not clipped, slid into view. It reads the page, not the
+screen, so it cannot see a dropped tile itself; the first test and the probe runs are the tile check.
 
 ## The look
 
