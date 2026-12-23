@@ -9,7 +9,7 @@
  "modes": {
   "rules": {
    "mode": "rules",
-   "readings": 275,
+   "readings": 279,
    "by_doc": {
     "amsi-decimals": {
      "labels": 10,
@@ -33,13 +33,13 @@
     },
     "amsi-lineq": {
      "labels": 13,
-     "found": 11,
-     "right": 8,
-     "right_wording": 9,
+     "found": 12,
+     "right": 9,
+     "right_wording": 10,
      "wrong_ok": 1,
      "wrong_real": 0,
      "cant_tell": 2,
-     "missed": 2
+     "missed": 1
     },
     "amsi-percent": {
      "labels": 24,
@@ -53,13 +53,13 @@
     },
     "orcca-p1": {
      "labels": 29,
-     "found": 21,
-     "right": 8,
-     "right_wording": 21,
-     "wrong_ok": 13,
+     "found": 24,
+     "right": 10,
+     "right_wording": 24,
+     "wrong_ok": 14,
      "wrong_real": 0,
      "cant_tell": 0,
-     "missed": 8
+     "missed": 5
     },
     "sis-em1": {
      "labels": 0,
@@ -184,41 +184,41 @@
    },
    "total": {
     "labels": 201,
-    "found": 162,
-    "right": 106,
-    "right_wording": 152,
-    "wrong_ok": 50,
+    "found": 166,
+    "right": 109,
+    "right_wording": 156,
+    "wrong_ok": 51,
     "wrong_real": 4,
     "cant_tell": 6,
-    "missed": 39
+    "missed": 35
    },
    "intervals": {
     "found": {
-     "estimate": 0.8059701492537313,
+     "estimate": 0.8258706467661692,
      "ci95": [
-      0.72,
-      0.8910891089108911
+      0.7397260273972602,
+      0.9032258064516129
      ]
     },
     "right": {
-     "estimate": 0.527363184079602,
+     "estimate": 0.5422885572139303,
      "ci95": [
-      0.3624454148471616,
-      0.7
+      0.38095238095238093,
+      0.7108433734939759
      ]
     },
     "right_wording": {
-     "estimate": 0.7562189054726368,
+     "estimate": 0.7761194029850746,
      "ci95": [
-      0.6774193548387096,
-      0.8333333333333334
+      0.6954314720812182,
+      0.8484848484848485
      ]
     },
     "wrong_ok": {
-     "estimate": 0.24875621890547264,
+     "estimate": 0.2537313432835821,
      "ci95": [
-      0.09929078014184398,
-      0.4008810572687225
+      0.10126582278481013,
+      0.40609137055837563
      ]
     },
     "wrong_real": {
@@ -236,10 +236,10 @@
      ]
     },
     "right_of_answered": {
-     "estimate": 0.6794871794871795,
+     "estimate": 0.68125,
      "ci95": [
-      0.4859154929577465,
-      0.868421052631579
+      0.4939759036144578,
+      0.8701298701298701
      ]
     }
    },
@@ -251,31 +251,31 @@
     "strata": {
      "overall": {
       "eligible": 201,
-      "answered": 156,
-      "exact": 106,
-      "wrong_confident_count": 50,
+      "answered": 160,
+      "exact": 109,
+      "wrong_confident_count": 51,
       "documents": 15,
       "accuracy_on_answered": {
-       "estimate": 0.6794871794871795,
+       "estimate": 0.68125,
        "ci95": [
-        0.4868189399555226,
-        0.868421052631579
+        0.4943718695004738,
+        0.8701392133046808
        ],
        "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.7761194029850746,
+       "estimate": 0.7960199004975125,
        "ci95": [
-        0.6944408462867012,
-        0.8611271121351766
+        0.7130736773774748,
+        0.875
        ],
        "defined_resamples": 2000
       },
       "wrong_confident": {
-       "estimate": 50,
+       "estimate": 51,
        "ci95": [
         17.0,
-        90.0
+        91.0
        ],
        "defined_resamples": 2000
       }
@@ -437,7 +437,7 @@
   },
   "model": {
    "mode": "model",
-   "readings": 275,
+   "readings": 279,
    "by_doc": {
     "amsi-decimals": {
      "labels": 10,
@@ -461,13 +461,13 @@
     },
     "amsi-lineq": {
      "labels": 13,
-     "found": 11,
-     "right": 7,
-     "right_wording": 8,
+     "found": 12,
+     "right": 8,
+     "right_wording": 9,
      "wrong_ok": 1,
      "wrong_real": 0,
      "cant_tell": 3,
-     "missed": 2
+     "missed": 1
     },
     "amsi-percent": {
      "labels": 24,
@@ -481,13 +481,13 @@
     },
     "orcca-p1": {
      "labels": 29,
-     "found": 21,
-     "right": 7,
-     "right_wording": 20,
-     "wrong_ok": 13,
+     "found": 24,
+     "right": 9,
+     "right_wording": 23,
+     "wrong_ok": 14,
      "wrong_real": 0,
      "cant_tell": 1,
-     "missed": 8
+     "missed": 5
     },
     "sis-em1": {
      "labels": 0,
@@ -612,41 +612,41 @@
    },
    "total": {
     "labels": 201,
-    "found": 162,
-    "right": 51,
-    "right_wording": 95,
-    "wrong_ok": 45,
+    "found": 166,
+    "right": 54,
+    "right_wording": 99,
+    "wrong_ok": 46,
     "wrong_real": 1,
     "cant_tell": 66,
-    "missed": 39
+    "missed": 35
    },
    "intervals": {
     "found": {
-     "estimate": 0.8059701492537313,
+     "estimate": 0.8258706467661692,
      "ci95": [
-      0.72,
-      0.8910891089108911
+      0.7397260273972602,
+      0.9032258064516129
      ]
     },
     "right": {
-     "estimate": 0.2537313432835821,
+     "estimate": 0.26865671641791045,
      "ci95": [
-      0.14356435643564355,
-      0.38613861386138615
+      0.1503267973856209,
+      0.4024390243902439
      ]
     },
     "right_wording": {
-     "estimate": 0.472636815920398,
+     "estimate": 0.4925373134328358,
      "ci95": [
-      0.2813852813852814,
-      0.6413043478260869
+      0.2874251497005988,
+      0.673728813559322
      ]
     },
     "wrong_ok": {
-     "estimate": 0.22388059701492538,
+     "estimate": 0.22885572139303484,
      "ci95": [
       0.059880239520958084,
-      0.3853211009174312
+      0.39195979899497485
      ]
     },
     "wrong_real": {
@@ -664,10 +664,10 @@
      ]
     },
     "right_of_answered": {
-     "estimate": 0.53125,
+     "estimate": 0.54,
      "ci95": [
-      0.3235294117647059,
-      0.8314606741573034
+      0.3333333333333333,
+      0.8333333333333334
      ]
     }
    },
@@ -679,31 +679,31 @@
     "strata": {
      "overall": {
       "eligible": 201,
-      "answered": 96,
-      "exact": 51,
-      "wrong_confident_count": 45,
+      "answered": 100,
+      "exact": 54,
+      "wrong_confident_count": 46,
       "documents": 15,
       "accuracy_on_answered": {
-       "estimate": 0.53125,
+       "estimate": 0.54,
        "ci95": [
-        0.3240604575163399,
-        0.8314636309875814
+        0.3333333333333333,
+        0.8333791208791207
        ],
        "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.47761194029850745,
+       "estimate": 0.4975124378109453,
        "ci95": [
-        0.28566820276497695,
-        0.6467408649398705
+        0.2920636598835763,
+        0.6782526674997595
        ],
        "defined_resamples": 2000
       },
       "wrong_confident": {
-       "estimate": 45,
+       "estimate": 46,
        "ci95": [
         10.975000000000001,
-        86.0
+        87.02499999999986
        ],
        "defined_resamples": 2000
       }
@@ -1651,6 +1651,23 @@
    "mode": "rules",
    "doc": "orcca-p1",
    "page": 74,
+   "label_id": "p74-e2",
+   "kind": "other",
+   "label": "three times open parenthesis five n close parenthesis",
+   "engine": "three open parenthesis five n close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    473.96,
+    662.87,
+    498.28,
+    669.84
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 74,
    "label_id": "p74-e5",
    "kind": "other",
    "label": "three times open parenthesis r plus seven close parenthesis",
@@ -2410,6 +2427,23 @@
     387.82,
     197.05,
     404.44
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e2",
+   "kind": "other",
+   "label": "three times open parenthesis five n close parenthesis",
+   "engine": "three open parenthesis five n close parenthesis",
+   "confidence": 0.9978,
+   "wording_only": true,
+   "engine_bbox": [
+    473.96,
+    662.87,
+    498.28,
+    669.84
    ]
   },
   {

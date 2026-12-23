@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 
 from .answers import blank_lines
+from .around import OPERATIONS, not_a_subtraction, signs_beside
 from .glyphs import PageContent
 from .units import KNOWN
 from .tree import BLANK, children, glyph_ids, printed_lines
@@ -120,6 +121,7 @@ def beside(page: PageContent, tree: dict) -> list[str]:
         words, first, last, size = line
         if k == 0:
             out += _before(page, words[:first][::-1], words[first:last + 1], part, size)
+            out += not_a_subtraction(page, _items(part), words[:first][::-1], words[last + 1:], size, SAFE_BEFORE - NUMBERED)
         if k == len(printed) - 1:
             out += _after(words[last + 1:], words[last], part, size)
         out += _far_apart(page, part, size) + _short_lines(page, part, size)
@@ -162,6 +164,18 @@ def _standing(node: dict) -> list[int]:
     return glyph_ids(node)
 
 
+def writing_level(page: PageContent, part: dict, size: float) -> float:
+    """The height the text of this part is written on."""
+    ids = [i for i in glyph_ids(part) if (page.glyphs[i].ch or "").strip()]
+    standing = [page.glyphs[i].origin[1] for i in _standing(part) if (page.glyphs[i].ch or "").strip() and page.glyphs[i].size >= 0.9 * size]
+    bar = None if standing else next((n["bar"] for n in _walk(part) if n["t"] == "frac" and n["bar"]), None)
+    if bar:
+        level = (bar[1] + bar[3]) / 2 - 0.25 * size           # only a stacked fraction: the text beside it is level with its bar
+    else:
+        level = _usual(standing or [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size] or [page.glyphs[ids[0]].origin[1]])
+    return level
+
+
 def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] | None:
     """The printed line of this part of the math as words, and where the math starts and ends in it."""
     from .rules import RADICAL, Box, vbox
@@ -169,12 +183,7 @@ def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] |
     if not ids:
         return None
     size = max([page.glyphs[i].size for i in ids if page.glyphs[i].ch != RADICAL] or [page.glyphs[i].size for i in ids])
-    standing = [page.glyphs[i].origin[1] for i in _standing(part) if (page.glyphs[i].ch or "").strip() and page.glyphs[i].size >= 0.9 * size]
-    bar = None if standing else next((n["bar"] for n in _walk(part) if n["t"] == "frac" and n["bar"]), None)
-    if bar:
-        level = (bar[1] + bar[3]) / 2 - 0.25 * size           # only a stacked fraction: the text beside it is level with its bar
-    else:
-        level = _usual(standing or [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size] or [page.glyphs[ids[0]].origin[1]])
+    level = writing_level(page, part, size)
     own = set(ids)
     x0, x1 = min(vbox(page.glyphs[i]).x0 for i in ids), max(vbox(page.glyphs[i]).x1 for i in ids)
     for k in blank_lines(part):
@@ -245,6 +254,10 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
         return []
     away = (edge - left[0].x1) / size
     second = left[1] if len(left) > 1 else None
+    if (strange := signs_beside(left[0], away, second, (left[0].x0 - second.x1) / size if second else 0)):
+        return strange
+    if left[0].kind == "word" and left[0].text.lower() in OPERATIONS and away <= NEXT:
+        return [f"{left[0].text!r} stands before the math and does something to it"]
     if left[0].text == ELLIPSIS and away <= NEXT:
         return ["dots stand right before the math, so something may be left out"]
     if left[0].text in JOINING and away <= (EQUALS_AWAY if left[0].text in RELATIONS else SIGN_AWAY):
@@ -343,6 +356,8 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return []
     first, away = right[0], (right[0].x0 - edge) / size
     second = right[1] if len(right) > 1 else None
+    if (strange := signs_beside(first, away, second, (second.x0 - first.x1) / size if second else 0)):
+        return strange
     if first.text == ELLIPSIS and away <= NEXT:
         return ["dots stand right after the math, so something may be left out"]
     if first.text in JOINING and away <= SIGN_AWAY and end.get("v") not in RELATIONS:
