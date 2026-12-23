@@ -159,6 +159,10 @@ def worst(cases, images, repo: Path) -> list[str]:
            "Ranked: real wrong-with-ok first (most confident first), then hard kinds (fraction, mixed number, power, root) "
            "it missed, then hard kinds it could not tell, then any kind; misses and can't tells show at most one per page. Green box = AI label, red box = the engine's reading.", ""]
     for n, (case, image) in enumerate(zip(cases, images, strict=True), 1):
+        if image is None:
+            out += [f"{n}. {cell(describe(case))}", "",
+                    "   (No picture: this worksheet's license does not allow changed copies, and a crop with boxes is one.)", ""]
+            continue
         rel = image.relative_to(repo / "docs" / "evidence")
         out += [f"{n}. {cell(describe(case))}", "", f"   ![case {n}]({rel})", ""]
     return out
