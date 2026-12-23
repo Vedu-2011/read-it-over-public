@@ -188,3 +188,52 @@ def test_math_inside_one_table_cell_is_still_written(tmp_path):
     report, path = fixed(tmp_path, pdf)
     assert report["formulas_written"] == ["p1-e1"]
     assert formulas(path)[0]["parent"] == "/TD"
+
+
+def _stale_span(mcid: int, with_page: bool = True):
+    def change(p):
+        para = p.Root.StructTreeRoot.K[0].K[0]
+        extra = {"Pg": p.pages[0].obj} if with_page else {}
+        span = p.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.StructElem, S=pikepdf.Name.Span, P=para, K=mcid,
+                                                  **extra))
+        para.K = pikepdf.Array([0, span])
+    return change
+
+
+def test_huge_mcid_listed_in_the_tree_skips_the_page_instead_of_growing_the_list(tmp_path):
+    pdf = edit(tagged_pdf(WORD_STYLE, [("P", [0])]), _stale_span(3_000_000))
+    report, path = fixed(tmp_path, pdf, tags_readable=False)
+    assert why(report) == ["tags_do_not_match"]
+    assert (tmp_path / "b.pdf").stat().st_size < 50_000
+
+
+def test_tag_with_no_page_of_its_own_takes_the_page_above_it(tmp_path):
+    pdf = edit(tagged_pdf(WORD_STYLE, [("P", [0])]), _stale_span(1, with_page=False))
+    report, path = fixed(tmp_path, pdf, tags_readable=False)
+    assert report["formulas_written"] == ["p1-e1"]
+    assert 1 not in formulas(path)[0]["mcids"]
+
+
+def test_mcid_used_inside_a_drawn_group_is_not_reused(tmp_path, monkeypatch):
+    form = (b"/P <</MCID 1>> BDC BT /F1 12 Tf 72 100 Td (Footer words.) Tj ET EMC\n", [1, 0, 0, 1, 0, 0])
+    monkeypatch.setattr(tagged, "make_pdf", lambda c, f: make_pdf(c, f, forms={"/Fm0": form}))
+    report, path = fixed(tmp_path, tagged_pdf(WORD_STYLE + b"/Fm0 Do\n", [("P", [0])]))
+    assert report["formulas_written"] == ["p1-e1"]
+    assert 1 not in formulas(path)[0]["mcids"]
+
+
+def test_cells_in_their_own_namespace_are_never_moved(tmp_path):
+    def namespaced(p):
+        ns = p.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Namespace, NS=pikepdf.String("urn:example")))
+        row = p.Root.StructTreeRoot.K[0].K[0].K[0]
+        for cell in row.K:
+            cell.NS = ns
+    pdf = edit(tagged_pdf(SPLIT_CELLS, [("Table", [("TR", [("TD", [0]), ("TD", [1])])])]), namespaced)
+    report, _ = fixed(tmp_path, pdf, tags_readable=False)
+    assert report["formulas_written"] == []
+    assert why(report) == ["tag_kind_not_known"]
+
+
+def test_formula_is_never_put_straight_into_a_contents_entry(tmp_path):
+    report, _ = fixed(tmp_path, tagged_pdf(EAT + FRACTION + CAKE, [("TOC", [("TOCI", [0])])]))
+    assert why(report) == ["would_change_a_table_or_list"]

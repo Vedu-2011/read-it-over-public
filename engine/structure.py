@@ -16,7 +16,9 @@ MAX_LIFTS = 16      # tags a formula may be gathered up through
 # Formula is no longer a cell of its row), and a Formula is never put straight into one that may hold only set kinds.
 FIXED_PARTS = {"/Table", "/TR", "/TH", "/TD", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/Lbl", "/LBody", "/TOC",
                "/TOCI", "/Caption", "/Ruby", "/RB", "/RT", "/RP", "/Warichu", "/WT", "/WP"}
-HOLD_SET_KINDS = {"/Table", "/TR", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/TOC", "/Ruby", "/Warichu"}
+HOLD_SET_KINDS = {"/Table", "/TR", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/TOC", "/TOCI", "/Ruby", "/RB", "/RT",
+                  "/RP", "/Warichu", "/WT", "/WP"}
+NOT_KNOWN = "/NS?"   # a PDF 2.0 tag in its own namespace: its kind is not read here, so it is never moved or filled
 # Words a person would say for math. A tag's Alt or ActualText with one of them already speaks the math.
 SPOKEN = re.compile(r"\b(over|plus|minus|times|equals?|divided|squared|cubed|power|root|percent|fraction|"
                     r"less than|greater than|negative|half|halves|thirds?|fourths?|fifths?|sixths?|"
@@ -221,6 +223,8 @@ class StructEditor:
 
     def role(self, elem) -> str:
         """The element's standard type, through the file's RoleMap (InDesign's Body_indent_only_2 -> P)."""
+        if "/NS" in elem:
+            return NOT_KNOWN
         name = str(elem.get("/S", ""))
         role_map = self.root.get("/RoleMap")
         role_map = role_map.get_object() if role_map is not None else {}
@@ -243,8 +247,11 @@ class StructEditor:
                 text = str(obj.get(key, "") or "").strip()
                 if text:
                     return ("spoken" if SPOKEN.search(text) else "words", text)
-            if self.role(obj) == "/Formula":
+            role = self.role(obj)
+            if role == "/Formula":
                 return ("formula", "")
+            if role == NOT_KNOWN:
+                return ("not_known", "")
             node = obj.get("/P")
         return None
 
@@ -257,20 +264,20 @@ class StructEditor:
         if getattr(self, "_uses", None) is None:
             uses: dict[int, dict[int, int]] = {}
             seen: set[int] = set()
-            stack = [self.root.get("/K")]
+            stack = [(self.root.get("/K"), None)]
             while stack:
-                node = stack.pop()
+                node, above_page = stack.pop()      # a tag with no /Pg takes the page of the nearest tag above
                 if isinstance(node, IndirectObject):
                     if node.idnum in seen:
                         continue
                     seen.add(node.idnum)
                 obj = node.get_object() if node is not None else None
                 if isinstance(obj, ArrayObject):
-                    stack.extend(obj)
+                    stack.extend((kid, above_page) for kid in obj)
                     continue
                 if not isinstance(obj, DictionaryObject) or "/MCID" in obj or obj.get("/Type") == "/OBJR":
                     continue
-                own_page = obj.get("/Pg")
+                own_page = obj.get("/Pg", above_page)
                 for kid in _kid_list(obj):
                     kid_obj = kid.get_object() if isinstance(kid, IndirectObject) else kid
                     if isinstance(kid_obj, DictionaryObject) and "/MCID" in kid_obj:
@@ -279,7 +286,7 @@ class StructEditor:
                     elif isinstance(kid_obj, (int, NumberObject)) and not isinstance(kid_obj, bool):
                         page, mcid = own_page, int(kid_obj)
                     else:
-                        stack.append(kid)
+                        stack.append((kid, own_page))
                         continue
                     if isinstance(page, IndirectObject) and mcid is not None and "/Stm" not in (
                             kid_obj if isinstance(kid_obj, DictionaryObject) else {}):
@@ -376,6 +383,8 @@ class StructEditor:
                 if mine != list(range(mine[0], mine[-1] + 1)):
                     return "words_inside_the_math"
                 role = self.role(refs[idnum].get_object())
+                if role == NOT_KNOWN:
+                    return "tag_kind_not_known"
                 if role in HOLD_SET_KINDS:
                     return "would_change_a_table_or_list"
                 if role != "/Figure":
@@ -395,7 +404,10 @@ class StructEditor:
         return "math_crosses_two_tags"
 
     def _lift(self, f: int, idnum: int, lists: dict, refs: dict) -> str | None:
-        if self.role(refs[idnum].get_object()) in FIXED_PARTS:
+        role = self.role(refs[idnum].get_object())
+        if role == NOT_KNOWN:
+            return "tag_kind_not_known"
+        if role in FIXED_PARTS:
             return "would_change_a_table_or_list"
         parent = refs[idnum].get_object().get("/P")
         if not isinstance(parent, IndirectObject) or parent.get_object().get("/Type") == "/StructTreeRoot":

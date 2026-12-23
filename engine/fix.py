@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import re
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, BooleanObject
@@ -142,12 +143,19 @@ def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEdit
                 else "two_pages_share_a_tag_list" if not own_key else "tags_do_not_match" if parents is None
                 else "command_split_across_streams" if _split_across_streams(page, ops) else None)
     flags = artifact_flags(ops)
-    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor, named, flags) for r in every}
+    marks = [(i, marked.match.get(i, len(ops))) for i, (args, op) in enumerate(ops) if op == b"BDC" and len(args) > 1]
+    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor, named, flags, marks)
+           for r in every}
     active = {f: r for f, r in enumerate(readings) if why[r["id"]] is None}
     plan, segments, new_ops = None, {}, ops
     view = _view_box(page, page_content)
-    listed = editor.mcids_listed(page.indirect_reference)       # a tag may list an MCID no content draws
-    next_mcid = max(len(parents) if parents is not None else 0, max(marked.mcids | listed, default=-1) + 1)
+    # A new MCID must not be one a tag lists but nothing draws, nor one a drawn group (form) on the page uses.
+    used = marked.mcids | editor.mcids_listed(page.indirect_reference) | _form_mcids(page)
+    floor = max(len(parents) if parents is not None else 0, max(marked.mcids, default=-1) + 1)
+    next_mcid = max(floor, max(used, default=-1) + 1)
+    if active and next_mcid > floor + MAX_MCID_GAP:            # the tag list would have to grow by a huge gap
+        why.update({r["id"]: "tags_do_not_match" for r in active.values()})
+        active = {}
     while active:
         owners, bars, clash = _owners(page_content, active)
         failed = {f: "glyph_in_two_formulas" for f in clash}
@@ -276,7 +284,8 @@ def _own_words(props, named: dict) -> str:
     return " ".join(str(props.get(k, "") or "") for k in OWN_WORDS).strip()
 
 
-def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, named: dict, flags: list) -> str | None:
+def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, named: dict, flags: list,
+          marks: list) -> str | None:
     """None when the formula may be written; "already_spoken", or why it is left, otherwise."""
     if _in_form(page_content, r):
         return "inside_form_xobject"
@@ -290,9 +299,8 @@ def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, nam
     for p in pieces:
         piece = marked.pieces[p]
         text = _own_words(ops[piece.start][0][1], named)
-        for i in range(len(ops)):                   # every other mark around the math, inside or around the piece
-            if ops[i][1] == b"BDC" and i != piece.start and len(ops[i][0]) > 1 and \
-                    any(i < k < marked.match.get(i, len(ops)) for k in at):
+        for i, end in marks:                        # every other mark around the math, inside or around the piece
+            if i != piece.start and any(i < k < end for k in at):
                 text = (text + " " + _own_words(ops[i][0][1], named)).strip()
         if text:
             found.append(("spoken" if SPOKEN.search(text) else "words", text))
@@ -305,7 +313,48 @@ def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, nam
         return "tag_has_its_own_words"
     if "formula" in kinds:
         return "already_in_a_formula_tag"
+    if "not_known" in kinds:
+        return "tag_kind_not_known"
     return None
+
+
+MAX_MCID_GAP = 1000      # how far past the page's own MCIDs a new one may go
+MAX_FORM_DEPTH = 8
+FORM_MCID = re.compile(rb"/MCID\s+(\d+)")
+
+
+def _form_mcids(page) -> set[int]:
+    """Every MCID a drawn group (form XObject) on the page marks, read loosely from its bytes: too many only
+    pushes the new MCID higher."""
+    found: set[int] = set()
+    seen: set[int] = set()
+    stack = [(page.get("/Resources"), 0)]
+    while stack:
+        res, depth = stack.pop()
+        res = res.get_object() if res is not None else None
+        if not isinstance(res, DictionaryObject) or depth > MAX_FORM_DEPTH:
+            continue
+        xobjects = res.get("/XObject")
+        xobjects = xobjects.get_object() if xobjects is not None else None
+        for ref in (xobjects.values() if isinstance(xobjects, DictionaryObject) else []):
+            if getattr(ref, "idnum", None) in seen:
+                continue
+            seen.add(getattr(ref, "idnum", None))
+            form = ref.get_object()
+            if not isinstance(form, DictionaryObject) or form.get("/Subtype") != "/Form":
+                continue
+            found.update(int(m) for m in FORM_MCID.findall(form.get_data()))
+            inner = form.get("/Resources")
+            inner = inner.get_object() if inner is not None else None
+            props = inner.get("/Properties") if isinstance(inner, DictionaryObject) else None
+            props = props.get_object() if props is not None else None
+            for prop in (props.values() if isinstance(props, DictionaryObject) else []):
+                prop = prop.get_object()
+                mcid = _whole_number(prop.get("/MCID")) if isinstance(prop, DictionaryObject) else None
+                if mcid is not None:
+                    found.add(mcid)
+            stack.append((inner, depth + 1))
+    return found
 
 
 def _owners(page_content, active: dict[int, dict]) -> tuple[dict[int, int], dict[int, tuple[int, int]], set[int]]:
