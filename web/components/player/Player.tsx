@@ -736,6 +736,7 @@ export function Player() {
       className="pl-root pl-open"
       data-working={working || undefined}
       data-mode={mode}
+      data-playing={playing || cursor ? true : undefined}
     >
       {liveRegion}
       {hint}

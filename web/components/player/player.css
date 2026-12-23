@@ -758,7 +758,7 @@
   z-index: 4;
   padding: 0.18em 0.5em 0.22em;
   border-radius: 5px;
-  font-size: max(11px, 1.85cqw);
+  font-size: max(13px, 2.3cqw);
   font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
@@ -1261,5 +1261,23 @@ body:has(.pl-open) .site-head {
 @media (max-width: 699px) {
   .pl-top {
     padding-bottom: 112px;
+  }
+}
+
+/* While the page plays, the words being read are the show: the side column drops its intro lines and the caption grows.
+   The intro lines sit last in the column, so hiding them never moves the play button or the switch under the pointer. */
+.pl-side > .pl-sub,
+.pl-side > .pl-check {
+  order: 2;
+}
+.pl-open[data-playing] .pl-side .pl-sub,
+.pl-open[data-playing] .pl-side .pl-check {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .pl-open[data-playing] .pl-side .pl-caption {
+    max-width: 15ch;
+    font-size: clamp(2.1rem, 3.5vw, 3.6rem);
+    line-height: 1.12;
   }
 }

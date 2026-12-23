@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { CAMERA_REST, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -82,26 +82,34 @@ function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], draw
   return { left, top, width: right - left, height: bottom - top };
 }
 
-/** Widens the box being read to the whole printed line it sits on, so the camera never cuts a line off at the frame edge. */
-function wholeLine(f: Box, info: PageInfo, marks: TextItem[]): Box {
-  const lo = f.top;
-  const hi = f.top + f.height;
-  const onLine = marks.map((it) => boxOf(info, itemRect(it), 1)).filter((b) => {
-    const mid = b.top + b.height / 2;
-    return mid > lo && mid < hi;
+const CAMERA_STEP = 0.1;
+const FULL_FRAME: Box = { left: 0, top: 0, width: 100, height: 100 };
+
+/** The biggest zoom on the line being read that still shows every printed word in view whole: nothing is ever cut at
+ *  the frame edge. Short lines (answer choices, a number pattern) get close; a long question line stays at full width. */
+function safeCamera(f: Box, words: Box[], crop: Box | null, maxScale: number): Camera {
+  const c = crop ?? FULL_FRAME;
+  const inFrame = words.map((b) => {
+    const left = ((b.left - c.left) / c.width) * 100;
+    const top = ((b.top - c.top) / c.height) * 100;
+    return { left, top, right: left + (b.width / c.width) * 100, bottom: top + (b.height / c.height) * 100 };
   });
-  if (!onLine.length) return f;
-  const left = Math.min(f.left, ...onLine.map((b) => b.left));
-  const right = Math.max(f.left + f.width, ...onLine.map((b) => b.left + b.width));
-  return { ...f, left, width: right - left };
+  for (let s = maxScale; s > 1 + CAMERA_STEP / 2; s -= CAMERA_STEP) {
+    const cam = cameraOn(f, crop, s);
+    const [x0, x1] = [-cam.x / cam.s, (100 - cam.x) / cam.s];
+    const [y0, y1] = [-cam.y / cam.s, (100 - cam.y) / cam.s];
+    const whole = inFrame.every((w) => w.bottom <= y0 || w.top >= y1 || (w.left >= x0 - 0.5 && w.right <= x1 + 0.5));
+    if (whole) return cam;
+  }
+  return CAMERA_REST;
 }
 
 /** How far the camera may zoom in on the line being read. */
 const CAMERA_MAX_PHONE = 2.4;
-const CAMERA_MAX_WIDE = 1.3;
+const CAMERA_MAX_WIDE = 1.6;
 
 const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
-const MATH_PAD_PT = 4;
+const MATH_PAD_PT = 2.5;
 
 function mathLabel(r: Reading, answer?: string): string {
   if (r.status !== "ok" && !answer) return `Can't tell, page ${r.page}. I need your choice. Press Enter to choose.`;
@@ -176,7 +184,11 @@ export function PageView(p: PageViewProps) {
   const marks = p.items.filter((it) => it.str.trim());
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
-  const cam = p.focus && !p.reduced ? cameraOn(wholeLine(boxOf(info, p.focus, 6), info, marks), crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
+  const wordBoxes = marks.map((it) => boxOf(info, itemRect(it), 1));
+  const cam =
+    p.focus && !p.reduced
+      ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE)
+      : CAMERA_REST;
 
   return (
     <div
@@ -249,7 +261,7 @@ export function PageView(p: PageViewProps) {
                 key={`tag-${r.id}`}
                 className="pl-tag"
                 data-mode={p.tagMode}
-                style={{ left: `${b.left + b.width + 0.8}%`, top: `${b.top + b.height / 2}%` }}
+                style={{ left: `${b.left + b.width + 2.4}%`, top: `${b.top + b.height / 2}%` }}
                 aria-hidden="true"
                 data-testid="math-tag"
               >
