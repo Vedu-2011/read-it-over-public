@@ -41,6 +41,9 @@ Why pypdf: checked Dec 22, pikepdf has no browser build (not in Pyodide's packag
 engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, answers={}) -> (pdf_bytes, report)
 CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
 report["pages_picture_only"]: page numbers that are one picture with no text. The app MUST tell the teacher these pages were not read.
+report["pages_not_fixed"] (fh1, job 040): `[{"page": n, "formulas": [ids], "why": "<plain words>"}]` for pages whose math was read but
+could not be tagged (today: math drawn inside a Form XObject, which the page may reuse). The app should tell the teacher these pages still
+have untagged math.
 
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).
