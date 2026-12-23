@@ -8,10 +8,10 @@ from pypdf.generic import ContentStream, DictionaryObject, NameObject, BooleanOb
 
 from .drawings import unread_drawings
 from .glyphs import read_pages
-from .marking import PagePlan, mark_page
-from .structure import StructEditor
+from .marking import PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
+from .structure import SPOKEN, StructEditor
 
-FIX_VERSION = "rules-1"
+FIX_VERSION = "rules-2"
 
 
 def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None = None) -> tuple[bytes, dict]:
@@ -24,7 +24,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     pages = read_pages(pdf_bytes)
     report = {"version": FIX_VERSION, "formulas_written": [], "formulas_skipped": [], "pages_tagged": [],
               "pages_already_tagged": [], "pages_picture_only": [], "pages_not_fixed": [], "pages_with_unread_drawings": [],
-              "struct_tree_created": False, "marked_set": False}
+              "pages_written_into_tags": [], "struct_tree_created": False, "marked_set": False}
 
     by_page: dict[int, list[dict]] = {}
     all_by_page: dict[int, list[dict]] = {}
@@ -38,6 +38,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
 
     editor = StructEditor(writer)
     report["struct_tree_created"] = editor.created_tree
+    keys = [p.get("/StructParents") for p in writer.pages]
     covered_all = True
     for page_content in pages:
         n = page_content.page
@@ -51,10 +52,9 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
                 report["formulas_skipped"].append({"id": r["id"], "why": "page_commands_broken"})
             continue
         if "/StructParents" in page or any(g.mcid is not None for g in page_content.glyphs):
-            if n in by_page:
-                report["pages_already_tagged"].append(n)
-                for r in by_page[n]:
-                    report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged"})
+            if n in all_by_page:
+                _into_tags(writer, page, page_content, by_page.get(n, []), all_by_page[n], editor,
+                           keys.count(page.get("/StructParents")) == 1, report)
             continue
         drawings = unread_drawings(page_content, all_by_page.get(n, []))
         if drawings:
@@ -90,6 +90,97 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue(), report
+
+
+def _into_tags(writer, page, page_content, readings: list[dict], every: list[dict], editor: StructEditor,
+               own_key: bool, report: dict) -> None:
+    """Write the math words into a page that already has tags, keeping every tag it has. A formula that cannot be
+    placed safely is skipped with a plain reason (tag_why); one the file already speaks is left as it is."""
+    n = page_content.page
+    content = ContentStream(page.get_contents(), writer)
+    ops = list(content.operations)
+    marked = scan_marked(ops)
+    key = page.get("/StructParents")
+    parents = editor.page_parents(int(key)) if key is not None and own_key else None
+    why_page = ("page_has_no_tag_list" if key is None else "two_pages_share_a_tag_list" if not own_key
+                else "tags_do_not_match" if parents is None else None)
+    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor) for r in every}
+    spoken = {i for i, reason in why.items() if reason == "already_spoken"}
+    active = {f: r for f, r in enumerate(readings) if why[r["id"]] is None}
+    plan, segments, new_ops = None, {}, ops
+    next_mcid = max(len(parents) if parents is not None else 0, max(marked.mcids, default=-1) + 1)
+    while active:
+        owners, bars, clash = _owners(page_content, active)
+        failed = {f: "glyph_in_two_formulas" for f in clash}
+        if not failed:
+            new_ops, segments, failed = split_marked(ops, page_content, marked, owners, bars, next_mcid)
+        if not failed:
+            plan, failed = editor.plan_into_tags(page.indirect_reference, parents, segments)
+        if not failed:
+            break
+        for f, reason in failed.items():
+            why[active.pop(f)["id"]] = reason
+    if active:
+        if any(len(segs) > 1 for segs in segments.values()):
+            content.operations = exact_numbers(new_ops)
+            page[NameObject("/Contents")] = writer._add_object(content)
+        editor.apply_into_tags(page.indirect_reference, parents, plan, {f: r["alt"] for f, r in active.items()})
+        report["formulas_written"].extend(r["id"] for _, r in sorted(active.items()))
+    written = {r["id"] for r in active.values()}
+    for r in readings:
+        if r["id"] not in written:
+            report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged", "tag_why": why[r["id"]]})
+    for entry in report["formulas_skipped"]:
+        if entry["id"] in spoken and "tag_why" not in entry:
+            entry["tag_why"] = "already_spoken"
+    if readings and not written:
+        report["pages_already_tagged"].append(n)
+    report["pages_written_into_tags"].append({"page": n, "written": len(written), "already_spoken": len(spoken),
+                                              "left": len(every) - len(written) - len(spoken)})
+
+
+def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor) -> str | None:
+    """None when the formula may be written; "already_spoken", or why it is left, otherwise."""
+    if _in_form(page_content, r):
+        return "inside_form_xobject"
+    pieces = {marked.piece_of[page_content.glyphs[g["i"]].op.index] for g in r["glyphs"]}
+    if -1 in pieces:
+        flags = artifact_flags(ops)
+        if any(flags[page_content.glyphs[g["i"]].op.index] for g in r["glyphs"]):
+            return "math_marked_as_decoration"
+        return "math_outside_every_tag"
+    found = []
+    for p in pieces:
+        piece = marked.pieces[p]
+        props = ops[piece.start][0][1]
+        text = str(props.get("/ActualText", "") or "") if hasattr(props, "get") else ""
+        if text.strip():
+            found.append(("spoken" if SPOKEN.search(text) else "words", text))
+        elif piece.mcid is not None and piece.mcid < len(parents):
+            found.append(editor.said(parents[piece.mcid]))
+    kinds = {f[0] for f in found if f is not None}
+    if "spoken" in kinds:
+        return "already_spoken"
+    if "words" in kinds:
+        return "tag_has_its_own_words"
+    if "formula" in kinds:
+        return "already_in_a_formula_tag"
+    return None
+
+
+def _owners(page_content, active: dict[int, dict]) -> tuple[dict[int, int], dict[int, tuple[int, int]], set[int]]:
+    owners: dict[int, int] = {}
+    bars: dict[int, tuple[int, int]] = {}
+    clash: set[int] = set()
+    for f, r in active.items():
+        for g in r["glyphs"]:
+            if g["i"] in owners and owners[g["i"]] != f:
+                clash.update((f, owners[g["i"]]))
+            owners[g["i"]] = f
+        for ln in (page_content.lines[k] for k in _bar_lines(r["tree"])):
+            if ln.op.stream == ():
+                bars[ln.start] = (ln.op.index, f)
+    return owners, bars, clash
 
 
 BROKEN_WHY = ("some drawing commands on this page are malformed; rewriting them could change how the page looks, so "
