@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from pypdf import PdfReader
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
-from . import ink
+from . import hiding, ink
 from .fonts import Font, load_font
 
 Matrix = tuple[float, float, float, float, float, float]
@@ -24,6 +24,7 @@ IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 THIN_MAX = 2.0          # a bar is at most this thick (points)
 BAR_MIN_LENGTH = 3.0    # and at least this long
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
+CAP = 0.70              # digit height in font sizes: a letter's ink box runs from its baseline to here
 COVER_MIN = 1.0         # a shape thinner than this (points) cannot hide a glyph
 FAINT = 0.05            # paint fainter than this cannot be seen (hidden machine-read text uses 0)
 MAX_FORM_DEPTH = 8
@@ -121,6 +122,9 @@ class PageContent:
     broken: int = 0                # drawing commands skipped because they were malformed; > 0 means do not trust the page
     covered: set[int] = field(default_factory=set)   # glyphs with a filled shape or picture painted over their middle
     unsure: dict[int, str] = field(default_factory=dict)  # glyphs that may not show: why ("faint", "cut", "layer", "note")
+    pieces: list[Line] = field(default_factory=list)  # small parts of bigger paint nobody can read: a short stroke in a
+                                   # big path, a big path showing only through a small clip, a fill through clipped text
+    notes: list[tuple[float, float, float, float]] = field(default_factory=list)  # notes a viewer draws on top
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -163,6 +167,8 @@ class _GState:
     transfer: bool = False          # a transfer function is on: it may turn any colour white
     group_fill: float = 1.0         # see-through share of the transparency groups this is drawn inside
     group_stroke: float = 1.0
+    blend: bool = False             # a blend mode other than Normal: white may print dark, any colour may vanish
+    clip_glyphs: tuple = ()         # boxes of hidden letters (render mode 7) in the clip: paint now draws them
 
     def copy(self) -> "_GState":
         return _GState(**self.__dict__)
@@ -222,7 +228,10 @@ class _Walker:
         self.root = ink.document_root(reader_or_writer)
         self.layer_off = 0             # inside this many layers that are off
         self.layer_unsure = 0          # inside this many layers the reader cannot work out
-        self.text_clip: list | None = None   # glyph boxes of text drawn in a clipping mode (4-7) since BT
+        self.text_clip: list | None = None   # (box, shows) of text drawn in a clipping mode (4-7) since BT
+        self.ink_boxes: list = []      # per glyph: the box its ink can reach (None for a blank)
+        self.fills: list = []          # filled areas in drawing order, for text painted in the colour under it
+        self.text_lum: dict[int, float] = {}   # lightness of each visible letter
 
     # ------------------------------------------------------------ fonts
     def _font(self, resources, name) -> Font | None:
@@ -369,14 +378,15 @@ class _Walker:
                     clip_next = op            # the path becomes the clip when it is next painted or ended
                 elif op == b"sh":
                     if not self.layer_off:    # a shading fills the whole clip (or page) like a filled box
-                        self._cover(gs.clip or self.out.mediabox, gs)
+                        self._cover(gs.clip or self.out.mediabox, gs, part=True)
+                        self._fill_under(gs.clip or self.out.mediabox, None, gs)
+                        self._paint_clip_glyphs(gs, OpRef(stream, index))
                 # ---- XObjects and images
                 elif op == b"Do":
                     self._do(operands[0], resources, stream, gs, depth)
                 elif op == b"INLINE IMAGE":
                     corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
-                    self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
-                    self._cover(_bbox(corners), gs)
+                    self._image(_bbox(corners), OpRef(stream, index), gs)
             except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError, OverflowError):
                 self.out.broken += 1          # an operand of the wrong type: skip it, and say the page is broken
         for _, layer in mc_stack:             # marked content left open at the end of a stream ends with it
@@ -399,6 +409,10 @@ class _Walker:
         for key in ("/TR", "/TR2"):
             if key in state:
                 gs.transfer = str(state[key]) not in ("/Identity", "/Default")
+        if "/BM" in state:
+            modes = state["/BM"].get_object()
+            modes = modes if isinstance(modes, list) else [modes]
+            gs.blend = not modes or any(str(m) not in ("/Normal", "/Compatible") for m in modes)
 
     @staticmethod
     def _props(operands, resources):
@@ -424,9 +438,11 @@ class _Walker:
 
     def _end_text_clip(self, gs: _GState) -> None:
         """Text drawn in modes 4-7 adds its outline to the clip at ET: later marks show only inside the letters."""
-        boxes, self.text_clip = self.text_clip, None
-        if not boxes:
+        shown, self.text_clip = self.text_clip, None
+        if not shown:
             return
+        boxes = [box for box, _ in shown]
+        gs.clip_glyphs = gs.clip_glyphs + tuple(box for box, shows in shown if not shows)
         polys = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, y0, x1, y1 in boxes]
         gs.outlines = gs.outlines + (ink.outline(polys, False),)
         gs.clip = _intersect(gs.clip, _bbox([p for poly in polys for p in poly]))
@@ -439,7 +455,7 @@ class _Walker:
             return tm
         data = _string_bytes(string)
         size, th = gs.font_size, gs.h_scale
-        visible = _text_shows(gs) and not self.layer_off
+        visible = (_text_shows(gs) or gs.blend and gs.render_mode not in (3, 7)) and not self.layer_off
         for char_no, gc in enumerate(font.decode(data)):
             trm = mul(mul((size * th, 0, 0, size, 0, gs.rise), tm), gs.ctm)
             if gc.box is not None:
@@ -450,16 +466,25 @@ class _Walker:
             box = _bbox(corners)
             shows = visible and _inside_clip(box, gs.clip)
             if gs.render_mode >= 4 and self.text_clip is not None:
-                self.text_clip.append(box)
-            if shows and (gc.ch is None or gc.ch.strip()):
+                self.text_clip.append((box, shows))
+            blank = gc.ch is not None and not gc.ch.strip()
+            ix0, iy0, ix1, iy1 = gc.box if gc.box is not None else (0.0, 0.0, gc.width, CAP)
+            ink_box = None if blank else _bbox([apply(trm, x, y) for x, y in ((ix0, iy0), (ix1, iy0), (ix0, iy1), (ix1, iy1))])
+            if shows and not blank:
                 why = "drawn" if gc.code in font.unfollowed else "turned" if font.turned else \
                     "layer" if self.layer_unsure else "faint" if _text_faint(gs) else \
-                    "colour" if _colour_unknown(gs) else "mask" if gs.soft_mask or gs.transfer else \
+                    "colour" if _colour_unknown(gs) else "mask" if gs.soft_mask or gs.transfer or gs.blend else \
                     "cut" if ink.clip_test(box, gs.clip, gs.outlines) != "in" else None
                 if why:
                     self.out.unsure[self.glyph_count] = why
+                lum = gs.stroke_lum if gs.render_mode in (1, 5) else gs.fill_lum
+                if lum is not None:
+                    self.text_lum[self.glyph_count] = lum
             elif gs.render_mode in (0, 2, 4, 6) and gs.fill_white and gs.fill_alpha > FAINT and not self.layer_off:
                 self._cover(box, gs)          # an opaque white letter or box hides what was drawn under it
+                if ink_box is not None:
+                    self._cover(ink_box, gs, part=True)
+            self.ink_boxes.append(ink_box)
             tm_ctm = mul(tm, gs.ctm)
             eff_size = abs(size) * (tm_ctm[2] ** 2 + tm_ctm[3] ** 2) ** 0.5
             origin = apply(trm, 0, 0)
@@ -506,30 +531,72 @@ class _Walker:
         if stroked:
             x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2
         w, h = x1 - x0, y1 - y0
-        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white)) and not self.layer_off and \
+        white = (filled and gs.fill_white) or (not filled and gs.stroke_white)
+        visible = not (white and not gs.blend) and not self.layer_off and \
             (gs.fill_alpha if filled else gs.stroke_alpha) > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip)
         if filled and not self.layer_off:
-            self._cover((x0, y0, x1, y1), gs)
+            polys = [sub for sub in path if len(sub) >= 3]
+            outline = ink.outline(polys, op in (b"f*", b"B*", b"b*"))
+            self._cover((x0, y0, x1, y1), gs, part=True, outline=outline)
+            self._fill_under((x0, y0, x1, y1), outline, gs)
+        if not self.layer_off:
+            self._paint_clip_glyphs(gs, ref)
         if stroked and not self.layer_off and gs.stroke_alpha > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip):
             self._stroke_cover(path, pen)
-        kind = None
-        if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
-            kind, thickness = "hbar", h
-        elif w <= THIN_MAX and h >= BAR_MIN_LENGTH:
-            kind, thickness = "vbar", w
-        elif stroked and len(points) >= 2 and max(w, h) <= SMALL_PATH_MAX:
-            if len(points) == 2:
-                kind, thickness = "bar", pen
-            else:
-                kind, thickness = "path", pen
-        if kind is None and max(w, h) <= SMALL_PATH_MAX and min(w, h) > 0:
-            kind, thickness = "shape", min(w, h)     # a letter or sign drawn as a shape: nothing can read it, but it is there
+        kind, thickness = _kind(w, h, stroked, len(points), pen)
         if kind is None:
             self.out.drawn.append(Line(kind="big", bbox=(x0, y0, x1, y1), thickness=pen, points=tuple(points), op=ref,
                                        start=start, visible=visible))
+            if visible:
+                self._pieces(path, (x0, y0, x1, y1), gs, stroked, pen, ref, start)
             return
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
                                    points=tuple(points), op=ref, start=start, visible=visible))
+
+    def _pieces(self, path, box, gs: _GState, stroked: bool, pen: float, ref: OpRef, start: int) -> None:
+        """A big path can still put a small mark next to the math: one short part of it (a stroke through a minus sign
+        drawn with a far-away dot), or the little of it a small clip lets through."""
+        parts = []
+        if len(path) > 1:
+            for sub in path:
+                if sub:
+                    b = _bbox(sub)
+                    parts.append(((b[0] - pen / 2, b[1] - pen / 2, b[2] + pen / 2, b[3] + pen / 2), sub))
+        if gs.clip is not None:
+            shown = _intersect(gs.clip, box)
+            if shown[2] - shown[0] <= SMALL_PATH_MAX and shown[3] - shown[1] <= SMALL_PATH_MAX:
+                parts = [(shown, [p for sub in path for p in sub])]
+        for b, pts in parts:
+            if gs.clip is not None:
+                b = _intersect(gs.clip, b)
+            w, h = b[2] - b[0], b[3] - b[1]
+            if w < 0 or h < 0 or max(w, h) > SMALL_PATH_MAX:
+                continue
+            kind, thickness = _kind(w, h, stroked, len(pts), pen)
+            self.out.pieces.append(Line(kind=kind or "shape", bbox=b, thickness=thickness or pen, points=tuple(pts),
+                                        op=ref, start=start, visible=True))
+
+    def _paint_clip_glyphs(self, gs: _GState, ref: OpRef) -> None:
+        """Paint through a clip made of hidden letters draws those letters: they are marks nobody has read."""
+        for b in gs.clip_glyphs:
+            self.out.pieces.append(Line(kind="shape", bbox=b, thickness=min(b[2] - b[0], b[3] - b[1]),
+                                        points=(), op=ref, start=ref.index, visible=True))
+
+    def _image(self, box, ref: OpRef, gs: _GState) -> None:
+        self.out.images.append(Image(box, ref))
+        self._cover(box, gs, part=True)
+        self._fill_under(box, None, gs)
+        self._paint_clip_glyphs(gs, ref)
+
+    def _fill_under(self, box, outline, gs: _GState) -> None:
+        """Keep the filled areas text may later be printed on, with their lightness when it is known and solid."""
+        if box[2] - box[0] < hiding.BAND_MIN or box[3] - box[1] < hiding.BAND_MIN or gs.fill_alpha <= FAINT:
+            return
+        lum = gs.fill_lum if not gs.blend and gs.fill_alpha >= 1 - FAINT and not gs.soft_mask else None
+        polys, even_odd = outline if outline is not None else (None, False)
+        if outline is not None and polys is not None and ink.is_plain_rect([list(p) for p in polys]):
+            polys = None
+        self.fills.append((self.glyph_count, box, lum, polys, even_odd))
 
     @staticmethod
     def _clip(path, gs: _GState, clip_next) -> None:
@@ -557,18 +624,26 @@ class _Walker:
             if any(ink.near_segment(centre, a, b, pen / 2) for a, b in segments):
                 self.out.covered.add(g.i)
 
-    def _cover(self, box: tuple[float, float, float, float], gs: _GState) -> None:
+    def _cover(self, box: tuple[float, float, float, float], gs: _GState, part: bool = False,
+               outline=None) -> None:
         """A filled shape or a picture painted after a glyph and over its middle may hide it (a white box over a
-        digit, a picture pasted over an answer). The reader does not trust readings that use such a glyph."""
+        digit, a picture pasted over an answer). With part, paint over only some of a letter's ink counts too: two
+        white specks on the upright of a + leave a minus sign. The reader does not trust readings that use it."""
         if gs.fill_alpha <= FAINT or not _inside_clip(box, gs.clip):
             return
         x0, y0, x1, y1 = box
-        if x1 - x0 < COVER_MIN or y1 - y0 < COVER_MIN:
+        if x1 - x0 < COVER_MIN and y1 - y0 < COVER_MIN or not part and (x1 - x0 < COVER_MIN or y1 - y0 < COVER_MIN):
             return
-        for g in self.out.glyphs:
+        polys, even_odd = outline if outline is not None else (None, False)
+        shown = _intersect(gs.clip, box)
+        for g, ink_box in zip(self.out.glyphs, self.ink_boxes):
+            if g.i in self.out.covered:
+                continue
             gx0, gy0, gx1, gy1 = g.bbox
             cx, cy = (gx0 + gx1) / 2, (gy0 + gy1) / 2
             if x0 <= cx <= x1 and y0 <= cy <= y1 and x1 - x0 >= 0.5 * (gx1 - gx0) and y1 - y0 >= 0.5 * (gy1 - gy0):
+                self.out.covered.add(g.i)
+            elif part and ink_box is not None and g.visible and hiding.part_hidden(shown, polys, even_odd, ink_box):
                 self.out.covered.add(g.i)
 
     def _do(self, name, resources, stream, gs: _GState, depth: int) -> None:
@@ -585,8 +660,7 @@ class _Walker:
             return                            # a picture or form in a layer that is off is not drawn
         if subtype == "/Image":
             corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
-            self.out.images.append(Image(_bbox(corners), OpRef(stream, -1)))
-            self._cover(_bbox(corners), gs)
+            self._image(_bbox(corners), OpRef(stream, -1), gs)
             return
         if subtype != "/Form":
             return
@@ -690,6 +764,18 @@ def _colour_unknown(gs: _GState) -> bool:
     return fill and stroke
 
 
+def _kind(w: float, h: float, stroked: bool, n_points: int, pen: float) -> tuple[str | None, float]:
+    if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
+        return "hbar", h
+    if w <= THIN_MAX and h >= BAR_MIN_LENGTH:
+        return "vbar", w
+    if stroked and n_points >= 2 and max(w, h) <= SMALL_PATH_MAX:
+        return ("bar" if n_points == 2 else "path"), pen
+    if max(w, h) <= SMALL_PATH_MAX and min(w, h) > 0:
+        return "shape", min(w, h)     # a letter or sign drawn as a shape: nothing can read it, but it is there
+    return None, pen
+
+
 def _intersect(clip, box):
     if clip is None:
         return box
@@ -732,12 +818,21 @@ def read_page(doc, page, page_number: int) -> PageContent:
     except (KeyError, TypeError, ValueError, AttributeError):
         pass
     walker.walk(content, resources, (), _GState(clip=page_box))
+    out = walker.out
+    for i in hiding.same_colour(walker.text_lum, {i: _centre(b) for i, b in enumerate(walker.ink_boxes) if b},
+                                walker.fills):
+        out.unsure.setdefault(i, "band")
     for x0, y0, x1, y1 in ink.note_boxes(page):  # a viewer draws notes on top of the page
+        out.notes.append((x0, y0, x1, y1))
         for g in walker.out.glyphs:
             cx, cy = (g.bbox[0] + g.bbox[2]) / 2, (g.bbox[1] + g.bbox[3]) / 2
             if g.visible and x0 <= cx <= x1 and y0 <= cy <= y1:
                 walker.out.unsure.setdefault(g.i, "note")
     return walker.out
+
+
+def _centre(b) -> tuple[float, float]:
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
 
 
 def read_pages(pdf_bytes: bytes, pages: list[int] | None = None) -> list[PageContent]:

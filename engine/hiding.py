@@ -1,0 +1,59 @@
+"""Ways paint can hide or change a letter that a glance at the text alone misses, found by trying hard to make the
+engine say something wrong:
+
+- A small box painted over only part of a letter: two white specks over the upright of a + leave a minus sign.
+- A letter painted in the same colour as the band under it: grey text on a grey band cannot be seen.
+
+Each one only makes the reader unsure of a letter; none of them changes what is read.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from . import ink
+
+Box = tuple[float, float, float, float]
+
+PART_MIN = 0.1        # paint over at least this share of a letter's width and of its height may change its shape
+GRID = 7              # sample points across a letter's ink box when the paint is not a plain rectangle
+CONTRAST = 0.2        # text this close in lightness (0 black, 1 white) to the band under it cannot be seen
+BAND_MIN = 3.0        # a filled area smaller than this (points) is not a band text can sit on
+
+
+def part_hidden(paint: Box, polys, even_odd: bool, letter: Box) -> bool:
+    """Does the paint reach over a real share of the letter's ink box (not only its middle)?"""
+    x0, y0 = max(paint[0], letter[0]), max(paint[1], letter[1])
+    x1, y1 = min(paint[2], letter[2]), min(paint[3], letter[3])
+    lw, lh = letter[2] - letter[0], letter[3] - letter[1]
+    if lw <= 0 or lh <= 0 or x1 - x0 < PART_MIN * lw or y1 - y0 < PART_MIN * lh:
+        return False
+    if polys is None or ink.is_plain_rect([list(p) for p in polys]):
+        return True
+    pts = [(letter[0] + lw * (i + 0.5) / GRID, letter[1] + lh * (j + 0.5) / GRID)
+           for i in range(GRID) for j in range(GRID)]
+    corners = [p for poly in polys for p in poly]
+    return any(ink._inside_polys(p, polys, even_odd) for p in pts) or \
+        any(letter[0] < x < letter[2] and letter[1] < y < letter[3] for x, y in corners)
+
+
+def same_colour(text_lum: dict[int, float], centres: dict[int, tuple[float, float]], fills: list) -> set[int]:
+    """Letters whose colour is too close to the last filled area painted under them before them.
+    fills: (glyphs drawn before it, box, lightness or None, outline polygons or None, even-odd)."""
+    if not text_lum or not fills:
+        return set()
+    seq = np.array([f[0] for f in fills])
+    box = np.array([f[1] for f in fills], dtype=float)
+    lum = np.array([np.nan if f[2] is None else f[2] for f in fills], dtype=float)
+    out = set()
+    for i, t in text_lum.items():
+        cx, cy = centres[i]
+        hit = np.nonzero((seq <= i) & (box[:, 0] <= cx) & (box[:, 2] >= cx) & (box[:, 1] <= cy) & (box[:, 3] >= cy))[0]
+        under = next((lum[k] for k in hit[::-1] if _holds(fills[k], cx, cy)), np.nan)
+        if not np.isnan(under) and abs(under - t) < CONTRAST:
+            out.add(i)
+    return out
+
+
+def _holds(fill, x: float, y: float) -> bool:
+    polys, even_odd = fill[3], fill[4]
+    return polys is None or ink._inside_polys((x, y), polys, even_odd)

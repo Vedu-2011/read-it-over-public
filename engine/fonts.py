@@ -10,12 +10,14 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, StreamObject
+from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, StreamObject
 
 from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
+ASCENT_RANGE = (0.7, 1.3)   # a text font's ascent, em; digits reach about 0.72
+DESCENT_FLOOR = -0.6
 # Digits and signs whose meaning changes a number or a sum. When the font's text map and its own glyph name
 # disagree on one of these (the shape is an 8, the map says 3), the engine cannot know which is drawn.
 CHECKED_CHARS = frozenset("0123456789+-=<>().,/%\u2212\u00d7\u00f7")
@@ -93,6 +95,8 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     default_width = float(descendant.get("/DW", 1000)) / 1000.0
     ascent, descent = _ascent_descent(descendant.get("/FontDescriptor"), 0.001)
     to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
+    encoding = font_obj.get("/Encoding")
+    encoding = encoding.get_object() if encoding is not None else None
     return Font(
         resource=resource,
         name=str(font_obj.get("/BaseFont", resource))[1:],
@@ -105,6 +109,9 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         ascent=ascent,
         descent=descent,
         has_unicode_map=bool(to_unicode),
+        # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
+        # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.
+        no_text=not (isinstance(encoding, NameObject) and str(encoding) == "/Identity-H"),
     )
 
 
@@ -117,12 +124,12 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
     encoding = _simple_encoding(font_obj, subtype)
     to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
     if is_type3:
-        boxes, unfollowed = _type3_boxes(font_obj, encoding, font_matrix)
+        boxes, unfollowed, painting = _type3_boxes(font_obj, encoding, font_matrix)
         ys = [b[1] for b in boxes.values()] + [b[3] for b in boxes.values()]
         ascent = max(ys) if ys else DEFAULT_ASCENT
         descent = min(ys) if ys else DEFAULT_DESCENT
     else:
-        boxes, unfollowed = {}, frozenset()
+        boxes, unfollowed, painting = {}, frozenset(), frozenset()
         ascent, descent = _ascent_descent(font_obj.get("/FontDescriptor"), 0.001)
     name = str(font_obj.get("/BaseFont", font_obj.get("/Name", resource)))
     return Font(
@@ -138,12 +145,23 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         descent=descent,
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
-        disputed=_disputed(to_unicode, encoding, every=_builtin_encoding(font_obj) is not None
-                           and not _is_embedded(font_obj)),
+        disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
+        | _painted_blanks(to_unicode, encoding, painting),
         no_text=not is_type3 and _picture_font(font_obj),
         unfollowed=unfollowed,
         turned=is_type3 and _turning_matrix(font_matrix),
     )
+
+
+def _painted_blanks(to_unicode: dict[int, str], encoding: dict[int, str], painting: frozenset[int]) -> frozenset[int]:
+    """Type3 codes whose character is a space or nothing but whose drawing paints: a "space" that draws a white box
+    over a digit or a bar through a minus sign. The reader cannot say what such a mark is."""
+    out = set()
+    for code in painting:
+        text = to_unicode[code] if code in to_unicode else GLYPH_NAMES.get(encoding.get(code, ""))
+        if text is not None and not text.strip():
+            out.add(code)
+    return frozenset(out)
 
 
 def _turning_matrix(fm: list[float]) -> bool:
@@ -223,10 +241,14 @@ def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
     if ascent <= 0 and "/FontBBox" in descriptor:
         bbox = [float(v) for v in descriptor["/FontBBox"]]
         ascent, descent = bbox[3] * scale, bbox[1] * scale
-    if ascent <= 0:
-        ascent = DEFAULT_ASCENT
     if descent >= 0:
         descent = DEFAULT_DESCENT if descent == 0 else -descent
+    # The box decides what a clip or a white box hides, so a font that claims its letters sit far below the baseline
+    # or end below the height of a digit is not believed.
+    if not ASCENT_RANGE[0] <= ascent <= ASCENT_RANGE[1]:
+        ascent = DEFAULT_ASCENT
+    if descent < DESCENT_FLOOR:
+        descent = DEFAULT_DESCENT
     return ascent, descent
 
 
@@ -248,11 +270,13 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
             base = _agree(base, builtin)
     elif builtin is not None:
         base = dict(builtin)
-    elif subtype in ("Type1", "TrueType", "MMType1") and not _is_symbolic(font_obj):
-        base = dict(STANDARD_ENCODINGS["StandardEncoding"])
+    elif subtype in ("Type1", "TrueType", "MMType1") and (not _is_symbolic(font_obj) or not _is_embedded(font_obj)):
+        base = dict(STANDARD_ENCODINGS["StandardEncoding"])   # a font the viewer supplies draws by its own encoding
     if differences:
         # Symbol or ZapfDingbats the viewer supplies has only its own glyphs: a name it lacks draws something else
-        known = set(builtin.values()) if builtin is not None and not _is_embedded(font_obj) else None
+        # and a text font the viewer supplies has only the usual Latin glyphs
+        known = None if _is_embedded(font_obj) or subtype == "Type3" else \
+            set(builtin.values()) if builtin is not None else _LATIN_NAMES
         code = 0
         for item in differences:
             item = item.get_object() if hasattr(item, "get_object") else item
@@ -265,6 +289,20 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
                     base.pop(code, None)
                 code += 1
     return base
+
+
+_LATIN_CHARS = frozenset(GLYPH_NAMES.get(name) for enc in STANDARD_ENCODINGS.values() for name in enc.values())
+
+
+class _LatinNames:
+    """The glyph names a text font the viewer supplies has: plain standard names for the usual Latin characters.
+    A made-up form (twooldstyle, uni0032, two.alt) may not exist in it, so the viewer draws something else."""
+    def __contains__(self, name: str) -> bool:
+        return "." not in name and not re.fullmatch(r"uni[0-9A-Fa-f]{4}|u[0-9A-Fa-f]{4,6}", name) \
+            and GLYPH_NAMES.get(name) in _LATIN_CHARS
+
+
+_LATIN_NAMES = _LatinNames()
 
 
 def _agree(named: dict[int, str], builtin: dict[int, str]) -> dict[int, str]:
@@ -372,16 +410,17 @@ def _parse_to_unicode(stream_ref) -> dict[int, str]:
 
 
 def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]
-                 ) -> tuple[dict[int, tuple[float, float, float, float]], frozenset[int]]:
+                 ) -> tuple[dict[int, tuple[float, float, float, float]], frozenset[int], frozenset[int]]:
     """Tight glyph boxes, mapped through the FontMatrix: where the CharProc's own drawing puts ink, or the box its d1
     operator claims when the drawing cannot be followed (a picture inside the glyph). The d1 box is only a promise:
     a file can claim a full-size digit and draw a small raised one."""
     procs = font_obj.get("/CharProcs")
     if procs is None:
-        return {}, frozenset()
+        return {}, frozenset(), frozenset()
     procs = procs.get_object()
     boxes: dict[int, tuple[float, float, float, float]] = {}
     unfollowed: set[int] = set()
+    painting: set[int] = set()
     for code, glyph_name in encoding.items():
         proc = procs.get("/" + glyph_name)
         if proc is None:
@@ -390,6 +429,8 @@ def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]
         ink_box = _proc_ink(proc)
         if ink_box == UNFOLLOWED:
             unfollowed.add(code)
+        if ink_box is not None:
+            painting.add(code)
         if isinstance(ink_box, tuple):
             llx, lly, urx, ury = ink_box
         else:
@@ -402,7 +443,7 @@ def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]
         xs = [fm[0] * x + fm[2] * y + fm[4] for x, y in corners]
         ys = [fm[1] * x + fm[3] * y + fm[5] for x, y in corners]
         boxes[code] = (min(xs), min(ys), max(xs), max(ys))
-    return boxes, frozenset(unfollowed)
+    return boxes, frozenset(unfollowed), frozenset(painting)
 
 
 _PATH_POINTS = {b"m": 2, b"l": 2, b"c": 6, b"v": 4, b"y": 4}
