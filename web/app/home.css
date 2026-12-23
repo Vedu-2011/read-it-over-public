@@ -448,7 +448,9 @@
   container-type: inline-size;
   background: #fff;
   box-shadow: 0 30px 90px -30px rgb(120 50 20 / 0.4);
-  will-change: transform;
+  /* No will-change here (Dec 23 2026, docs/evidence/PAINT.md): it froze the sheet's drawing scale at the close-up's
+     8.5x, so after the camera pulled back the sheet held about 490 MB of tiles, Chrome ran out of tile memory and
+     whole blocks of the screen went missing. Without it the sheet is drawn at the scale it is shown at. */
 }
 .qs-sheet img {
   display: block;
