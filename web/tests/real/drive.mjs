@@ -17,6 +17,24 @@ const [out, ...files] = args;
 const base = process.env.BASE_URL || "http://localhost:3122";
 fs.mkdirSync(out, { recursive: true });
 
+// Chrome's own CPU throttle slows the page but not its workers, and the engine runs in a worker. So with --cpu 4 each
+// worker also spins for 3 times as long as it just worked before it answers: 4 times slower, engine included.
+const slowWorker = (rate) => `;{
+  const post = self.postMessage.bind(self);
+  let mark = performance.now();
+  self.__work = 0; self.__spin = 0;
+  self.addEventListener("message", () => { mark = performance.now(); });
+  self.postMessage = (...a) => {
+    const did = performance.now() - mark;
+    const until = performance.now() + did * ${rate - 1};
+    while (performance.now() < until);
+    self.__work += did; self.__spin += did * ${rate - 1};
+    post(...a);
+    mark = performance.now();
+  };
+};
+`;
+
 const browser = await chromium.launch();
 for (const file of files) {
   const name = path.basename(file, ".pdf");
@@ -44,7 +62,13 @@ for (const file of files) {
     };
     requestAnimationFrame(tick);
   });
-  if (cpu > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: cpu });
+  if (cpu > 1) {
+    await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: cpu });
+    await context.route(/\/(engine-worker\.js|pdf\.worker\.min\.mjs)$/, async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: slowWorker(cpu) + (await res.text()) });
+    });
+  }
   try {
     await page.goto(`${base}/fix/`);
     await page.waitForLoadState("networkidle");
@@ -86,6 +110,7 @@ for (const file of files) {
       row.saved = path.join(out, `${name}${path.extname(d.suggestedFilename())}`);
       await d.saveAs(row.saved);
     }
+    if (cpu > 1) row.workers = await Promise.all(page.workers().map((w) => w.evaluate(() => [self.location.pathname.split("/").pop(), Math.round(self.__work), Math.round(self.__spin)]).catch(() => null)));
     row.longestTaskMs = await page.evaluate((t) => Math.max(0, ...window.__long.filter(([s]) => s >= t).map(([, d]) => d)), t0);
     row.longestGapMs = Math.round(await page.evaluate(() => window.__gap));
     await page.evaluate(() => window.scrollTo(0, 0));
