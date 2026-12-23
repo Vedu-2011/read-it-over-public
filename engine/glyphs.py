@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import math
 from dataclasses import asdict, dataclass, field
 
@@ -23,6 +24,7 @@ IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 THIN_MAX = 2.0          # a bar is at most this thick (points)
 BAR_MIN_LENGTH = 3.0    # and at least this long
+GAMMA_RANGE = (0.9, 2.6)  # CalGray / CalRGB gammas real files use; others change how dark a colour looks
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
 CAP = 0.70              # digit height in font sizes: a letter's ink box runs from its baseline to here
 COVER_MIN = 1.0         # a shape thinner than this (points) cannot hide a glyph
@@ -163,6 +165,7 @@ class _GState:
     stroke_lum: float | None = 0.0
     fill_cs_def: object = None      # the colour space array, for Indexed palettes and tint functions
     stroke_cs_def: object = None
+    dashed: bool = False            # strokes are drawn as dashes: an outline-only letter may show only in parts
     soft_mask: bool = False         # a soft mask is on: what shows depends on another drawing
     transfer: bool = False          # a transfer function is on: it may turn any colour white
     group_fill: float = 1.0         # see-through share of the transparency groups this is drawn inside
@@ -198,7 +201,7 @@ def _colorspace_kind(name, resources) -> str:
     """DeviceGray / DeviceRGB / DeviceCMYK / Separation / DeviceN / Pattern / Indexed / Other."""
     name_str = str(name)[1:] if str(name).startswith("/") else str(name)
     if name_str in ("DeviceGray", "DeviceRGB", "DeviceCMYK", "Pattern", "G", "RGB", "CMYK"):
-        return {"G": "DeviceGray", "RGB": "DeviceRGB", "CMYK": "DeviceCMYK"}.get(name_str, name_str)
+        return _device({"G": "DeviceGray", "RGB": "DeviceRGB", "CMYK": "DeviceCMYK"}.get(name_str, name_str), resources)
     spaces = resources.get("/ColorSpace") if resources is not None else None
     cs = spaces.get_object().get(name) if spaces is not None else None
     if cs is None:
@@ -210,11 +213,24 @@ def _colorspace_kind(name, resources) -> str:
     if family == "ICCBased":
         n = int(cs[1].get_object().get("/N", 0))
         return {1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK"}.get(n, "Other")
-    if family == "CalGray":
-        return "DeviceGray"
-    if family in ("CalRGB", "Lab"):
-        return "DeviceRGB" if family == "CalRGB" else "Lab"
+    if family in ("CalGray", "CalRGB"):
+        gamma = cs[1].get_object().get("/Gamma") if len(cs) > 1 else None
+        gammas = gamma if isinstance(gamma, list) else [gamma] if gamma is not None else []
+        if any(not isinstance(g, (int, float)) or not GAMMA_RANGE[0] <= float(g) <= GAMMA_RANGE[1] for g in gammas):
+            return "Other"                    # a strange gamma can turn dark grey into nearly white
+        return "DeviceGray" if family == "CalGray" else "DeviceRGB"
+    if family == "Lab":
+        return "Lab"
     return family
+
+
+def _device(kind: str, resources) -> str:
+    """A page may swap a device colour space for its own (/DefaultGray, /DefaultRGB, /DefaultCMYK): then the colour
+    numbers no longer say how dark the paint is."""
+    spaces = resources.get("/ColorSpace") if resources is not None else None
+    if kind.startswith("Device") and spaces is not None and "/Default" + kind[6:] in spaces.get_object():
+        return "Other"
+    return kind
 
 
 class _Walker:
@@ -288,12 +304,15 @@ class _Walker:
                     self._ext_gstate(operands[0], resources, gs)
                 elif op == b"w":
                     gs.line_width = _num(operands[0])
+                elif op == b"d":
+                    pattern = operands[0] if operands and isinstance(operands[0], list) else []
+                    gs.dashed = any(_num(v) > 0 for v in pattern)
                 elif op in (b"cs", b"CS"):
                     _set_space(gs, op == b"cs", _colorspace_kind(operands[0], resources),
                                ink.colour_def(operands[0], resources))
                 elif op in (b"g", b"rg", b"k", b"G", b"RG", b"K"):
                     fill = op in (b"g", b"rg", b"k")
-                    kind = _CS_FOR_OP[op]
+                    kind = _device(_CS_FOR_OP[op], resources)
                     setattr(gs, "fill_cs" if fill else "stroke_cs", kind)
                     _set_colour(gs, fill, kind, operands)
                 elif op in (b"sc", b"scn", b"SC", b"SCN"):
@@ -371,10 +390,10 @@ class _Walker:
                 elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
                     self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index,
                                 flat)
-                    self._clip(path, gs, clip_next)
+                    self._clip(path, gs, clip_next, flat)
                     path, flat, path_start, clip_next = [], [], None, False
                 elif op == b"n":
-                    self._clip(path, gs, clip_next)
+                    self._clip(path, gs, clip_next, flat)
                     path, flat, path_start, clip_next = [], [], None, False
                 elif op in (b"W", b"W*"):
                     clip_next = op            # the path becomes the clip when it is next painted or ended
@@ -408,6 +427,12 @@ class _Walker:
             gs.stroke_alpha = _num(state["/CA"]) * gs.group_stroke
         if "/SMask" in state:
             gs.soft_mask = str(state["/SMask"]) != "/None"
+        if "/LW" in state:
+            gs.line_width = _num(state["/LW"])
+        if "/D" in state:
+            dash = state["/D"].get_object()
+            pattern = dash[0].get_object() if isinstance(dash, list) and dash else []
+            gs.dashed = isinstance(pattern, list) and any(_num(v) > 0 for v in pattern)
         for key in ("/TR", "/TR2"):
             if key in state:
                 gs.transfer = str(state[key]) not in ("/Identity", "/Default")
@@ -446,7 +471,7 @@ class _Walker:
         boxes = [box for box, _ in shown]
         gs.clip_glyphs = gs.clip_glyphs + tuple(box for box, shows in shown if not shows)
         polys = [[(x0, y0), (x1, y0), (x1, y1), (x0, y1)] for x0, y0, x1, y1 in boxes]
-        gs.outlines = gs.outlines + (ink.outline(polys, False),)
+        gs.outlines = gs.outlines + ((None, False),)   # the letters' outlines, not their boxes: cannot be tested
         gs.clip = _intersect(gs.clip, _bbox([p for poly in polys for p in poly]))
 
     def _show(self, string, gs: _GState, tm: Matrix, ref: OpRef, mcid: int | None) -> Matrix:
@@ -476,7 +501,8 @@ class _Walker:
                 why = "drawn" if gc.code in font.unfollowed else "turned" if font.turned else \
                     "layer" if self.layer_unsure else "faint" if _text_faint(gs) else \
                     "colour" if _colour_unknown(gs) else "mask" if gs.soft_mask or gs.transfer or gs.blend else \
-                    "cut" if ink.clip_test(box, gs.clip, gs.outlines) != "in" else None
+                    "dash" if gs.dashed and gs.render_mode in (1, 2, 5, 6) else \
+                    "cut" if ink.clip_test(box, gs.clip, gs.outlines, ink_box) != "in" else None
                 if why:
                     self.out.unsure[self.glyph_count] = why
                 lum = gs.stroke_lum if gs.render_mode in (1, 5) else gs.fill_lum
@@ -616,12 +642,12 @@ class _Walker:
         self.fills.append((self.glyph_count, box, lum, polys, even_odd))
 
     @staticmethod
-    def _clip(path, gs: _GState, clip_next) -> None:
+    def _clip(path, gs: _GState, clip_next, flat=None) -> None:
         points = [p for sub in path for p in sub]
         if not clip_next or not points:
             return
         gs.clip = _intersect(gs.clip, _bbox(points))
-        polys = [sub for sub in path if len(sub) >= 2]
+        polys = [sub for sub in (flat or path) if len(sub) >= 2]     # the curve itself, not its control points
         if not ink.is_plain_rect(polys):
             gs.outlines = gs.outlines + (ink.outline(polys, clip_next == b"W*"),)
 
@@ -718,14 +744,29 @@ class _BadNumbers(logging.Handler):
             self.count += 1
 
 
+# A backslash in a string that pypdf keeps as a plain "\\" but a viewer reads another way: an octal code
+# above \377 (a viewer keeps the low 8 bits) or a backslash before a letter that is not an escape (a viewer
+# drops the backslash). The look-behind makes sure the backslash is not itself escaped.
+_ODD_ESCAPE = re.compile(rb"(?<!\\)(?:\\\\)*\\(?:[4-7][0-7]{2}|[^nrtbf()\\0-7\r\n])")
+
+
+def _odd_escapes(content) -> int:
+    try:
+        raw = content.get_data()
+    except Exception:  # noqa: BLE001 (no raw bytes to check: walk() still parses the stream itself)
+        return 0
+    return len(_ODD_ESCAPE.findall(raw)) if b"\\" in raw else 0
+
+
 def _parse(content):
+    odd = _odd_escapes(content)
     logger = logging.getLogger("pypdf.generic._base")
     counter, level = _BadNumbers(), logger.level
     logger.addHandler(counter)
     if not logger.isEnabledFor(logging.WARNING):
         logger.setLevel(logging.WARNING)
     try:
-        return content.operations, counter.count
+        return content.operations, counter.count + odd
     finally:
         logger.removeHandler(counter)
         logger.setLevel(level)

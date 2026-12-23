@@ -19,6 +19,9 @@ PALE = 0.9           # paint this light (0 black, 1 white) is very hard to see o
 THIN_ALPHA = 0.25    # paint this see-through is very hard to see
 CORE = 0.25          # the middle of a glyph box: this share is trimmed off each side before testing a clip
 MAX_CLIP_POINTS = 2000   # a clip outline with more corners than this is not tested point by point
+INK_TRIM = 0.08      # a clip may graze this share of a letter's ink box on each side
+CLIP_GRID = 9        # test points across a letter's ink box, each way
+CLIP_AREA = 0.9      # one part of a clip outline must cover this share of the letter's ink box
 _COMPONENTS = {"DeviceGray": 1, "DeviceRGB": 3, "DeviceCMYK": 4}
 
 
@@ -333,19 +336,67 @@ def core_points(box: Box) -> list[Point]:
     return [(a, b), (c, b), (a, d), (c, d), ((a + c) / 2, (b + d) / 2)]
 
 
-def clip_test(box: Box, clip: Box | None, outlines) -> str:
-    """'in' when the middle of the box is wholly inside every clip, else 'unsure' (part or all of it is cut)."""
-    pts = core_points(box)
+def clip_test(box: Box, clip: Box | None, outlines, ink_box: Box | None = None) -> str:
+    """'in' when the letter's ink (or, when its ink box is not known, the middle of its box) is wholly inside every
+    clip, else 'unsure' (part or all of it is cut). A clip that cuts the top bar off a 7 leaves a different mark."""
+    if ink_box is not None and ink_box[2] > ink_box[0] and ink_box[3] > ink_box[1]:
+        dx, dy = (ink_box[2] - ink_box[0]) * INK_TRIM, (ink_box[3] - ink_box[1]) * INK_TRIM
+        test = (ink_box[0] + dx, ink_box[1] + dy, ink_box[2] - dx, ink_box[3] - dy)
+        pts = [(test[0] + (test[2] - test[0]) * i / (CLIP_GRID - 1), test[1] + (test[3] - test[1]) * j / (CLIP_GRID - 1))
+               for i in range(CLIP_GRID) for j in range(CLIP_GRID)]
+    else:
+        test, pts = None, core_points(box)
     if clip is not None:
         cx0, cy0, cx1, cy1 = clip
         if not all(cx0 <= x <= cx1 and cy0 <= y <= cy1 for x, y in pts):
             return "unsure"
     for polys, even_odd in outlines:
         if polys is None:
-            return "unsure"               # too many corners to test
+            return "unsure"               # too many corners, or the outline of letters: cannot be tested
         if not all(_inside_polys(p, polys, even_odd) for p in pts):
             return "unsure"
+        if test is not None and max(_area_in(poly, test) for poly in polys) < CLIP_AREA * _box_area(test):
+            return "unsure"               # many small pieces can sit on every test point and still hide the letter
     return "in"
+
+
+def _box_area(box: Box) -> float:
+    return (box[2] - box[0]) * (box[3] - box[1])
+
+
+def _area_in(poly, box: Box) -> float:
+    """Area of one closed outline inside a box (Sutherland-Hodgman)."""
+    pts = list(poly)
+    for edge in range(4):
+        if not pts:
+            return 0.0
+        out = []
+        for k in range(len(pts)):
+            a, b = pts[k - 1], pts[k]
+            ina, inb = _keeps(a, box, edge), _keeps(b, box, edge)
+            if inb:
+                if not ina:
+                    out.append(_cross(a, b, box, edge))
+                out.append(b)
+            elif ina:
+                out.append(_cross(a, b, box, edge))
+        pts = out
+    n = len(pts)
+    return abs(sum(pts[k][0] * pts[(k + 1) % n][1] - pts[(k + 1) % n][0] * pts[k][1] for k in range(n))) / 2
+
+
+def _keeps(p: Point, box: Box, edge: int) -> bool:
+    return (p[0] >= box[0], p[0] <= box[2], p[1] >= box[1], p[1] <= box[3])[edge]
+
+
+def _cross(a: Point, b: Point, box: Box, edge: int) -> Point:
+    if edge < 2:
+        x = box[0] if edge == 0 else box[2]
+        t = (x - a[0]) / (b[0] - a[0])
+        return (x, a[1] + t * (b[1] - a[1]))
+    y = box[1] if edge == 2 else box[3]
+    t = (y - a[1]) / (b[1] - a[1])
+    return (a[0] + t * (b[0] - a[0]), y)
 
 
 def outline(polys: list[list[Point]], even_odd: bool):
@@ -366,8 +417,13 @@ def near_segment(p: Point, a: Point, b: Point, reach: float) -> bool:
     return (px - qx) ** 2 + (py - qy) ** 2 <= reach * reach
 
 
+_UNDRAWN_WITHOUT_PICTURE = ("/Link", "/Popup")   # notes a viewer draws nothing for when they bring no picture
+_NOTE_POINTS = ("/InkList", "/Vertices", "/L", "/QuadPoints")
+
+
 def note_boxes(page) -> list[Box]:
-    """Boxes of the notes (annotations) a viewer draws on top of the page: those with a picture and not hidden."""
+    """Boxes of the notes (annotations) a viewer draws on top of the page and does not hide. A note without its own
+    picture still shows: viewers draw squares, circles, ink lines and form values from the note's own numbers."""
     out = []
     annots = page.get("/Annots")
     try:
@@ -376,11 +432,27 @@ def note_boxes(page) -> list[Box]:
             a = ref.get_object()
             flags = int(a.get("/F", 0))
             ap = a.get("/AP")
-            if flags & 2 or flags & 32 or ap is None or "/N" not in ap.get_object():
+            has_picture = ap is not None and "/N" in ap.get_object()
+            if flags & 2 or flags & 32 or not has_picture and str(a.get("/Subtype")) in _UNDRAWN_WITHOUT_PICTURE:
                 continue                  # hidden, not shown on screen, or nothing to draw
             x0, y0, x1, y1 = (float(v) for v in a["/Rect"])
-            out.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+            xs, ys = [x0, x1], [y0, y1]
+            for key in _NOTE_POINTS if not has_picture else ():
+                xs, ys = _note_points(a.get(key), xs, ys)
+            out.append((min(xs), min(ys), max(xs), max(ys)))
     except (KeyError, TypeError, ValueError, AttributeError):
         return out
     return out
+
+
+def _note_points(value, xs: list[float], ys: list[float]) -> tuple[list[float], list[float]]:
+    """Add the points a note draws through (they may reach past its box)."""
+    if value is None:
+        return xs, ys
+    value = value.get_object()
+    flat = []
+    for v in value:
+        v = v.get_object()
+        flat += [float(n) for n in v] if isinstance(v, list) else [float(v)]
+    return xs + flat[0::2], ys + flat[1::2]
 

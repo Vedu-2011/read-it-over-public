@@ -146,7 +146,7 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
         disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
-        | _painted_blanks(to_unicode, encoding, painting),
+        | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset()),
         no_text=not is_type3 and _picture_font(font_obj),
         unfollowed=unfollowed,
         turned=is_type3 and _turning_matrix(font_matrix),
@@ -154,12 +154,12 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
 
 
 def _painted_blanks(to_unicode: dict[int, str], encoding: dict[int, str], painting: frozenset[int]) -> frozenset[int]:
-    """Type3 codes whose character is a space or nothing but whose drawing paints: a "space" that draws a white box
-    over a digit or a bar through a minus sign. The reader cannot say what such a mark is."""
+    """Type3 codes whose drawing and character disagree: a "space" that paints (a white box over a digit, a bar
+    through a minus sign), or a "2" whose drawing paints nothing (or is missing). The reader cannot say what shows."""
     out = set()
-    for code in painting:
+    for code in set(painting) | set(encoding) | set(to_unicode):
         text = to_unicode[code] if code in to_unicode else GLYPH_NAMES.get(encoding.get(code, ""))
-        if text is not None and not text.strip():
+        if text is not None and bool(text.strip()) != (code in painting):
             out.add(code)
     return frozenset(out)
 
@@ -448,8 +448,8 @@ def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]
 
 _PATH_POINTS = {b"m": 2, b"l": 2, b"c": 6, b"v": 4, b"y": 4}
 _PAINT = {b"f", b"F", b"f*", b"S", b"s", b"B", b"B*", b"b", b"b*"}
-_HARMLESS = {b"d0", b"d1", b"w", b"J", b"j", b"M", b"d", b"ri", b"i", b"gs", b"h", b"W", b"W*",
-             b"g", b"G", b"rg", b"RG", b"k", b"K", b"cs", b"CS", b"sc", b"scn", b"SC", b"SCN", b"BMC", b"BDC", b"EMC"}
+# A colour or a clip inside a glyph's drawing can make it paint white or nothing, so those are not followed either.
+_HARMLESS = {b"d0", b"d1", b"w", b"J", b"j", b"M", b"d", b"ri", b"i", b"gs", b"h", b"BMC", b"BDC", b"EMC"}
 
 
 UNFOLLOWED = "unfollowed"

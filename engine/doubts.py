@@ -197,6 +197,7 @@ UNSURE_WHY = {
     "colour": "some of this text is painted in a colour the reader cannot work out, so it may not show",
     "mask": "some of this text is drawn through a mask or a colour change that may hide it",
     "drawn": "a letter here is drawn by a small picture inside the font that the reader cannot follow",
+    "dash": "some of this text is drawn as a dashed outline, so parts of it may not show",
     "band": "some of this text is the same colour as the paint under it, so it may not show",
     "turned": "this font turns or mirrors its letters, so a 6 may show as a 9",
 }
