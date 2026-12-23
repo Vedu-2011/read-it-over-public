@@ -25,13 +25,12 @@ const stops = await p.stops();
 fs.mkdirSync(path.join(out, "shot"), { recursive: true });
 fs.writeFileSync(path.join(out, "stops.json"), JSON.stringify(stops, null, 1));
 
-/** Hide the tab (another tab in front) and show it again. */
+/** Freeze the page and wake it again, as Chrome does to a background tab. Headless Chromium never really hides a page:
+ *  another tab in front, or a minimized window, leaves document.visibilityState "visible" (checked Dec 23 2026). */
 async function hideAndShow() {
-  const other = await p.ctx.newPage();
-  await other.goto("about:blank");
+  await p.cdp.send("Page.setWebLifecycleState", { state: "frozen" });
   await p.page.waitForTimeout(HIDDEN_MS);
-  await other.close();
-  await p.page.bringToFront();
+  await p.cdp.send("Page.setWebLifecycleState", { state: "active" });
 }
 
 const t0 = Date.now();

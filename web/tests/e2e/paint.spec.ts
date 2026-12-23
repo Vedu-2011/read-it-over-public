@@ -18,14 +18,19 @@ test.beforeEach(async ({ page }) => {
   await stubSpeech(page);
 });
 
-/** Wheel down or up like a trackpad until the page is at y. */
+/** Wheel down or up like a trackpad until the page is at y. Smooth scrolling lags, so it waits for the page to settle
+ *  before measuring what is left (otherwise wheel steps pile up and overshoot). */
 async function wheelTo(page: Page, y: number, step = 140) {
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 60; i++) {
     const left = y - (await page.evaluate(() => window.scrollY));
     if (Math.abs(left) < 3) return;
-    await page.mouse.wheel(0, Math.sign(left) * Math.min(Math.abs(left), step));
-    await page.waitForTimeout(16);
+    for (let sent = 0; sent < Math.abs(left); sent += step) {
+      await page.mouse.wheel(0, Math.sign(left) * Math.min(Math.abs(left) - sent, step));
+      await page.waitForTimeout(16);
+    }
+    await page.waitForFunction(() => new Promise((r) => { const a = scrollY; setTimeout(() => r(Math.abs(scrollY - a) < 1), 120); }), null, { polling: 150 });
   }
+  throw new Error(`could not scroll to ${Math.round(y)}`);
 }
 
 /** Page y of a point in the Question 16 film, 0 = start, 1 = end. */
@@ -36,18 +41,25 @@ async function filmY(page: Page, at: number) {
   }, at);
 }
 
-/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is on screen and not clipped away. */
+/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is revealed: on screen, not
+ *  clipped away, and (for "four fourths") slid up into its window. This reads the page, not the screen, so it cannot
+ *  see a dropped tile; the tile check is the cc trace above and scripts/paint-probe.mjs + paint-diff.py. */
 async function wordsShown(page: Page) {
   return page.evaluate(() => {
-    const els = [document.querySelector(".qs-wide .qs-big"), ...document.querySelectorAll(".qs-wide .qs-tag")] as HTMLElement[];
-    return els.map((el) => {
-      const r = el.getBoundingClientRect();
+    const inView = (r: DOMRect) => r.width > 4 && r.height > 4 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    const big = document.querySelector<HTMLElement>(".qs-wide .qs-big")!;
+    const bigShown = [...big.querySelectorAll<HTMLElement>(".qs-clip")].every((clip) => {
+      const win = clip.getBoundingClientRect();
+      const r = clip.firstElementChild!.getBoundingClientRect();
+      return inView(r) && r.top >= win.top - 2 && r.bottom <= win.bottom + 2;
+    });
+    const tags = [...document.querySelectorAll<HTMLElement>(".qs-wide .qs-tag")].map((el) => {
       const cs = getComputedStyle(el);
-      const onScreen = r.width > 4 && r.height > 4 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
       // the reveal clips the words from the right; shown = the right inset is no longer 100%
       const clipped = /inset\([^)]*\b100%/.test(cs.clipPath);
-      return { words: el.textContent?.trim(), shown: onScreen && !clipped && Number(cs.opacity) > 0.9 && cs.visibility === "visible" };
+      return { words: el.textContent?.trim(), shown: inView(el.getBoundingClientRect()) && !clipped && Number(cs.opacity) > 0.9 && cs.visibility === "visible" };
     });
+    return [{ words: big.textContent?.trim(), shown: bigShown && getComputedStyle(big).opacity === "1" }, ...tags];
   });
 }
 
@@ -69,7 +81,7 @@ test("no layer holds more than about 4 screens of tiles after the Question 16 cl
     }
   };
   const layers = await traceLayers(cdp, nudge);
-  expect(layers.length, "the cc trace returned no layers").toBeGreaterThan(0);
+  expect(layers.length, "the cc trace returned too few layers to trust").toBeGreaterThan(3);
   const limit = MAX_SCREENS * screenBytes(W, H, DPR);
   const tooBig = layers.filter((l) => l.bytes > limit).map((l) => `layer ${l.id} ${l.w}x${l.h} drawn at ${l.scale.toFixed(2)}x holds ${(l.bytes / 2 ** 20).toFixed(0)} MB`);
   expect(tooBig, `limit ${(limit / 2 ** 20).toFixed(0)} MB per layer`).toEqual([]);
@@ -79,21 +91,17 @@ test("no layer holds more than about 4 screens of tiles after the Question 16 cl
   expect(words.filter((w) => !w.shown), "words missing at rest").toEqual([]);
 });
 
-test("all five sets of words are back at rest after a fast scroll up and down and the tab is hidden and shown", async ({ page }) => {
+test("all five sets of words are revealed at rest after a fast scroll up and down and a freeze and wake", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(800);
   await wheelTo(page, await filmY(page, 0.975), 600);
   await wheelTo(page, await filmY(page, 0.5), 600);
   await wheelTo(page, await filmY(page, 0.975), 600);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  // what Chrome does to a background tab; headless Chromium cannot really hide a page
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
   await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  await cdp.send("Page.setWebLifecycleState", { state: "active" });
   await page.waitForTimeout(REST_MS);
   await expect(page.locator(".qs-wide")).toHaveAttribute("data-part", "fixed");
   await expect.poll(async () => (await wordsShown(page)).filter((w) => !w.shown).map((w) => w.words), { timeout: 5_000 }).toEqual([]);

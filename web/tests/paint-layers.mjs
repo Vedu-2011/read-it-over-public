@@ -10,17 +10,29 @@ export const screenBytes = (w, h, dpr) => w * h * dpr * dpr * 4;
 /** @param {import("@playwright/test").CDPSession} cdp
  *  @param {() => Promise<void>} nudge makes the page draw a frame (a snapshot is only written when a frame is drawn)
  *  @returns {Promise<{ id: number, w: number, h: number, bytes: number, scale: number }[]>} largest first */
-export async function traceLayers(cdp, nudge) {
+export async function traceLayers(cdp, nudge, timeoutMs = 20000) {
   const chunks = [];
-  const done = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
   const onData = (e) => chunks.push(...e.value);
+  let timer;
+  const done = new Promise((resolve, reject) => {
+    cdp.once("Tracing.tracingComplete", resolve);
+    timer = setTimeout(() => reject(new Error("the cc trace never finished")), timeoutMs);
+  });
   cdp.on("Tracing.dataCollected", onData);
-  await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.layers", "disabled-by-default-cc.debug"] }, transferMode: "ReportEvents" });
-  await nudge();
-  await cdp.send("Tracing.end");
-  await done;
-  cdp.off("Tracing.dataCollected", onData);
-  const snap = chunks.filter((e) => /LayerTreeHostImpl/.test(e.name) && e.args?.snapshot?.active_tree).pop()?.args.snapshot;
+  try {
+    await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.layers", "disabled-by-default-cc.debug"] }, transferMode: "ReportEvents" });
+    await nudge();
+    await cdp.send("Tracing.end");
+    await done;
+  } finally {
+    clearTimeout(timer);
+    cdp.off("Tracing.dataCollected", onData);
+  }
+  // the newest snapshot of the busiest layer tree (this page's renderer), by trace time
+  const snaps = chunks.filter((e) => /LayerTreeHostImpl/.test(e.name) && e.args?.snapshot?.active_tree?.layers);
+  const pid = snaps.reduce((m, e) => m.set(e.pid, (m.get(e.pid) || 0) + 1), new Map());
+  const main = [...pid.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const snap = snaps.filter((e) => e.pid === main).sort((a, b) => a.ts - b.ts).pop()?.args.snapshot;
   if (!snap) return [];
   const scale = new Map();
   for (const t of snap.active_tiles || []) scale.set(t.layer_id, Math.max(scale.get(t.layer_id) || 0, t.contents_scale || 0));
