@@ -4,29 +4,10 @@ import experts from "@/data/experts.json";
 import { MathFrac } from "@/components/MathFrac";
 import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
 import { ExpertNotes, type ExpertData } from "@/components/ExpertNotes";
-import { FILE_SAYS } from "@/lib/hear";
+import { HowStory, STORY_SOURCE } from "@/components/how/HowStory";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
-
-const STEPS = [
-  {
-    name: "Every mark lights up.",
-    body: "Inside your browser, I read every letter, digit and line the PDF draws, with its exact spot and size on the page.",
-  },
-  {
-    name: "The math is found.",
-    body: "Position rules and a small trained finder pick out which marks are math. On Question 16 that is five fractions.",
-  },
-  {
-    name: "Each one is rebuilt, or it says “Can’t tell”.",
-    body: "The marks are put back together as a tree: a fraction with 4 on top and 4 below. A checker holds the tree up against the page. If anything doesn’t fit, it asks you instead of guessing.",
-  },
-  {
-    name: "The words go into the same PDF.",
-    body: "Each expression gets a Formula tag holding its words, in reading order. The page looks exactly the same. A web copy with real math markup comes along too.",
-  },
-];
 
 const CHECKS = [
   "Every mark is used exactly once. Nothing left over, nothing counted twice, and every fraction bar belongs to a fraction.",
@@ -34,11 +15,11 @@ const CHECKS = [
   "The words read back to the same math. “four fourths” is turned back into a tree, and it has to match the tree it came from.",
 ];
 
-function Part({ id, label, title, children, testId }: { id: string; label: string; title: string; children: React.ReactNode; testId?: string }) {
+function Part({ id, label, title, children, testId, wide }: { id: string; label: string; title: string; children: React.ReactNode; testId?: string; wide?: boolean }) {
   return (
     <section id={id} className="how-part" aria-labelledby={`${id}-h`} data-testid={testId}>
       <p className="how-label" aria-hidden="true">{label}</p>
-      <div className="how-body">
+      <div className={wide ? "how-body is-wide" : "how-body"}>
         <h2 id={`${id}-h`} className="how-h2">{title}</h2>
         {children}
       </div>
@@ -50,27 +31,13 @@ export default function HowPage() {
   return (
     <main id="main" className="how">
       <header className="how-top">
-        <h1 className="how-h1">How it works</h1>
-        <p className="how-lead">
-          A PDF keeps its math as loose characters in the order they were drawn. On New York&rsquo;s released Grade 3 test, the text
-          stored for Question 16 is <q className="how-stored">{FILE_SAYS}</q> Read It Over rebuilds each expression from where its
-          marks sit on the page, and writes the words back into the same file.
-        </p>
+        <h1 className="how-h1">How one line of math gets read.</h1>
       </header>
 
-      <Part id="steps" label="01" title="Four steps, all inside your browser">
-        <ol className="how-steps">
-          {STEPS.map((step, i) => (
-            <li key={step.name} className="how-step">
-              <span className="how-n" aria-hidden="true">{i + 1}</span>
-              <div>
-                <h3 className="how-h3">{step.name}</h3>
-                <p>{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="how-quiet">The whole thing runs in Python inside this tab. Your PDF is never uploaded.</p>
+      <Part id="story" label="01" title="One line from a real test" wide>
+        <p className="story-source">{STORY_SOURCE}. Everything below is the engine&rsquo;s own output on that page.</p>
+        <HowStory />
+        <p className="how-quiet">The whole thing runs in Python inside your browser tab. Your PDF is never uploaded.</p>
       </Part>
 
       <Part id="reader" label="02" title="Rules or a model">
