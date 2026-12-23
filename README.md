@@ -29,6 +29,25 @@ If a person has checked some words, pass them in with `--answers answers.json`
 `--mode model` builds the trees with the trained relation model instead of the rules (the default stays `rules`).
 `--fraction-style over` says 3/4 as "three over four" instead of "three fourths".
 
+## The website and the Chrome extension
+
+Both run this same engine inside the browser. The PDF is never uploaded.
+
+```
+cd web && npm ci && npm run dev                  # the site, at http://localhost:3000
+cd extension && npm install && npm run build     # then load extension/dist at chrome://extensions
+```
+
+| Folder | What is in it |
+|---|---|
+| `engine/` | Finds, reads, checks and writes the math (Python) |
+| `web/` | The website ([more](web/README.md)) |
+| `extension/` | The Chrome extension ([more](extension/README.md)) |
+| `data/` | Links to the public tests and worksheets I used. The PDFs themselves are not here |
+| `bench/` | The scoring code and the practice labels |
+| `docs/evidence/` | The reports behind every number on this page |
+| `tests/` | Engine tests |
+
 ## How it works
 
 1. `engine/glyphs.py` reads every glyph on a page: its character, box, font and the operator that draws it.
@@ -64,7 +83,7 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (762 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (779 pass, 1 known edge case marked xfail).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
@@ -138,3 +157,20 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
 - The NY 2023 grade 3 file is the DEV file. The frozen test files have not been opened.
+
+## License and other people's work
+
+My code is under the [MIT license](LICENSE). These parts are not mine and keep their own terms:
+
+- `web/public/samples/ny2023-grade3-page9.pdf`, and the pictures and question text made from it, come from the New York State
+  Education Department's 2023 released grade 3 math test. Source:
+  [New York State Education Department](https://www.nysedregents.org/ei/ei-math.html). They are here for education, and
+  [their terms](https://www.nysed.gov/terms-of-use) ask for written permission before any commercial use.
+- `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
+  Mozilla's pdf.js (Apache-2.0). Pyodide (MPL-2.0) is loaded when you fix a file.
+- The practice worksheets are openly licensed by their authors. `data/worksheets.csv` lists each one with its license.
+
+## AI use
+
+Claude helped me plan, and Claude Code and Codex wrote the code. [docs/AGENTS-LOG.md](docs/AGENTS-LOG.md) says which one did what,
+mistakes included. No AI service is called when you use the app.
