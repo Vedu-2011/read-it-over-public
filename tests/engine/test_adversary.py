@@ -16,7 +16,10 @@ HELVETICA_WIDTHS = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 
 
 def helvetica(writer):
     ref = simple_font(writer)
-    ref.get_object()[NameObject("/Widths")] = ArrayObject([NumberObject(v) for v in HELVETICA_WIDTHS])
+    # Signs past "~" need a width too, or every page with one is refused for that reason alone.
+    more = {0x96: 556, 0x97: 1000, 0xB0: 400, 0xB1: 584, 0xB2: 333, 0xB3: 333, 0xBA: 365, 0xD7: 584, 0xF7: 584}
+    widths = HELVETICA_WIDTHS + [more.get(c, 556) for c in range(32 + len(HELVETICA_WIDTHS), 256)]
+    ref.get_object()[NameObject("/Widths")] = ArrayObject([NumberObject(v) for v in widths])
     return ref
 
 

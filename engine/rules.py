@@ -406,6 +406,8 @@ class PageMath:
             right = self.bar_box(bar).x1 if bar is not None else typed[1].x1 if typed else rb.x1 + 1.2 * size
             inside = [j for j in self.atoms if j != i and rb.x1 - 0.1 * size <= self.box[j].cx <= right
                       and self.box[j].y1 <= (rb.y1 + 0.3 * size) and self.box[j].y0 >= rb.y0 - 0.2 * size]
+            if bar is None and not typed:
+                inside = self._bracket_after(i, inside)
             index = self.root_index(i)
             if bar is not None:                 # a stacked fraction under the root: both of its numbers belong inside
                 top = self.bar_box(bar)
@@ -419,6 +421,24 @@ class PageMath:
             if inside:
                 out.append((i, inside, bar))
         return out
+
+    def _bracket_after(self, i: int, inside: list[int]) -> list[int]:
+        """A root sign with no top line, typed right before a bracket: everything up to the bracket's other half is under it."""
+        size, x = self.g(i).size, self.box[i].x1
+        first = min((j for j in inside if self.box[j].cx > x), key=lambda j: self.box[j].x0, default=None)
+        if first is None or self.g(first).ch not in ("(", "["):
+            return inside
+        g, depth, out, edge = self.g(first), 0, [], self.box[first].x0
+        for j in sorted((j for j in self.atoms if j != i and self.box[j].cx > x and abs(self.g(j).origin[1] - g.origin[1]) <= 0.6 * size
+                         and self.box[j].y0 < self.box[first].y1 and self.box[j].y1 > self.box[first].y0), key=lambda j: self.box[j].x0):
+            if self.box[j].x0 - edge > GAP_ROW * size:
+                break
+            out.append(j)
+            edge = max(edge, self.box[j].x1)
+            depth += (self.g(j).ch in ("(", "[")) - (self.g(j).ch in (")", "]"))
+            if depth == 0:
+                return out
+        return inside
 
     def root_index(self, i: int) -> list[int]:
         """The small number tucked over the left arm of root sign i: the 3 of a cube root. It starts over the sign

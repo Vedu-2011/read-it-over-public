@@ -60,6 +60,10 @@ a line under it ("<" underlined is how some people type "less than or equal to")
 sign, a word cut in two, a word the engine does not know straight after or before a sum with "=" ("60 = 6 tens"), a list of answers ("x = 3 or -3"),
 a remainder, a very short drawn line inside a sum, and a sentence that goes on from the line above. In fonts, a character whose glyph name, text map
 and TrueType tables do not agree is now `unknown_symbol`, letters and signs included (it was digits and common signs only). Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
+Round 8 adds, also as `low_confidence`: the letter of the first choice after "=", "in" and capital units after a number, a lone letter or a letter ratio
+cut off before the math, a word and a dash before a number, "or less", "add 3", "half of" before a sum, a name typed against a bracket (GCF(12, 18)),
+fractions added in a column, a tall brace, and the letter O between numbers. Fonts of the kind Word and Chrome write are checked against their own file
+now (`unknown_symbol`).
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.

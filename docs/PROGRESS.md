@@ -84,6 +84,9 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
   "of" or "to" stands right before the math there.
   Round 7: 15 finds (more words beside the math, lists of answers, short blanks, and fonts whose text map or code table says something else than the
   drawing), all fixed and tested. New York and DEV readings did not change; three right extra readings on DEV-3 are "can't tell" now.
+  Round 8 (the last one allowed): 14 kinds of finds from about 540 made-up pages (choice letters after "=", units such as "in" and "Feet", letters and
+  ratios cut at the start, fractions added in a column, a typed root before a bracket, Word-style fonts), all fixed and tested. New York, DEV and DEV-3
+  readings did not change. No round came back empty, so more of these surely exist.
 
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
