@@ -84,6 +84,8 @@ function taggedWords(s: Standing): string {
 
 /** A piece of math this short ("2 2", "four fourths") never breaks across two lines; a longer one may, so it fits a phone. */
 const MARK_WHOLE_CHARS = 18;
+/** a "?" or "." right after the math stays on the math's line instead of standing alone on the next */
+const GLUED = /^[?.!,:;]/;
 
 function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: boolean }) {
   return (
@@ -92,7 +94,7 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
       <p>
         {parts.map((p, i) => (
           <Fragment key={i}>
-            {i > 0 && " "}
+            {i > 0 && (GLUED.test(p.text) ? "\u00a0" : " ")}
             {p.math ? <mark data-short={p.text.length <= MARK_WHOLE_CHARS || undefined}>{p.text}</mark> : p.text}
           </Fragment>
         ))}

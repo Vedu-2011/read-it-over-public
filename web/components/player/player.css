@@ -1606,6 +1606,10 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
+  /* "pages to check by hand" is the long one: it may take two lines instead of pushing the page wider */
+  .pl-count .pl-stat:last-child {
+    white-space: normal;
+  }
 }
 .pl-stat[data-left] .pl-count-n {
   color: var(--persimmon);
