@@ -22,6 +22,14 @@ A typed ">=" or "<=" whose two signs touch is one op leaf "≥"/"≤" with both 
 are found by their own finder rule (engine/finder.py point_runs) and read "open parenthesis minus four comma eight close parenthesis".
 `"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
 and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
+Job 040 checks (fh1, Dec 23). New `why` value `"page_commands_broken"`: the page has drawing commands with the wrong number or
+type of operands, so viewers have to guess and no reading on that page is trusted. More `low_confidence` problems
+(`engine/doubts.py`): a whole number left out in front of a fraction; turned, mirrored or squashed text; a shape or picture painted
+over part of the math; a wide gap inside a number, or two numbers side by side with no sign; a number just above a fraction's top
+(a column sum); a fraction bar that runs on into another bar (a table border drawn cell by cell). Text that cannot show is not read
+at all: clipped away, render mode 3 or 7, white, or almost fully transparent. A font whose text map and its own glyph name disagree
+on a digit or sign (the shape is an 8, the map says 3) gives that glyph no character, so the reading is `unknown_symbol`. The
+Symbol font with no /Encoding now uses Symbol's own encoding (p is π, q is θ).
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
@@ -44,6 +52,9 @@ report["pages_picture_only"]: page numbers that are one picture with no text. Th
 report["pages_not_fixed"] (fh1, job 040): `[{"page": n, "formulas": [ids], "why": "<plain words>"}]` for pages whose math was read but
 could not be tagged (today: math drawn inside a Form XObject, which the page may reuse). The app should tell the teacher these pages still
 have untagged math.
+It also lists pages whose drawing commands are broken (`why`: "some drawing commands on this page are malformed; rewriting them
+could change how the page looks, so nothing on it was tagged"); each formula there is in `formulas_skipped` with why
+`page_commands_broken`.
 
 report["pages_with_unread_drawings"] (fh1, job 040): `[{"page": n, "drawings": [{"bbox": [x0, y0, x1, y1], "kind": "table" | "diagram" |
 "picture", "marks": k}]}]` for pages that hold a drawing no reading covers: a coordinate plane, a shape, a number line, a table of

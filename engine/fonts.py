@@ -154,7 +154,7 @@ def _disputed(to_unicode: dict[int, str], encoding: dict[int, str]) -> frozenset
 
 
 def _same_sign(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text)
+    # No Unicode folding here: a superscript two named "twosuperior" whose map says "2" must stay a disagreement.
     return "-" if text in ("\u2212", "\u2010", "\u2013") else text
 
 

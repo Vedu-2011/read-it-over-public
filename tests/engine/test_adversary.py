@@ -163,3 +163,63 @@ def test_a_text_map_that_agrees_with_the_glyph_name_still_reads():
     fonts = dict(HF, **{"/F3": lambda w: simple_font(w, width=500, to_unicode={0x38: "8"})})
     c = text("Solve 3x + 7 = 2") + text("8", 158.724, 600, 12, "/F3") + text("for x.", 170)
     assert ("ok", "three x plus seven equals twenty eight") in readings(c, fonts)
+
+
+# ---- round 2 ---------------------------------------------------------------------------------------------------
+W101 = sum(HELVETICA_WIDTHS[ord(c) - 32] for c in "101") * 12 / 1000
+
+
+def test_a_raised_or_lowered_glyph_name_gives_no_plain_digit():
+    from engine.glyphnames import glyph_unicode
+    assert glyph_unicode("two.sups") is None and glyph_unicode("three.dnom") is None
+    assert glyph_unicode("two") == "2" and glyph_unicode("two.alt") == "2"
+
+
+def test_a_superscript_two_mapped_to_a_plain_2_is_never_ok():
+    fonts = {"/F1": lambda w: simple_font(w, width=500, to_unicode={0xB2: "2"})}
+    never_wrong_ok(text("x\xb2 = 9"), ["x two equals nine", "x2 equals nine", "x equals nine"], fonts)
+    for status, speech in readings(text("x\xb2 = 9"), fonts):
+        assert status != "ok", speech
+
+
+def test_a_small_digit_after_a_number_is_not_joined_into_it():
+    for drop in (0, 1, 1.5):
+        c = f"BT /F1 12 Tf 72 600 Td (101) Tj /F1 7 Tf {W101:.3f} {-drop} Td (2) Tj /F1 12 Tf 4 {drop} Td ( = 5) Tj ET\n"
+        never_wrong_ok(c, ["one thousand twelve equals five"])
+    never_wrong_ok("BT /F1 12 Tf 72 600 Td (x = 4) Tj /F1 7 Tf 27 1.5 Td (2) Tj ET\n", ["x equals forty two"])
+
+
+def test_a_number_base_written_low_does_not_split_the_number():
+    for drop in (2, 2.5):
+        c = f"BT /F1 12 Tf 72 600 Td (101) Tj /F1 7 Tf {W101:.3f} {-drop} Td (2) Tj /F1 12 Tf 4 {drop} Td ( = 5) Tj ET\n"
+        never_wrong_ok(c, ["ten one sub two equals five"])
+
+
+def test_a_power_kerned_into_its_base_is_never_dropped_with_ok():
+    w = sum(HELVETICA_WIDTHS[ord(c) - 32] for c in "y = 3x") * 12 / 1000
+    for dx in (-1.6, -2.0, -2.4):
+        c = f"BT /F1 12 Tf 72 600 Td (y = 3x) Tj /F1 7 Tf {w + dx:.3f} 5 Td (2) Tj ET\n"
+        never_wrong_ok(c, ["y equals three x"])
+
+
+def test_a_drawn_minus_sign_is_never_left_out_with_ok():
+    never_wrong_ok("70 603.5 6 1 re f\n" + text("5 + x = 2", 78), ["five plus x equals two"])
+    never_wrong_ok("0.9 w 70 604 m 76 604 l S\n" + text("5 + x = 2", 78), ["five plus x equals two"])
+
+
+def test_math_that_wraps_onto_the_next_line_is_never_ok_in_pieces():
+    cases = {
+        "seven equals twenty two": text("Solve 3x +", 72, 600) + text("7 = 22 for x.", 72, 586),
+        "three equals twelve": text("so x = 4 \xd7", 72, 600) + text("3 = 12.", 72, 586),
+        "twenty two plus y": text("Solve 3x + 7 =", 72, 600) + text("22 + y for x.", 72, 586),
+        "minus two equals twenty": text("Solve 3x + 7", 72, 600) + text("- 2 = 20 for x.", 72, 586),
+        "minus five equals seven": text("Ann had 12 apples and ate 5, so 12", 72, 600) + text("-5 = 7.", 72, 586),
+    }
+    for wrong, c in cases.items():
+        never_wrong_ok(c, [wrong, "three x plus seven", "x equals four"])
+
+
+def test_two_equations_stacked_as_a_system_still_read():
+    c = text("x + 2y = 8", 72, 600) + text("-2x + y = -6", 72, 580)
+    got = readings(c)
+    assert ("ok", "x plus two y equals eight") in got, got
