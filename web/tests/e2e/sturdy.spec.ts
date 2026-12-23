@@ -39,6 +39,10 @@ test("if the motion library never loads, the tall scenes still follow the scroll
 test("if the 3D file never loads, the still picture stays and the page keeps working", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => { // a test browser draws in software; here it passes for one with a graphics chip
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) { return real.call(this, kind); } as typeof real;
+  });
   const blocked = await blockScripts(page, /WebGLRenderer/);
   await page.goto("/");
   await expect.poll(blocked, { timeout: 15_000 }).toBeGreaterThan(0);
@@ -46,6 +50,14 @@ test("if the 3D file never loads, the still picture stays and the page keeps wor
   await expect(page.locator("[data-testid=hear-fraction] .frac-stage")).toHaveAttribute("data-live", "false");
   await expect(page.locator("[data-testid=hear-fraction] .part-top")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("where 3D is drawn in software the still picture stays, so leaving home never freezes", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  await expect(page.locator("[data-testid=hear-fraction] .part-top")).toBeVisible();
+  await expect(page.locator("[data-testid=hear-fraction] canvas")).toHaveCount(0);
 });
 
 test("the header hides on the way down but the keyboard can still reach it", async ({ page }) => {

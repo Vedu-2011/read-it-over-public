@@ -392,6 +392,7 @@ export function Player() {
 
   // ---- open a file ----
   const ticket = useRef(0); // the newest file asked for wins, even when an older one is slower to come off the disk
+  useEffect(() => () => void ticket.current++, []); // left /fix while the file was still coming off the disk: let it go
   const clean = useCallback(() => {
     ticket.current++;
     following.current = true;
@@ -730,6 +731,7 @@ export function Player() {
       setCursor(null);
       setExplore(null);
       setTouched(true);
+      setNoVoice(false);
       const own = ownText(r.id) || "nothing";
       const w = mode === "today" ? { text: own, unsure: false } : fixedWords(r, answers, own);
       const spoken = w.unsure ? `I can't tell yet. The file says: ${w.text}.` : w.text;
@@ -768,6 +770,7 @@ export function Player() {
       setCursor(null);
       setPressed(null);
       setTouched(true);
+      setNoVoice(false);
       const res = step(
         r.tree as MathNode,
         inside ? explore.path : null,

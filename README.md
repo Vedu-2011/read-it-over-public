@@ -1,7 +1,7 @@
 # Read It Over
 
 Read It Over finds the math in a worksheet PDF and writes it into the file as words a screen reader can say.
-On page 9 of the New York 2023 grade 3 released math test, question 16 asks "Which fraction is equivalent to
+On page 9 of the PDF of the New York 2023 grade 3 released math test (printed page 8), question 16 asks "Which fraction is equivalent to
 4/4?". In the original file, a screen reader gets "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
 choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.

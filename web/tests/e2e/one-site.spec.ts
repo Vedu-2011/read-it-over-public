@@ -52,13 +52,13 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     expect(Date.now() - opened).toBeLessThan(FIRST_WORDS_MS);
     await expect(page.locator(".pl-caption-word:visible").first()).toBeVisible(); // a word is lit
 
-    await page.getByTestId("type-answer").first().fill("four fourths", { timeout: 90_000 });
+    await page.getByTestId("type-answer").first().fill("four out of four", { timeout: 90_000 });
     await page.getByTestId("done-typed").first().click();
-    await expect(page.getByTestId("need").first()).toContainText("It will say: four fourths");
+    await expect(page.getByTestId("need").first()).toContainText("It will say: four out of four");
     const save = page.getByTestId("download-pdf");
     await expect(save).toBeEnabled({ timeout: 60_000 });
     const [pdf] = await Promise.all([page.waitForEvent("download"), save.click()]);
-    expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("four fourths"))).toBe(true);
+    expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("four out of four"))).toBe(true);
 
     // and on to How, and home again: nowhere to get stuck
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -155,6 +155,10 @@ test("a voice that breaks: the words keep lighting up one by one and the page sa
   // word by word along the first line, not racing down the page
   await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("15 A rule was used to create the number pattern shown below.");
   expect((await calls(page)).filter((c) => c.startsWith("speak"))).toHaveLength(1);
+  // the voice is back: a press on the math speaks and the message is gone
+  await page.evaluate(() => { window.speechSynthesis.speak = (u) => void setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 20); });
+  await page.locator('.pl-math:visible').first().click();
+  await expect(page.getByTestId("no-voice")).toHaveCount(0);
 });
 
 test("leaving /fix in the middle of a file and dropping another on home: only the new one is read", async ({ page }) => {
@@ -167,4 +171,34 @@ test("leaving /fix in the middle of a file and dropping another on home: only th
   await dropOnHome(page);
   await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
   await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+});
+
+test("leaving /fix while a slow file is still coming off the disk: it never reaches the reader", async ({ page }) => {
+  await page.addInitScript(() => {
+    const opened: string[] = [];
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    Object.assign(window, { __opened: opened, __release: () => release() });
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function (this: File) {
+      if (this.name === "mixed.pdf") await held; // a file in the cloud
+      return read.call(this);
+    };
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, m: { cmd?: string; name?: string }, t: StructuredSerializeOptions) {
+      if (m.cmd === "open") opened.push(m.name!);
+      post.call(this, m, t);
+    } as typeof post;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.join(__dirname, "..", "fixtures", "mixed.pdf"));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await expect(page.getByTestId("hear-fraction")).toBeVisible();
+  await dropOnHome(page);
+  await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
+  await page.evaluate(() => (window as unknown as { __release: () => void }).__release());
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual(["crowded.pdf"]);
 });

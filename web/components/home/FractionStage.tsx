@@ -10,10 +10,13 @@ const FractionScene = dynamic(
   { ssr: false },
 );
 
+/** Only with a real graphics chip. A browser that draws 3D in software piles up frames, and leaving the page then waits
+ *  for all of them (7 seconds or more), so there the still picture stays. */
 function webglOk() {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const fast = { failIfMajorPerformanceCaveat: true };
+    return !!(c.getContext("webgl2", fast) || c.getContext("webgl", fast));
   } catch {
     return false;
   }
@@ -24,6 +27,7 @@ function webglOk() {
 export function FractionStage({ split, live: allowLive }: { split: boolean; live: boolean }) {
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
+  const [seen, setSeen] = useState(true); // off the screen the scene rests
   const [shot, setShot] = useState<PartId | null>(null);
   const box = useRef<HTMLSpanElement>(null);
 
@@ -45,6 +49,13 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     else window.addEventListener(INTRO_DONE_EVENT, start, { once: true });
     return () => { window.removeEventListener(INTRO_DONE_EVENT, start); if (usedIdle) window.cancelIdleCallback?.(idle); else window.clearTimeout(idle); };
   }, [allowLive]);
+
+  useEffect(() => {
+    if (!live || !box.current) return;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [live]);
 
   // lean toward the pointer (mouse only)
   useEffect(() => {
@@ -73,7 +84,7 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
       </span>
       {live && (
         <span className="frac-live" aria-hidden="true">
-          <FractionScene onReady={() => setReady(true)} only={shot ? [shot] : undefined} shot={!!shot} />
+          <FractionScene onReady={() => setReady(true)} only={shot ? [shot] : undefined} shot={!!shot} moving={seen} />
         </span>
       )}
     </span>

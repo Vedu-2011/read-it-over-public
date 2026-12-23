@@ -146,9 +146,10 @@ function FirstFrame({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-export default function FractionScene({ onReady, only, shot }: { onReady?: () => void; only?: PartId[]; shot?: boolean }) {
+export default function FractionScene({ onReady, only, shot, moving = true }: { onReady?: () => void; only?: PartId[]; shot?: boolean; moving?: boolean }) {
   return (
     <Canvas
+      frameloop={moving ? "always" : "never"}
       dpr={[1, 2]}
       scene={{ environmentIntensity: 0.32 }}
       camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV }}

@@ -72,8 +72,9 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
   let started = false;
   let fellBack = false;
   const onFail = () => {
-    if (stopped) return; // stopped lines report an error too, and by then another line may be speaking
-    if (started || fellBack) { finish(); return; }
+    // stopped lines report an error too, and by then another line may be speaking or the timer may be playing this one
+    if (stopped || fellBack) return;
+    if (started) { finish(); return; }
     // the voice failed before saying anything (no voices installed, synthesis error): keep the motion going
     fellBack = true;
     synth.cancel();
