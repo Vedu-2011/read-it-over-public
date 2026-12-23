@@ -12,16 +12,20 @@ from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, StreamObject
 
-from .fontfile import own_encoding
-from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
+from .fontfile import other_drawing, own_encoding
+from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING, raised_or_lowered
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
 ASCENT_RANGE = (0.7, 1.3)   # a text font's ascent, em; digits reach about 0.72
 DESCENT_FLOOR = -0.6
-# Digits and signs whose meaning changes a number or a sum. When the font's text map and its own glyph name
-# disagree on one of these (the shape is an 8, the map says 3), the engine cannot know which is drawn.
-CHECKED_CHARS = frozenset("0123456789+-=<>().,/%\u2212\u00d7\u00f7")
+# One sign with two code points. Anything else on which the font's text map and its own glyph name disagree (the shape
+# is an 8, the map says 3; the shape is a root sign, the map says space) is a sign the engine cannot vouch for.
+_ONE_SIGN = {"\u2212": "-", "\u2010": "-", "\u2011": "-", "\u2013": "-", "\u00ad": "-", "\u00a0": " ", "\u2009": " ",
+             "\u200a": " ", "\u2002": " ", "\u2003": " ", "\u202f": " ", "\u00b5": "\u03bc", "\u2126": "\u03a9",
+             "\u2206": "\u0394", "\u2219": "\u00b7", "\u22c5": "\u00b7", "\u2044": "/", "\u2215": "/",
+             "\u2019": "'", "\u2018": "'", "\u02c9": "\u00af", "\ufb01": "fi", "\ufb02": "fl", "\ufb00": "ff",
+             "\ufb03": "ffi", "\ufb04": "ffl", "\u2223": "|", "\u03d5": "\u03c6"}
 
 
 @dataclass(frozen=True)
@@ -149,7 +153,9 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         has_unicode_map=bool(to_unicode),
         disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
         | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset())
-        | (_not_in_the_font(encoding, own, _builtin_encoding(font_obj) is not None) if own else frozenset()),
+        | (_not_in_the_font(encoding, own, _builtin_encoding(font_obj) is not None) if own else frozenset())
+        | (_two_tables(font_obj, own[0]) if own else frozenset())
+        | (_other_drawing(font_obj, to_unicode, encoding) if subtype == "TrueType" else frozenset()),
         no_text=not is_type3 and _picture_font(font_obj),
         unfollowed=unfollowed,
         turned=is_type3 and _turning_matrix(font_matrix),
@@ -181,6 +187,35 @@ def _not_in_the_font(encoding: dict[int, str], own: tuple[dict[int, str], frozen
                      if name not in names and (ch := GLYPH_NAMES.get(name)) is not None and ch.strip() and ch not in have)
 
 
+def _two_tables(font_obj, table: dict[int, str]) -> frozenset[int]:
+    """A font marked as plain text whose file names no encoding: some viewers draw by the usual table and not by the one
+    inside the font, so a code on which the two differ has no sure reading. (LaTeX marks its fonts as symbols.)"""
+    enc = font_obj.get("/Encoding")
+    enc = enc.get_object() if enc is not None else None
+    named = enc is not None and (not isinstance(enc, DictionaryObject) or "/BaseEncoding" in enc)
+    if named or _builtin_encoding(font_obj) is not None or not _flags(font_obj) & 32:
+        return frozenset()
+    given, code = set(), 0
+    for item in (enc.get("/Differences") or []) if enc is not None else []:
+        item = item.get_object() if hasattr(item, "get_object") else item
+        if isinstance(item, NameObject):
+            given.add(code)
+            code += 1
+        else:
+            code = int(item)
+    usual = STANDARD_ENCODINGS["StandardEncoding"]
+    return frozenset(c for c in set(table) | set(usual)
+                     if c not in given and GLYPH_NAMES.get(table.get(c, "")) != GLYPH_NAMES.get(usual.get(c, "")))
+
+
+def _other_drawing(font_obj, to_unicode: dict[int, str], encoding: dict[int, str]) -> frozenset[int]:
+    used = {code: ch for code, name in encoding.items() if (ch := GLYPH_NAMES.get(name)) is not None and ch.strip()}
+    if to_unicode:
+        used = {code: ch for code, ch in used.items() if code in to_unicode}
+    return other_drawing(font_obj, used, _is_symbolic(font_obj), bool(to_unicode),
+                         lambda a, b: _same_sign(a) == _same_sign(b))
+
+
 def _turning_matrix(fm: list[float]) -> bool:
     """True when a Type3 FontMatrix turns the letters or mirrors them left to right. A flip upside down alone (d < 0)
     is how many makers draw their glyphs (top-down coordinates), so it stays allowed; anything else that turns a 6
@@ -200,19 +235,18 @@ def _missing_width(font_obj) -> float:
 
 
 def _disputed(to_unicode: dict[int, str], encoding: dict[int, str], every: bool = False) -> frozenset[int]:
-    """Codes where the text map and the glyph name name different things and one of them is a digit or sign.
-    On the 34 real files this never happens; the 15 disagreements there are letters, spaces and private marks.
+    """Codes where the text map and the glyph name name different things (a map that says nothing for a drawn letter
+    included), or where the name says a small raised or lowered form and the map the plain one ("two.sups" and "2").
     every: a Symbol or ZapfDingbats font the viewer supplies draws by its encoding alone, so any disagreement counts,
     and a mapped code with no name in the encoding draws something the map cannot vouch for."""
     out = set()
     for code, text in to_unicode.items():
-        named = GLYPH_NAMES.get(encoding.get(code, ""))
+        name = encoding.get(code, "")
+        named = GLYPH_NAMES.get(name)
         if named is None:
-            if every and text.strip():
+            if text.strip() and (every or raised_or_lowered(name)):
                 out.add(code)
-            continue
-        a, b = _same_sign(named), _same_sign(text)
-        if a != b and (every or a in CHECKED_CHARS or b in CHECKED_CHARS):
+        elif _same_sign(named) != _same_sign(text):
             out.add(code)
     return frozenset(out)
 
@@ -265,7 +299,7 @@ def _no_private_marks(to_unicode: dict[int, str], font_obj, encoding: dict[int, 
 
 def _same_sign(text: str) -> str:
     # No Unicode folding here: a superscript two named "twosuperior" whose map says "2" must stay a disagreement.
-    return "-" if text in ("\u2212", "\u2010", "\u2011", "\u2013") else text
+    return _ONE_SIGN.get(text, text)
 
 
 def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
@@ -369,12 +403,13 @@ def _builtin_encoding(font_obj: DictionaryObject) -> dict[int, str] | None:
     return None
 
 
-def _is_symbolic(font_obj: DictionaryObject) -> bool:
+def _flags(font_obj: DictionaryObject) -> int:
     descriptor = font_obj.get("/FontDescriptor")
-    if descriptor is None:
-        return False
-    flags = int(descriptor.get_object().get("/Flags", 0) or 0)
-    return bool(flags & 4) and not bool(flags & 32)
+    return 0 if descriptor is None else int(descriptor.get_object().get("/Flags", 0) or 0)
+
+
+def _is_symbolic(font_obj: DictionaryObject) -> bool:
+    return _flags(font_obj) & 36 == 4
 
 
 def _parse_cid_widths(w_array) -> dict[int, float]:

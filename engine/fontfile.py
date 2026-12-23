@@ -1,4 +1,4 @@
-"""What an embedded Type 1 font says about itself: which code draws which glyph name.
+"""What an embedded font says about itself: which code draws which glyph name.
 
 Many LaTeX worksheets name no encoding in the PDF, because the font file inside carries its own. Without it every such
 glyph is unknown. Only the tables are read (never the drawings), and anything odd gives None: the engine never guesses.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .glyphnames import STANDARD_ENCODINGS
+from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS
 
 # The first 229 standard names of a compact font (Adobe Technical Note 5176, Appendix A) and the joined letters. The others are
 # old-style and small raised forms, which are left unknown on purpose.
@@ -181,3 +181,120 @@ def _codes(data: bytes, at: int) -> list[tuple[int, int]]:
 
 def _codes_end(data: bytes, at: int) -> int:
     return at + 2 + data[at + 1] * (1 if data[at] & 0x7F == 0 else 2)
+
+
+# TrueType. The file has its own tables from a code (or a character) to a drawing, and often the drawing's name.
+WINDOWS_ORDER = 29      # in the common Windows fonts, drawing number = character code - 29 all through plain ASCII
+
+
+def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool, same) -> frozenset[int]:
+    """Codes of an embedded TrueType font whose drawing is not known to be the character the PDF's encoding says.
+    Three signs: the font's tables lead to two different drawings, the drawing's own name is another character, or
+    (when the PDF has no text map) nothing in the font says what the drawing is. same(a, b): the two texts are one sign."""
+    descriptor = font_obj.get("/FontDescriptor")
+    descriptor = descriptor.get_object() if descriptor is not None else {}
+    if "/FontFile2" not in descriptor or not chars:
+        return frozenset()
+    try:
+        data = descriptor["/FontFile2"].get_object().get_data()
+        tables = _tables(data)
+        maps = _code_maps(tables.get(b"cmap", b""))
+        names = _drawing_names(tables.get(b"post", b""))
+    except Exception:                  # a broken font file says nothing: with no text map either, nothing vouches for it
+        return frozenset() if mapped else frozenset(chars)
+    by_char = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))]
+    out = set()
+    for code, ch in chars.items():
+        if len(ch) != 1:
+            continue
+        found = {_drawing(m, ord(ch)) for m in by_char}
+        if (3, 0) in maps:
+            found.add(_drawing(maps[3, 0], 0xF000 + code) or _drawing(maps[3, 0], code))
+        if (1, 0) in maps:
+            try:
+                at = code if symbolic else ch.encode("mac_roman")[0]
+            except UnicodeEncodeError:
+                at = -1
+            if at >= 0 and (at < 127 or not by_char):
+                found.add(_drawing(maps[1, 0], at))
+        found.discard(0)
+        name = GLYPH_NAMES.get(names.get(min(found), "")) if found else None
+        if len(found) > 1 or (name is not None and not same(name, ch)):
+            out.add(code)
+        elif not found:                # no drawing at all: the viewer shows an empty box or nothing
+            if maps or not mapped:
+                out.add(code)
+        elif name is None and not by_char and not mapped and min(found) != code - WINDOWS_ORDER:
+            out.add(code)
+    return frozenset(out)
+
+
+def _tables(data: bytes) -> dict[bytes, bytes]:
+    out = {}
+    for k in range(int.from_bytes(data[4:6], "big")):
+        row = data[12 + 16 * k:28 + 16 * k]
+        at, size = int.from_bytes(row[8:12], "big"), int.from_bytes(row[12:16], "big")
+        out[row[:4]] = data[at:at + size]
+    return out
+
+
+def _code_maps(cmap: bytes) -> dict[tuple[int, int], bytes]:
+    out = {}
+    for k in range(int.from_bytes(cmap[2:4], "big")):
+        row = cmap[4 + 8 * k:12 + 8 * k]
+        out[int.from_bytes(row[:2], "big"), int.from_bytes(row[2:4], "big")] = cmap[int.from_bytes(row[4:8], "big"):]
+    return out
+
+
+def _drawing(table: bytes, code: int) -> int:
+    """The drawing number for one code (0: none). Table forms 0, 4, 6 and 12."""
+    def two(at: int) -> int:
+        return int.from_bytes(table[at:at + 2], "big")
+
+    def four(at: int) -> int:
+        return int.from_bytes(table[at:at + 4], "big")
+
+    form = two(0)
+    if form == 0:
+        return table[6 + code] if 0 <= code < 256 and 6 + code < len(table) else 0
+    if form == 6:
+        return two(10 + 2 * (code - two(6))) if 0 <= code - two(6) < two(8) else 0
+    if form == 12:
+        for k in range(min(four(12), 65536)):
+            first, last = four(16 + 12 * k), four(20 + 12 * k)
+            if first <= code <= last:
+                return four(24 + 12 * k) + code - first
+        return 0
+    if form != 4 or code > 0xFFFF:
+        return 0
+    size = two(6)                      # twice the number of ranges
+    for k in range(0, size, 2):
+        if two(14 + k) < code:
+            continue
+        first, shift, jump = two(16 + size + k), two(16 + 2 * size + k), 16 + 3 * size + k
+        if first > code:
+            return 0
+        if two(jump) == 0:
+            return (code + shift) & 0xFFFF
+        number = two(jump + two(jump) + 2 * (code - first))
+        return (number + shift) & 0xFFFF if number else 0
+    return 0
+
+
+def _drawing_names(post: bytes) -> dict[int, str]:
+    """Drawing number -> name, from a form 2 name table (the others carry no names of their own)."""
+    if post[:4] != b"\0\2\0\0":
+        return {}
+    count = int.from_bytes(post[32:34], "big")
+    spelled, at = [], 34 + 2 * count
+    while at < len(post):
+        spelled.append(post[at + 1:at + 1 + post[at]].decode("latin-1"))
+        at += 1 + post[at]
+    out = {}
+    for k in range(count):
+        n = int.from_bytes(post[34 + 2 * k:36 + 2 * k], "big")
+        if 3 <= n <= 97:               # the usual Macintosh order: 3 is the space, then plain ASCII
+            out[k] = f"uni{n + 29:04X}"
+        elif 0 <= n - 258 < len(spelled):
+            out[k] = spelled[n - 258]
+    return out
