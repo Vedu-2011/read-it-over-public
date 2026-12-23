@@ -562,10 +562,12 @@
   background: color-mix(in oklab, var(--persimmon) 9%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--persimmon) 45%, transparent);
 }
+/* the tag sits just above the box, so it never hides what a person needs to describe */
 .pl-drawing-tag {
   position: absolute;
-  left: 6px;
-  top: 6px;
+  left: 0;
+  bottom: calc(100% + 4px);
+  white-space: nowrap;
   padding: 0.2em 0.55em;
   border-radius: 5px;
   font-size: max(12px, 1.7cqw);

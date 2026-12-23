@@ -14,7 +14,7 @@ import { Controls } from "./Controls";
 import { Needs } from "./Needs";
 import { Finish } from "./Finish";
 import { picturePages, type FullReport } from "./report";
-import { fixedScript, fixedWords, matchSpot, todayScript, wordRect, type Line, type Mode, type Spot } from "./script";
+import { cueTarget, fixedScript, fixedWords, matchSpot, todayScript, wordRect, type Line, type Mode, type Spot } from "./script";
 import { partRect, step, type Key, type MathNode } from "./explore";
 import { readFrom, sayOnce, type Cursor } from "./voice";
 import { useEngineDoc } from "./useEngineDoc";
@@ -435,7 +435,7 @@ export function Player() {
     setLive("Ready for another worksheet.");
   }, [e, stop]);
 
-  const cueId = !touched ? (all.find((r) => r.status === "ok")?.id ?? null) : null;
+  const cueId = useMemo(() => (!touched && doc ? cueTarget(doc.texts, all) : null), [touched, doc, all]);
   const ready = !!readings && (today.length > 0 || fixedLines.length > 0);
 
   // ---- screens ----

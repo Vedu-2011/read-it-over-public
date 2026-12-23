@@ -185,3 +185,22 @@ export function wordRect(p: Piece, from: number, to: number): Rect {
   const b = Math.max(a, Math.min(1, to / p.text.length));
   return [p.rect[0] + w * a, p.rect[1], p.rect[0] + w * b, p.rect[3]];
 }
+
+/** How much room (PDF points) the "Press to hear" cue needs to the right of the math. */
+export const CUE_ROOM_PT = 150;
+
+/** The first readable piece of math with nothing to its right on its line, so the cue never covers other marks.
+ *  Falls back to null: no cue is better than a cue sitting on top of an answer choice. */
+export function cueTarget(pages: PageText[], readings: Reading[]): string | null {
+  for (const r of readings) {
+    if (r.status !== "ok") continue;
+    const b = r.bbox as Rect;
+    const blocks = (o: Rect) => o[1] < b[3] && o[3] > b[1] && o[0] >= b[2] - 1 && o[0] < b[2] + CUE_ROOM_PT;
+    // a closing "?" or "." right after the math is small enough for the cue to sit over
+    const items = (pages[r.page - 1]?.items ?? []).filter((it) => it.str.trim() && !/^[\s?.,;:!)]+$/.test(it.str)).map(itemRect);
+    const others = readings.filter((o) => o.id !== r.id && o.page === r.page).map((o) => o.bbox as Rect);
+    // text that belongs to this piece of math (its own glyphs) is not in the way
+    if (![...items.filter((it) => !insideBox(it, b)), ...others].some(blocks)) return r.id;
+  }
+  return null;
+}

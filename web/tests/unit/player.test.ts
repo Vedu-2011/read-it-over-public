@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
-import { fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
 
@@ -66,6 +66,20 @@ describe("scripts", () => {
     const r = wordRect(line.pieces[0], 0, 5);
     expect(r[0]).toBe(60);
     expect(r[2]).toBeCloseTo(60 + 180 * (5 / 31));
+  });
+});
+
+describe("Press to hear cue", () => {
+  it("sits on the first math with room to its right (a closing ? is fine)", () => {
+    expect(cueTarget([page], readings)).toBe("p1-e1");
+  });
+  it("skips math with an answer choice right next to it, and gives up rather than cover marks", () => {
+    const b = q16.bbox as number[];
+    const crowded: PageText = { page: 1, items: [...page.items, { str: "A. 2/4", x: b[2] + 12, y: b[1], w: 30, h: 12 }] };
+    const onlyFirst = [q16];
+    expect(cueTarget([crowded], onlyFirst)).toBeNull();
+    const unsure = readings.map((r, i) => (i === 0 ? { ...r, status: "cant_tell" as const } : r));
+    expect(cueTarget([page], unsure)).not.toBe("p1-e1");
   });
 });
 
