@@ -73,6 +73,24 @@ test("math printed too close for a finger: big buttons under the page, and a tap
   await page.context().close();
 });
 
+test("while the voice plays I can scroll to the finish and it does not pull me back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await page.getByTestId("play").click();
+  await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(1);
+  const again = page.getByTestId("again");
+  await page.mouse.move(900, 500);
+  for (let i = 0; i < 60 && !(await again.isVisible() && (await again.boundingBox())!.y < 800); i++) await page.mouse.wheel(0, 400);
+  const heard = (await spoken(page)).length;
+  await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(heard + 1); // still reading
+  await expect(again).toBeInViewport();
+  await again.click();
+  await expect(page.getByTestId("choose")).toBeVisible();
+});
+
 test("keyboard only on a longer file: jump to what I can't tell, type the words, hear them, and they are in the PDF (SAMPLE: first reading forced)", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);

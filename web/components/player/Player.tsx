@@ -144,6 +144,7 @@ export function Player() {
   }, [moreEl]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState(false);
+  const following = useRef(true); // the page scrolls along with the voice
   const [cursor, setCursor] = useState<Played | null>(null);
   const [pressed, setPressed] = useState<{
     id: string;
@@ -233,6 +234,7 @@ export function Player() {
 
   const onPlay = useCallback(() => {
     if (playing) return stop();
+    following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
       // start with the page on the screen, or the last one that is ready before it
@@ -330,6 +332,27 @@ export function Player() {
     };
   }, [cursor, byMode]);
 
+  // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
+  // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
+  useEffect(() => {
+    const leave = () => (following.current = false);
+    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leave();
+    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leave(); // the scroll bar
+    const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
+    window.addEventListener("wheel", leave, { passive: true });
+    window.addEventListener("touchmove", leave, { passive: true });
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", bar);
+    window.addEventListener("focusin", focus);
+    return () => {
+      window.removeEventListener("wheel", leave);
+      window.removeEventListener("touchmove", leave);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", bar);
+      window.removeEventListener("focusin", focus);
+    };
+  }, []);
+
   // keep the lit word in view
   useEffect(() => {
     if (!now) return;
@@ -342,8 +365,11 @@ export function Player() {
     if (
       r.top > SCROLL_MARGIN_PX &&
       r.bottom < window.innerHeight - SCROLL_MARGIN_PX - dock
-    )
+    ) {
+      following.current = true;
       return;
+    }
+    if (!following.current) return;
     const lenis = getLenis();
     const target = window.scrollY + r.top - window.innerHeight * 0.38;
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
