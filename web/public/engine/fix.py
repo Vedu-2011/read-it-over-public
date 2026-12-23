@@ -22,7 +22,8 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     writer.pdf_header = reader.pdf_header        # pypdf would write %PDF-1.3 otherwise
     pages = read_pages(pdf_bytes)
     report = {"version": FIX_VERSION, "formulas_written": [], "formulas_skipped": [], "pages_tagged": [],
-              "pages_already_tagged": [], "struct_tree_created": False, "marked_set": False}
+              "pages_already_tagged": [], "pages_picture_only": [], "pages_not_fixed": [], "struct_tree_created": False,
+              "marked_set": False}
 
     by_page: dict[int, list[dict]] = {}
     for r in readings:
@@ -37,6 +38,8 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     covered_all = True
     for page_content in pages:
         n = page_content.page
+        if page_content.images and not any(g.visible for g in page_content.glyphs):
+            report["pages_picture_only"].append(n)            # a scan or a pasted picture: there is no text to fix
         page = writer.pages[n - 1]
         if "/StructParents" in page or any(g.mcid is not None for g in page_content.glyphs):
             if n in by_page:
@@ -47,6 +50,9 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         if not page_content.glyphs:
             continue
         plan, alts, ids = _plan(page_content, by_page.get(n, []), report)
+        in_forms = [r["id"] for r in by_page.get(n, []) if r["id"] not in ids.values() and _in_form(page_content, r)]
+        if in_forms:
+            report["pages_not_fixed"].append({"page": n, "formulas": in_forms, "why": FORM_WHY})
         content = ContentStream(page.get_contents(), writer)
         new_ops, units = mark_page(list(content.operations), page_content, plan)
         if not units:
@@ -74,6 +80,15 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     return out.getvalue(), report
 
 
+FORM_WHY = ("the math is inside a drawn group (a Form XObject) that the page reuses; a tag written inside it could "
+            "also land on every other place that draws the same group, so this math was left as plain text")
+
+
+def _in_form(page_content, r: dict) -> bool:
+    return any(page_content.glyphs[g["i"]].op.stream != () for g in r["glyphs"]) or \
+        any(page_content.lines[k].op.stream != () for k in _bar_lines(r["tree"]))
+
+
 def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, dict[int, str], dict[int, str]]:
     owners: dict[int, int] = {}
     bars: dict[int, tuple[int, int]] = {}
@@ -82,9 +97,7 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
     for f, r in enumerate(readings):
         glyph_ids = [g["i"] for g in r["glyphs"]]
         line_ids = _bar_lines(r["tree"])
-        glyphs = [page_content.glyphs[i] for i in glyph_ids]
-        lines = [page_content.lines[k] for k in line_ids]
-        if any(g.op.stream != () for g in glyphs) or any(ln.op.stream != () for ln in lines):
+        if _in_form(page_content, r):
             report["formulas_skipped"].append({"id": r["id"], "why": "inside_form_xobject"})
             continue
         if any(i in owners for i in glyph_ids):
@@ -92,7 +105,7 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
             continue
         for i in glyph_ids:
             owners[i] = f
-        for ln in lines:
+        for ln in (page_content.lines[k] for k in line_ids):
             bars[ln.start] = (ln.op.index, f)
         alts[f] = r["alt"]
         ids[f] = r["id"]

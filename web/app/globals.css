@@ -8,7 +8,7 @@
   --paper-2: #f3ece0;
   --paper-3: #e9dfcf;
   --ink: #2b2522;
-  --ink-2: #6f6660;
+  --ink-2: #5f5650;
   --stone: #96908c;
   --peach: #ffbc95;
   --glow: #ffc7a8;
@@ -16,6 +16,7 @@
   --cobalt-deep: #172fb4;
   --cobalt-ink: #0d1a6b;
   --persimmon: #ff5b2e;
+  --persimmon-ink: #a8350f; /* persimmon dark enough for small text on cream */
   --persimmon-soft: #ffd9cb;
   --night: #1d0f0a;
   --night-2: #2e170f;

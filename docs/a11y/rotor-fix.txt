@@ -1,9 +1,10 @@
 link: Skip to main content
 banner: 
-navigation: Main
 link: Read It Over
-link: Fix a worksheet
+navigation: Main
 link: How it works
+link: Home
+link: Fix a worksheet
 main: 
 heading 1: Fix a worksheet
 status: 

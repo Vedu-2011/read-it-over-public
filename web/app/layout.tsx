@@ -25,14 +25,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to main content
         </a>
         <header className="site-head">
-          <Link href="/" className="wordmark" aria-label="Read It Over, home">
-            Read<span aria-hidden="true" className="wordmark-dot" />It Over
+          <Link href="/" className="wordmark">
+            <span>Read</span> <span aria-hidden="true" className="wordmark-dot" /> <span>It Over</span>
           </Link>
           <nav aria-label="Main" className="capsule">
             <Link href="/how/" className="capsule-link">
               How it works
             </Link>
-            <Link href="/" className="capsule-chip" aria-label="Home">
+            <Link href="/" className="capsule-chip">
+              <span className="sr-only">Home</span>
               <span aria-hidden="true" className="chip-frac">
                 <span>4</span>
                 <span className="chip-bar" />

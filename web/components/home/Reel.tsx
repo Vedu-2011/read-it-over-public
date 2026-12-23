@@ -18,7 +18,8 @@ const TILES: Tile[] = reel.tiles;
 function TileCard({ t, playing, onPress }: { t: Tile; playing: boolean; onPress: () => void }) {
   return (
     <li className="rl-tile" data-playing={playing || undefined}>
-      <button type="button" className="rl-btn" onClick={onPress} aria-pressed={playing} aria-label={`${playing ? "Stop" : "Hear"}: ${t.words}`}>
+      <button type="button" className="rl-btn" data-testid="reel-tile" onClick={onPress} aria-pressed={playing}>
+        <span className="sr-only">Hear: </span>
         <span className="rl-crop">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/reel/${t.id}.png`} alt="" width={t.size[0]} height={t.size[1]} loading="lazy" />

@@ -1,24 +1,45 @@
 link: Skip to main content
 banner: 
-navigation: Main
 link: Read It Over
-link: Fix a worksheet
+navigation: Main
 link: How it works
+link: Home
+link: Fix a worksheet
 main: 
-heading 1: Makes a math worksheet say “four fourths” to a student who can’t see it.
-region: Question 16 from New York’s released 2023 Grade 3 math test
-heading 2: Question 16 from New York’s released 2023 Grade 3 math test
+region: Math you can hear.
+heading 1: Math you can hear.
+button: Hear this fraction
+region: What the file says, and what it should say
+heading 2: What the file says, and what it should say
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
-button: Hear it today
-button: Hear it fixed
-heading 3: Today, the file's text says
-heading 3: After Read It Over, it says
-region: Have a worksheet like this?
-heading 2: Have a worksheet like this?
-link: Fix my worksheet
+button: Hear what the file says
+button: Hear what it should say
+button: Show the fix
+region: 133 of 133 math expressions in New York’s six released 2023 tests had no spoken label
+heading 2: 133 of 133 math expressions in New York’s six released 2023 tests had no spoken label
+link: How I counted
+region: HOW IT WORKS
+heading 2: HOW IT WORKS
+heading 3: Every mark lights up.
+heading 3: The math is found.
+heading 3: It rebuilds each one, or says “Can’t tell”.
+heading 3: The words go into the same PDF.
+region: More from real tests.
+heading 2: More from real tests.
+button: Hear: two and three fourths The file stores: 2 3 4 New York 2023, grade 5
+button: Hear: square root of one hundred forty five The file stores: 145 − − − √ New York 2023, grade 8
+button: Hear: begin fraction five to the power of seven over five cubed end fraction The file stores: 5 7 5 3 New York 2023, grade 8
+button: Hear: x cubed equals twenty seven The file stores: x 3 = 27 Massachusetts 2021, grade 8
+button: Hear: y equals minus nine fifths x minus five The file stores: y = − x − 5 9 5 New York 2023, grade 8
+button: Hear: one and thirteen over twenty four The file stores: 1 13 24 New York 2023, grade 5
+button: Hear: begin fraction three open parenthesis seven minus two close parenthesis plus five cubed over two end fraction The file stores: 3 ( 7 − 2) + 5 3 2 New York 2023, grade 6
+button: Hear: open parenthesis two to the power of minus four end power close parenthesis to the power of minus one end power The file stores: ( ) 2 − 4 − 1 New York 2023, grade 8
+region: Your worksheet is next.
+heading 2: Your worksheet is next.
+link: Bring your own worksheet
 contentinfo: 
 link: What it can’t do yet

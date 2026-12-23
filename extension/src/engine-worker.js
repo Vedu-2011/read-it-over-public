@@ -3,6 +3,7 @@
 const base = new URL("./", self.location.href);
 const PYODIDE_DIR = new URL("vendor/pyodide/", base).href;
 const PYPDF_WHEEL = new URL("py/pypdf-7.4.2-py3-none-any.whl", base).href;
+const NUMPY_WHEEL = new URL("py/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl", base).href; // the finder and model need numpy
 
 let ready = null;
 
@@ -16,10 +17,10 @@ async function boot(id) {
   const { loadPyodide } = await import(PYODIDE_DIR + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE_DIR });
   progress(id, 2, total, "Loading the PDF library");
-  await pyodide.loadPackage(PYPDF_WHEEL);
+  await pyodide.loadPackage([PYPDF_WHEEL, NUMPY_WHEEL]);
   progress(id, 3, total, "Loading the math reader");
   const manifest = await (await fetch(new URL("engine/manifest.json", base))).json();
-  pyodide.FS.mkdirTree("/home/pyodide/engine");
+  pyodide.FS.mkdirTree("/home/pyodide/engine/model");
   await Promise.all(
     manifest.files.map(async (f) => {
       const res = await fetch(new URL("engine/" + f, base));

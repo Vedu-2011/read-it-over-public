@@ -3,6 +3,7 @@
 const PYODIDE_VERSION = "314.0.8"; // the version fh1's browser check passed with (engine/browser_check)
 const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const PYPDF_WHEEL = "/py/pypdf-7.4.2-py3-none-any.whl";
+const NUMPY_WHEEL = "/py/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl"; // same file and sha256 as Pyodide 314.0.8's lock; the finder and model need numpy
 
 let pyodideReady = null;
 
@@ -17,10 +18,10 @@ async function boot(id) {
   const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
   progress(id, 2, total, "Installing the PDF library");
-  await pyodide.loadPackage(new URL(PYPDF_WHEEL, self.location.href).href);
+  await pyodide.loadPackage([PYPDF_WHEEL, NUMPY_WHEEL].map((w) => new URL(w, self.location.href).href));
   progress(id, 3, total, "Loading the math reader");
   const manifest = await (await fetch("/engine/manifest.json")).json();
-  pyodide.FS.mkdirTree("/home/pyodide/engine");
+  pyodide.FS.mkdirTree("/home/pyodide/engine/model");
   await Promise.all(
     manifest.files.map(async (f) => {
       const res = await fetch("/engine/" + f);

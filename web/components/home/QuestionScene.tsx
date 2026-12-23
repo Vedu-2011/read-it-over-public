@@ -153,10 +153,10 @@ export function QuestionScene() {
           </div>
           <div className="qs-plays">
             <span className="qs-play-clip">
-              <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" className="qs-play-file" onFocus={() => jump("file")} />
+              <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" className="qs-play-file" testId="hear-file" onFocus={() => jump("file")} />
             </span>
             <span className="qs-play-clip">
-              <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" className="qs-play-fixed" onFocus={() => jump("fixed")} />
+              <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" className="qs-play-fixed" testId="hear-fixed" onFocus={() => jump("fixed")} />
             </span>
           </div>
         </div>
@@ -182,12 +182,12 @@ export function QuestionScene() {
             ))}
           </p>
           <p className="qs-h-s" aria-hidden="true">This is what the file says.</p>
-          <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" />
+          <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" testId="hear-file" />
         </div>
         <div className="qs-half qs-half-fixed">
           <Q16Page labels className="qs-s-page" />
           <p className="qs-h-s" aria-hidden="true">This is what it should say.</p>
-          <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" />
+          <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" testId="hear-fixed" />
         </div>
       </div>
     </section>

@@ -8,10 +8,11 @@ interface Props {
   tone?: "dark" | "light" | "cobalt";
   className?: string;
   onFocus?: () => void;
+  testId?: string;
 }
 
 /** A round play button that reads `text` with the computer's own synthetic voice. Press again to stop. */
-export function PlayButton({ text, label, tone = "light", className = "", onFocus }: Props) {
+export function PlayButton({ text, label, tone = "light", className = "", onFocus, testId }: Props) {
   const [playing, setPlaying] = useState(false);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
@@ -29,7 +30,7 @@ export function PlayButton({ text, label, tone = "light", className = "", onFocu
   };
 
   return (
-    <button type="button" className={`play play-${tone} ${className}`} onClick={press} onFocus={onFocus} aria-pressed={playing}>
+    <button type="button" className={`play play-${tone} ${className}`} onClick={press} onFocus={onFocus} aria-pressed={playing} data-testid={testId}>
       <span className="play-dot" aria-hidden="true">
         {playing ? (
           <svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" /></svg>

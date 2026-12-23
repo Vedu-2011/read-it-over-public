@@ -626,7 +626,7 @@ html.on-dark .qs-compare kbd {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--persimmon);
+  color: var(--persimmon-ink);
 }
 .hs-text {
   position: relative;
@@ -643,7 +643,7 @@ html.on-dark .qs-compare kbd {
   display: grid;
   grid-template-columns: 44px 1fr;
   gap: 14px;
-  color: var(--stone);
+  color: #6d625b;
   transition: color 400ms var(--ease-out);
 }
 .hs-item[data-on] {
@@ -777,7 +777,7 @@ html.on-dark .qs-compare kbd {
   margin-right: 8px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--persimmon);
+  background: var(--persimmon-ink);
   color: #fff;
   font-weight: 600;
 }
@@ -785,7 +785,7 @@ html.on-dark .qs-compare kbd {
   display: block;
   margin-top: 6px;
   font-size: 0.85rem;
-  color: var(--stone);
+  color: var(--ink-2);
 }
 .hs-stack {
   padding: 72px clamp(18px, 5vw, 52px);
@@ -932,7 +932,7 @@ html.on-dark .qs-compare kbd {
 }
 .rl-file b {
   font-weight: 600;
-  color: var(--persimmon);
+  color: var(--persimmon-ink);
 }
 .rl-tile[data-playing] .rl-file b {
   color: #ffbc95;
