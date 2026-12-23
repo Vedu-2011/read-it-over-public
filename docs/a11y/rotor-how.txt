@@ -16,8 +16,8 @@ heading 3: The checker refuses a wrong one.
 heading 3: The words go into the same PDF.
 region: Your PDF is never uploaded.
 heading 2: Your PDF is never uploaded.
-region: Claude reads more.
-heading 2: Claude reads more.
+region: Claude finds more math from a picture. This app puts the words into the file.
+heading 2: Claude finds more math from a picture. This app puts the words into the file.
 heading 3: Found and read right, on practice pages with an answer key
 region: New York’s missing letters
 heading 2: New York’s missing letters

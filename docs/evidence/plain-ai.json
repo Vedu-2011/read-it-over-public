@@ -395,11 +395,11 @@
  },
  "cross_check": {
   "picture": {
-   "same": 157,
+   "same": 158,
    "different": 1
   },
   "text": {
-   "same": 111,
+   "same": 112,
    "different": 47
   }
  },
@@ -1628,11 +1628,6 @@
    "ny2023g8",
    9,
    "one point two five less than three point three repeating"
-  ],
-  [
-   "ny2023g8",
-   9,
-   "one point two five less than zero point three"
   ],
   [
    "ny2023g8",

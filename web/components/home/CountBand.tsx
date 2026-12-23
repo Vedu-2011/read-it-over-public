@@ -70,7 +70,7 @@ export function CountBand() {
             math expressions my detector found in New York&rsquo;s released 2023 tests, grades 3 to 8, were stored out of order, with no spoken label.
           </p>
           <p className="cb-src">
-            <b>Source.</b> My own run of my detector on the six PDFs, with 10 page crops checked by eye in each file. These are the
+            <b>Source.</b> My own run of my detector on the six PDFs, with 10 page crops from each file looked at by an AI agent. These are the
             detector&rsquo;s counts, not a measure of everything it might miss, and not a test with a screen reader.{" "}
             <a href="/how/#counted">How I counted</a>
           </p>

@@ -8,7 +8,7 @@ as words. The PDF is read inside the browser and never uploaded: the Python engi
 |---|---|
 | `/` | New York's question 16, what the file says out loud, and what it says after the fix |
 | `/fix` | Pick a PDF, hear each reading, change any words, download the fixed file |
-| `/how` | How it works, every measured number and what it can't do yet |
+| `/how` | How it works, the main measured numbers and what it can't do yet |
 
 ## Run it
 
@@ -33,11 +33,12 @@ Every test opens its browser through `tests/silent-browser.mjs`, which swaps in 
 
 ## When the engine changes
 
-`public/engine/` is a copy of `../engine`, and the readings on the home page are baked from it. To renew both:
+`public/engine/` is a copy of `../engine` as last committed, and the New York page on `/fix` opens with readings baked from it.
+To renew both:
 
 ```
-npm run sync-engine
-python scripts/bake-sample.py         # needs numpy and pypdf (../requirements.txt)
+npm run sync-engine -- HEAD
+(cd public && python ../scripts/bake-sample.py)   # needs numpy and pypdf (../requirements.txt)
 ```
 
 The numbers on `/how` live in `data/evidence-numbers.json`. A unit test compares them with the reports in `../docs/evidence`.

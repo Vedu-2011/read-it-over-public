@@ -4,7 +4,7 @@
   "rulesOrModel": { "total": 108, "rulesRight": 59, "rulesAnswered": 90, "modelRight": 58, "modelAnswered": 79 },
   "plainClaude": {
     "total": 108, "picture": 106, "text": 103, "mine": 90,
-    "agreeTotal": 158, "agreePicture": 157, "agreeText": 111,
-    "pictureItems": 341, "onlyPicture": 189, "dollars": 3.95
+    "agreeTotal": 159, "agreePicture": 158, "agreeText": 112,
+    "pictureItems": 341, "onlyPicture": 188, "dollars": 3.95
   }
 }

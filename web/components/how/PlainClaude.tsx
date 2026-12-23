@@ -7,7 +7,7 @@ import { More } from "./More";
 const N = numbers.plainClaude;
 const KEYED_TOTAL = N.total;
 const KEYED = [
-  { who: "Claude, from a picture of the page", n: N.picture, note: "Its two misses are labels the publisher worded oddly (“A equals I w”), so it really got all 108." },
+  { who: "Claude (an AI model), from a picture of the page", n: N.picture, note: "Its two misses are labels the publisher worded oddly (“A equals I w”), so it really got all 108." },
   { who: "Claude, from the text the file stores", n: N.text, note: "Its three real misses are on New York Grade 3, Question 16: it read 2/1 as “one half” and did not say it was unsure." },
   { who: "Read It Over", n: N.mine, note: "All 18 misses are on one formula sheet whose text is hidden.", mine: true },
 ];
@@ -22,8 +22,8 @@ export function PlainClaude() {
     <>
       <p className="how-big">It runs free in your browser. When a check fails, it says &ldquo;Can&rsquo;t tell&rdquo;.</p>
 
-      <h3 className="vs-title">Found and read right, on practice pages with an answer key</h3>
-      <ul className="vs" data-testid="plain-ai">
+      <h3 className="vs-title">Found and read right, on practice pages with an answer key. Other wording for the same math counts.</h3>
+      <ul className="vs" role="list" data-testid="plain-ai">
         {KEYED.map((r) => (
           <li key={r.who} className={r.mine ? "vs-row is-mine" : "vs-row"}>
             <span className="vs-bar" aria-hidden="true" style={{ width: `${(r.n / KEYED_TOTAL) * 100}%` }} />

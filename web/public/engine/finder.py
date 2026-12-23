@@ -600,7 +600,7 @@ def _is_point(run: list[Token]) -> bool:
 
 def algebra_runs(pt: PageTokens) -> list[set[int]]:
     """Glyph ids of short algebra typed inside a sentence that the network can pass over: "equivalent to q + 84.",
-    "Evaluate 10C \u2212 8b for C", "to 3(5n).". Only a complete expression on one line counts (_is_algebra), with a
+    "Evaluate 10C \u2212 8b for C", "to 3(5n).", "because 1.25 < 0.3.". Only a complete expression on one line counts (_is_algebra), with a
     small-letter word right before it and a word or a full stop right after it, so nothing of it can be cut off."""
     toks, out, seen = pt.tokens, [], set()
     for k in sorted(range(len(toks)), key=lambda k: toks[k].box.x0):
@@ -632,21 +632,22 @@ def _level(a: Token, b: Token, gap: float) -> bool:
 
 def _is_algebra(run: list[Token]) -> bool:
     """Whole terms ("8", "x", "5n", "10C", "3(5n)", "(8 - x)") joined by + or a minus sign with the same space on both
-    sides, holding a number and a small letter. The marks of a term touch. "3(b)" alone can be part b of problem 3, and
+    sides, holding a number and a small letter; or two numbers with one sign like < between them. The marks of a term touch. "3(b)" alone can be part b of problem 3, and
     f(x) needs a letter before a bracket: neither counts."""
-    if len(run) < 3 or not any(t.type in NUMBERS for t in run) or not any(t.type == TYPE["var"] for t in run):
+    if len(run) < 3 or not any(t.type in NUMBERS for t in run) or \
+            not any(t.type in (TYPE["var"], TYPE["compare"]) for t in run):
         return False
     text, last = "", None
     for t in run:
         touches = last is not None and t.box.x0 - last.box.x1 <= 0.12 * last.size
         name = TYPES[t.type]
         mark = "n" if t.type in NUMBERS else "v" if name == "var" else "V" if name.startswith("capital") else \
-            "(" if t.text == "(" else ")" if t.text == ")" else "+" if name in ("plus", "minus", "hyphen") else "?"
-        if last is not None and not touches and mark != "+" and text[-1] not in "+(" and mark != ")":
+            "(" if t.text == "(" else ")" if t.text == ")" else "+" if name in ("plus", "minus", "hyphen") else "<"
+        if last is not None and not touches and mark not in "+<" and text[-1] not in "+<(" and mark != ")":
             return False                             # two marks with a space and no sign between them
         text, last = text + mark, t
     for q, t in enumerate(run):
-        if text[q] == "+" and (not 0 < q < len(run) - 1 or
+        if text[q] in "+<" and (not 0 < q < len(run) - 1 or
                                abs((t.box.x0 - run[q - 1].box.x1) - (run[q + 1].box.x0 - t.box.x1)) > 0.25 * t.size):
             return False
         if t.type == TYPE["hyphen"] and (t.text not in "-\u2013" or run[q + 1].box.x0 - t.box.x1 <= 0.1 * t.size):
@@ -655,10 +656,11 @@ def _is_algebra(run: list[Token]) -> bool:
 
 
 WORD_GAP = 0.65     # most space between a sentence and the algebra in it, and between the marks of the algebra (em)
-ALGEBRA = NUMBERS | {TYPE[t] for t in ("var", "capital", "capital_choice", "open", "close", "plus", "minus", "hyphen")}
+ALGEBRA = NUMBERS | {TYPE[t] for t in ("var", "capital", "capital_choice", "open", "close", "plus", "minus", "hyphen",
+                                      "compare")}
 _TERM = r"(?:nv|nV|n|v)"
 _SUM = rf"{_TERM}(?:\+{_TERM})"
-_ALGEBRA = re.compile(rf"n?\({_SUM}+\)|n\(n[vV]\)|{_SUM}+")
+_ALGEBRA = re.compile(rf"n?\({_SUM}+\)|n\(n[vV]\)|{_SUM}+|n<n")
 
 
 def _is_minus(part: list[int], q: int, toks: list[Token]) -> bool:

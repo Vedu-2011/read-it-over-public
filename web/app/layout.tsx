@@ -11,7 +11,7 @@ const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"], weight: [
 
 export const metadata: Metadata = {
   title: { default: "Read It Over · Math you can hear", template: "%s · Read It Over" },
-  description: "Makes a math worksheet PDF say “four fourths” to a student who uses a screen reader. Runs in your browser.",
+  description: "Writes the math in a worksheet PDF into the file as words a screen reader can say, like “four fourths”. Runs in your browser.",
 };
 
 export const viewport: Viewport = { themeColor: "#faf6ef" };

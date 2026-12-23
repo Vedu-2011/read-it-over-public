@@ -24,12 +24,12 @@ longer answer.
 
 ## Pages without an answer key (New York 2023, grades 4 to 8)
 
-My app gives 158 confident readings there. Compared with Claude:
+My app gives 159 confident readings there. Compared with Claude:
 
 | Claude read | Same as my app |
 |---|---|
-| the picture | 157 of 158 |
-| the stored text | 111 of 158 |
+| the picture | 158 of 159 |
+| the stored text | 112 of 159 |
 
 - This is counted on the readings my app gives. An earlier build gave 150 of them (150 and 104 matched), so the bottom number
   moved because the app reads more now. Claude's answers are the same ones; nothing was asked again.
@@ -41,8 +41,9 @@ My app gives 158 confident readings there. Compared with Claude:
 
 ## What my app misses
 
-From the pictures Claude listed 341 items on these five tests, and 189 of them are not in my app's list. Many are single
-letters or point names, which I leave out on purpose. Real misses are fractions, inequalities and roots:
+From the pictures Claude listed 341 items on these five tests, and 188 of them are not in my app's list. Many are single
+letters or point names, which I leave out on purpose, and three are square roots we both read but word differently. The
+real misses are mostly fractions and inequalities:
 
 - on pages that are one big picture with no text (19 of 198 pages in the six tests)
 - inside drawn tables and diagrams

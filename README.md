@@ -2,7 +2,7 @@
 
 Read It Over finds the math in a worksheet PDF and writes it into the file as words a screen reader can say.
 On page 9 of the PDF of the New York 2023 grade 3 released math test (printed page 8), question 16 asks "Which fraction is equivalent to
-4/4?". In the original file, a screen reader gets "4", "4" after the question mark. After the fix, the fraction is a
+4/4?". The original file only stores "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
 choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.
 
@@ -23,7 +23,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 `report.json` lists every formula written and every formula skipped, with the reason.
-`python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
+`.venv/bin/python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
 If a person has checked some words, pass them in with `--answers answers.json`
 (`{"p9-e1": "four fourths"}`). This also writes formulas the engine marked "can't tell".
 `--mode model` builds the trees with the trained relation model instead of the rules (the default stays `rules`).
@@ -34,8 +34,8 @@ If a person has checked some words, pass them in with `--answers answers.json`
 Both run this same engine inside the browser. The PDF is never uploaded.
 
 ```
-cd web && npm ci && npm run dev                  # the site, at http://localhost:3000
-cd extension && npm install && npm run build     # then load extension/dist at chrome://extensions
+(cd web && npm ci && npm run dev)                  # the site, at http://localhost:3000
+(cd extension && npm install && npm run build)     # then load extension/dist at chrome://extensions
 ```
 
 | Folder | What is in it |
@@ -83,7 +83,9 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (779 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
+`.venv/bin/python -m pytest` (775 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
+own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB). With them, 786 pass.
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
@@ -123,9 +125,9 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
 
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
 - **From the text stored in the file, the way you would paste it, it cannot get what the file lost.** On five New York
-  tests (grades 4 to 8), 111 of the 158 expressions my app reads came back right. The rest were mostly "can't tell".
-- **157 of my app's 158 confident readings on those five tests match what Claude read from the pictures.** The other one is
-  "x equals blank" for a printed "x = ______". Claude's list does not have it; I looked at the page and the reading is right.
+  tests (grades 4 to 8), 112 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
+- **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
+  "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
   app reads more now.
 
@@ -176,4 +178,4 @@ My code is under the [MIT license](LICENSE). These parts are not mine and keep t
 ## AI use
 
 Claude helped me plan, and Claude Code and Codex wrote the code. [docs/AGENTS-LOG.md](docs/AGENTS-LOG.md) says which one did what,
-mistakes included. No AI service is called when you use the app.
+mistakes included. The page checks described here ("I looked at") were done by those AI agents too, not by a person. No AI service is called when you use the app.

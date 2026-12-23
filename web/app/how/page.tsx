@@ -115,20 +115,20 @@ export default function HowPage() {
             of order with no spoken label. In {COMMON.maFiles} Massachusetts test PDFs from 2021 to 2024 it flagged {COMMON.maFlagged} of {COMMON.maFound}.
           </p>
           <p>
-            These are the detector&rsquo;s own counts. I checked 10 page crops by eye in each file to make sure each one really shows that
-            kind of math. That is not a measure of everything it might miss, and it is not a test with a screen reader.
+            These are the detector&rsquo;s own counts. An AI agent also looked at 10 page crops from each file, to check that each one
+            really shows that kind of math. That is not a measure of everything it might miss, and it is not a test with a screen reader.
           </p>
         </Note>
 
         <Note id="reader" title="Rules or a model?" short={`${RM.rulesRight} to ${RM.modelRight}`}>
           <p>
-            Step three can be done two ways. By default it uses position rules I wrote: is one mark above another with a bar between them,
+            Step three can be done two ways. By default it uses position rules: is one mark above another with a bar between them,
             is a mark raised and smaller, and so on. I also trained a small model to make the same calls from the marks&rsquo; position,
             size and the lines between them.
           </p>
           <p>
             On {RM.total} practice expressions from two files I kept for development (Massachusetts 2024 grade 10 and New York 2023 grade 3),
-            the rules got {RM.rulesRight} exactly right and the model {RM.modelRight}. The model answers fewer ({RM.modelAnswered} against {RM.rulesAnswered}) but is right more often when it does
+            the rules got {RM.rulesRight} right word for word and the model {RM.modelRight}. The model answers fewer ({RM.modelAnswered} against {RM.rulesAnswered}) but is right more often when it does
             answer ({percent(RM.modelRight, RM.modelAnswered)} against {percent(RM.rulesRight, RM.rulesAnswered)}). That is too close to call, so the rules stay the default.
           </p>
         </Note>
