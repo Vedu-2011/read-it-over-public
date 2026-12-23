@@ -1,5 +1,5 @@
 "use client";
-import { speechSupported } from "./speak";
+import { pickVoice, speechSupported, VOICES_CHECK_MS, VOICES_WAIT_MS, voicesPending } from "./voice";
 
 /** What the released file stores for Question 16, in its own order (docs/evidence/reading-order-p9-before.txt). */
 export const FILE_SAYS = "Which fraction is equivalent to ? 4 4 A 2 1 B 2 2 C 4 1 D 4 2";
@@ -9,12 +9,6 @@ export const FIXED_SAYS = "Which fraction is equivalent to four fourths? A, two 
 /** The hero press: the stem as stored, then the fixed reading. */
 export const HERO_BEFORE = "Which fraction is equivalent to ? 4 4";
 export const HERO_AFTER = "Which fraction is equivalent to four fourths?";
-
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  return english.find((v) => v.localService && v.lang === "en-US") || english.find((v) => v.localService) || english[0] || null;
-}
 
 export interface Line {
   text: string;
@@ -75,7 +69,6 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
   }
   const synth = window.speechSynthesis;
   synth.cancel();
-  const voice = pickVoice();
   let started = false;
   let fellBack = false;
   const onFail = () => {
@@ -85,31 +78,41 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
     synth.cancel();
     playOnTimer(lines, timers, isStopped, finish);
   };
-  liveUtterances = lines.map((l, i) => {
-    const u = new SpeechSynthesisUtterance(l.text);
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang || "en-US";
-    u.rate = 0.92;
-    let fired = false;
-    const fire = () => { if (!fired && !stopped && !fellBack) { fired = true; l.at?.run(); } };
-    let heardWord = false;
-    u.onstart = () => {
-      started = true;
-      if (l.onWord) guessWords(l, u.rate, 250, timers, () => !heardWord && !stopped && !fellBack);
-      if (l.at) { const at = l.at; timers.push(setTimeout(fire, (at.char * MS_PER_CHAR) / u.rate + 250)); }
-    };
-    u.onboundary = (e) => {
-      if (stopped || (e.name && e.name !== "word")) return;
-      heardWord = true;
-      l.onWord?.(e.charIndex);
-      if (l.at && e.charIndex >= l.at.char) fire();
-    };
-    u.onerror = onFail;
-    if (i === lines.length - 1) u.onend = () => { if (!fellBack) finish(); };
-    return u;
-  });
-  liveUtterances.forEach((u) => synth.speak(u));
-  timers.push(setTimeout(() => { if (!started && !fellBack) onFail(); }, VOICE_WAIT_MS));
+  const begin = (waited: number) => {
+    if (stopped) return;
+    if (waited < VOICES_WAIT_MS && voicesPending()) {
+      timers.push(setTimeout(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS));
+      return;
+    }
+    const voice = pickVoice();
+    if (!voice) return onFail();
+    liveUtterances = lines.map((l, i) => {
+      const u = new SpeechSynthesisUtterance(l.text);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = 0.92;
+      let fired = false;
+      const fire = () => { if (!fired && !stopped && !fellBack) { fired = true; l.at?.run(); } };
+      let heardWord = false;
+      u.onstart = () => {
+        started = true;
+        if (l.onWord) guessWords(l, u.rate, 250, timers, () => !heardWord && !stopped && !fellBack);
+        if (l.at) { const at = l.at; timers.push(setTimeout(fire, (at.char * MS_PER_CHAR) / u.rate + 250)); }
+      };
+      u.onboundary = (e) => {
+        if (stopped || (e.name && e.name !== "word")) return;
+        heardWord = true;
+        l.onWord?.(e.charIndex);
+        if (l.at && e.charIndex >= l.at.char) fire();
+      };
+      u.onerror = onFail;
+      if (i === lines.length - 1) u.onend = () => { if (!fellBack) finish(); };
+      return u;
+    });
+    liveUtterances.forEach((u) => synth.speak(u));
+    timers.push(setTimeout(() => { if (!started && !fellBack) onFail(); }, VOICE_WAIT_MS));
+  };
+  begin(0);
   stop = () => { finish(); synth.cancel(); };
   current = stop;
   return stop;

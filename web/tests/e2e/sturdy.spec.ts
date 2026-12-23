@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { stubSpeech, tabTo } from "./helpers";
+import { expect, type Page } from "@playwright/test";
+import { stubSpeech, tabTo, test } from "./helpers";
 
 /* What happens when something goes wrong or is done in an unusual order. */
 test.beforeEach(async ({ page }) => {

@@ -2,6 +2,7 @@
 // Reads lines one after another with the browser's own synthetic voice and reports the word being said.
 // If the device has no voice, or the voice sends no word events, the highlight steps on a timer, so play is never dead.
 // Nothing here runs without a press.
+import { pickVoice, speechSupported, VOICES_CHECK_MS, VOICES_WAIT_MS, voicesPending } from "@/lib/voice";
 import type { Line, Spot } from "./script";
 
 export interface Cursor extends Spot {
@@ -30,21 +31,7 @@ const MAX_MISSED_STARTS = 2; // a voice that fails to start this many plays in a
 let missedStarts = 0;
 
 function canSpeak(): boolean {
-  return missedStarts < MAX_MISSED_STARTS && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-}
-
-/** Only a voice that lives on this device. Some browsers also list voices that send the words to a server, and a
- *  worksheet never leaves this computer, so those are never used: with no local voice the words light up in silence. */
-function pickVoice(): SpeechSynthesisVoice | null {
-  const local = window.speechSynthesis.getVoices().filter((v) => v.localService && v.lang?.toLowerCase().startsWith("en"));
-  return local.find((v) => v.lang === "en-US") || local[0] || null;
-}
-
-const VOICES_WAIT_MS = 1000;
-const VOICES_CHECK_MS = 50;
-/** Browsers hand over the list of voices a moment after they are first asked, so ask as soon as the page opens. */
-export function askForVoices() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.getVoices();
+  return missedStarts < MAX_MISSED_STARTS && speechSupported();
 }
 
 interface WordSpan {
@@ -191,7 +178,7 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
   };
 
   const begin = (waited: number) => {
-    if (waited < VOICES_WAIT_MS && canSpeak() && !window.speechSynthesis.getVoices().length) later(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS);
+    if (waited < VOICES_WAIT_MS && canSpeak() && voicesPending()) later(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS);
     else sayLine(spot.line, spot.piece);
   };
   begin(0);

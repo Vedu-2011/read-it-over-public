@@ -6,6 +6,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { launchSilentContext } from "../../web/tests/silent-browser.mjs";
 
 // Five real released tests (not frozen): the extension's fixed PDF must be byte-identical to `python -m engine fix`.
 // Needs the raw PDFs in ~/Hackathons/_data/forge and a Python with numpy + pypdf (FORGE_PY). Skips if either is missing.
@@ -36,7 +37,7 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  context = await chromium.launchPersistentContext("", {
+  context = await launchSilentContext(chromium, "", {
     channel: "chromium",
     headless: true,
     acceptDownloads: true,

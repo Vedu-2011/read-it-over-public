@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { prefersReducedMotion } from "@/lib/motion/env";
 import { setLenis } from "@/lib/motion/lenis";
 import { loadMotion } from "@/lib/motion/load";
+import { askForVoices } from "@/lib/voice";
 
 export { getLenis } from "@/lib/motion/lenis";
 
@@ -28,6 +29,8 @@ export function Motion() {
   const light = useRef<HTMLDivElement>(null);
   const firstPath = useRef(pathname);
   const wentBack = useRef(false);
+
+  useEffect(askForVoices, []);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;

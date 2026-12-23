@@ -34,7 +34,7 @@ import {
   type Spot,
 } from "./script";
 import { partRect, step, type Key, type MathNode } from "./explore";
-import { askForVoices, readFrom, sayOnce, type Cursor } from "./voice";
+import { readFrom, sayOnce, type Cursor } from "./voice";
 import { stillOpen, useEngineDoc } from "./useEngineDoc";
 import "./player.css";
 
@@ -185,10 +185,7 @@ export function Player() {
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    askForVoices();
-    return () => stopVoice.current?.();
-  }, []);
+  useEffect(() => () => stopVoice.current?.(), []);
 
   // ---- the two scripts ----
   const all = useMemo(() => pages.flatMap((p) => p?.readings ?? NO_READINGS), [pages]);

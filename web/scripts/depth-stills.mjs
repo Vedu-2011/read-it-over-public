@@ -2,6 +2,7 @@
 // released tests (lib/q16-shapes.json, lib/reel-shapes.json), extruded in the same clay as the hero fraction.
 // usage: node scripts/depth-stills.mjs   (needs cwebp; writes public/depth/<name>.webp)
 import { chromium } from "playwright";
+import { launchSilent } from "../tests/silent-browser.mjs";
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -64,7 +65,7 @@ const server = createServer((req, res) => {
   res.setHeader("content-type", "text/javascript"); res.end(readFileSync("." + req.url));
 }).listen(3127);
 mkdirSync("public/depth", { recursive: true });
-const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.error(String(e)));
 await page.goto("http://localhost:3127/");
