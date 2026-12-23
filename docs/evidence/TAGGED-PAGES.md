@@ -81,7 +81,7 @@ and the block. Anything else is skipped with a plain reason.
 5. Never: Artifact math (moving it into the tags would change what is decoration), math that already has spoken words
    (reported as already spoken), math under a tag whose Alt or ActualText covers more than the math.
 
-## Results (job 040, branch `tagged` @ e1ee8bb, merged with origin/next e54176a)
+## Results (job 040, branch `tagged` @ e1ee8bb; re-run after merging origin/next 1e0ab0f, same numbers)
 
 **Practice number: of the 201 DEV-3 practice pieces, 42 could be written into the file before and 143 after.**
 On pages that already had tags: 0 of 144 before, 101 after. Lost: 0 (no piece written before is skipped now).
