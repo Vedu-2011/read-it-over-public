@@ -14,7 +14,7 @@ type Tile = (typeof reel.tiles)[number];
 const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4", "ny2023g5-p21-e3", "ny2023g6-p10-e1"];
 const TILES: Tile[] = SHOWN.map((id) => reel.tiles.find((t) => t.id === id)!);
 /** Clay marks between expressions, clear of the words. Keyed by the tile before the gap. */
-const CLAY: Record<number, string> = { 0: "two", 2: "five", 3: "x" };
+const CLAY: Record<number, string> = { 0: "two", 2: "five", 3: "four" };
 const CLAY_AT = Object.keys(CLAY).map((k) => (Number(k) + 1) / SHOWN.length);
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 

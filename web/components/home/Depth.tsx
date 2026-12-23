@@ -3,7 +3,7 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/motion/env";
 import { withMotion } from "@/lib/motion/load";
 
-export type DepthGlyph = "four" | "two" | "ask" | "x" | "five";
+export type DepthGlyph = "four" | "two" | "ask" | "five";
 export interface DepthPiece {
   glyph: DepthGlyph;
   /** Place and size: any CSS (left/right/top/bottom/width/rotate). Keep pieces hanging off the edges, clear of text. */
