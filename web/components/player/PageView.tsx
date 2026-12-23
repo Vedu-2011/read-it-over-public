@@ -391,7 +391,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           );
         })}
 
-        {p.tags &&
+        {/* never words on a blank page: they come with the print */}
+        {p.tags && drawnVersion > 0 &&
           p.readings.map((r) => {
             const words = p.tags?.[r.id];
             if (!words || nowHere?.mathId === r.id) return null;

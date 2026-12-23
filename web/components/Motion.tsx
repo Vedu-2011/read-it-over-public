@@ -68,8 +68,13 @@ export function Motion() {
   useEffect(() => {
     const html = document.documentElement;
     let last = window.scrollY;
+    let tall = html.scrollHeight;
     const onScroll = () => {
       const y = window.scrollY;
+      // the page above the reader got longer or shorter and the browser held their place: nobody scrolled
+      const held = html.scrollHeight !== tall && y >= HEAD_TOP_PX;
+      tall = html.scrollHeight;
+      if (held) { last = y; return; }
       if (y < HEAD_TOP_PX) { html.dataset.head = "top"; last = y; return; }
       if (Math.abs(y - last) < HEAD_STEP_PX) return;
       html.dataset.head = y > last ? "away" : "back";

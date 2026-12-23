@@ -148,6 +148,8 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
     const first = (await spoken(page))[0];
     expect(first).not.toMatch(/Practice Test|Directions|picture/);
+    // the lines above the page change when it plays: nobody scrolled, so the header stays off the words being read
+    if (width < 1024) await expect(page.locator("html")).toHaveAttribute("data-head", "away");
 
     // back up to the cover: it reads the cover when that is what I am looking at
     await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
