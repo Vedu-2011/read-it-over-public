@@ -21,8 +21,8 @@ button: Show the fix
 region: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
 heading 2: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
 link: How I counted
-region: HOW IT WORKS
-heading 2: HOW IT WORKS
+region: How it works
+heading 2: How it works
 heading 3: Every mark lights up.
 heading 3: The math is found.
 heading 3: It rebuilds each one, or says “Can’t tell”.
