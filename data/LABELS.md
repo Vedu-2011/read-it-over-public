@@ -137,5 +137,5 @@ About 30 pages of New York 2023 grades 4-8 (not frozen), chosen by `bench/sample
 Labels are AI labels (Claude, read from page pictures with a point grid, never from PDF text or engine output). File:
 `~/Hackathons/_data/forge/labels/dev2.jsonl` (outside git). Boxes are by eye on a 50-point grid, so they are good to a few points, not exact.
 Rule: label every fraction, mixed number, equation, expression, inequality, root, percent and coordinate pair. Bare whole numbers and
-single variables are not labeled, and neither are table cells or text-only answers. Of the 30 pages, 14 had no math to label
+single variables are not labeled, and neither are table cells or text-only answers. Of the 30 pages, 18 had no math to label
 (cover, directions, tables, pictures, word-only questions): that is by the sampling rule, not a mistake.
