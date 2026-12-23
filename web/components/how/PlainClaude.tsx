@@ -37,8 +37,8 @@ export function PlainClaude() {
         ))}
       </ul>
       <p className="how-quiet">
-        This count is looser than the strict one under &ldquo;Rules or a model&rdquo; below: a label counts as found when its words appear
-        anywhere in what a reader said for that page, even inside a longer answer. All three readers were scored the same way.
+        This count is looser than the strict one under &ldquo;Rules or a model&rdquo; below: a label counts as found when it matches an answer
+        exactly, or its words appear as whole words inside one of that reader&rsquo;s longer answers for the same page. All three readers were scored the same way.
       </p>
 
       <h3 className="how-h3 how-gap">New York 2023, grades 4 to 8 (no answer key)</h3>

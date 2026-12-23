@@ -115,12 +115,12 @@ function Stage({ beat }: { beat: Beat }) {
       <div className="story-foot">
         {beat === 0 && (
           <p>
-            Chrome copies it out as <q className="story-q">{chromeText}</q>
+            PDFium, Chrome&rsquo;s PDF engine, copies it out as <q className="story-q">{chromeText}</q>
           </p>
         )}
         {beat === 1 && wordX && (
           <p>
-            The x in &ldquo;x-intercept&rdquo; scores <b className="tnum">{two(wordX.score)}</b>. Over <b className="tnum">{S.finderCut}</b> counts as math.
+            The x in &ldquo;x-intercept&rdquo; scores <b className="tnum">{two(wordX.score)}</b>. <b className="tnum">{S.finderCut}</b> or more counts as math.
           </p>
         )}
         {beat === 2 && <p className="story-say">&ldquo;{S.expr.speech}&rdquo;</p>}
@@ -151,7 +151,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
           <q className="story-q">{stripStored}</q>. The fraction&rsquo;s 9 and 5 come last.
         </p>
         <p>
-          Copy it out of Chrome and you get <q className="story-q">{chromeText}</q>. The y and the x come out as nothing at all (more on that
+          Copy it out with PDFium, the PDF engine inside Chrome, and you get <q className="story-q">{chromeText}</q>. The y and the x come out as nothing at all (more on that
           below).
         </p>
       </>
@@ -163,7 +163,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
       <p>
         A small trained network gives each mark a score from 0 to 1 for how likely it is to be math. It sees only characters, their places and
         sizes, never tags or font names. All {exprMarks.length} marks in choice A score {two(lowestInExpr)} or more. The x in &ldquo;x-intercept&rdquo;
-        scores {two(wordX?.score ?? null)}, so it stays part of a word. Anything over {S.finderCut} counts as math. The points (9, 0) and (0, −5) in the
+        scores {two(wordX?.score ?? null)}, so it stays part of a word. Anything scoring {S.finderCut} or more counts as math. The points (9, 0) and (0, −5) in the
         question light up too, except the bracket that closes (9, 0).
       </p>
     ),
@@ -205,26 +205,44 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
+const WIDE_LINE = 0.55; // share of the screen height where a step becomes active when stage and text sit side by side
+const PHONE_GAP = 40; // px under the stage on a phone
+
 /** The scroll story: a stage that stays in view while five short steps scroll past it. */
 export function HowStory() {
   const [beat, setBeat] = useState<Beat>(0);
   const steps = useRef<(HTMLLIElement | null)[]>([]);
+  const pin = useRef<HTMLDivElement | null>(null);
 
+  // The active step is the last one whose top has passed a reading line. On a phone the stage sits on top of the text, so
+  // the line is just under the stage's real bottom; side by side (1024px and up) it is a little past the middle of the screen.
   useEffect(() => {
-    const els = steps.current.filter((e): e is HTMLLIElement => !!e);
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setBeat(Number((e.target as HTMLElement).dataset.beat) as Beat);
-      },
-      { rootMargin: "-58% 0px -32% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const wide = window.matchMedia("(min-width: 1024px)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const stage = pin.current;
+      const line = wide.matches || !stage ? window.innerHeight * WIDE_LINE : stage.getBoundingClientRect().bottom + PHONE_GAP;
+      let next: Beat = 0;
+      for (const el of steps.current) if (el && el.getBoundingClientRect().top <= line) next = Number(el.dataset.beat) as Beat;
+      setBeat(next);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
     <div className="story">
-      <div className="story-pin">
+      <div className="story-pin" ref={pin}>
         <Stage beat={beat} />
       </div>
       <ol className="story-steps">

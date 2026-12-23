@@ -15,11 +15,11 @@ export function Q16Page({ variant = "page", labels = false, className = "", chil
   return (
     <div className={`q16 ${className}`} style={{ aspectRatio: `${CROP_W} / ${CROP_H}` }} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="q16-full" src="/q16/page.png" alt="" width={CROP_W} height={CROP_H} decoding="async" />
+      <img className="q16-full" src="/q16/page.webp" alt="" width={CROP_W} height={CROP_H} decoding="async" />
       {variant === "sprites" && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="q16-blank" src="/q16/bars.png" alt="" width={CROP_W} height={CROP_H} decoding="async" />
+          <img className="q16-blank" src="/q16/bars.webp" alt="" width={CROP_W} height={CROP_H} decoding="async" />
           {MARKS.map((m) => (
             <span
               key={m.id}

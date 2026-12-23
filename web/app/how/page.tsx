@@ -119,8 +119,8 @@ export default function HowPage() {
       <Part id="sources" label="10" title="Sources">
         <ul className="how-list">
           <li>
-            New York State&rsquo;s released 2023 Grade 3 math test, Question 16. The file has no alt text for its math, and its stored
-            text is in the order shown at the top of this page.
+            New York State&rsquo;s released 2023 Grade 3 math test, Question 16, the worksheet on the home page. The file has no alt
+            text for its math.
           </li>
           <li>
             Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math has descriptions written by people, such as

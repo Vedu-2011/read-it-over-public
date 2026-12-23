@@ -267,7 +267,8 @@
   background: var(--persimmon-ink);
 }
 .story-foot {
-  min-height: 4.2em;
+  /* tall enough for the longest beat (two reasons at beat 3 on a phone), so the stage never changes height */
+  min-height: 6.2em;
   width: 100%;
   text-align: center;
   font-size: 1rem;
@@ -348,6 +349,9 @@
     grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
     gap: clamp(32px, 4vw, 64px);
     align-items: start;
+  }
+  .story-foot {
+    min-height: 4.2em;
   }
   .story-pin {
     grid-column: 2;

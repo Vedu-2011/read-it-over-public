@@ -42,3 +42,4 @@ heading 2: Your worksheet is next.
 link: Bring your own worksheet
 contentinfo: 
 link: What it can’t do yet
+button: Open Next.js Dev Tools

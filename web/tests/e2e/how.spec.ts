@@ -37,7 +37,7 @@ test("the plain Claude part says practice, shows Claude ahead, and leaves the fi
 test("New York's missing letters: count, before and after, source", async ({ page }) => {
   await page.goto("/how/");
   const part = page.getByTestId("missing-letters");
-  await expect(part).toContainText("127 algebra letters on 24 pages");
+  await expect(part).toContainText("127 math letters on 24 pages (122 algebra letters like x and y, plus 5 π signs)");
   await expect(part.locator(".is-before dd")).toHaveText("What is the value of the expression when and ? 5 + 3 = 7 = 4");
   await expect(part.locator(".is-after dd")).toContainText("5b + c3 when b = 7 and c = 4");
   await expect(part).toContainText("2023 Grade 6 Mathematics Test");
