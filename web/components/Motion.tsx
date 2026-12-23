@@ -17,7 +17,7 @@ export const INTRO_WAIT_SCRIPT =
 const WIPE_MS = 700;
 const LIGHT_FOLLOW_SECONDS = 0.9;
 /** The header leaves when the page moves down and comes back when it moves up, so page text never runs under it. */
-const HEAD_TOP_PX = 24;
+const HEAD_TOP_PX = 8;
 const HEAD_STEP_PX = 6;
 
 /** Site-wide motion: smooth scrolling on the GSAP ticker, a soft light under the mouse, a cobalt wipe on each new page,

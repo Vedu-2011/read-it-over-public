@@ -136,6 +136,10 @@ math {
   padding: 18px clamp(16px, 3.5vw, 56px);
   pointer-events: none;
 }
+/* a plain page that opens with its title: the title starts below the header, never under it */
+main > h1:first-child {
+  margin-top: 4.25rem;
+}
 .site-head > * {
   pointer-events: auto;
 }
