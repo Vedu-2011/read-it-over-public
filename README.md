@@ -36,6 +36,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m engine fix worksheet.pdf -o worksheet.fixed.pdf --report report.json
 ```
 
+No worksheet at hand? Use the New York sample page: `web/public/samples/ny2023-grade3-page9.pdf`.
 `report.json` lists every formula written and every formula skipped, with the reason.
 `.venv/bin/python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
 If a person has checked some words, pass them in with `--answers answers.json`
