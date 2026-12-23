@@ -37,13 +37,19 @@ def own_encoding(font_obj) -> tuple[dict[int, str], frozenset[str] | None] | Non
     try:
         if "/FontFile3" in descriptor:
             stream = descriptor["/FontFile3"].get_object()
-            return _compact(stream.get_data()) if stream.get("/Subtype") == "/Type1C" else None
+            data = _inside(stream.get_data())
+            return _compact(data) if data else None
         if "/FontFile" in descriptor:
             table = _plain_text(descriptor["/FontFile"].get_object().get_data())
             return None if table is None else (table, None)
     except Exception:         # a broken font file: it says nothing
         return None
     return None
+
+
+def _inside(data: bytes) -> bytes | None:
+    """The compact font itself, also when it is stored inside an OpenType file."""
+    return _tables(data).get(b"CFF ") if data[:4] in (b"OTTO", b"true", b"\0\1\0\0") else data
 
 
 def _plain_text(data: bytes) -> dict[int, str] | None:
@@ -227,6 +233,109 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
         elif name is None and not by_char and not mapped and min(found) != code - WINDOWS_ORDER:
             out.add(code)
     return frozenset(out)
+
+
+def by_number(font_obj, chars: dict[int, str], direct: bool, same) -> frozenset[int]:
+    """Codes that pick a drawing by its number, and whose drawing the font file says is another character.
+
+    chars: what the PDF's text map says for each code. direct: the code is the drawing number (a Type0 font, through its
+    /CIDToGIDMap when it has one). Otherwise the font's own code table leads to the drawing (a simple TrueType font whose
+    encoding gives no character). A drawing the file says nothing about is left alone: most small fonts say nothing."""
+    descriptor = font_obj.get("/FontDescriptor")
+    descriptor = descriptor.get_object() if descriptor is not None else {}
+    chars = {code: ch for code, ch in chars.items() if len(ch) == 1 and ch.strip()}
+    if not chars:
+        return frozenset()
+    try:
+        if direct and "/FontFile3" in descriptor:
+            names = _drawings_in_order(_inside(descriptor["/FontFile3"].get_object().get_data()) or b"")
+            known = {g: {ch} for g, n in names.items() if (ch := GLYPH_NAMES.get(n)) is not None}
+            return frozenset(c for c, ch in chars.items() if c in known and not any(same(k, ch) for k in known[c]))
+        if "/FontFile2" not in descriptor:
+            return frozenset()
+        tables = _tables(descriptor["/FontFile2"].get_object().get_data())
+        maps, names = _code_maps(tables.get(b"cmap", b"")), _drawing_names(tables.get(b"post", b""))
+        at = _drawing_numbers(font_obj, chars, maps, direct)
+        plain = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))] if direct else []
+        unsure = {g for c, g in at.items() if not any(_drawing(m, ord(chars[c])) == g for m in plain)}
+        known = {g: set() for g in at.values()}
+        for m in plain if unsure else []:
+            for g, ch in _characters(m, unsure):
+                known[g].add(ch)
+    except Exception:                  # a broken font file says nothing
+        return frozenset()
+    out = set()
+    for code, g in at.items():
+        name = GLYPH_NAMES.get(names.get(g, ""))
+        if name is not None and not same(name, chars[code]) or known[g] and not any(same(ch, chars[code]) for ch in known[g]):
+            out.add(code)
+    return frozenset(out)
+
+
+def _drawing_numbers(font_obj, chars: dict[int, str], maps: dict[tuple[int, int], bytes], direct: bool) -> dict[int, int]:
+    if not direct:
+        out = {}
+        for code in chars:
+            g = (_drawing(maps[3, 0], 0xF000 + code) or _drawing(maps[3, 0], code) if (3, 0) in maps else 0) or \
+                (_drawing(maps[1, 0], code) if (1, 0) in maps else 0)
+            if g:
+                out[code] = g
+        return out
+    numbers = font_obj.get("/CIDToGIDMap")
+    numbers = numbers.get_object() if numbers is not None else None
+    if not hasattr(numbers, "get_data"):
+        return {code: code for code in chars}
+    data = numbers.get_data()
+    return {code: int.from_bytes(data[2 * code:2 * code + 2], "big") for code in chars if 2 * code + 2 <= len(data)}
+
+
+def _characters(table: bytes, wanted: set[int]):
+    """(drawing number, character) for the wanted drawings, from a table that leads from a character to its drawing."""
+    def two(at: int) -> int:
+        return int.from_bytes(table[at:at + 2], "big")
+
+    def four(at: int) -> int:
+        return int.from_bytes(table[at:at + 4], "big")
+
+    form = two(0)
+    if form == 4:
+        size = two(6)
+        for k in range(0, size, 2):
+            last, first, shift, jump = two(14 + k), two(16 + size + k), two(16 + 2 * size + k), two(16 + 3 * size + k)
+            if first > last or first == 0xFFFF:
+                continue
+            if jump == 0:
+                for g in wanted:
+                    if first <= (code := (g - shift) & 0xFFFF) <= last:
+                        yield g, chr(code)
+                continue
+            base = 16 + 3 * size + k + jump
+            for code in range(first, last + 1):
+                number = two(base + 2 * (code - first))
+                if number and (g := (number + shift) & 0xFFFF) in wanted:
+                    yield g, chr(code)
+    elif form == 12:
+        for k in range(min(four(12), 65536)):
+            first, last, start = four(16 + 12 * k), four(20 + 12 * k), four(24 + 12 * k)
+            for g in wanted:
+                if start <= g <= start + last - first and first + g - start < 0x110000:
+                    yield g, chr(first + g - start)
+    elif form in (0, 6):
+        for code in range(256) if form == 0 else range(two(6), two(6) + two(8)):
+            if (g := _drawing(table, code)) in wanted:
+                yield g, chr(code)
+
+
+def _drawings_in_order(data: bytes) -> dict[int, str]:
+    """Drawing number -> name of a compact font that names its letters (none when they are only numbered)."""
+    _names, at = _index(data, data[2])
+    tops, at = _index(data, at)
+    strings, _ = _index(data, at)
+    top = _dict(tops[0])
+    if len(tops) != 1 or (12, 30) in top:
+        return {}
+    count = int.from_bytes(data[(p := int(top[17][0])):p + 2], "big")
+    return {g: n for g, sid in enumerate(_charset(data, int(top.get(15, [0])[0]), count)) if g and (n := _name(sid, strings))}
 
 
 def _tables(data: bytes) -> dict[bytes, bytes]:

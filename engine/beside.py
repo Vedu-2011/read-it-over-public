@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from .answers import blank_lines
 from .glyphs import PageContent
+from .units import KNOWN
 from .tree import BLANK, children, glyph_ids, printed_lines
 
 WORD_GAP = 0.17       # letters closer than this (em) are one word
@@ -74,11 +75,27 @@ NUMBER_WORDS = set("""zero one two three four five six seven eight nine ten elev
 NUMBERED = {"problem", "problems", "question", "questions", "exercise", "exercises", "number", "numbers", "example", "part", "step", "page", "pages", "item", "items"}
 SIGN_AWAY = 6.0       # a sum never ends or starts with a sign like +, so one this far away (em) still counts
 EQUALS_AWAY = 2.0     # "3 + 4 =      5 + 2 =" are two problems, so an equals sign before the math counts only this close
+CHOICE_AWAY = 0.6     # the letter of a choice ("A   x > 5") stands further away than this; closer, it may be part of the math (em)
+SUM_SIGNS = set("+-\u2212\u2013\u00d7")
+COLUMN_WIDE, COLUMN_TALL = 9.0, 4.0      # the line under a column of fractions is at most this long; the next one is at most this far (em)
+BRACE_PARTS = set("\u23a7\u23a8\u23a9\u23aa\uf8f1\uf8f2\uf8f3\uf8f4")
 SHORT_LINE = 1.25     # a drawn line shorter than this (em) stands for a missing digit or sign
 # The end of a line that must go on in the next one, and the start of a line that goes on from the one above.
 GOES_ON = {"than", "times", "by", "plus", "minus", "over", "negative", "twice", "divided", "multiplied"}
 WENT_ON = {"times", "plus", "minus", "over", "more", "less", "fewer", "than", "divided", "multiplied", "squared", "cubed", "remainder", "percent", "increased",
            "decreased"}
+
+
+# With no "=" there is still something done to the sum: "half of 6 + 8", "double 3 + 4", "2 more than 3 + 1".
+ACTS_ON = {"half", "double", "twice", "triple", "than", "quadruple"}
+ACTS_WITH_OF = {"half", "third", "thirds", "fourth", "fourths", "quarter", "quarters", "fifth", "fifths", "tenth", "tenths", "reciprocal", "opposite",
+                "inverse", "square", "cube", "root", "multiple", "power", "percent", "logarithm", "negative", "double", "triple"}
+# Names of a thing that is counted; a dash or minus after one of these takes something away from it ("Total - 20 = 80").
+COUNTED = {"cost", "price", "total", "sum", "difference", "product", "quotient", "value", "length", "area", "volume", "perimeter", "height", "width",
+           "number", "numbers"}
+SAFE_BEFORE_DASH = SAFE_BEFORE - COUNTED
+STEPS = {"add", "subtract", "multiply", "divide", "take", "combine", "reduce"}      # "y = 2x add 3" and "2x = 8   divide by 2" look the same
+UNIT_NAMES = KNOWN | {"square", "cubic", "sq", "cu", "units", "unit"}
 
 
 @dataclass
@@ -108,6 +125,7 @@ def beside(page: PageContent, tree: dict) -> list[str]:
         out += _far_apart(page, part, size) + _short_lines(page, part, size)
     if printed:
         out += _wrapped(page, printed[0], printed[-1])
+        out += _fraction_column(page, printed, used) + _tall_brace(page, printed, used)
     out += _line_under_a_sign(page, tree, used)
     for row in _rows(tree):
         out += _colons(page, row) + _signs_in_a_row(row) + _cut_word(page, row) + _letter_or_times(page, row) + _ordinals(row)
@@ -235,6 +253,28 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     if left[0].text in ("x", "X") and (away <= NEXT or second is not None and away <= SIGN_AWAY and (second.kind == "num" or second.text == ")")
                                        and WORD_GAP * size <= left[0].x0 - second.x1 <= NEXT * size):
         return ["an x stands right before the math; it may be a times sign"]
+    if left[0].kind == "num" and away <= NEXT and (start["t"] == "text" and start["v"] != BLANK or start["t"] in ("id", "sub", "sup")):
+        return [f"the number {left[0].text} stands before the math, so this may be only its last part"]
+    lone = left[0].kind == "word" and len(left[0].text) == 1
+    point = start.get("v") == "(" and any(n.get("v") == "," for n in items)      # "A (6, 8)": the name of a choice or a point
+    if lone and away <= CHOICE_AWAY and left[0].text not in "xXI" and (left[0].text.islower() or related or start.get("v") == "(") and not point \
+            and not (left[0].text.isupper() and start.get("v") in MINUS) \
+            and (second is None or left[0].x0 - second.x1 > NEXT * size or second.kind != "word"):
+        return [f"the letter {left[0].text!r} stands before the math and may belong to it"]
+    if left[0].text == ":" and away <= 0.4 and second is not None and left[0].x0 - second.x1 <= 0.4 * size and \
+            away * size - (left[0].x0 - second.x1) <= 0.12 * size and (second.kind == "num" or len(second.text) == 1 and second.kind == "word"):
+        return ["a colon stands before the math, so this may be only the last part of a ratio"]
+    if left[0].text in MINUS and second is not None and second.kind == "word" and len(second.text) > 1 and counted and away <= NEXT and \
+            left[0].x0 - second.x1 <= NEXT * size and second.text.lower() not in SAFE_BEFORE_DASH:
+        return [f"{second.text!r} and a dash stand before the math; it may be a minus sign"]
+    if start.get("v") in MINUS and len(items) > 1 and left[0].kind == "word" and len(left[0].text) > 1 and away <= NEXT and related and \
+            left[0].text.lower() not in SAFE_BEFORE_DASH:
+        return [f"{left[0].text!r} stands before a minus sign and may belong to the math"]
+    if start.get("v") == "(" and left[0].kind == "word" and len(left[0].text) > 1 and away <= 0.12:
+        return [f"{left[0].text!r} is typed right against the bracket, so it may be the name of what is done"]
+    if len(items) > 1 and left[0].kind == "word" and away <= NEXT and (
+            left[0].text.lower() in ACTS_ON or left[0].text.lower() == "of" and second is not None and second.text.lower() in ACTS_WITH_OF):
+        return ["the words before the math do something to it"]
     comma = False
     for k, w in enumerate(left[:WALK]):
         if edge - w.x1 > NEXT * size:
@@ -293,6 +333,29 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return ["a minus sign stands after the math, so this may be only its first part"]
     if first.kind == "blank" and first.x1 - first.x0 <= SHORT_LINE * size and away <= 0.6 and end.get("v") not in RELATIONS:
         return ["a short line stands after the math; a digit or a sign may be missing there"]
+    if first.text == ":" and away <= 0.4 and second is not None and second.x0 - first.x1 - (first.x0 - edge) <= 0.12 * size and \
+            second.kind in ("num", "word") and (end["t"] == "num" or end["t"] == "id"):
+        return ["a colon stands after the math, so this may be only the first part of a ratio"]
+    if end["t"] == "id" and len(items) > 1 and items[-2].get("v") in RELATIONS and first.text in (".", ")") and away <= 0.2 and \
+            second is not None and second.x0 - first.x1 >= WORD_GAP * size and (second.kind != "word" or len(second.text) == 1):
+        return ["the last letter may be the name of an answer to pick"]
+    low, then = first.text.lower(), [x.text.lower() for x in right[1:4]]
+    if related and first.kind == "word" and away <= NEXT:
+        if low == "in" and (second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
+            return ["the word 'in' may be inches"]
+        if low in UNIT_NAMES:
+            return [f"the word {first.text!r} after the math may be its unit"]
+        if low in ("or", "and", "but") and (then[:1] and (then[0] in ("less", "more", "greater", "fewer", "equal", "under", "over", "below", "above", "up") or
+                                            then[0] in RELATIONS) or then[:1] == ["a"] and PLACES.fullmatch((then + ["", ""])[1])):
+            return ["the words after the math go on with it"]
+        if low == "at" and then[:1] in (["least"], ["most"]) or low == "to" and then[:1] == ["the"] and PLACES.fullmatch((then + ["", ""])[1]):
+            return ["the words after the math go on with it"]
+        if low in STEPS and away <= 0.5 and any(x.kind in ("num", "blank") for x in right[1:4]):
+            return [f"the word {first.text!r} after the math may be part of the sum"]
+    if first.text == "(" and then[:1] == ["mod"] or low == "mod" and away <= NEXT:
+        return ["a mod stands after the math"]
+    if low == "in" and number and joined and away <= NEXT and (second is None or second.kind != "word"):
+        return ["the word 'in' may be inches"]
     if related and end["t"] == "text" and end["v"] != BLANK and first.kind in ("num", "blank") and away <= NEXT:
         return ["another number stands after the unit, so this may be only the first part of the measure"]
     listed = True                                          # only "and", "or", "with" and commas so far
@@ -336,6 +399,48 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         if w.text[0].isupper() or low in ("x", "y") and k:
             break
         edge = w.x1
+    return []
+
+
+def _fraction_column(page: PageContent, printed: list[dict], used: set[int]) -> list[str]:
+    """Fractions set under each other with a sign and a long line below are one sum: one of them alone says too little."""
+    from .rules import vbox
+    if len(printed) != 1:
+        return []
+    items = _items(printed[0])
+    if len(items) > 2 or items[-1]["t"] not in ("frac", "mixed") or len(items) == 2 and not (items[0]["t"] == "op" and items[0]["v"] in SUM_SIGNS):
+        return []
+    marks = [page.glyphs[i] for i in used]
+    size = max(g.size for g in marks)
+    x0, x1 = min(vbox(g).x0 for g in marks), max(vbox(g).x1 for g in marks)
+    y0, y1 = min(vbox(g).y0 for g in marks), max(vbox(g).y1 for g in marks)
+    for ln in page.lines:
+        a, low, b, high = ln.bbox
+        if not (ln.visible and ln.kind == "hbar" and a <= x0 + 0.5 * size and b >= x1 - 0.5 * size and x1 - x0 < b - a <= COLUMN_WIDE * size
+                and 0 <= y0 - (low + high) / 2 + 0.3 * size <= COLUMN_TALL * size):
+            continue
+        top = y1 + COLUMN_TALL * size
+        near = [g for g in page.marks_near((low + high) / 2, top) if a - size <= vbox(g).x0 and vbox(g).x1 <= b + size and vbox(g).y0 >= low]
+        signs = [g for g in near if g.ch in SUM_SIGNS and (vbox(g).x1 <= x0 + 0.2 * size or g.i in used)]
+        others = [g for g in near if g.i not in used and (g.ch or "").isdigit()]
+        if signs and others:
+            return ["fractions stand under each other with a sign and a line below, so this may be only one part of a sum"]
+    return []
+
+
+def _tall_brace(page: PageContent, printed: list[dict], used: set[int]) -> list[str]:
+    """f(x) = and a tall brace before two or more lines: each line alone is only one case."""
+    from .rules import vbox
+    ids = glyph_ids(printed[0])
+    if not ids:
+        return []
+    size = max(page.glyphs[i].size for i in ids)
+    x0 = min(vbox(page.glyphs[i]).x0 for i in ids)
+    y0, y1 = min(vbox(page.glyphs[i]).y0 for i in ids), max(vbox(page.glyphs[i]).y1 for i in ids)
+    for g in page.marks_near(y0 - 3 * size, y1 + 3 * size):
+        b = vbox(g)
+        if g.i not in used and (g.ch in BRACE_PARTS or g.ch == "{" and g.size >= 1.4 * size) and -0.3 * size <= x0 - b.x1 <= 1.5 * size:
+            return ["a tall brace stands before the math, so this may be only one of its lines"]
     return []
 
 
@@ -516,6 +621,9 @@ def _letter_or_times(page: PageContent, row: dict) -> list[str]:
     from .rules import between_operands
     if any(between_operands(row["c"], k, page.glyphs, letters=True) for k in range(1, len(row["c"]) - 1)):
         return ["the letter x stands where a times sign could stand"]
+    kids = row["c"]
+    if any(b.get("v") in ("O", "o") and a["t"] == c["t"] == "num" for a, b, c in zip(kids, kids[1:], kids[2:])):
+        return ["the letter O stands between two numbers; it may be a circle to write a sign in"]
     return []
 
 
