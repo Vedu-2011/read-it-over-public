@@ -20,7 +20,7 @@ const AGREE = [
 export function PlainClaude() {
   return (
     <>
-      <p className="how-big">Mine runs free in your browser, writes the words into the PDF, and says &ldquo;Can&rsquo;t tell&rdquo; instead of guessing.</p>
+      <p className="how-big">It runs free in your browser. When a check fails, it says &ldquo;Can&rsquo;t tell&rdquo;.</p>
 
       <h3 className="vs-title">Found and read right, on practice pages with an answer key</h3>
       <ul className="vs" data-testid="plain-ai">
@@ -61,17 +61,16 @@ export function PlainClaude() {
         </p>
         <h4>Where Claude does better</h4>
         <p>
-          From the pictures, Claude listed {N.pictureItems} items on those five tests, and {N.onlyPicture} of them are not in my list. Many are single letters or point
-          names, which I leave out on purpose. The real misses are fractions, inequalities and roots:
+          From the pictures, Claude listed {N.pictureItems} items on those five tests, and {N.onlyPicture} of them have no match in my list. Many are single letters or point
+          names, which I leave out on purpose, and three are square roots we both read but word differently. The real misses are mostly fractions and inequalities:
         </p>
         <ul>
           <li>on pages that are one big picture with no text (19 of the 198 pages in the six tests)</li>
           <li>inside drawn tables and diagrams</li>
-          <li>three square roots my app marks &ldquo;Can&rsquo;t tell&rdquo;</li>
         </ul>
         <p>
-          So Claude reads more. What Read It Over adds is that it runs inside your browser for free, nothing leaves your computer, it writes the
-          words into the PDF itself, and it says &ldquo;Can&rsquo;t tell&rdquo; instead of guessing. Asking Claude about these pages cost ${N.dollars}.
+          So Claude finds more math. What Read It Over adds is that it runs inside your browser for free, nothing leaves your computer, it writes the
+          words into the PDF itself, and it says &ldquo;Can&rsquo;t tell&rdquo; when a check fails. Asking Claude about these pages cost ${N.dollars}.
         </p>
       </More>
       </div>

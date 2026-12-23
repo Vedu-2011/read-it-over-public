@@ -538,6 +538,18 @@ path.ss-m,
 #claude {
   padding-block: clamp(64px, 9vh, 110px);
 }
+/* two plain facts, one a line: what Claude does better, then what this app is for */
+#claude .how-h2 {
+  max-width: none;
+  font-size: clamp(2.6rem, 4.7vw, 6.4rem);
+  line-height: 1;
+}
+#claude .how-h2 span {
+  display: block;
+}
+#claude .vs-mine {
+  color: var(--cobalt-ink);
+}
 .vs-title {
   margin: clamp(36px, 5vh, 64px) 0 0;
   font-size: clamp(1.15rem, 1.6vw, 1.9rem);
@@ -768,20 +780,11 @@ path.ss-m,
 }
 
 @media (min-width: 768px) {
-  /* the claim on the left, what mine adds on the right, and all three bars in the same view */
-  #claude {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 4vw;
-    align-content: center;
-    align-items: end;
-  }
+  /* the two lines and all three bars in the same view */
   #claude > .how-big {
-    margin: 0;
-    font-size: clamp(1.4rem, 2.5vw, 3.2rem);
-  }
-  #claude > :is(.vs-title, .vs, .how-foot) {
-    grid-column: 1 / -1;
+    max-width: none;
+    margin: clamp(14px, 2.2vh, 28px) 0 0;
+    font-size: clamp(1.3rem, 2vw, 2.6rem);
   }
 }
 @media (max-width: 767px) {

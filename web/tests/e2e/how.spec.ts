@@ -29,7 +29,11 @@ test("the plain Claude part says practice, shows Claude ahead, and leaves the fi
   await expect(part).toContainText("practice pages");
   await expect(part).toContainText("106 of 108");
   await expect(part).toContainText("90 of 108");
-  await expect(part).toContainText("Claude reads more");
+  await expect(part.getByRole("heading", { level: 2 })).toHaveText("Claude finds more math from a picture. This app puts the words into the file.");
+  // the counts on New York's five tests are the ones docs/evidence/PLAIN-AI.md gives (checked against plain-ai.json in the unit tests)
+  await part.locator("summary, button").first().click();
+  await expect(part).toContainText("157 of 158");
+  await expect(part).toContainText("111 of 158");
   const slot = page.getByTestId("final-slot");
   await expect(slot).toBeVisible();
   expect(await slot.textContent()).not.toMatch(/\d/);

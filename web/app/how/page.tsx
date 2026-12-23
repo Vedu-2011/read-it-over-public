@@ -60,7 +60,7 @@ export default function HowPage() {
         <div className="tab" aria-hidden="true"><div className="tab-in"><FixedSheet /></div></div>
       </Band>
 
-      <Band id="claude" title="Claude reads more." testId="vs-claude" look="paper">
+      <Band id="claude" title={<><span>Claude finds more math from a picture.</span> <span className="vs-mine">This app puts the words into the file.</span></>} testId="vs-claude" look="paper">
         <PlainClaude />
       </Band>
 
@@ -152,7 +152,7 @@ export default function HowPage() {
               text for its math.
             </li>
             <li>
-              Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math has descriptions written by people, such as
+              Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math carries the state&rsquo;s own spoken labels, such as
               &ldquo;seven over four&rdquo; and &ldquo;48 divided by 6 equals n&rdquo;.
             </li>
             <li>
