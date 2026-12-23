@@ -6,6 +6,7 @@ from .glyphs import read_pages
 from .mathml import to_mathml
 from .rules import PageMath
 from .finder import FINDERS, find_math
+from .tree import lines_row
 
 MODES = ("rules", "model")
 
@@ -38,8 +39,8 @@ def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
         for expr in find_math(page, finder):
             tree, confidence = expr.tree, None
             if parser is not None:
-                got = parser.parse(expr.glyphs, expr.lines)
-                tree, confidence = got.tree, got.confidence
+                got = [parser.parse(gl, ln) for gl, ln in expr.parts]
+                tree, confidence = lines_row([p.tree for p in got]), min(p.confidence for p in got)
             result = check(page, expr.glyphs, expr.lines, tree, expr.bbox, fraction_style)
             if confidence is not None:
                 if result.status != "ok":   # the checker found a problem: the model's own score no longer counts

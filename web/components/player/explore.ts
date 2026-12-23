@@ -41,7 +41,38 @@ const OPS: Record<string, string> = {
   "≥": "is greater than or equal to", "≠": "is not equal to", "(": "open parenthesis", ")": "close parenthesis",
   "[": "open bracket", "]": "close bracket", ",": "comma", "%": "percent", "|": "absolute value", "π": "pi", "!": "factorial",
   ":": "to", "°": "degrees", "?": "question mark",
+  "$": "dollar sign",
 };
+// Units printed short, said the way the engine says them (engine/tree.py UNIT_WORDS): one, more than one.
+const UNITS: Record<string, [string, string]> = {
+  m: ["meter", "meters"], cm: ["centimeter", "centimeters"], mm: ["millimeter", "millimeters"], km: ["kilometer", "kilometers"],
+  kg: ["kilogram", "kilograms"], mg: ["milligram", "milligrams"], ml: ["milliliter", "milliliters"], ft: ["foot", "feet"],
+  yd: ["yard", "yards"], mi: ["mile", "miles"], lb: ["pound", "pounds"], oz: ["ounce", "ounces"], hr: ["hour", "hours"],
+};
+
+/** "cm" → "centimeters", "km/hr" → "kilometers per hour". Any other text is said as written. */
+function sayText(v: string, one = false): string {
+  const [top, bottom, more] = v.toLowerCase().split("/");
+  if (more !== undefined || !UNITS[top]) return v;
+  const said = UNITS[top][one ? 0 : 1];
+  if (bottom === undefined) return said;
+  return bottom ? `${said} per ${UNITS[bottom]?.[0] ?? bottom}` : v;
+}
+
+/** The parts of a row in one breath: "$339" is "three hundred thirty nine dollars", "1 cm" is "one centimeter". */
+function sayRow(kids: MathNode[], style: "teacher" | "over"): string {
+  const out: string[] = [];
+  for (let k = 0; k < kids.length; k++) {
+    const [node, next] = [kids[k], kids[k + 1]];
+    const before = kids[k - 1];
+    if (node.t === "op" && node.v === "$" && (next?.t === "num" || next?.t === "mixed") && (!kids[k + 2] || kids[k + 2].t === "op") && (!before || before.t === "op")) {
+      out.push(sayNode(next, style), next.v === "1" ? "dollar" : "dollars");
+      k++;
+    } else if (node.t === "text" && before?.t === "num") out.push(sayText(node.v ?? "", before.v === "1"));
+    else out.push(sayNode(node, style));
+  }
+  return out.filter(Boolean).join(" ");
+}
 
 function under1000(n: number): string {
   const out: string[] = [];
@@ -91,10 +122,11 @@ export function sayNode(node: MathNode | null | undefined, style: "teacher" | "o
     case "op":
       return OPS[node.v ?? ""] ?? node.v ?? "";
     case "id":
-    case "text":
       return node.v ?? "";
+    case "text":
+      return sayText(node.v ?? "");
     case "row":
-      return (Array.isArray(node.c) ? node.c : []).map((c) => sayNode(c, style)).filter(Boolean).join(" ");
+      return sayRow(Array.isArray(node.c) ? node.c : [], style);
     case "frac": {
       if (style === "teacher" && isWhole(node.n) && isWhole(node.d)) {
         const top = Number(node.n.v);

@@ -121,6 +121,13 @@ describe("explore by keyboard", () => {
     expect(announce(mixed, [1])).toBe("fraction: three fourths, a fraction. Enter to go inside");
     const pow: MathNode = { t: "sup", b: { t: "id", v: "x" }, e: { t: "num", v: "2" } };
     expect(sayNode(pow)).toBe("x squared");
+    const row = (...c: MathNode[]): MathNode => ({ t: "row", c });
+    const [num, op, text] = ["num", "op", "text"].map((t) => (v: string): MathNode => ({ t, v }));
+    expect(sayNode(row(op("$"), num("339")))).toBe("three hundred thirty nine dollars");
+    expect(sayNode(op("$"))).toBe("dollar sign");
+    expect(sayNode(row(num("5"), text("km/hr")))).toBe("five kilometers per hour");
+    expect(sayNode(row(num("1"), text("cm"), op("+"), num("12"), text("cm")))).toBe("one centimeter plus twelve centimeters");
+    expect(sayNode(row(num("3"), op("+"), text("blank")))).toBe("three plus blank");
   });
 });
 
