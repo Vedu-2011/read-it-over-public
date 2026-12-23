@@ -144,7 +144,7 @@ def _top(page: PageContent, node: dict) -> float | None:
 def own_line_above(page: PageContent, g, bbox: Box, size: float) -> bool:
     """The number above stands in a printed line with words, "a denominator of 100", or in a point, "(0, 30)": that is
     the line before, not the top of a column sum ("47" over "+15") or of a fraction whose bar cannot be seen."""
-    row = [h for h in page.glyphs if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
+    row = [h for h in page.marks_near(g.origin[1] - g.size, g.origin[1] + g.size) if h.ch and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
     row.sort(key=lambda h: vbox(h).x0)
     at = next(k for k, h in enumerate(row) if h.i == g.i)
     run = [g]
@@ -182,8 +182,8 @@ def _column_above(page: PageContent, node: dict, used: set[int], in_a_sum: bool)
     if top is None:
         return []
     lo, hi = bar.x0 - COLUMN_SIDE * size, bar.x1 + COLUMN_SIDE * size
-    for g in page.glyphs:
-        if g.i in used or not g.visible or g.ch not in DIGITS:
+    for g in page.marks_near(top, top + COLUMN_REACH * size):
+        if g.i in used or g.ch not in DIGITS:
             continue
         b = vbox(g)
         if lo <= b.cx <= hi and 0 <= b.y0 - top <= COLUMN_REACH * size and not _under_a_bar(page, b, size) and \
@@ -229,8 +229,8 @@ def _whole_number_before(page: PageContent, tree: dict, used: set[int]) -> list[
         bar = vbox(page.glyphs[ids[0]])
         for i in ids[1:]:
             bar = bar.union(vbox(page.glyphs[i]))
-    for g in page.glyphs:
-        if g.i in used or g.i in page.labels or not g.visible or g.ch not in DIGITS:
+    for g in page.marks_near(bar.cy - 0.3 * size, bar.cy):
+        if g.i in used or g.i in page.labels or g.ch not in DIGITS:
             continue
         b = vbox(g)
         if b.y0 <= bar.cy <= b.y1 + 0.3 * size and 0 <= bar.x0 - b.x1 <= WHOLE_REACH * size:
@@ -317,7 +317,7 @@ def _main_row(marks: list, size: float) -> list:
 
 
 def _line_marks(page: PageContent, g, size: float, used: set[int]) -> list:
-    return [h for h in _ink(page) if h.i not in used and _same_line(g, h, size)]
+    return [h for h in _ink(page, g, size) if h.i not in used and _same_line(g, h, size)]
 
 
 def _joins(end: str | None, start: str | None, expr: list, other: list) -> bool:
@@ -331,8 +331,10 @@ def _joins(end: str | None, start: str | None, expr: list, other: list) -> bool:
     return start in CARRY_SIGNS and start not in AMBIGUOUS
 
 
-def _ink(page: PageContent):
-    return (g for g in page.glyphs if g.visible and (g.ch or "").strip())
+def _ink(page: PageContent, near, up: float, down: float | None = None) -> list:
+    """The readable marks from down below mark near to up above it (points; the same both ways when not given)."""
+    y = near.origin[1]
+    return [g for g in page.marks_near(y - (up if down is None else down), y + up) if g.ch]
 
 
 def _same_line(g, h, size: float) -> bool:
@@ -341,7 +343,7 @@ def _same_line(g, h, size: float) -> bool:
 
 def _walk_left(page: PageContent, g, size: float):
     """The first mark of g's printed line: step left while the next mark is closer than LINE_GAP."""
-    line = sorted((h for h in _ink(page) if _same_line(g, h, size) and vbox(h).x1 <= vbox(g).x1), key=lambda h: -vbox(h).x0)
+    line = sorted((h for h in _ink(page, g, size) if _same_line(g, h, size) and vbox(h).x1 <= vbox(g).x1), key=lambda h: -vbox(h).x0)
     cur = g
     for h in line:
         if h is cur:
@@ -355,7 +357,7 @@ def _walk_left(page: PageContent, g, size: float):
 
 def _walk_right(page: PageContent, g, size: float, skip: set[int] = frozenset()):
     """The last mark of g's printed line (marks in skip are passed over but still join the line)."""
-    line = sorted((h for h in _ink(page) if _same_line(g, h, size) and vbox(h).x0 >= vbox(g).x0), key=lambda h: vbox(h).x0)
+    line = sorted((h for h in _ink(page, g, size) if _same_line(g, h, size) and vbox(h).x0 >= vbox(g).x0), key=lambda h: vbox(h).x0)
     cur = g
     for h in line:
         if h is cur or vbox(h).x1 <= vbox(cur).x1:
@@ -376,7 +378,7 @@ def _next_line(page: PageContent, start, size: float, up: bool, used: set[int]):
     """The first mark of the printed line just above or below, if it begins near the same left edge."""
     lo, hi = LINE_ABOVE
     y = start.origin[1]
-    near = [h for h in _ink(page) if h.i not in used and lo * size <= ((h.origin[1] - y) if up else (y - h.origin[1])) <= hi * size
+    near = [h for h in _ink(page, start, hi * size) if h.i not in used and lo * size <= ((h.origin[1] - y) if up else (y - h.origin[1])) <= hi * size
             and abs(vbox(h).x0 - vbox(start).x0) <= 2 * size]
     if not near:
         return None

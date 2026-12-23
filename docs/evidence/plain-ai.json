@@ -395,15 +395,27 @@
  },
  "cross_check": {
   "picture": {
-   "same": 150
+   "same": 157,
+   "different": 1
   },
   "text": {
-   "same": 104,
-   "different": 46
+   "same": 111,
+   "different": 47
   }
  },
  "disagree": {
-  "picture": [],
+  "picture": [
+   [
+    "ny2023g8",
+    29,
+    "x equals blank",
+    [
+     "x",
+     "twenty four x plus thirty three equals three open parenthesis five x plus twenty one close parenthesis minus nine",
+     "x equals"
+    ]
+   ]
+  ],
   "text": [
    [
     "ny2023g4",
@@ -949,6 +961,16 @@
     "ny2023g8",
     29,
     "twenty four x plus thirty three equals three open parenthesis five x plus twenty one close parenthesis minus nine",
+    [
+     "can t tell",
+     "twenty four can t tell plus thirty three equals three open parenthesis five can t tell plus twenty one close parenthesis minus nine",
+     "can t tell equals blank"
+    ]
+   ],
+   [
+    "ny2023g8",
+    29,
+    "x equals blank",
     [
      "can t tell",
      "twenty four can t tell plus thirty three equals three open parenthesis five can t tell plus twenty one close parenthesis minus nine",
@@ -1594,11 +1616,6 @@
   ],
   [
    "ny2023g8",
-   8,
-   "open parenthesis zero comma five close parenthesis"
-  ],
-  [
-   "ny2023g8",
    9,
    "y equals five over four x"
   ],
@@ -1646,11 +1663,6 @@
    "ny2023g8",
    10,
    "y"
-  ],
-  [
-   "ny2023g8",
-   12,
-   "open parenthesis nine comma zero close parenthesis"
   ],
   [
    "ny2023g8",
@@ -1891,16 +1903,6 @@
    "ny2023g8",
    28,
    "x prime y prime z prime"
-  ],
-  [
-   "ny2023g8",
-   29,
-   "x"
-  ],
-  [
-   "ny2023g8",
-   29,
-   "x equals"
   ],
   [
    "ny2023g8",

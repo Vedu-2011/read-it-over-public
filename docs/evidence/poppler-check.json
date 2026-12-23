@@ -1,5 +1,5 @@
 {
- "renderer": "pdftoppm version 24.02.0",
+ "renderer": "pdftoppm version 26.12.0",
  "dpi": 60,
  "pages": 198,
  "different": 0,
@@ -40,10 +40,10 @@
    "pages": 34,
    "different": 0,
    "readings": {
-    "ok": 34
+    "ok": 36
    },
    "original_sha256": "ef605c9fcefcfd9fcf9f4320fc72ea9921fe04e7f6303e800791f017fb5560d4",
-   "fixed_sha256": "900a0aafea2e01fc1fd4b291fc203bafb360efc8e9a7ad95fc9032ca02419dd0"
+   "fixed_sha256": "b0bd9438f9217f4b2994c62fc741129390e4b27f9c1ecf61cf9ea8096bfc4e05"
   },
   {
    "doc": "ny2023g7",
@@ -60,11 +60,10 @@
    "pages": 36,
    "different": 0,
    "readings": {
-    "ok": 30,
-    "cant_tell": 3
+    "ok": 36
    },
    "original_sha256": "81f80d3561f525988c0e454f8ccde3cba20789d837c050c9af756fc2a388be90",
-   "fixed_sha256": "6c8d652a276bc759ca8584c6c41f470f391cd7cc1aa466537ea74f0db8957ce3"
+   "fixed_sha256": "aa086c71af9e647bc61283fe1e510ea55adf84dc56ba1ca419eb457e33e61482"
   }
  ]
 }

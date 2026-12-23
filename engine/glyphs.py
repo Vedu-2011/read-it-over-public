@@ -13,6 +13,7 @@ import re
 import math
 from dataclasses import asdict, dataclass, field, replace
 
+import numpy as np
 from pypdf import PdfReader
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
 
@@ -136,6 +137,18 @@ class PageContent:
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
 
+    def marks_near(self, lo: float, hi: float) -> list[Glyph]:
+        """The visible, not blank glyphs that reach the heights lo to hi (with a letter's height to spare, so callers
+        still test exactly), in the page's order. A dense page is asked this many times for every expression."""
+        rows = self.__dict__.get("_rows")
+        if rows is None or rows[0] != self.glyphs:       # quick: the same glyph objects compare by identity
+            seen = [g for g in self.glyphs if g.visible and (g.ch is None or g.ch.strip())]
+            low = np.array([min(g.bbox[1], g.bbox[3], g.origin[1]) - abs(g.size) for g in seen], dtype=float)
+            high = np.array([max(g.bbox[1], g.bbox[3], g.origin[1]) + abs(g.size) for g in seen], dtype=float)
+            rows = self.__dict__["_rows"] = (list(self.glyphs), seen, low, high)
+        _, seen, low, high = rows
+        return [seen[k] for k in np.flatnonzero(~((high < min(lo, hi)) | (low > max(lo, hi)))).tolist()]
+
     def to_dict(self) -> dict:
         return {
             "page": self.page,
@@ -251,6 +264,8 @@ class _Walker:
         self.layer_unsure = 0          # inside this many layers the reader cannot work out
         self.text_clip: list | None = None   # (box, shows) of text drawn in a clipping mode (4-7) since BT
         self.ink_boxes: list = []      # per glyph: the box its ink can reach (None for a blank)
+        self._reach = np.empty((4, 256))   # the same with the glyph's own box, one column per glyph, for _touched
+        self._reached = 0              # how many glyphs are in it so far
         self.fills: list = []          # filled areas in drawing order, for text painted in the colour under it
         self.text_lum: dict[int, float] = {}   # lightness of each visible letter
 
@@ -656,6 +671,23 @@ class _Walker:
         if not ink.is_plain_rect(polys):
             gs.outlines = gs.outlines + (ink.outline(polys, clip_next == b"W*"),)
 
+    def _touched(self, x0: float, y0: float, x1: float, y1: float) -> list:
+        """(glyph, ink box) of the glyphs printed so far whose box touches this one, in order. A page with thousands
+        of small strokes (a graph, a drawn frame) asks this for every one of them."""
+        n = len(self.out.glyphs)
+        if n > self._reach.shape[1]:
+            grown = np.empty((4, 2 * n))
+            grown[:, :self._reached] = self._reach[:, :self._reached]
+            self._reach = grown
+        for k in range(self._reached, n):
+            a, b = self.out.glyphs[k].bbox, self.ink_boxes[k] or self.out.glyphs[k].bbox
+            self._reach[:, k] = (min(a[0], a[2], b[0], b[2]), min(a[1], a[3], b[1], b[3]),
+                                 max(a[0], a[2], b[0], b[2]), max(a[1], a[3], b[1], b[3]))
+        self._reached = n
+        r = self._reach[:, :n]
+        near = np.flatnonzero(~((r[2] < x0) | (r[0] > x1) | (r[3] < y0) | (r[1] > y1)))
+        return [(self.out.glyphs[k], self.ink_boxes[k]) for k in near.tolist()]
+
     def _stroke_cover(self, path, pen: float, closed: bool) -> None:
         """A thick stroked line over the middle of a glyph hides it, whatever its colour (a white pen over a digit).
         A pen line over only part of a letter's ink can change its shape (a short white stroke over the upright of
@@ -668,7 +700,7 @@ class _Walker:
             return
         x0, y0, x1, y1 = _bbox([p for sub in path for p in sub])
         x0, y0, x1, y1 = x0 - pen, y0 - pen, x1 + pen, y1 + pen
-        for g, ink_box in zip(self.out.glyphs, self.ink_boxes):
+        for g, ink_box in self._touched(x0, y0, x1, y1):
             gx0, gy0, gx1, gy1 = g.bbox
             ux0, uy0, ux1, uy1 = _union(g.bbox, ink_box) if ink_box is not None else g.bbox
             if ux1 < x0 or ux0 > x1 or uy1 < y0 or uy0 > y1 or g.i in self.out.covered:
@@ -692,7 +724,7 @@ class _Walker:
             return
         polys, even_odd = outline if outline is not None else (None, False)
         shown = _intersect(gs.clip, box)
-        for g, ink_box in zip(self.out.glyphs, self.ink_boxes):
+        for g, ink_box in self._touched(x0, y0, x1, y1):
             if g.i in self.out.covered:
                 continue
             gx0, gy0, gx1, gy1 = g.bbox
