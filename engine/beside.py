@@ -30,6 +30,7 @@ ANSWER = 1.0          # ... after an "=" people leave room for the answer, so it
 PRODUCT_GAP = 0.45    # two parts with no sign between them stand closer than this, em
 SMALL_GAP = 0.2       # ... and this close when both sides of the space have their own "="
 EVEN = 1.6            # a wide space is fine when the other spaces on the line are nearly as wide (this many times)
+SHORT_UNITS = {"in", "inch", "ft", "yd", "mi", "oz", "lb", "lbs", "pt", "qt", "gal", "tsp", "tbsp", "cm", "mm", "km", "hr", "hrs", "min", "sec", "sq", "cu"}
 TOUCH = 0.1
 WALK = 5              # how many words are looked at on each side
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
@@ -38,7 +39,7 @@ MINUS = set("-\u2212\u2013")
 ELLIPSIS = "\u2026"
 DOTS = set("\u2219\u00b7\u22c5\u2022")
 # Words that do something to the number after them. The first group always does; the second only when the math has an "=".
-ALWAYS = {"negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
+ALWAYS = {"quantity", "negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
 WITH_EQUALS = {"by", "than", "over", "from", "per", "less", "more", "of", "root", "half", "twice", "double", "triple", "to", "added",
                "subtracted"}
 # Words that start something new, so what stands on the other side of them is its own sum.
@@ -314,9 +315,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             and (loose := _gap(page, items[0], items[1])) is not None and loose >= 0.4 * size:
         return ["the math starts with a loose minus sign and a number stands before it"]
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text == "." and second is not None and \
-            second.kind == "word" and len(second.text) <= 3 and left[0].x0 - second.x1 <= TOUCH * size and \
-            (loose := _gap(page, items[0], items[1])) is not None and loose >= WORD_GAP * size:
-        return ["the math starts with a loose minus sign and a short word with a full stop stands before it"]      # "5/8 in. - 1/8 in."
+            second.text.lower() in SHORT_UNITS and left[0].x0 - second.x1 <= TOUCH * size:
+        return ["the math starts with a minus sign and a unit stands before it"]           # "5/8 in. - 1/8 in."
     if left[0].text in ("x", "X") and (away <= NEXT or second is not None and away <= SIGN_AWAY and (second.kind == "num" or second.text == ")")
                                        and WORD_GAP * size <= left[0].x0 - second.x1 <= NEXT * size):
         return ["an x stands right before the math; it may be a times sign"]
@@ -352,9 +352,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             left[0].x0 - second.x1 <= NEXT * size and (left[0].text.lower() == "of" and does_something(second.text) or
                                                        left[0].text.lower() in ("over", "choose") and (second.kind == "num" or len(second.text) == 1)):
         return ["the words before the math do something to it"]                            # "log of x + 5", "x over 2 + 3", "n choose 2 + 1"
-    if left[0].text.lower() == "quantity" and away <= NEXT and any(
-            x.kind == "num" or x.text.lower() in ALWAYS | WITH_EQUALS | ACTS_ON | JOINING for x in left[1:4]):
-        return ["the words before the math do something to all of it"]                     # "3 times the quantity x + 5"
+    if len(items) > 1 and _times_before(left, edge, size):
+        return ["the words before the math multiply all of it"]                            # "3 times the sum x + 5"
     if left[0].text == "{" and away <= NEXT:
         return ["a brace stands before the math, so this may be a set"]
     comma = False
@@ -379,6 +378,9 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             continue
         if w.kind != "word":
             break
+        if k == 0 and low == "quantity" and second is not None and second.text == "The" and (
+                len(left) == 2 or left[2].text == "." or second.x0 - left[2].x1 > NEXT * size):
+            break                                          # "The quantity x + 5 is odd." starts a sentence; "3 times the quantity x + 5" goes on
         if low in ALWAYS or low in WITH_EQUALS and related and not (value and low == "to"):
             return [f"the word {w.text!r} before the math may be part of the sum"]
         if low in NOT_BEFORE and not value or low == "opposite" or related and counted and low in NUMBER_WORDS:
@@ -395,15 +397,28 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     return []
 
 
+def _times_before(left: list[Word], edge: float, size: float) -> bool:
+    for w in left[:WALK]:
+        if edge - w.x1 > NEXT * size or w.kind != "word" and w.text != ":":
+            return False
+        if w.text.lower() in ("times", "multiplied"):
+            return True
+        edge = w.x0
+    return False
+
+
 def _sum_goes_on(right: list[Word], size: float) -> bool:
     """"5/8 in. + 1/8 in.", "3/4 of a pizza + 1/4", "1/2 of 8 = 4": a unit or a few small words, then the sum goes on."""
     for k, w in enumerate(right[:WALK]):
         after = right[k + 1] if k + 1 < len(right) else None
         if k and w.x0 - right[k - 1].x1 > NEXT * size or w.text[:1].isupper() or w.text.lower() in NEW - {"in", "a", "an", "the"}:
             return False
-        if w.text in JOINING or k and w.text in MINUS and w.x0 - right[k - 1].x1 >= TOUCH * size:
+        if w.text in JOINING or k and w.text in MINUS and (w.x0 - right[k - 1].x1 >= TOUCH * size or right[k - 1].text == "."):
+            if w.text in MINUS and after is not None and (after.text in MINUS or after.kind == "word" and len(after.text) > 1):
+                return False                                                              # "1/2 of the class - see page 4"
             return after is not None and after.x0 - w.x1 <= SIGN_AWAY * size
-        if w.kind == "other" and not (w.text == "." and k and after is not None and after.text in JOINING | MINUS):
+        if w.kind == "other" and not (w.text == "." and k and after is not None and (
+                after.text in JOINING | MINUS or right[k - 1].text.lower() in SHORT_UNITS and after.text.lower() in SHORT_UNITS)):
             return False
         if w.kind == "num" and right[0].text.lower() != "of":
             return False

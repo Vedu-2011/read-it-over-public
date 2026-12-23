@@ -164,13 +164,14 @@ def test_plain_lines_are_still_read(text, says):
     assert ok(t(text)) == [says]
 
 
-@pytest.mark.parametrize("parts, says", [
-    (("v = 3 \u00d7 10", ("8",), " m/s"), "v equals three multiplied by ten to the power of eight"), (("F = 5 \u00d7 10", ("3",), " N/m"), "f equals five"),
-    (("x", ("2",), " 3/4"), "x squared"), (("E = mc", ("2",), " 1/2"), "e equals m c squared"),
-])
-def test_a_power_before_a_typed_slash_does_not_stop_the_reader(parts, says):
-    """These four stopped the whole file for one commit."""
-    assert all(s.startswith(says) for s in raised(*parts))
+def test_a_power_before_a_typed_slash_does_not_stop_the_reader():
+    """This stopped the whole file for one commit."""
+    assert raised("v = 3 \u00d7 10", ("8",), " m/s") == ["v equals three multiplied by ten to the power of eight end power m divided by s"]
+
+
+@pytest.mark.parametrize("parts", [("x", ("2",), " 3/4"), ("E = mc", ("2",), " 1/2"), ("v = 3 \u00d7 10", ("8",), " 1/2")])
+def test_a_typed_fraction_right_after_a_power(parts):
+    assert raised(*parts) == []
 
 
 def test_other_parts_before_a_typed_slash_do_not_stop_the_reader():
@@ -211,3 +212,48 @@ def test_zero_and_one_with_powers(parts, says):
 
 def test_the_word_quantity_alone_changes_nothing():
     assert ok(t("The quantity 5 + 3 is large.")) == ["five plus three"]
+
+
+@pytest.mark.parametrize("parts", [
+    ("c", ("2",), " = 5", ("2",), " + 7", ("2",), " - 2(5)(7) cos 60", ("0",)), ("x", ("2",), " + 30", ("0",), " = 90", ("0",)),
+    ("s = 5", ("2",), " (30", ("0",), ")"), ("30", ("0",), " + 60", ("0",), " = 90", ("2",)), ("40 + 60 = 100", ("0",)),
+])
+def test_degrees_next_to_a_real_power(parts):
+    assert raised(*parts) == []
+
+
+@pytest.mark.parametrize("parts", [
+    ("2", ("5", "4"), " = 2", ("1", "2")), ("3", ("5", "4"), " = ", ("15", "4"), " = 3", ("3", "4")), ("2", ("3", "2"), " \u00d7 1", ("1", "2"), " = 4", ("1", "2")),
+    ("3", ("3", "2"), " = 4", ("1", "2")), ("2", ("5", "4"), " \u00d7 2", ("1", "2")),
+])
+def test_a_number_times_a_fraction_is_no_mixed_number(parts):
+    assert in_line(*parts) == []
+
+
+@pytest.mark.parametrize("text", [
+    "3 times the quantity x + 5", "3 times the quantity of x + 5", "y - the quantity x + 5", "x the quantity x + 5 = 3", "sin the quantity x + 5",
+    "3 times the sum x + 5", "two times the entire big quantity x + 5", "3 times the quantity: x + 5",
+])
+def test_words_that_do_something_to_the_whole_sum(text):
+    assert [s for s in ok(t(text)) if "five" in s] == []
+
+
+@pytest.mark.parametrize("parts", [("5 - 4 = 1", ("2",)), ("3 - 3 = 0", ("2",)), ("x = 6 - 5 = 1", ("2",)), ("x = 2 \u00d7 6 = 12", ("2",))])
+def test_a_footnote_after_a_small_answer(parts):
+    assert raised(*parts) == []
+
+
+@pytest.mark.parametrize("parts", [
+    (("5", "8"), " in.-", ("1", "8"), " in."), (("5", "8"), " in. -", ("1", "8"), " in."), (("5", "8"), " inch. - ", ("1", "8"), " in."),
+    (("5", "8"), " sq. in. - ", ("1", "8"), " sq. in."),
+])
+def test_other_ways_to_go_on_after_a_unit(parts):
+    assert in_line(*parts) == []
+
+
+@pytest.mark.parametrize("parts, says", [
+    ((("1", "2"), " of the class - see page 4."), "one half"), (("2/3 \u00f7 5/4 = 8/15",), "two thirds divided by five fourths equals eight fifteenths"),
+    (("5", ("1", "2"), " \u00f7 3/2"), "five and one half divided by three halves"),
+])
+def test_right_readings_the_last_review_wanted_back(parts, says):
+    assert in_line(*parts) == [says]

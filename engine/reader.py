@@ -4,7 +4,7 @@ from __future__ import annotations
 from .check import CheckResult, check
 from .glyphs import read_pages
 from .mathml import to_mathml
-from .rules import PageMath
+from .rules import STOPPED, PageMath, stopped_on
 from .finder import FINDERS, find_math
 from .tree import lines_row
 
@@ -16,7 +16,6 @@ CONFIDENCE_CHECKED = 0.9
 CONFIDENCE_FAILED = 0.2
 ENGINE_MODE = "rules"
 DEFAULT_FINDER = "both"
-STOPPED = "the engine stopped on this math"
 
 
 def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
@@ -40,8 +39,11 @@ def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
         for expr in find_math(page, finder):
             tree, confidence = expr.tree, None
             if parser is not None and not expr.stopped:
-                got = [parser.parse(gl, ln) for gl, ln in expr.parts]
-                tree, confidence = lines_row([p.tree for p in got]), min(p.confidence for p in got)
+                try:
+                    got = [parser.parse(gl, ln) for gl, ln in expr.parts]
+                    tree, confidence = lines_row([p.tree for p in got]), min(p.confidence for p in got)
+                except Exception as err:  # noqa: BLE001 (the same rule as in _checked: this formula is "Can't tell", the file goes on)
+                    expr.stopped = stopped_on(err)
             result = _checked(page, expr, tree, fraction_style)
             if confidence is not None:
                 if result.status != "ok":   # the checker found a problem: the model's own score no longer counts
@@ -83,7 +85,7 @@ def _checked(page, expr, tree: dict, fraction_style: str) -> CheckResult:
         try:
             return check(page, expr.glyphs, expr.lines, tree, expr.bbox, fraction_style)
         except Exception as err:  # noqa: BLE001 (engine/dev/fuzz.py still lists every one of these as a crash)
-            stopped = type(err).__name__
+            stopped = stopped_on(err)
     return CheckResult("cant_tell", "low_confidence", [f"low_confidence: {STOPPED} ({stopped})"], None)
 
 

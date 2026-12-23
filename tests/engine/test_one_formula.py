@@ -10,6 +10,9 @@ from .pdfmaker import make_pdf
 from .test_adversary import HF
 
 
+pytestmark = pytest.mark.filterwarnings("ignore:the engine stopped on this math")     # everywhere else this warning fails the test
+
+
 def _pdf() -> bytes:
     return make_pdf(b"BT /F1 12 Tf 72 700 Td (3 + 4 = 7) Tj 0 -100 Td (5 + 1 = 6) Tj ET", HF)
 
@@ -48,6 +51,12 @@ def test_the_rest_of_the_file_is_still_read(monkeypatch, where):
 def test_the_random_page_run_still_calls_it_a_crash(monkeypatch, where):
     _break(monkeypatch, where)
     assert STOPPED in fuzz._run(_pdf(), "x")[2]
+
+
+def test_it_warns_so_a_mistake_in_the_engine_is_seen(monkeypatch):
+    _break(monkeypatch, "check")
+    with pytest.warns(RuntimeWarning, match=STOPPED):
+        read(_pdf())
 
 
 def test_a_good_file_is_no_crash():
