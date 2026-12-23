@@ -17,7 +17,7 @@ for (const [dir, list] of [["down", stops], ["up", [...stops].reverse()]]) {
     await p.scrollTo(s.y, 120);
     await p.page.waitForTimeout(1200);
     const tbl = await p.layerTable();
-    rows.push({ dir, stop: s.name, layers: tbl.length, ...(await p.memoryDump()), top: tbl.slice(0, 4).map((r) => `${r.name} ${r.w}x${r.h}`) });
+    rows.push({ dir, stop: s.name, layers: tbl.length, ...(await p.memoryDump()), cc: (await p.ccLayers()).slice(0, 4).map((r) => `${r.name} ${r.w}x${r.h} @${r.scale}x ${r.mb} MB`) });
   }
 }
 const peak = Math.max(...rows.map((r) => r.tileMB));

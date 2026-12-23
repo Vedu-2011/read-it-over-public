@@ -52,7 +52,7 @@ while (!over()) {
       t: Math.round((Date.now() - t0) / 1000), pass, speed, stop: s.name, file,
       layers: tbl.length, layerMPx: Math.round(tbl.reduce((a, r) => a + r.px, 0) / 1e5) / 10,
       ...(await p.memoryDump()),
-      top: tbl.slice(0, 5).map((r) => `${r.name} ${r.w}x${r.h}`),
+      cc: (await p.ccLayers()).slice(0, 5).map((r) => `${r.name} ${r.w}x${r.h} @${r.scale}x ${r.mb} MB`),
     };
     fs.appendFileSync(path.join(out, "log.jsonl"), JSON.stringify(row) + "\n");
   }

@@ -86,6 +86,33 @@ export async function openProbe(o) {
     return { tileMB: Math.round(sum.tileMB * 10) / 10, gpuMB: Math.round(sum.gpuMB * 10) / 10 };
   }
 
+  /** The compositor's own view of every layer (cc trace): the GPU memory its tiles hold and the scale they are drawn
+   *  at. A layer drawn at a high scale holds far more memory than its size on the page suggests. Largest first. */
+  async function ccLayers() {
+    const chunks = [];
+    const done = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
+    const onData = (e) => chunks.push(...e.value);
+    cdp.on("Tracing.dataCollected", onData);
+    await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.layers", "disabled-by-default-cc.debug"] }, transferMode: "ReportEvents" });
+    // a frame has to be drawn for the compositor to write its snapshot: nudge the mouse by one pixel and back
+    for (let i = 0; i < 6; i++) { await page.mouse.move(W * 0.62 + (i % 2), H * 0.55); await page.waitForTimeout(60); }
+    await cdp.send("Tracing.end");
+    await done;
+    cdp.off("Tracing.dataCollected", onData);
+    const snap = chunks.filter((e) => /LayerTreeHostImpl/.test(e.name) && e.args?.snapshot?.active_tree).pop()?.args.snapshot;
+    if (!snap) return [];
+    const scale = new Map();
+    for (const t of snap.active_tiles || []) scale.set(t.layer_id, Math.max(scale.get(t.layer_id) || 0, t.contents_scale || 0));
+    const byId = new Map(layers.map((l) => [String(l.layerId), l]));
+    const rows = [];
+    for (const l of snap.active_tree.layers) {
+      if (!l.gpu_memory_usage) continue;
+      const cdpLayer = byId.get(String(l.layer_id));
+      rows.push({ id: l.layer_id, name: cdpLayer ? await nameOf(cdpLayer.backendNodeId) : l.layer_name || `layer ${l.layer_id}`, w: l.bounds.width, h: l.bounds.height, mb: Math.round((l.gpu_memory_usage / 2 ** 20) * 10) / 10, scale: Math.round((scale.get(l.layer_id) || 0) * 100) / 100 });
+    }
+    return rows.sort((a, b) => b.mb - a.mb);
+  }
+
   /** A resting place in every scene; the Question 16 film at its main moments. */
   async function stops() {
     return page.evaluate(() => {
@@ -119,5 +146,5 @@ export async function openProbe(o) {
     }
   }
 
-  return { browser, ctx, page, cdp, gpu, errors, W, H, DPR, layerTable, memoryDump, stops, scrollTo, frame: () => lastFrame, frames: () => frames };
+  return { browser, ctx, page, cdp, gpu, errors, W, H, DPR, layerTable, ccLayers, memoryDump, stops, scrollTo, frame: () => lastFrame, frames: () => frames };
 }
