@@ -271,21 +271,55 @@ def old_tags_kept(data: dict, orig: str, fixed: str) -> list[int] | str:
     return [p["page"] for p, q in zip(a["pages"], b["pages"]) if p["seq"] and strip(p["seq"]) != strip(q["seq"])]
 
 
-def drawing_same(orig: Path, fixed: Path, pages: list[int]) -> dict[int, bool]:
-    """For pages a renderer drew differently: are the drawing commands the same once tag marks are left out?"""
-    import pypdf
+SHOW = {b"TJ", b"Tj"}
+
+
+def drawing_ops(reader, n: int, join_text: bool) -> list:
+    """Page n's drawing commands without tag marks. join_text: runs of text-showing commands become one list of glyph
+    bytes and spacing numbers, so a text array cut into pieces at a tag edge compares equal to the uncut one."""
     from pypdf.generic import ContentStream
 
-    ra, rb = pypdf.PdfReader(orig), pypdf.PdfReader(fixed)
-    out = {}
-    for n in pages:
-        def ops(reader):
-            c = reader.pages[n - 1].get_contents()
-            if c is None:
-                return []
-            return [(op, [num(v) for v in o]) for o, op in ContentStream(c, reader).operations if op not in MARKED]
-        out[n] = ops(ra) == ops(rb)
+    c = reader.pages[n - 1].get_contents()
+    if c is None:
+        return []
+    out = []
+    for operands, op in ContentStream(c, reader).operations:
+        if op in MARKED:
+            continue
+        if not (join_text and op in SHOW):
+            out.append((op, [num(v) for v in operands]))
+            continue
+        if not out or out[-1][0] != "show":
+            out.append(("show", []))
+        flat = out[-1][1]
+        for v in (list(operands[0]) if op == b"TJ" else operands[:1]):
+            if isinstance(v, (str, bytes)):
+                b = getattr(v, "original_bytes", None) or (v if isinstance(v, bytes) else v.encode("latin-1", "replace"))
+                if flat and isinstance(flat[-1], bytes):
+                    flat[-1] += b
+                else:
+                    flat.append(bytes(b))
+            else:
+                flat.append(num(v))
     return out
+
+
+def drawing_check(orig: Path, fixed: Path) -> dict:
+    """Every page: are the drawing commands the same once tag marks are left out? exact, or the same glyphs and spacing
+    in the same order with text arrays cut into pieces (the fix cuts them at a formula's edge), or different."""
+    import pypdf
+
+    ra, rb = pypdf.PdfReader(orig), pypdf.PdfReader(fixed)
+    pages = min(len(ra.pages), len(rb.pages))
+    exact, split, different = 0, [], []
+    for n in range(1, pages + 1):
+        if drawing_ops(ra, n, False) == drawing_ops(rb, n, False):
+            exact += 1
+        elif drawing_ops(ra, n, True) == drawing_ops(rb, n, True):
+            split.append(n)
+        else:
+            different.append(n)
+    return {"pages": pages, "exact": exact, "text_arrays_split": split, "different": different}
 
 
 def num(v):
@@ -377,7 +411,7 @@ def analyse(out: Path, names: list[str]) -> dict:
                     "CoreGraphics": (apple or {}).get("pictures", {}).get(orig)}
         changed_pages = sorted({d["page"] for p in pictures.values() if p and "pages_different" in p
                                 for d in p["pages_different"]})
-        drawing = drawing_same(files / orig, files / fixed, changed_pages) if changed_pages else {}
+        drawing = drawing_check(files / orig, files / fixed)
 
         warn = {}
         if checkers:
@@ -402,7 +436,7 @@ def analyse(out: Path, names: list[str]) -> dict:
             "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
             "causes": causes, "publisher_order_kept": order, "formulas_holding_other_words": swallowed,
             "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
-            "drawing_commands_same_on_changed_pages": {str(k): v for k, v in drawing.items()}, "warnings": warn,
+            "drawing_commands": drawing, "picture_pages_changed": changed_pages, "warnings": warn,
             "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
                                               "pages_not_fixed", "struct_tree_created", "marked_set")},
         }
@@ -503,15 +537,26 @@ def tables(result: dict) -> str:
             elif p["pages_different"]:
                 diffs.append(f"{renderer} pictures differ: " + ", ".join(
                     f"p{d['page']} {d['pixels']} px" for d in p["pages_different"]))
-        if f["drawing_commands_same_on_changed_pages"]:
-            diffs.append("drawing commands without tag marks the same on those pages: "
-                         + str(f["drawing_commands_same_on_changed_pages"]))
+        d = f["drawing_commands"]
+        if d["different"]:
+            diffs.append(f"drawing commands (tag marks left out) different on pages {d['different']}")
+        if f["picture_pages_changed"]:
+            split = sorted(set(f["picture_pages_changed"]) & set(d["text_arrays_split"]))
+            diffs.append(f"drawing commands on the pages drawn differently: "
+                         + ("exactly the same" if not split and not set(f["picture_pages_changed"]) & set(d["different"])
+                            else f"text arrays cut on {split}, different on "
+                                 f"{sorted(set(f['picture_pages_changed']) & set(d['different']))}"))
         diffs += warning_notes(f["warnings"])
         if diffs:
             lines.append(f"- {name}: " + "; ".join(diffs))
         else:
             clean += 1
     lines.append(f"- {clean} of {len(files)} files: everything the same.")
+    dc = [f["drawing_commands"] for f in files.values()]
+    lines.append(f"- Drawing commands with tag marks left out (pypdf), {sum(d['pages'] for d in dc)} pages: exactly the "
+                 f"same on {sum(d['exact'] for d in dc)}; same glyphs and spacing in the same order, with text arrays "
+                 f"cut into pieces, on {sum(len(d['text_arrays_split']) for d in dc)}; different on "
+                 f"{sum(len(d['different']) for d in dc)}.")
 
     lines += ["", "Warnings before → after:", "", "| File | qpdf exit | qpdf warnings | veraPDF UA-1 failed rules | "
               "new rules | rules gone | failed checks |", "|---|---|---|---|---|---|---|"]

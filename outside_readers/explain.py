@@ -1,6 +1,7 @@
 """Why a tag reader said "no": our fixed file, the file's own drawing order, or the check itself.
 
-The fix only wraps the page's drawing commands in marks; it never moves them (analyse.drawing_same checks this).
+The fix only wraps the page's drawing commands in marks, at most cutting a text array into pieces at a formula's
+edge; it never moves, adds or drops a glyph (analyse.drawing_check checks every page).
 So the order the marks appear in the content stream is the ORIGINAL file's drawing order, and PDFium's mark ids
 come out in that order. For a "no" on one side of a formula we compare the tag order with that drawing order:
 
