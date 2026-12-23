@@ -89,7 +89,7 @@ export function Player() {
   const [finishInView, setFinishInView] = useState(false);
   useEffect(() => {
     if (!moreEl) return;
-    const io = new IntersectionObserver(([e]) => setFinishInView(e.isIntersecting), { rootMargin: "0px 0px -4% 0px" });
+    const io = new IntersectionObserver(([e]) => setFinishInView(e.isIntersecting), { rootMargin: "0px 0px -45% 0px" });
     io.observe(moreEl);
     return () => io.disconnect();
   }, [moreEl]);
