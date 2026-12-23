@@ -65,6 +65,30 @@ export function besideMath(math: Box, width: number, view: View, gap: number, he
   return { side: !under && over ? "above" : "below", x, maxWidth };
 }
 
+/** Only this much of the words' height may brush a row above or below, so type set close together is not called covered. */
+const BRUSH = 0.12;
+
+/** The first of these sizes (biggest first) that fits beside the math on one line without lying over another row of print,
+ *  and where it goes. Null when none does: then the page stays readable, and the caption has the words in full.
+ *  `print` = the boxes of everything printed on the page; what stands on the math's own line may be covered. */
+export function clearBeside(math: Box, sizes: { width: number; height: number }[], print: Box[], view: View, gap: number): { size: number; place: Place } | null {
+  const end = math.left + math.width;
+  const bottom = math.top + math.height;
+  const middle = math.top + math.height / 2;
+  const otherRows = print.filter((b) => {
+    const at = b.top + b.height / 2;
+    return at < math.top || at > bottom;
+  });
+  for (const [size, { width, height }] of sizes.entries()) {
+    const reach = (height / 2) * (1 - 2 * BRUSH);
+    const near = otherRows.filter((b) => b.top < middle + reach && b.top + b.height > middle - reach);
+    const free = (left: number) => left >= view.left && left + width <= view.right && !near.some((b) => b.left < left + width && b.left + b.width > left);
+    if (free(end + gap)) return { size, place: { side: "right", x: end + gap, maxWidth: null } };
+    if (free(math.left - gap - width)) return { size, place: { side: "left", x: math.left - gap, maxWidth: null } };
+  }
+  return null;
+}
+
 /** The CSS for a Place: left or right edge, the line it sits on, and the width it may take. */
 export function placeStyle(p: Place, math: Box): React.CSSProperties {
   const top = p.side === "below" ? `${math.top + math.height}%` : p.side === "above" ? `${math.top}%` : `${math.top + math.height / 2}%`;

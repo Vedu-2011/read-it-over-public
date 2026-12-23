@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Crop } from "@/lib/pdf";
 import type { Reading } from "@/lib/types";
 import { whyText } from "@/lib/readings";
+import { TAGGED_NEED } from "./copy";
 
 export interface NeedsProps {
   items: Reading[];
@@ -22,7 +23,7 @@ export function Needs({ items, answers, crops, taggedPages, onHear, onAnswer }: 
   return (
     <section className="pl-needs" aria-labelledby="pl-needs-title" data-testid="needs">
       <h2 id="pl-needs-title" className="pl-h2" tabIndex={-1}>
-        {left ? `${left} ${left === 1 ? "piece needs" : "pieces need"} you` : "All checked by you"}
+        {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you"}
       </h2>
       <p className="pl-sub">
         {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so I won&apos;t guess on my own.</> : "Said the way you chose."}
@@ -72,8 +73,11 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
       <p className="pl-need-tag">{answer ? `Done, page ${r.page}` : `Can't tell, page ${r.page}`}</p>
       <div className="pl-need-crop">
         {crop ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={crop.src} width={crop.width} height={crop.height} alt={`The marks on page ${r.page}, in a frame, with what is printed next to them`} />
+          <span className="pl-need-marks" style={{ width: crop.width }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={crop.src} width={crop.width} height={crop.height} alt={`The marks on page ${r.page}, in a frame, with what is printed next to them`} />
+            {crop.frame && <span className="pl-need-frame" style={{ left: `${crop.frame.left}%`, top: `${crop.frame.top}%`, width: `${crop.frame.width}%`, height: `${crop.frame.height}%` }} aria-hidden="true" data-testid="need-frame" />}
+          </span>
         ) : (
           <span>Page {r.page}</span>
         )}
@@ -83,7 +87,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
           <p ref={said} className="pl-need-words">
             <span>It will say:</span> <strong>{answer}</strong>
           </p>
-          {webOnly && <p className="pl-need-why">This page came with its own reading tags, so your words go in the web copy, not in the PDF.</p>}
+          {webOnly && <p className="pl-need-why">{TAGGED_NEED}</p>}
           <div className="pl-need-actions">
             <button type="button" className="pl-btn-quiet" onClick={() => onHear(answer)} data-testid="hear-answer">
               Hear it

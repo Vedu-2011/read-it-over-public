@@ -1,5 +1,6 @@
 // Stills of /fix at one screen size, for checking layout by eye: the first screen, the New York page playing in both
-// modes, its finish, and a long practice file opening, playing, its "needs a person" cards and its finish.
+// modes, its finish, and a long practice file opening, playing, its "can't tell" cards and its finish.
+// Set ONLY=hero for the first screen alone.
 // It also measures anything lit that runs past the paper or the window, and how long each step took.
 // usage: node scripts/polish-shots.mjs <url of /fix/> <outdir> <width> <height> [long.pdf ...]
 import { chromium } from "playwright";
@@ -25,7 +26,7 @@ async function cutOff(page, where) {
     const out = [];
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    const sel = ".pl-tag, .pl-bubble, .pl-caption, .pl-title, .pl-head, .pl-row1, .pl-row2, .pl-drawing-tag, .pl-says p, .pl-band-say";
+    const sel = ".pl-tag, .pl-bubble, .pl-caption, .pl-title, .pl-head, .pl-intro > *, .pl-well-say, .pl-go, .pl-show-big, .pl-limits, .pl-steps, .pl-drawing-tag, .pl-says p, .pl-band-say";
     for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
@@ -58,14 +59,18 @@ async function fresh() {
   await page.waitForTimeout(2500);
   await shot(page, "01-hero");
   await cutOff(page, "hero");
+  if (process.env.ONLY === "hero") {
+    await browser.close();
+    console.log(JSON.stringify(report));
+    process.exit(0);
+  }
   const t0 = Date.now();
   await page.getByTestId("sample").click();
   await page.waitForFunction(() => !document.querySelector('[data-testid="play"]')?.disabled, null, { timeout: 60_000 });
   report.steps.push(`sample playable after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(250);
   await shot(page, "02-sample-open");
-  const play = W < 1024 ? "play-dock" : "play";
-  await page.getByTestId(play).click();
+  const play = W < 1024 ? "play-dock" : "play"; // the sample plays by itself, so nothing is pressed here
   for (let i = 1; i <= 4; i++) {
     await page.waitForTimeout(1600);
     await shot(page, `03-sample-fixed-${i}`);
@@ -115,7 +120,7 @@ for (const file of files) {
     await shot(page, `13-${name}-needs`);
     await cutOff(page, `${name} needs`);
   }
-  const map = page.getByTestId("map").getByRole("button", { name: /needs a person|drawing|needs you/i }).first();
+  const map = page.getByTestId("map").getByRole("button", { name: /can't tell|by hand/i }).first();
   if (W >= 1024 && (await map.count())) {
     await map.click();
     await page.waitForTimeout(1600);

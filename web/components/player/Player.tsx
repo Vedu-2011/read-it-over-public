@@ -15,9 +15,11 @@ import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
+import { takeSample } from "@/lib/handoff";
 import { Hero } from "./Hero";
 import { PageView, type NowMark, type PageState } from "./PageView";
 import { Controls } from "./Controls";
+import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
@@ -56,6 +58,8 @@ const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
+/** How far an opened page rises into its place. */
+const PAGE_RISE_PX = 28;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
@@ -198,7 +202,7 @@ export function Player() {
     () => typeof window !== "undefined" && prefersReducedMotion(),
   );
   const stopVoice = useRef<(() => void) | null>(null);
-  const flipFrom = useRef<DOMRect | null>(null);
+  const playSoon = useRef(false); // the sample was asked for: it plays as soon as it is open
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
@@ -425,6 +429,7 @@ export function Player() {
   useEffect(() => () => void ticket.current++, []); // left /fix while the file was still coming off the disk: let it go
   const clean = useCallback(() => {
     ticket.current++;
+    playSoon.current = false;
     following.current = true;
     stop();
     setCursor(null);
@@ -438,11 +443,10 @@ export function Player() {
   }, [stop]);
 
   const startFile = useCallback(
-    async (file: File, from: DOMRect | null) => {
+    async (file: File) => {
       clean();
       e.newer();
       const mine = ticket.current;
-      flipFrom.current = from;
       setLive(`Opening ${file.name}.`);
       const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
       if (tooBig) return e.fail(tooBig);
@@ -460,15 +464,19 @@ export function Player() {
     [e, clean],
   );
 
-  const startSample = useCallback(
-    async (from: DOMRect | null) => {
-      clean();
-      flipFrom.current = from;
-      setLive("Opening the New York page.");
-      await e.openSample();
-    },
-    [e, clean],
-  );
+  const startSample = useCallback(async () => {
+    clean();
+    setMode("fixed");
+    playSoon.current = true;
+    setLive("Opening the New York page.");
+    await e.openSample();
+  }, [e, clean]);
+
+  // came from "Hear a fixed worksheet" on the home page
+  const openWanted = useStable(() => {
+    if (takeSample()) void startSample();
+  });
+  useEffect(() => openWanted(), [openWanted]);
 
   // the whole screen takes a drop, at any time
   useEffect(() => {
@@ -494,10 +502,7 @@ export function Player() {
       depth = 0;
       setDragging(false);
       const f = ev.dataTransfer?.files?.[0];
-      const tile = document.querySelector<HTMLElement>(
-        '[data-testid="choose"]',
-      );
-      if (f) void startFile(f, tile?.getBoundingClientRect() ?? null);
+      if (f) void startFile(f);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -511,7 +516,6 @@ export function Player() {
     };
   }, [e, startFile]);
 
-  // the dropped page flies from the tile to its place, then focus goes to the headline
   const docKey = doc?.id ?? 0;
   // The old file can still be used while the new one opens. Nothing done to it may reach the new one: math is numbered
   // page by page, so the first piece in both files has the same id.
@@ -538,27 +542,23 @@ export function Player() {
     window.scrollTo(0, 0);
     moved.current = false;
     landing.current = { page: 0, until: 0 };
-    const from = flipFrom.current;
-    flipFrom.current = null;
     const el = document.querySelector<HTMLElement>(".pl-page");
-    if (!from || !el || prefersReducedMotion()) return;
-    const to = el.getBoundingClientRect();
-    if (!to.width) return;
-    const g = setupGsap();
-    const tween = g.from(el, {
-      x: from.left - to.left,
-      y: from.top - to.top,
-      scale: from.width / to.width,
-      rotate: -3,
-      transformOrigin: "0 0",
-      duration: 0.8,
-      ease: EASE.rise,
-      clearProps: "transform",
-    });
+    if (!el || prefersReducedMotion()) return;
+    // the page comes up at its real place and size: never small, tilted or over the words beside it
+    const tween = setupGsap().from(el, { y: PAGE_RISE_PX, duration: 0.55, ease: EASE.out, clearProps: "transform" });
     return () => {
       tween.kill();
     };
   }, [docKey]);
+
+  // The sample was asked for, so it plays without a second press, from its first line with math: that is what it is here to
+  // show. Runs after the page above is in place and its lines are known.
+  useEffect(() => {
+    if (!playSoon.current || !doc?.sample || !fixedLines.length) return;
+    playSoon.current = false;
+    following.current = true;
+    playFrom("fixed", { line: Math.max(0, fixedLines.findIndex((l) => l.pieces.some((p) => p.mathId))), piece: 0 });
+  }, [doc, fixedLines, playFrom]);
 
   // A state test opens on its cover. Once every page is read, the first page with math comes into view by itself, unless
   // the person has already scrolled, pressed play or picked something on a page.
@@ -702,8 +702,8 @@ export function Player() {
     if (!doc) return;
     const notes: Record<number, string> = {};
     pages.forEach((p, i) => {
-      if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} A person needs to check it.`;
-      else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} A person needs to check it.`;
+      if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} Check it by hand.`;
+      else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} Check it by hand.`;
     });
     const html = buildWebCopy(baseName(doc.name), doc.texts, all, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
@@ -931,7 +931,7 @@ export function Player() {
               <button
                 type="button"
                 className="pl-btn pl-btn-big"
-                onClick={() => void startSample(null)}
+                onClick={() => void startSample()}
                 data-testid="problem-sample"
               >
                 Use the New York page
@@ -956,8 +956,8 @@ export function Player() {
       <div className="pl-root" data-dragging={dragging || undefined}>
         {liveRegion}
         <Hero
-          onFile={(f, from) => void startFile(f, from)}
-          onSample={(from) => void startSample(from)}
+          onFile={(f) => void startFile(f)}
+          onSample={() => void startSample()}
           onIntent={e.warm}
           dragging={dragging}
         />
@@ -1006,6 +1006,7 @@ export function Player() {
       <div className="pl-grid">
         <div className="pl-top">
           <aside className="pl-side">
+            <Steps at={finishInView ? 3 : 2} />
             <p className="pl-file">
               {doc.sample
                 ? "New York 2023, Grade 3 math test, page 8"

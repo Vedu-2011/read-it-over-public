@@ -1,8 +1,10 @@
 "use client";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { backOut, cubicOut, mix, prefersReducedMotion, quartInOut, tween } from "@/lib/motion/env";
 import { fracState } from "@/lib/motion/fracState";
 import { HERO_AFTER, HERO_BEFORE, sayLines } from "@/lib/hear";
+import { leaveSample } from "@/lib/handoff";
 import { FractionStage } from "./FractionStage";
 
 type Phase = "idle" | "before" | "after";
@@ -25,10 +27,15 @@ function Words({ text }: { text: string }) {
   );
 }
 
+const never = () => () => {};
+/** Two first screens to choose between: / is the headline alone, /?first=b adds one sentence and one button. */
+const asksForB = () => new URLSearchParams(window.location.search).get("first") === "b";
+
 /** First screen: the headline and nothing else. The clay 4/4 inside the line is the one button. */
 export function Hero() {
   const [phase, setPhase] = useState<Phase>("idle");
   const stopRef = useRef<(() => void) | null>(null);
+  const more = useSyncExternalStore(never, asksForB, () => false);
 
   useEffect(() => () => stopRef.current?.(), []);
   // the load intro (words rise out of a blur, then the warm tile opens inside the line) is plain CSS: see "intro" in home.css
@@ -117,6 +124,17 @@ export function Hero() {
         <div className="hero-n-tile">{tile(false)}</div>
         <p className="hero-line hero-n2" aria-hidden="true"><span className="hw">can hear.</span></p>
       </div>
+      {more && (
+        <div className="hero-more" data-testid="hero-more">
+          <p>For teachers whose students use screen readers: Read It Over writes the math in a worksheet PDF as words.</p>
+          <Link href="/fix/" onClick={leaveSample} data-testid="hear-worksheet">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />
+            </svg>
+            Hear a fixed worksheet
+          </Link>
+        </div>
+      )}
       <p id="hero-caption" className="hero-caption" aria-live="polite" data-phase={phase}>
         {phase === "before" && (
           <>

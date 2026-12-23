@@ -5,7 +5,7 @@ import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
 import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
-import { besideMath, placeStyle, textPx, viewOf, type View } from "./beside";
+import { besideMath, clearBeside, placeStyle, textPx, viewOf, type View } from "./beside";
 
 export interface Drawing {
   bbox: Rect;
@@ -290,6 +290,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   // the words beside the math measure themselves against what the frame shows right now, so none is cut at its edge
   const view = viewOf(crop, cam);
   const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;
+  /** everything printed here, so the words beside the math never lie over another row */
+  const print = useMemo(() => [...marks.map((it) => boxOf(info, itemRect(it), 0)), ...drawn.map((d) => d.box)], [marks, info, drawn]);
 
   return (
     <div ref={leaf} className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
@@ -302,13 +304,13 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     {p.state === "picture" && (
       <div className="pl-picture" data-testid="picture-only">
         <p className="pl-picture-title">This page is a picture.</p>
-        <p>I could not read it. A person needs to check this page.</p>
+        <p>I could not read it. Check this page by hand.</p>
       </div>
     )}
     {p.state === "failed" && (
       <div className="pl-picture" data-testid="page-failed">
         <p className="pl-picture-title">I could not read this page.</p>
-        <p>Nothing on it was changed. A person needs to check it.</p>
+        <p>Nothing on it was changed. Check this page by hand.</p>
       </div>
     )}
     <div
@@ -380,7 +382,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             const words = p.tags?.[r.id];
             if (!words || nowHere?.mathId === r.id) return null;
             const b = boxOf(info, r.bbox, MATH_PAD_PT);
-            const at = drawnWidth ? besideMath(b, tagWidth(words, p.tagMode, pageW, drawnWidth), view, TAG_GAP_PCT, tagHeight(pageW, sheetH)) : null;
+            const spot = drawnWidth ? clearBeside(b, [{ width: tagWidth(words, p.tagMode, pageW, drawnWidth), height: tagHeight(pageW, sheetH) }], print, view, TAG_GAP_PCT) : null;
+            if (drawnWidth && !spot) return null;
+            const at = spot?.place;
             return (
               <span
                 key={`tag-${r.id}`}
@@ -398,7 +402,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         })}
 
         {nowHere?.mathId && nowHere.words && (
-          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} view={view} pageW={pageW} sheetW={drawnWidth} sheetH={sheetH} />
+          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} print={print} view={view} pageW={pageW} sheetW={drawnWidth} sheetH={sheetH} />
         )}
 
         {p.explore && (
@@ -470,6 +474,8 @@ interface BubbleProps {
   words: string;
   explore?: boolean;
   unsure?: boolean;
+  /** while the page plays: everything printed on it. The words step back rather than cover a row; the caption has them all. */
+  print?: Box[];
   /** what the frame shows of the sheet, and the page and sheet widths in px, so the bubble stays whole inside the frame */
   view: View;
   pageW: number;
@@ -499,12 +505,27 @@ function tagHeight(pageW: number, sheetH: number): number {
 /** Line height of the words in a tag or bubble, in em, with a little to spare. */
 const LINE_EM = 1.35;
 
-function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW, sheetH }: BubbleProps) {
+/** Room over and under the words when they stand alone in the bubble. */
+const SLIM_PAD_EM = 0.4;
+
+function Bubble({ info, rect, mode, words, explore, unsure, print, view, pageW, sheetW, sheetH }: BubbleProps) {
   const b = boxOf(info, rect, MATH_PAD_PT);
   const label = explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed";
   let style: React.CSSProperties;
   let side: string | undefined;
-  if (sheetW) {
+  let slim = false; // the words alone on one line, when the label over them would reach the row above
+  if (sheetW && print) {
+    const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
+    const line = textPx(words, px, 600, -0.02);
+    const wide = (w: number) => ((w + 1.6 * px) / sheetW) * 100;
+    const tall = (em: number) => (sheetH ? ((em * px) / sheetH) * 100 : 0);
+    const label1 = textPx(label, px * 0.62, 500);
+    const spot = clearBeside(b, [{ width: wide(Math.max(line, label1)), height: tall(0.62 * LINE_EM + LINE_EM + 1.2) }, { width: wide(line), height: tall(LINE_EM + SLIM_PAD_EM) }], print, view, BUBBLE_GAP_PCT);
+    if (!spot) return null;
+    slim = spot.size === 1;
+    style = { ...placeStyle(spot.place, b), maxWidth: "none", whiteSpace: "nowrap" };
+    side = spot.place.side;
+  } else if (sheetW) {
     const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
     const line = Math.max(textPx(words, px, 600, -0.02), textPx(label, px * 0.62, 500));
     const width = Math.min(line + 1.6 * px, pageW * BUBBLE_TYPE.maxCqw);
@@ -518,8 +539,8 @@ function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW,
     style = { left: `${b.left + b.width + BUBBLE_GAP_PCT}%`, top: `${b.top + b.height / 2}%` };
   }
   return (
-    <span className="pl-bubble" data-mode={mode} data-side={side} data-unsure={unsure || undefined} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
-      <span className="pl-bubble-tag">{label}</span>
+    <span className="pl-bubble" data-mode={mode} data-side={side} data-unsure={unsure || undefined} data-explore={explore || undefined} data-slim={slim || undefined} style={style} aria-hidden="true" key={words}>
+      {!slim && <span className="pl-bubble-tag">{label}</span>}
       <span className="pl-bubble-words">{words}</span>
     </span>
   );

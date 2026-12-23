@@ -302,7 +302,7 @@ export function useEngineDoc() {
       openId = id;
       setComing(false);
       setProblem(null);
-      setCheck(b ? "Read ahead of time by this same reader. Checking it again here…" : null);
+      setCheck(b ? "I read this page earlier. Checking it again here…" : null);
       setPages(b ? [bakedPage(b, style)] : Array(d.count).fill(null));
       setDoc((old) => {
         void old?.pdf.loadingTask.destroy();
