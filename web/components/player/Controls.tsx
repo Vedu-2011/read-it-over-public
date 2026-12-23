@@ -1,5 +1,36 @@
 "use client";
+import { useLayoutEffect, useRef } from "react";
 import type { Mode } from "./script";
+
+/** Room kept under the caption, so its last line never touches the bottom of the window. */
+const CAPTION_ROOM_PX = 24;
+const CAPTION_MIN_PX = 18;
+
+/** A long line on a short screen: the side caption shrinks until all of it fits in the window, never past the bottom. */
+function useFitCaption(line: string) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.removeProperty("font-size");
+      if (!el.offsetParent) return; // hidden: the phone dock has its own caption
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      for (let k = 0; k < 6; k++) {
+        const r = el.getBoundingClientRect();
+        const room = window.innerHeight - CAPTION_ROOM_PX - r.top;
+        if (r.height <= room || size <= CAPTION_MIN_PX || room <= 0) return;
+        // the height grows with the square of the type (bigger lines, and more of them), so shrink by the square root
+        size = Math.max(CAPTION_MIN_PX, Math.floor(size * Math.sqrt(room / r.height) * 0.98));
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [line]);
+  return ref;
+}
 
 export interface ControlsProps {
   playing: boolean;
@@ -18,6 +49,7 @@ export interface ControlsProps {
 export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, quiet }: ControlsProps) {
   const id = dock ? "dock" : "side";
   const says = caption?.note ? "My note" : mode === "today" ? "The file says" : "Fixed";
+  const fitRef = useFitCaption(caption ? `${says}|${caption.before}${caption.word}${caption.after}|${playing}` : `${mode}|${playing}`);
   return (
     <div className={dock ? "pl-controls pl-controls-dock" : "pl-controls"} data-mode={mode}>
       <button
@@ -76,7 +108,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, 
       )}
 
       {!dock && (
-        <p className="pl-caption" aria-hidden="true" data-testid="caption">
+        <p ref={fitRef} className="pl-caption" aria-hidden="true" data-testid="caption">
           {caption ? (
             <>
               <span className="pl-caption-tag">{says}</span>

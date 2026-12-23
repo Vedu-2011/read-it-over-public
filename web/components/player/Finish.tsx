@@ -28,11 +28,26 @@ export interface FinishProps {
 
 const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawing", picture: "a picture" };
 
-/** One plain sentence that says where the page stands. */
-export function statement(found: number, left: number, pages = 1): string {
-  if (found === 0) return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
-  if (left > 0) return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
-  return found === 1 ? "The one piece of math I found reads out loud now." : "Every piece of math I found reads out loud now."; // found, not "on this page"
+/** The pages a person still has to look at: pictures, pages I could not read, and drawings nobody has described. */
+export function pagesToCheck(s: Pick<Standing, "picture" | "failed" | "drawings">): number[] {
+  return [...new Set([...s.picture, ...s.failed, ...s.drawings.map((d) => d.page)])].sort((a, b) => a - b);
+}
+
+/** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at. */
+export function statement(found: number, left: number, pages = 1, check = 0, where = "now"): string {
+  const people = check === 1 ? "One page still needs a person." : `${check} pages still need a person.`;
+  if (found === 0) {
+    if (check > 0) return `I found no math I could read. ${people}`;
+    return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
+  }
+  if (left > 0) {
+    const math = left === 1 ? "One piece of math" : `${left} pieces of math`;
+    if (check > 0) return `${math} and ${check === 1 ? "one page" : `${check} pages`} still need you.`;
+    return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
+  }
+  const done = where === "now" ? "reads out loud now" : `reads out loud ${where}`;
+  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `All ${found} pieces of math ${done.replace("reads", "read")}. ${people}`;
+  return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -54,6 +69,9 @@ export function drawingNote(ds: Standing["drawings"]): string {
   return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. A person needs to describe ${them(kinds.length)}.`;
 }
 
+/** A piece of math this short ("2 2", "four fourths") never breaks across two lines; a longer one may, so it fits a phone. */
+const MARK_WHOLE_CHARS = 18;
+
 function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: boolean }) {
   return (
     <div className="pl-says" data-now={now || undefined} data-testid={now ? "says-now" : "said-before"}>
@@ -62,7 +80,7 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
         {parts.map((p, i) => (
           <Fragment key={i}>
             {i > 0 && " "}
-            {p.math ? <mark>{p.text}</mark> : p.text}
+            {p.math ? <mark data-short={p.text.length <= MARK_WHOLE_CHARS || undefined}>{p.text}</mark> : p.text}
           </Fragment>
         ))}
       </p>
@@ -78,7 +96,10 @@ export function Finish(p: FinishProps) {
   const none = !p.reading && s.found === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
-  const say = p.reading ? "I'm still reading this file." : noPdf && s.found > 0 && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
+  const check = p.reading ? [] : pagesToCheck(s);
+  const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
+  // "0 left for you" over a list of pages to check reads as "all done": the pages get their own number instead
+  const showLeft = s.left > 0 || check.length === 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.tagged.length > 0;
@@ -89,16 +110,24 @@ export function Finish(p: FinishProps) {
           <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
             {say}
           </h2>
-          <p className="pl-count" data-testid="count">
+          <p className="pl-count" data-testid="count" data-n={2 + Number(showLeft) + Number(check.length > 0)}>
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.found}</span> pieces found<span className="pl-sep">,</span>
             </span>{" "}
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.read}</span> read out loud<span className="pl-sep">,</span>
             </span>{" "}
-            <span className="pl-stat" data-left={s.left > 0 || undefined}>
-              <span className="pl-count-n tnum">{s.left}</span> left for you<span className="pl-sep">.</span>
-            </span>
+            {showLeft && (
+              <span className="pl-stat" data-left={s.left > 0 || undefined}>
+                <span className="pl-count-n tnum">{s.left}</span> left for you<span className="pl-sep">{check.length ? "," : "."}</span>
+              </span>
+            )}
+            {showLeft && check.length > 0 && " "}
+            {check.length > 0 && (
+              <span className="pl-stat" data-left data-testid="count-check">
+                <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check<span className="pl-sep">.</span>
+              </span>
+            )}
           </p>
         </div>
         {x && (

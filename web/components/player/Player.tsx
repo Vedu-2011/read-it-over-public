@@ -97,12 +97,25 @@ function stateOf(p: PageRead | null | undefined): PageState {
   return p.facts.blank ? "blank" : "read";
 }
 
-function scrollToEl(el: HTMLElement, reduced: boolean, margin = SCROLL_MARGIN_PX) {
+/** Gliding down, the site header slides away: a page lands this close to the top, so the end of the page before it is
+ *  out of view (the gap between pages is wider than this). */
+const LAND_MARGIN_PX = 20;
+
+function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
   const lenis = getLenis();
-  const top = window.scrollY + el.getBoundingClientRect().top - margin;
+  const at = window.scrollY + el.getBoundingClientRect().top;
+  const down = at - SCROLL_MARGIN_PX > window.scrollY;
+  const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
+
+/** The reader's three start-up steps (public/engine-worker.js), in plain words. */
+const BOOT_WORDS: Record<number, string> = {
+  1: "fetching its code, the slow part",
+  2: "setting up the PDF tools",
+  3: "loading the math reader",
+};
 
 /** Past this the page has been scrolled by someone, so I leave it where they put it. */
 const SCROLLED_PX = 40;
@@ -600,7 +613,7 @@ export function Player() {
   // a long file says this with its buttons and its map; one page has neither
   const sub = many && !reading && all.length ? "" : working
     ? e.progress && engine === "loading"
-      ? `Getting the reader ready: ${e.progress.label.toLowerCase()}.`
+      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
     : reading
       ? "You can press play now. I'll keep reading the rest."
@@ -1001,6 +1014,13 @@ export function Player() {
               <p className="pl-sub" data-testid="sub">
                 {sub}
               </p>
+            )}
+            {working && engine === "loading" && (
+              <div className="pl-boot" aria-hidden="true" data-testid="boot">
+                {[1, 2, 3].map((k) => (
+                  <span key={k} data-done={(e.progress?.step ?? 0) > k || undefined} data-now={(e.progress?.step ?? 1) === k || undefined} />
+                ))}
+              </div>
             )}
             {many && (
               <div className="pl-counter" data-testid="page-counter">

@@ -211,6 +211,15 @@ describe("tags on drawings", () => {
     expect(clearest([0, 0, 0])).toBe(0);
     expect(clearest([0.08, 0.02, 0.3])).toBe(1); // print everywhere: the spot that hides the least
   });
+  it("a tag left of its drawing ends at the drawing, not a tag's width away from it", async () => {
+    const { drawingTags } = await import("../../components/player/pages");
+    const plot = { left: 50, top: 30, width: 40, height: 10 };
+    const [t] = drawingTags([plot], room, view);
+    const left = t.spots.find((s) => s.left + s.width === plot.left && s.top === plot.top);
+    expect(left?.end).toBe(true);
+    const right = t.spots.find((s) => s.left === plot.left + plot.width);
+    expect(right?.end ?? false).toBe(false);
+  });
 });
 
 describe("finish statement", () => {
@@ -220,6 +229,18 @@ describe("finish statement", () => {
     expect(statement(5, 1)).toBe("One piece of math still needs you.");
     expect(statement(5, 3)).toBe("3 pieces of math still need you.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+  it("never reads as all done while pages still need a person", async () => {
+    const { pagesToCheck, statement } = await import("../../components/player/Finish");
+    expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math read out loud now. 3 pages still need a person.");
+    expect(statement(1, 0, 2, 1)).toBe("The one piece of math reads out loud now. One page still needs a person.");
+    expect(statement(21, 1, 32, 4)).toBe("One piece of math and 4 pages still need you.");
+    expect(statement(21, 2, 32, 1)).toBe("2 pieces of math and one page still need you.");
+    expect(statement(0, 0, 3, 2)).toBe("I found no math I could read. 2 pages still need a person.");
+    expect(statement(5, 0, 1, 0, "in the web copy")).toBe("Every piece of math I found reads out loud in the web copy.");
+    expect(statement(5, 0, 2, 1, "in the web copy")).toBe("All 5 pieces of math read out loud in the web copy. One page still needs a person.");
+    // a page with a picture and a drawing is one page to check, not two
+    expect(pagesToCheck({ picture: [4, 9], failed: [], drawings: [{ page: 9, kinds: ["diagram"] }, { page: 2, kinds: ["table"] }] })).toEqual([2, 4, 9]);
   });
 });
 

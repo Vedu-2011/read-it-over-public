@@ -5,6 +5,7 @@ import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
 import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
+import { besideMath, placeStyle, textPx, viewOf, type View } from "./beside";
 
 export interface Drawing {
   bbox: Rect;
@@ -286,6 +287,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const focused = !!p.focus && !reduced;
   const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
   const cam = p.focus && focused ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
+  // the words beside the math measure themselves against what the frame shows right now, so none is cut at its edge
+  const view = viewOf(crop, cam);
+  const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;
 
   return (
     <div ref={leaf} className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
@@ -338,7 +342,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           if (!tag?.count) return null;
           const at = tag.spots[tagSpots[k] ?? 0] ?? tag.spots[0];
           return (
-            <span key={k} className="pl-drawing-tag" style={{ top: `${at.top}%`, ...(tag.fromRight ? { right: `${100 - at.left - at.width}%` } : { left: `${at.left}%` }) }} data-testid="drawing-tag">
+            <span key={k} className="pl-drawing-tag" style={{ top: `${at.top}%`, ...(at.end ? { right: `${100 - at.left - at.width}%` } : { left: `${at.left}%` }) }} data-testid="drawing-tag">
               Needs a person
             </span>
           );
@@ -376,13 +380,15 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             const words = p.tags?.[r.id];
             if (!words || nowHere?.mathId === r.id) return null;
             const b = boxOf(info, r.bbox, MATH_PAD_PT);
+            const at = drawnWidth ? besideMath(b, tagWidth(words, p.tagMode, pageW, drawnWidth), view, TAG_GAP_PCT) : null;
             return (
               <span
                 key={`tag-${r.id}`}
                 className="pl-tag"
                 data-mode={p.tagMode}
+                data-side={at?.side}
                 data-unsure={(p.tagMode === "fixed" && r.status !== "ok" && !p.answers[r.id]) || undefined}
-                style={{ left: `${b.left + b.width + 2.4}%`, top: `${b.top + b.height / 2}%` }}
+                style={at ? placeStyle(at, b) : { left: `${b.left + b.width + TAG_GAP_PCT}%`, top: `${b.top + b.height / 2}%` }}
                 aria-hidden="true"
                 data-testid="math-tag"
               >
@@ -392,13 +398,13 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         })}
 
         {nowHere?.mathId && nowHere.words && (
-          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} />
+          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} view={view} pageW={pageW} sheetW={drawnWidth} />
         )}
 
         {p.explore && (
           <>
             <span className="pl-part" style={boxStyle(boxOf(info, p.explore.rect, 1.5))} aria-hidden="true" />
-            <Bubble info={info} rect={p.readings.find((r) => r.id === p.explore?.id)?.bbox ?? p.explore.rect} mode="fixed" words={p.explore.say} explore />
+            <Bubble info={info} rect={p.readings.find((r) => r.id === p.explore?.id)?.bbox ?? p.explore.rect} mode="fixed" words={p.explore.say} explore view={view} pageW={pageW} sheetW={drawnWidth} />
           </>
         )}
 
@@ -457,16 +463,51 @@ function sheetStyle(c: Box): React.CSSProperties {
   };
 }
 
-function Bubble({ info, rect, mode, words, explore, unsure }: { info: PageInfo; rect: Rect; mode: Mode; words: string; explore?: boolean; unsure?: boolean }) {
+interface BubbleProps {
+  info: PageInfo;
+  rect: Rect;
+  mode: Mode;
+  words: string;
+  explore?: boolean;
+  unsure?: boolean;
+  /** what the frame shows of the sheet, and the page and sheet widths in px, so the bubble stays whole inside the frame */
+  view: View;
+  pageW: number;
+  sheetW: number;
+}
+
+/** The type in a tag and a bubble grows with the page (player.css: max(13px, 2.3cqw) and max(14px, 2.7cqw)). */
+const TAG_TYPE = { min: 13, cqw: 0.023 };
+const BUBBLE_TYPE = { min: 14, cqw: 0.027, maxCqw: 0.46 };
+const TAG_GAP_PCT = 2.4;
+const BUBBLE_GAP_PCT = 1.4;
+
+/** A tag's width in % of the sheet: its words, the "says " in front of them today, and its padding (0.5em a side). */
+function tagWidth(words: string, mode: Mode, pageW: number, sheetW: number): number {
+  const px = Math.max(TAG_TYPE.min, pageW * TAG_TYPE.cqw);
+  const says = mode === "today" ? textPx("says ", px, 500) : 0;
+  return ((says + textPx(words, px, 600) + px) / sheetW) * 100;
+}
+
+function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW }: BubbleProps) {
   const b = boxOf(info, rect, MATH_PAD_PT);
-  const right = b.left + b.width;
-  const flip = right > 62; // near the right edge: put the words on the left
-  const style: React.CSSProperties = flip
-    ? { right: `${100 - b.left + 1.4}%`, top: `${b.top + b.height / 2}%` }
-    : { left: `${right + 1.4}%`, top: `${b.top + b.height / 2}%` };
+  const label = explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed";
+  let style: React.CSSProperties;
+  let side: string | undefined;
+  if (sheetW) {
+    const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
+    const line = Math.max(textPx(words, px, 600, -0.02), textPx(label, px * 0.62, 500));
+    const width = Math.min(line + 1.6 * px, pageW * BUBBLE_TYPE.maxCqw);
+    const at = besideMath(b, (width / sheetW) * 100, view, BUBBLE_GAP_PCT);
+    const placed = placeStyle(at, b);
+    style = placed.maxWidth ? { ...placed, maxWidth: `min(46cqw, ${placed.maxWidth})` } : placed;
+    side = at.side;
+  } else {
+    style = { left: `${b.left + b.width + BUBBLE_GAP_PCT}%`, top: `${b.top + b.height / 2}%` };
+  }
   return (
-    <span className="pl-bubble" data-mode={mode} data-unsure={unsure || undefined} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
-      <span className="pl-bubble-tag">{explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed"}</span>
+    <span className="pl-bubble" data-mode={mode} data-side={side} data-unsure={unsure || undefined} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
+      <span className="pl-bubble-tag">{label}</span>
       <span className="pl-bubble-words">{words}</span>
     </span>
   );

@@ -221,6 +221,45 @@
   font-size: 1.08rem;
   max-width: 44ch;
 }
+/* the reader's three start-up steps: done ones are full, the one under way breathes, so a slow first start looks alive */
+.pl-boot {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 340px;
+}
+.pl-boot span {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+.pl-boot span[data-done] {
+  background: var(--cobalt);
+}
+.pl-boot span[data-now]::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cobalt);
+  transform-origin: 0 50%;
+  animation: pl-boot 2.4s var(--ease-out) infinite;
+}
+@keyframes pl-boot {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-boot span[data-now]::after {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
 /* how far the reading has come, for a file with more than one page */
 .pl-counter {
   display: grid;
@@ -880,6 +919,25 @@
   color: var(--night);
   background: color-mix(in oklab, var(--persimmon) 30%, var(--pl-white));
 }
+/* no room on either side of the math in the frame: the words hang under it instead of past the paper's edge */
+.pl-tag[data-side="below"],
+.pl-bubble[data-side="below"] {
+  transform: none;
+  margin-top: 0.3em;
+}
+.pl-bubble[data-side="below"] {
+  animation-name: pl-bubble-below;
+}
+@keyframes pl-bubble-below {
+  from {
+    clip-path: inset(0 0 100% 0 round 8px);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: none;
+  }
+}
 .pl-tag[data-mode="today"]::before {
   content: "says ";
   font-weight: 500;
@@ -1375,9 +1433,13 @@
   display: grid;
   gap: 12px;
 }
+/* each side hugs its own words, so a short line is not a big empty box on a wide screen */
 @media (min-width: 760px) {
   .pl-pair {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, fit-content(calc(50% - 6px)));
+  }
+  .pl-says {
+    min-width: min(100%, 15rem);
   }
 }
 .pl-says {
@@ -1412,6 +1474,9 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+.pl-says mark[data-short] {
+  white-space: nowrap;
+}
 .pl-says[data-now] mark {
   color: #fff;
   background: var(--cobalt);
@@ -1440,7 +1505,7 @@
 }
 .pl-count {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   gap: clamp(12px, 3vw, 48px);
   font-size: clamp(0.98rem, 1.4vw, 1.25rem);
   line-height: 1.3;
@@ -1458,7 +1523,14 @@
   letter-spacing: -0.06em;
   color: var(--paper);
 }
+.pl-count[data-n="4"] {
+  --n: 4;
+}
 @media (max-width: 480px) {
+  .pl-count[data-n="4"] {
+    --n: 2;
+    row-gap: 18px;
+  }
   .pl-stat {
     font-size: 0.95rem;
     letter-spacing: -0.02em;
@@ -1674,6 +1746,7 @@ body:has(.pl-open) .site-head {
 /* While the page plays, the words being read are the show: the side column drops its intro lines and the caption grows.
    The intro lines sit last in the column, so hiding them never moves the play button or the switch under the pointer. */
 .pl-side > .pl-sub,
+.pl-side > .pl-boot,
 .pl-side > .pl-check {
   order: 2;
 }
