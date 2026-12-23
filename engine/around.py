@@ -80,8 +80,7 @@ def around(page: PageContent, tree: dict) -> list[str]:
             out += _bigger_fraction(page, node, used, lines) + _long_division(page, node)
         elif node["t"] == "mixed":
             out += _high_fraction(page, node) if node["f"]["bar"] else []
-            whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
-            if not (whole.replace(",", "").isdigit() and top.isdigit() and bottom.isdigit() and int(top) < int(bottom)):
+            if not (_true_mixed(node) or _regrouped(node, printed)):
                 out.append("a number right before this fraction may multiply it, or the fraction is a unit such as miles over hours")
         elif node["t"] == "id" and any(unicodedata.category(c) == "Lm" for c in node["v"]):
             out.append(f"{node['v']!r} is a letter that is drawn small and raised or lowered")
@@ -198,19 +197,38 @@ def _no_power(node: dict) -> str | None:
     return None
 
 
+def _true_mixed(node: dict) -> bool:
+    """A whole number with a fraction smaller than one, all plain digits: "2 1/2"."""
+    whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
+    return whole.replace(",", "").isdigit() and top.isdigit() and bottom.isdigit() and int(top) < int(bottom)
+
+
+def _regrouped(node: dict, printed: list[dict]) -> bool:
+    """"3 1/4 = 2 5/4" and "5 = 4 3/3": one whole was turned into parts. Only next to a true mixed number, or when both sides are equal."""
+    whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
+    if not (whole.isdigit() and top.isdigit() and bottom.isdigit() and 0 < int(bottom) <= int(top) < 2 * int(bottom)):
+        return False
+    items = [n for part in printed for n in (part["c"] if part["t"] == "row" else [part])]
+    if any(n["t"] == "mixed" and _true_mixed(n) for n in items):
+        return True
+    at = [k for k, n in enumerate(items) if n.get("v") == "="]
+    return len(at) == 1 and (value := _worth(items[:at[0]])) is not None and value == _worth(items[at[0] + 1:])
+
+
 def _raised_marks(items: list[dict]) -> list[str]:
     """Footnote numbers, degrees typed as a raised zero, cents typed small: "= 12" with a small 1, "30" with a small 0, "$5" with a small 99."""
+    powers = any(n["t"] == "sup" and n["e"].get("v") != "0" for n in items)        # "15 to the 0 + 2 to the 3" is about powers
     for k, n in enumerate(items):
         if n["t"] != "sup" or n["b"]["t"] != "num" or n["e"]["t"] != "num":
             continue
         base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
         if before.get("v") == "$":
             return ["small raised numbers after an amount of money may be cents"]
-        if e == "0" and len(base) > 1 and base not in ("10", "100") and [x.get("v") for x in after] != ["=", "1"] and \
+        if e == "0" and len(base) > 1 and not powers and base not in ("10", "100") and [x.get("v") for x in after] != ["=", "1"] and \
                 [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
             return ["a raised zero may be the sign for degrees"]
         if k == len(items) - 1 and k > 1 and before.get("v") in RELATIONS:
-            if e == "1" or before["v"] == "=" and (value := _worth(items[:k - 1])) is not None and value == _number(base):
+            if e == "1" or before["v"] == "=" and base not in ("0", "1") and (value := _worth(items[:k - 1])) is not None and value == _number(base):
                 return ["the small raised number at the end may be the mark of a footnote"]
     return []
 
@@ -220,14 +238,26 @@ def _number(text: str) -> Fraction | None:
     return Fraction(text) if re.fullmatch(r"\d+(\.\d+)?|\.\d+", text) else None
 
 
+def _value(node: dict) -> Fraction | None:
+    if node["t"] == "num":
+        return _number(node["v"])
+    if node["t"] == "frac":
+        top, bottom = _value(node["n"]), _value(node["d"])
+        return top / bottom if top is not None and bottom else None
+    if node["t"] == "mixed":
+        whole, part = _value(node["w"]), _value(node["f"])
+        return whole + part if whole is not None and part is not None else None
+    return None
+
+
 def _worth(items: list[dict]) -> Fraction | None:
-    """What a plain sum of numbers comes to ("5 x 4"), or None for anything else."""
+    """What a plain sum of numbers comes to ("5 x 4"), or None for anything else. Exact, never with rounding."""
     if len(items) % 2 == 0:
         return None
     total, term = Fraction(0), None
     sign = "+"
     for k in range(0, len(items), 2):
-        value = _number(items[k]["v"]) if items[k]["t"] == "num" else None
+        value = _value(items[k])
         op = OP_CANON.get(items[k - 1].get("v"), items[k - 1].get("v")) if k else "+"
         if value is None:
             return None

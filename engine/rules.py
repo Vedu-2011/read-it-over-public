@@ -103,6 +103,7 @@ class Expression:
     kinds: set[str] = field(default_factory=set)
     id: str = ""
     parts: list[tuple[list[int], list[int]]] = field(default_factory=list)   # (glyphs, bars) of each printed line
+    stopped: str | None = None         # the name of the error when building the tree failed; the reading is then "Can't tell"
 
 
 class PageMath:
@@ -976,7 +977,7 @@ def _typed_fractions(nodes: list[dict], glyphs) -> list[dict]:
     """"3/4" and "88/0.4" typed with a slash are fractions, said "three fourths" and "eighty eight over zero point
     four". Only one number or letter on each side, and only when the marks next to them cannot pull them apart:
     "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by". After a division sign with room around it, a tight
-    slash is a fraction too: "6 ÷ 1/2" is six divided by one half."""
+    slash with the smaller number on top is a fraction too: "6 ÷ 1/2" is six divided by one half."""
     out, k = [], 0
     while k < len(nodes):
         n = nodes[k]
@@ -984,8 +985,9 @@ def _typed_fractions(nodes: list[dict], glyphs) -> list[dict]:
                 and nodes[k + 1]["t"] in ("num", "id"):
             before = out[-2] if len(out) > 1 else None
             after = nodes[k + 2] if k + 2 < len(nodes) else None
-            split = before is not None and before["v"] == "\u00f7" and before["t"] == "op" and _space(nodes, k - 2, glyphs) >= 0.15 and \
-                _space(nodes, k - 1, glyphs) <= 0.1 and _space(nodes, k, glyphs) <= 0.1
+            split = before is not None and before["t"] == "op" and before["v"] == "\u00f7" and _space(nodes, k - 2, glyphs) >= 0.15 and \
+                _space(nodes, k - 1, glyphs) <= 0.1 and _space(nodes, k, glyphs) <= 0.1 and \
+                out[-1]["v"].isdigit() and nodes[k + 1]["v"].isdigit() and int(out[-1]["v"]) < int(nodes[k + 1]["v"])
             if (split or before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
                     (after is None or after["t"] == "op" and after["v"] not in SLASHES | set("^([{|%!")):
                 out.append({"t": "frac", "n": out.pop(), "d": nodes[k + 1], "bar": [], "g": list(n["g"])})
@@ -1089,14 +1091,19 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     expressions = []
     for chain in chain_up(pm, groups, span):
         parts = [(sorted(gl | {-k - 1 for k in ln if k < 0}), sorted(k for k in ln if k >= 0)) for gl, ln, _rt, _k in chain]
-        trees = [parser.parse(gl, ln, [r for r in roots if r[0] in rt]) for (gl, ln), (_g, _l, rt, _k) in zip(parts, chain)]
+        stopped = None
+        try:
+            trees = [parser.parse(gl, ln, [r for r in roots if r[0] in rt]) for (gl, ln), (_g, _l, rt, _k) in zip(parts, chain)]
+        except Exception as err:  # noqa: BLE001 (one odd formula must not lose the whole file; engine/dev/fuzz.py still lists it)
+            stopped = type(err).__name__
+            trees = [{"t": "row", "c": [{"t": "text", "v": page.glyphs[i].ch or "\ufffd", "g": [i]} for i in gl if i >= 0]} for gl, _ln in parts]
         box = span(chain[0][0], chain[0][1])
         for gl, ln, _rt, _k in chain[1:]:
             box = box.union(span(gl, ln))
         expressions.append(Expression(page=page.page, glyphs=sorted(i for gl, _ in parts for i in gl),
                                       lines=sorted(k for _, ln in parts for k in ln),
                                       roots=sorted(r for c in chain for r in c[2]), tree=lines_row(trees), bbox=box,
-                                      kinds=set().union(*(c[3] for c in chain)), parts=parts))
+                                      kinds=set().union(*(c[3] for c in chain)), parts=parts, stopped=stopped))
     expressions.sort(key=lambda e: (-round(e.bbox.y1 / 4), e.bbox.x0))
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"

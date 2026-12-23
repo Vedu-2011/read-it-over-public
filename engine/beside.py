@@ -38,7 +38,7 @@ MINUS = set("-\u2212\u2013")
 ELLIPSIS = "\u2026"
 DOTS = set("\u2219\u00b7\u22c5\u2022")
 # Words that do something to the number after them. The first group always does; the second only when the math has an "=".
-ALWAYS = {"quantity", "negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
+ALWAYS = {"negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
 WITH_EQUALS = {"by", "than", "over", "from", "per", "less", "more", "of", "root", "half", "twice", "double", "triple", "to", "added",
                "subtracted"}
 # Words that start something new, so what stands on the other side of them is its own sum.
@@ -313,6 +313,10 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= SIGN_AWAY / 2 and (left[0].kind == "num" or left[0].text in (")", "]")) \
             and (loose := _gap(page, items[0], items[1])) is not None and loose >= 0.4 * size:
         return ["the math starts with a loose minus sign and a number stands before it"]
+    if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text == "." and second is not None and \
+            second.kind == "word" and len(second.text) <= 3 and left[0].x0 - second.x1 <= TOUCH * size and \
+            (loose := _gap(page, items[0], items[1])) is not None and loose >= WORD_GAP * size:
+        return ["the math starts with a loose minus sign and a short word with a full stop stands before it"]      # "5/8 in. - 1/8 in."
     if left[0].text in ("x", "X") and (away <= NEXT or second is not None and away <= SIGN_AWAY and (second.kind == "num" or second.text == ")")
                                        and WORD_GAP * size <= left[0].x0 - second.x1 <= NEXT * size):
         return ["an x stands right before the math; it may be a times sign"]
@@ -348,6 +352,9 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             left[0].x0 - second.x1 <= NEXT * size and (left[0].text.lower() == "of" and does_something(second.text) or
                                                        left[0].text.lower() in ("over", "choose") and (second.kind == "num" or len(second.text) == 1)):
         return ["the words before the math do something to it"]                            # "log of x + 5", "x over 2 + 3", "n choose 2 + 1"
+    if left[0].text.lower() == "quantity" and away <= NEXT and any(
+            x.kind == "num" or x.text.lower() in ALWAYS | WITH_EQUALS | ACTS_ON | JOINING for x in left[1:4]):
+        return ["the words before the math do something to all of it"]                     # "3 times the quantity x + 5"
     if left[0].text == "{" and away <= NEXT:
         return ["a brace stands before the math, so this may be a set"]
     comma = False
@@ -394,7 +401,7 @@ def _sum_goes_on(right: list[Word], size: float) -> bool:
         after = right[k + 1] if k + 1 < len(right) else None
         if k and w.x0 - right[k - 1].x1 > NEXT * size or w.text[:1].isupper() or w.text.lower() in NEW - {"in", "a", "an", "the"}:
             return False
-        if w.text in JOINING:
+        if w.text in JOINING or k and w.text in MINUS and w.x0 - right[k - 1].x1 >= TOUCH * size:
             return after is not None and after.x0 - w.x1 <= SIGN_AWAY * size
         if w.kind == "other" and not (w.text == "." and k and after is not None and after.text in JOINING | MINUS):
             return False

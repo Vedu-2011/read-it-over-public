@@ -162,3 +162,52 @@ def test_real_powers_are_still_read(parts, says):
 ])
 def test_plain_lines_are_still_read(text, says):
     assert ok(t(text)) == [says]
+
+
+@pytest.mark.parametrize("parts, says", [
+    (("v = 3 \u00d7 10", ("8",), " m/s"), "v equals three multiplied by ten to the power of eight"), (("F = 5 \u00d7 10", ("3",), " N/m"), "f equals five"),
+    (("x", ("2",), " 3/4"), "x squared"), (("E = mc", ("2",), " 1/2"), "e equals m c squared"),
+])
+def test_a_power_before_a_typed_slash_does_not_stop_the_reader(parts, says):
+    """These four stopped the whole file for one commit."""
+    assert all(s.startswith(says) for s in raised(*parts))
+
+
+def test_other_parts_before_a_typed_slash_do_not_stop_the_reader():
+    x = 72 + 7.2
+    for s in in_line("v = 2", ("1", "2"), " m/s") + in_line("A = ", ("1", "2"), " b/2") + page(("\u221a", 72, 640, 12), ("16", x, 640, 12), (" 3/4 = 3", x + 13.4, 640, 12), bars=[(x, 650.5, 13.4)]):
+        assert "one half" in s
+
+
+@pytest.mark.parametrize("parts", [(("5", "8"), " in. - ", ("1", "8"), " in."), (("5", "8"), " in. \u2212 ", ("1", "8"), " in.")])
+def test_a_minus_after_a_unit_goes_on(parts):
+    assert in_line(*parts) == []
+
+
+@pytest.mark.parametrize("text", ["12 \u00f7 6/2 = 1", "100 \u00f7 10/5 = 2"])
+def test_a_large_number_over_a_small_one_after_a_division_sign(text):
+    assert page((text, 72, 640, 12)) == []
+
+
+@pytest.mark.parametrize("parts, says", [
+    (("3", ("1", "4"), " = 2", ("5", "4")), "three and one fourth equals two and five fourths"), (("5 = 4", ("3", "3")), "five equals four and three thirds"),
+    (("1", ("4", "4"), " = 2"), "one and four fourths equals two"),
+])
+def test_regrouped_mixed_numbers_are_still_read(parts, says):
+    assert in_line(*parts) == [says]
+
+
+@pytest.mark.parametrize("parts", [("2", ("3", "2"), " = 3"), ("6", ("5", "4"), " + 1")])
+def test_a_number_before_a_fraction_larger_than_one(parts):
+    assert in_line(*parts) == []
+
+
+@pytest.mark.parametrize("parts, says", [
+    (("15", ("0",), " + 2", ("3",)), "fifteen to the power of zero plus two cubed"), (("1 \u00d7 1 \u00d7 1 = 1", ("3",)), "one multiplied by one multiplied by one equals one cubed"),
+])
+def test_zero_and_one_with_powers(parts, says):
+    assert raised(*parts) == [says]
+
+
+def test_the_word_quantity_alone_changes_nothing():
+    assert ok(t("The quantity 5 + 3 is large.")) == ["five plus three"]
