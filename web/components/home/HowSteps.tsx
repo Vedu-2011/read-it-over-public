@@ -19,7 +19,7 @@ const STEPS = [
 const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
 /** Where each step starts, as a share of the scroll. Step three does two things, so it stays longest. */
-const STARTS = [0, 0.2, 0.4, 0.78, 1];
+const STARTS = [0, 0.19, 0.43, 0.79, 1];
 /** Share of step three after which the one it could not read slides in. */
 const CANT_ENTERS = 0.4;
 /** The still picture of step one (reduced motion) has read this many marks. */

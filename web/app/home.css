@@ -410,7 +410,7 @@
   position: sticky;
   top: 0;
   height: 100svh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--paper-2);
 }
 .qs-pin[data-night="true"] {
@@ -581,19 +581,18 @@
   position: absolute;
   left: 3.2vw;
   bottom: 4vh;
-  visibility: hidden;
-  transform: translateY(140%);
-  transition: transform 520ms var(--ease-out), visibility 0s 520ms;
+  /* off the screen, never hidden: Tab has to be able to reach both buttons, and focus brings the right half */
+  transform: translateY(calc(100% + 12vh));
+  transition: transform 520ms var(--ease-out);
 }
 .qs-act-fixed {
   bottom: 9vh;
 }
 .qs-pin[data-part="file"] .qs-act-file,
 .qs-pin[data-part="fixed"] .qs-act-fixed,
-.qs-act:focus-within {
-  visibility: visible;
+.qs-pin:not([data-part="fixed"]) .qs-act-file:focus-within,
+.qs-pin:not([data-part="file"]) .qs-act-fixed:focus-within {
   transform: none;
-  transition-delay: 0s;
 }
 .qs-compare {
   position: absolute;
@@ -1036,7 +1035,7 @@
   font-size: min(7.6vw, 11.6vh);
   font-weight: 600;
   letter-spacing: -0.06em;
-  line-height: 0.96;
+  line-height: 1.04;
   text-wrap: balance;
   color: var(--ink);
 }
@@ -1099,7 +1098,7 @@
   box-shadow: none;
 }
 .hs-marks :is(path, rect) {
-  fill: #b9afa8;
+  fill: #8f857e;
   transition: fill 260ms var(--ease-out);
 }
 .hs-marks .is-read {
@@ -1280,10 +1279,11 @@
   .hs-one:last-child h3 {
     width: auto;
     font-size: min(14vw, 7.6vh);
-    line-height: 0.96;
+    line-height: 1.04;
   }
   .hs-at {
-    font-size: 1.3rem;
+    padding: 0.25em 0.5em;
+    font-size: 0.95rem;
   }
   /* the page comes up from below the sentence, so it never runs behind it */
   .hs-scene {

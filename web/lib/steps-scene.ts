@@ -45,6 +45,7 @@ const LINE_PT = 14.5;
 const FRACTION_LINE_PT = 21.5; // the row holding the fraction needs more room above it
 const BELOW_PT = 8.1; // how far the fraction hangs under the baseline
 const CAP_PT = 8;
+const PHONE_TAG_W = 124; // room for the widest "x, y" tag, px
 /** How many marks the question has, "?" and both fours included. The first step reads these. */
 export const QUESTION_MARKS = ORDER.filter((m) => m.stem || m.id === "q" || m.group === 0).length;
 
@@ -107,9 +108,10 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
     words: tall
       ? { x: side + W * 0.36, y: wordsY, size: W * 0.165 }
       : { x: side + W * 0.17, y: wordsY, size: Math.min(W * 0.135, H * 0.27) },
-    // on a phone the tag keeps one spot, beside the last row; on a computer it sits under the mark being read
+    // the tag sits under the mark being read, in the gap before the next row
+    // (on a phone that gap is thin, so in the last row it goes under the whole fraction instead)
     tag: tall
-      ? { x: W * 0.53, y: spots.get("q")!.foot + 1.5 * k0 }
+      ? { x: Math.min(s.left + (last.box[0] - s.from) * k0, W - PHONE_TAG_W), y: s.foot + (s.foot === spots.get("q")!.foot ? BELOW_PT + 1.4 : 2.3) * k0 }
       : { x: s.left + ((last.group === 0 ? byId("w4") : { box: last.box }).box[0] - s.from) * k0, y: s.foot + 2.8 * k0 },
   };
 }

@@ -18,6 +18,7 @@ const MAX_DPR = 2;
 const GLOW_PER_FRAME = 0.18;
 const AT_FILE_WORD = 6;
 const FOLLOW_LERP = 0.055;
+const JUMP_S = 1.4;
 
 /** What a screen reader gets for this whole scene: the stored text, then the fixed question as real MathML. */
 function ScreenReaderText() {
@@ -48,6 +49,8 @@ export function QuestionScene() {
   const [spoken, setSpoken] = useState(-1);
   const pinned = useWide(PIN_QUERY);
 
+  const jumpEnds = useRef(0);
+
   /** Page scroll position for a moment of the film. */
   const yAt = useCallback((p: number) => {
     const el = root.current!;
@@ -55,7 +58,8 @@ export function QuestionScene() {
   }, []);
   const jump = useCallback((to: "file" | "fixed") => {
     if (!film.current) return;
-    scrollToY(yAt(to === "file" ? film.current.progressAtWord(AT_FILE_WORD) : AT_FIXED), 1.4);
+    jumpEnds.current = performance.now() + JUMP_S * 1000;
+    scrollToY(yAt(to === "file" ? film.current.progressAtWord(AT_FILE_WORD) : AT_FIXED), JUMP_S);
   }, [yAt]);
 
   useEffect(() => {
@@ -159,6 +163,17 @@ export function QuestionScene() {
   }, [yAt]);
   const onFixedWord = useCallback((char: number | null) => setSpoken(char === null ? -1 : fixedGroupAt(char)), []);
 
+  // tabbing on to something below while a jump is still gliding: let go, so the focused thing stays on screen
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      if (performance.now() > jumpEnds.current || root.current?.contains(e.target as Node)) return;
+      jumpEnds.current = 0;
+      getLenis()?.scrollTo(window.scrollY, { immediate: true });
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+
   // one key flips between the two halves while the scene is on screen
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -201,7 +216,7 @@ export function QuestionScene() {
           {["This is", "what it", "should", "say."].map((l, i) => <span key={l} className="qs-clip"><span style={{ transitionDelay: `${i * 60}ms` }}>{l}</span></span>)}
         </p>
         <div className="qs-act qs-act-file">
-          <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" testId="hear-file" onFocus={() => { if (showing !== "file") jump("file"); }} onWord={onFileWord} />
+          <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" testId="hear-file" onFocus={() => { if (root.current?.querySelector<HTMLElement>(".qs-pin")?.dataset.part !== "file") jump("file"); }} onWord={onFileWord} />
         </div>
         <div className="qs-act qs-act-fixed">
           <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" testId="hear-fixed" onFocus={() => jump("fixed")} onWord={onFixedWord} />

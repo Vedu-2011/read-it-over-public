@@ -252,7 +252,7 @@ path.ss-m,
   transition: transform 900ms var(--ease-move);
 }
 .ss-word path {
-  fill: color-mix(in oklab, var(--ink) 34%, var(--paper-2));
+  fill: color-mix(in oklab, var(--ink) 58%, var(--paper-2));
   fill-rule: evenodd;
 }
 .ss-word .is-x {
@@ -347,7 +347,7 @@ path.ss-m,
   font-size: clamp(2.3rem, 5.3vw, 6.6rem);
   font-weight: 600;
   letter-spacing: -0.055em;
-  line-height: 0.94;
+  line-height: 1.02;
 }
 .story-line > p {
   margin: 0;
@@ -679,8 +679,8 @@ path.ss-m,
 .how-end-clay {
   position: absolute;
   right: 6vw;
-  bottom: -3vh;
-  width: min(46vw, 60vh);
+  bottom: 0;
+  width: min(40vw, 52vh);
   height: auto;
   rotate: 14deg;
 }
@@ -736,6 +736,7 @@ path.ss-m,
     .how-end-clay {
       animation: how-turn linear both;
       animation-timeline: view();
+      animation-range: entry 0% cover 50%;
     }
     .letters-row dd {
       animation: how-rise linear both;

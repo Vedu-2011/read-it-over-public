@@ -44,6 +44,19 @@ test("keyboard only: skip link, the fraction, both play buttons, a reel tile, th
   await expect(page).toHaveURL(/\/fix\/$/);
 });
 
+test("fast tabbing through Question 16 reaches both play buttons and never leaves the focus off the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  await tabTo(page, "hear-file", 8);
+  await tabTo(page, "hear-fixed", 1);
+  await page.keyboard.press("Tab"); // show the fix
+  await page.keyboard.press("Tab"); // the link in the next section, while the scene is still gliding
+  await page.waitForTimeout(2500);
+  await expect(page.locator(":focus")).toHaveText("How I counted");
+  await expect(page.locator(":focus")).toBeInViewport();
+});
+
 test("on a phone the fraction still plays and Question 16 is one scene that can be heard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
