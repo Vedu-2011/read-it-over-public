@@ -95,8 +95,9 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   await expect(heading).toBeVisible({ timeout: 150_000 });
   await expect(heading).toBeFocused();
   await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
-  await expect(page.locator("#net-summary")).toContainText("None went anywhere else");
-  await expect(page.locator("#net-summary")).toContainText("1 downloaded the PDF from 127.0.0.1");
+  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 1.");
+  await expect(page.locator("#net-summary")).toContainText("One was the download of this PDF from 127.0.0.1");
+  await expect(page.locator("#net-summary")).toContainText("Nothing else went out.");
   expect(await axe(page)).toEqual([]);
   if (SHOTS) for (const w of [375, 1440]) {
     await page.setViewportSize({ width: w, height: 900 });
@@ -151,6 +152,7 @@ test("the four over four setting changes the downloaded PDF; Can't tell items ar
   await expect(page.getByTestId("row-ok")).toHaveCount(4);
   await expect(page.getByTestId("row-ok").first()).toHaveText(/two over two|two over one/);
   expect(await axe(page)).toEqual([]);
+  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 0.");
 
   await unsure.getByRole("radio", { name: "Type what it says" }).check();
   await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");

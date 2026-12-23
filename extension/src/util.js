@@ -44,11 +44,11 @@ export function whyText(r) {
   }
 }
 
-// Network check: every resource this page loaded, grouped. Only GET requests are ever made by this page
-// (fetch of the PDF, and the extension's own files); nothing is posted anywhere.
+// Network check: which requests left this computer (Resource Timing entries from the page and the reader's worker).
+// The extension's own files are packed inside it and never leave the computer, so they don't count.
 export function networkSummary(entries, extensionOrigin, pdfUrl) {
-  const own = entries.filter((e) => e.startsWith(extensionOrigin));
-  const pdf = pdfUrl ? entries.filter((e) => e === pdfUrl) : [];
-  const other = entries.filter((e) => !e.startsWith(extensionOrigin) && e !== pdfUrl && !e.startsWith("blob:") && !e.startsWith("data:"));
-  return { own: own.length, pdf: pdf.length, other };
+  const out = entries.filter((e) => /^https?:/i.test(e) && !e.startsWith(extensionOrigin));
+  const pdf = pdfUrl ? out.filter((e) => e === pdfUrl).length : 0;
+  const other = out.filter((e) => e !== pdfUrl);
+  return { total: out.length, pdf, other };
 }

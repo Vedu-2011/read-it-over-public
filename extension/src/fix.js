@@ -302,11 +302,10 @@ $("download").addEventListener("click", async () => {
 async function showNetwork() {
   const pageEntries = performance.getEntriesByType("resource").map((e) => e.name);
   const workerEntries = await call({ cmd: "net" }).catch(() => []);
-  const all = [location.href.split("?")[0], ...pageEntries, ...workerEntries];
-  const { own, pdf, other } = networkSummary(all, location.origin, src);
-  const parts = [`This page made ${all.length} requests.`, `${own} loaded the reader from inside this extension.`];
-  if (pdf) parts.push(`${pdf} downloaded the PDF from ${new URL(src).host}.`);
-  parts.push(other.length ? `${other.length} went somewhere else:` : "None went anywhere else. Your file was not uploaded.");
+  const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src);
+  const parts = [`Requests that left this computer: ${total}.`];
+  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of this PDF from ${new URL(src).host}.`);
+  parts.push(other.length ? `${other.length} went somewhere else:` : "Nothing else went out. Your file was not uploaded. The reader itself is packed inside the extension.");
   $("net-summary").textContent = parts.join(" ");
   $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));
   $("net").dataset.other = String(other.length);
