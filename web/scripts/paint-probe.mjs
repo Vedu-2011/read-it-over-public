@@ -51,6 +51,8 @@ while (!over()) {
     const tbl = await p.layerTable();
     const row = {
       t: Math.round((Date.now() - t0) / 1000), pass, speed, stop: s.name, file,
+      // live 3D canvases keep turning between the stream frame and the screenshot: paint-diff.py skips these boxes
+      live: await p.page.evaluate(() => [...document.querySelectorAll("canvas:not(.qs-canvas)")].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight).map((r) => [r.left, r.top, r.width, r.height].map(Math.round))),
       layers: tbl.length, layerMPx: Math.round(tbl.reduce((a, r) => a + r.px, 0) / 1e5) / 10,
       ...(await p.memoryDump()),
       cc: (await p.ccLayers()).slice(0, 5).map((r) => `${r.name} ${r.w}x${r.h} @${r.scale}x ${r.mb} MB`),

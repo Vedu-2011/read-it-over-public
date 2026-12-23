@@ -19,9 +19,11 @@ def load(p):
     return np.asarray(im, dtype=np.int16)
 
 
-def worst_region(a, b):
+def worst_region(a, b, live=()):
     h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])
     d = np.abs(a[:h, :w] - b[:h, :w])
+    for x, y, bw, bh in live:  # CSS px boxes of live 3D canvases (frames are 1512x860 CSS px here)
+        d[max(0, y - 8): max(0, y + bh + 8), max(0, x - 8): max(0, x + bw + 8)] = 0
     gh, gw = h // BLOCK, w // BLOCK
     g = d[: gh * BLOCK, : gw * BLOCK].reshape(gh, BLOCK, gw, BLOCK).mean(axis=(1, 3))
     bad = g > STRONG
@@ -56,6 +58,15 @@ def main():
     if ref_dir:
         for f in sorted(os.listdir(os.path.join(ref_dir, "rest"))):
             refs.setdefault(("dn-" if int(f[1:4]) % 2 == 0 else "up-") + f.split("-", 1)[1], os.path.join(ref_dir, "rest", f))
+    # live canvas boxes per rest frame, from log.jsonl (or --masks-from=<run> for older runs without them, by stop name)
+    live, masks_dir = {}, next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--masks-from=")), None)
+    for d in [masks_dir, out]:
+        if d and os.path.exists(os.path.join(d, "log.jsonl")):
+            for line in open(os.path.join(d, "log.jsonl")):
+                r = json.loads(line)
+                if "live" in r:
+                    live[r["file"]] = r["live"]
+                    live.setdefault(r["stop"], r["live"])
     rows = []
     for f in files:
         # same scene AND same scroll direction (even passes go down, odd go up): scroll-driven scenes differ by direction
@@ -66,7 +77,8 @@ def main():
         if stop not in refs:
             refs[stop] = os.path.join(rest, f)
             continue
-        blocks, mean = worst_region(load(refs[stop]), load(os.path.join(rest, f)))
+        boxes = live.get(f) or live.get(f.split("-", 1)[1][:-4]) or []
+        blocks, mean = worst_region(load(refs[stop]), load(os.path.join(rest, f)), boxes)
         rows.append({"file": f, "stop": f.split("-", 1)[1][:-4], "ref": os.path.relpath(refs[stop], out), "missingBlocks": blocks, "meanDiff": round(mean, 2), "broken": blocks >= MISSING_BLOCKS})
     os.makedirs(os.path.join(out, "worst"), exist_ok=True)
     for r in sorted(rows, key=lambda r: -r["missingBlocks"])[:6]:
