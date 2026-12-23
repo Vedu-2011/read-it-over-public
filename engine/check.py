@@ -27,6 +27,8 @@ SMALL = 0.85        # a number or letter smaller than this next to its line's si
 TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
 EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
+HIGH_BAR = 0.6      # some fonts (Georgia, Verdana) put that line up to this far above the marks, em
+BAR_ENDS = 0.15     # ... and there it must start and end with a mark, give or take this much, em
 OVER_GAP = 0.3      # a line or odd mark this close above the region changes what it means ("3.3" repeating), em
 # Where the ink of a small mark sits above its own baseline, in em (fonts agree closely). The reader's box for a
 # glyph runs from baseline to cap height, so without this a dot or dash lifted over a digit seems to overlap it.
@@ -161,7 +163,7 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
             continue
         if not g.ch or not (g.ch.isalnum() or g.ch in EDGE_SIGNS):
             continue
-        if g.ch.isupper() and glyph_list and page.glyphs[first].ch == "(" and b.cx < bbox.x0:
+        if g.ch.isupper() and glyph_list and b.cx < bbox.x0 and _is_a_point(page, glyph_list):
             continue                       # the name of a point: the A in A(-4, 8) is read before it
         if g.ch.isalpha() and any(page.lines[k].bbox[2] >= bbox.x1 - 0.01 and b.x0 >= bbox.x1 - 0.5 for k in blanks) \
                 and len(_word_from(page, g, +1)) >= 3:
@@ -183,6 +185,8 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         if ln.visible and ln.kind == "hbar" and x0 >= bbox.x0 - 1 and x1 <= bbox.x1 + 1 \
                 and 0 <= y0 - bbox.y1 + 0.1 * size <= OVER_GAP * size:
             out.append(("glyph_unused", f"{name} sits right over the expression, like a repeating bar"))
+        elif ln.visible and ln.kind == "hbar" and 0 < y0 - bbox.y1 <= HIGH_BAR * size and _over_marks(page, glyph_list, ln, size):
+            out.append(("glyph_unused", f"{name} runs over some of the marks from end to end, like a repeating bar"))
         elif ln.visible and ln.kind == "hbar" and x1 - x0 <= MINUS_LONG * size \
                 and bbox.y0 + 0.1 * size <= (y0 + ln.bbox[3]) / 2 <= bbox.y0 + 0.7 * size \
                 and max(x0 - bbox.x1, bbox.x0 - x1) <= REACH * size:
@@ -193,6 +197,23 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         if k not in used_lines and k not in blanks and _open_blank_beside(page, ln, glyph_list, bbox, size):
             out.append(("glyph_unused", f"line {k} beside the expression looks like an answer line that belongs to it"))
     return out
+
+
+def _is_a_point(page: PageContent, glyph_list: list[int]) -> bool:
+    """(6, 8) and nothing more: the letter before it is the name of the point. In F(x) = 5 and C(5, 2) + 1 it is part of the math."""
+    chs = [page.glyphs[i].ch for i in sorted(glyph_list, key=lambda i: vbox(page.glyphs[i]).x0) if (page.glyphs[i].ch or "").strip()]
+    return len(chs) > 2 and chs[0] == "(" and chs[-1] == ")" and chs.count("(") == 1 and "," in chs
+
+
+def _over_marks(page: PageContent, glyph_list: list[int], ln, size: float) -> bool:
+    """The line starts where one mark starts and ends where one ends, and no other writing stands on it (an underlined word above)."""
+    x0, y0, x1, y1 = ln.bbox
+    boxes = [vbox(page.glyphs[i]) for i in glyph_list if (page.glyphs[i].ch or "").strip()]
+    if not any(abs(b.x0 - x0) <= BAR_ENDS * size for b in boxes) or not any(abs(b.x1 - x1) <= BAR_ENDS * size for b in boxes):
+        return False
+    inside = set(glyph_list)
+    return not any(g.i not in inside and (g.ch or "").strip() and min(b.x1, x1) - max(b.x0, x0) > 0.1 * size and -0.1 * size <= b.y0 - y1 <= 0.35 * size
+                   for g in page.marks_near(y0 - 0.2 * size, y1 + 1.2 * size) for b in (vbox(g),))
 
 
 def _half_a_fraction(page: PageContent, ln, inside: set[int], bbox: Box, size: float) -> bool:
