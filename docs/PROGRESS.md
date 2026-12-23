@@ -62,4 +62,5 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - A fresh reviewer broke the checker about ten ways. All are closed and tested (`tests/engine/test_check_whole.py`).
 - The held-out 2023 count changed from 1,511 of 1,565 to 1,295 of 1,322 because three formula sheets turned out to be
   hidden text at zero opacity, which the engine no longer reads.
-- Next: Pyodide run with the finder, roots with a typed top line, a separate one-page timing.
+- Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
+- Next: roots with a typed top line.

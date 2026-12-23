@@ -78,9 +78,10 @@ A finder that never saw any 2023 test still marked 1,295 of the 1,322 math piece
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
 earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
-The whole engine (both modes, with the model weights) runs in the browser through Pyodide: NY file read + fixed in
-about 3.6 s per mode, output byte-identical to the Mac (`docs/BROWSER-CHECK.md`). That run was
-before the trained finder was added; the browser run with it is still to do.
+The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chrome the 29-page NY grade 3
+file takes 4.1 s to read and 1.0 s to fix, and grade 8 (36 pages) takes 6.1 s and 1.9 s. One page took 0.4 s or less in all
+16 pages timed. The fixed files are byte-identical to the ones desktop Python makes
+(`docs/evidence/browser-finder-run.json`). Phones and school laptops will be slower; I have not timed one.
 
 ## Limits (read these)
 
