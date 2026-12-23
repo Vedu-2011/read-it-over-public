@@ -229,7 +229,8 @@ function pageGroup(n, p, answers, crops, onJump) {
         el("p", { className: "pg-tag", textContent: answers[r.id] ? "You chose" : "Will be read as" }),
         el("p", { className: "pg-said", textContent: `“${answers[r.id] || r.speech}”` })))),
   ];
-  return el("section", { className: "pg", id: `page-${n}`, "aria-labelledby": `page-${n}-h` },
+  const quiet = !p.facts.picture && p.readings.length === 0; // nothing to show: one small line, so the pages with math stand out
+  return el("section", { className: "pg", id: `page-${n}`, "aria-labelledby": `page-${n}-h`, dataset: quiet ? { quiet: "" } : {} },
     el("h3", { id: `page-${n}-h`, tabIndex: -1 }, `Page ${n}`, el("span", { className: "pg-sub", textContent: `: ${sub}` })),
     rows.length ? el("ol", { className: "pg-rows" }, ...rows) : null);
 }

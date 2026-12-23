@@ -1,0 +1,112 @@
+# Chrome Web Store pack (ready, NOT submitted)
+
+Everything the Chrome Web Store form asks for, written to match the code on branch `extpolish`. Nothing here has been
+sent to Google. Submitting needs a Chrome Web Store developer account (a person signs in and pays Google's one-time
+sign-up fee) and a public web address for the privacy text below. See "Before submitting".
+
+Pictures: `node extension/scripts/store.mjs` (after `npm run build`) remakes every picture in this folder from the real
+built extension.
+
+## Files
+
+| file | what it is | size |
+| --- | --- | --- |
+| `icon-128.png` | store icon: the 96 px picture with 16 px clear space, as Google asks | 128 x 128 |
+| `icons/16.png`, `32.png`, `48.png`, `128.png` | the same picture edge to edge, drawn by `scripts/icon.mjs` (the extension's own icons come from the same code) | as named |
+| `1-finish-line.png` | the finish line and "This is what the file says" / "This is what it should say" for the New York sample page | 1280 x 800 |
+| `2-every-page.png` | the page map and each piece with its picture, on a whole New York grade 3 test booklet | 1280 x 800 |
+| `3-while-reading.png` | the file's own first lines on screen while the math is read | 1280 x 800 |
+| `4-first-screen.png` | the first screen once the reader is ready | 1280 x 800 |
+| `5-popup.png` | the toolbar popup on a PDF tab, framed with one line of text | 1280 x 800 |
+
+How each picture was made, honestly: 1, 2 and 4 are plain screenshots. In 3 the readings are held back 4 seconds so
+the loading screen stays up long enough to photograph; nothing on it is made up. In 5 the popup is opened as a page
+and told the active tab is a PDF (`https://example.org/worksheets/grade-3-fractions.pdf`), because a headless browser
+can't photograph a real toolbar popup; everything inside the popup is the real one.
+
+## Store listing
+
+**Name:** Read It Over
+
+**Short description** (the manifest's, 123 of 132 characters):
+Writes the math in a worksheet PDF into the file as words, like "four fourths". Runs on this computer; nothing is uploaded.
+
+**Category:** Education · **Language:** English
+
+**Detailed description:**
+
+A worksheet PDF often stores a fraction as two loose numbers. Read aloud, "4 over 4" comes out as "4 4", or as
+nothing at all. Read It Over finds the math on each page, says how it should be read ("four fourths"), and writes
+those words into the PDF itself. You get the fixed PDF back, plus a simple web copy of the text with the math in it.
+
+How to use it:
+- On a PDF tab, click the toolbar button and pick "Fix and hear this PDF".
+- Or right-click a link to a PDF and pick "Fix and hear this PDF".
+- Or open the extension and choose a PDF from your computer, or drop one on the page.
+
+What you see:
+- A finish line: how many pieces of math it found and how many now read out loud.
+- One real line from your file, the way it reads today next to the way it reads now, with a button to hear it.
+- Any piece it can't tell gets a card with a picture of that spot, its best guess, and a box to type the words.
+- A page map and every piece of math with its picture, page by page.
+- A choice of "four fourths" or "four over four", so the file says fractions the way your class does.
+
+What it can't do yet:
+- Scanned pages (pictures of text) have no text to read; it tells you so.
+- PDFs that already carry their own reading tags: it doesn't write over those yet, so for those it gives you the web
+  copy, which has every piece.
+- Password-protected PDFs: open them without the password first.
+
+Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
+uploaded. Once the file is read, the page counts every request that left your computer (normally only the PDF
+download, or none for a file you chose) and lists any other, so you can check.
+
+## Single purpose
+
+Read It Over writes the math in a PDF into the file as words, so the file reads the math out loud correctly.
+
+## Permissions, one reason each
+
+| permission | why |
+| --- | --- |
+| `activeTab` | When you click the toolbar button, the popup reads the current tab's address once to see whether it is a PDF, so it can offer "Fix and hear this PDF" for that file. It reads nothing else on the page. |
+| `contextMenus` | Adds "Fix and hear this PDF" to the right-click menu on links that end in .pdf. |
+| optional host access (`https://*/*`, `http://*/*`), asked one site at a time | Only when a site won't let the extension download a PDF you picked. The page then asks, in Chrome's own box, for that one site only. If you say no, nothing is downloaded and you can choose the file yourself. Nothing is asked at install. |
+| `'wasm-unsafe-eval'` in the content security policy | The reader is Python compiled to WebAssembly (Pyodide). Chrome needs this line to run any WebAssembly in an extension page. All of it is packed inside the extension. |
+
+**Remote code:** No. Every script, the WebAssembly reader, its Python packages (pypdf, numpy), the PDF library
+(pdf.js) and the fonts are packed inside the extension. It loads no code from the internet.
+
+## Data use (the form's checkboxes)
+
+Collects none of the listed kinds of user data: no personal details, no health, financial or login details, no
+messages, no location, no browsing history, no user activity, and no website content is sent anywhere.
+- I do not sell or transfer user data to third parties.
+- I do not use or transfer user data for purposes unrelated to the single purpose.
+- I do not use or transfer user data to decide creditworthiness or for lending.
+
+## Privacy text (to be put at a public address before submitting)
+
+Read It Over: privacy
+
+Read It Over works on your computer. It has no account, no server of its own, no analytics and no ads.
+
+- Your PDF stays on your computer. The extension reads it and writes the fixed copy inside your browser. It never
+  uploads the file or anything in it.
+- When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it, the same way your
+  browser would. If the site blocks that, the extension asks for your OK for that one site, in Chrome's own box.
+- The fixed PDF and the web copy are saved only where you save them.
+- "Hear this line" uses a voice that runs on your computer. If Chrome has no such English voice, nothing is spoken
+  and the words are shown instead.
+- It stores nothing between visits: no history, no settings, no cookies.
+- Once a file is read, the page counts every request that left your computer and lists any that wasn't the PDF
+  download, so you can check that nothing went out.
+
+Questions: [contact address to be added by the owner before submitting]
+
+## Before submitting (needs a person)
+
+1. A Chrome Web Store developer account, signed in by the owner (Google charges a one-time sign-up fee).
+2. A public web address for the privacy text above, and a contact address for its last line.
+3. Upload `release/read-it-over-extension.zip` from `npm run zip`, the icon and the five pictures, and paste the text
+   above. A small promo tile (440 x 280) is optional and not made yet.

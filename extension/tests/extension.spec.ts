@@ -223,6 +223,7 @@ test("popup: clear names, axe 0, and a friendly note when the tab isn't a PDF", 
   await page.goto(`chrome-extension://${extId}/popup.html`);
   await expect(page.getByRole("button", { name: "Choose a PDF from this computer" })).toBeVisible();
   await expect(page.locator("#where")).not.toHaveText("Checking this tab…");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "");
   expect(await axe(page)).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "read-it-over-extension-popup.jpg"), quality: 85 });
   await page.close();

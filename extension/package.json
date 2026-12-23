@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "zip": "node scripts/build.mjs && node scripts/zip.mjs",
-    "test": "node scripts/build.mjs && playwright test"
+    "test": "node scripts/build.mjs && playwright test",
+    "store": "node scripts/build.mjs && node scripts/store.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

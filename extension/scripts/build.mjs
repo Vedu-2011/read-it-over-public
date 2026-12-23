@@ -4,7 +4,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
-import { deflateSync } from "node:zlib";
+import { png } from "./icon.mjs";
 
 const root = join(import.meta.dirname, "..");
 const web = join(root, "..", "web");
@@ -65,24 +65,6 @@ mkdirSync(join(dist, "samples"), { recursive: true });
 cpSync(join(web, "public", "samples", "ny2023-grade3-page9.pdf"), join(dist, "samples", "ny2023-grade3-page9.pdf"));
 
 // Icons: a cobalt square with a white fraction bar, drawn here so no image tool is needed.
-function png(size) {
-  const px = Buffer.alloc(size * (size * 4 + 1));
-  for (let y = 0; y < size; y++) {
-    px[y * (size * 4 + 1)] = 0;
-    for (let x = 0; x < size; x++) {
-      const o = y * (size * 4 + 1) + 1 + x * 4;
-      const bar = Math.abs(y - size / 2) < Math.max(1, size / 12) && x > size * 0.2 && x < size * 0.8;
-      const dot = (Math.hypot(x - size / 2, y - size * 0.27) < size * 0.1) || (Math.hypot(x - size / 2, y - size * 0.73) < size * 0.1);
-      const [r, g, b] = bar || dot ? [255, 255, 255] : [31, 63, 199];
-      px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
-    }
-  }
-  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(px)), chunk("IEND", Buffer.alloc(0))]);
-}
 mkdirSync(join(dist, "icons"), { recursive: true });
 for (const s of [16, 48, 128]) writeFileSync(join(dist, "icons", `${s}.png`), png(s));
 

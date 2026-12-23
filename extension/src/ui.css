@@ -114,6 +114,8 @@ button:disabled { cursor: not-allowed; }
 .pg { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 24px; }
 .pg h3 { font-size: 1.35rem; letter-spacing: -0.03em; outline: none; }
 .pg-sub { font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.pg[data-quiet] { margin-block: -6px; }
+.pg[data-quiet] h3 { font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
 .pg-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
 .pg-row {
   display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px;
@@ -139,6 +141,8 @@ button:disabled { cursor: not-allowed; }
 
 /* ---------- toolbar popup ---------- */
 body.popup { width: 22rem; min-height: 0; }
+/* until the popup knows which button is the main one, nothing fades: the buttons just appear in their final colors */
+body.popup:not([data-ready]) * { transition: none !important; }
 body.popup::after { box-shadow: inset 0 0 60px 8px color-mix(in oklab, var(--peach) 70%, transparent); }
 .popup main { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .popup .mark { font-size: 1.5rem; }
@@ -257,6 +261,22 @@ body.popup::after { box-shadow: inset 0 0 60px 8px color-mix(in oklab, var(--pea
   color: var(--ink-2);
   background: var(--paper-2);
   transition: background-color 420ms var(--ease-out);
+}
+.pl-map [data-kind="none"] {
+  background: var(--paper-3);
+}
+.pl-map [data-kind="math"] {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-map [data-kind="needs"] {
+  color: var(--night);
+  background: var(--persimmon);
+}
+.pl-map [data-kind="picture"],
+.pl-map [data-kind="failed"] {
+  color: var(--night);
+  background: repeating-linear-gradient(135deg, var(--persimmon-soft) 0 5px, color-mix(in oklab, var(--persimmon) 34%, var(--paper)) 5px 8px);
 }
 .pl-map-mark[aria-current] {
   box-shadow:
