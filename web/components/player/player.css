@@ -1432,6 +1432,13 @@
   letter-spacing: -0.06em;
   color: var(--paper);
 }
+@media (max-width: 480px) {
+  .pl-stat {
+    font-size: 0.95rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+}
 .pl-stat[data-left] .pl-count-n {
   color: var(--persimmon);
 }

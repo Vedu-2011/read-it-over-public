@@ -212,6 +212,48 @@ test("the page map on a phone: Pages opens it by the thumb, a tap goes there and
   await context.close();
 });
 
+test("a thumb does all of it at 390: land on the math, answer, both sentences, the fraction setting, save (SAMPLE: first reading forced)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+  const page = await context.newPage();
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  /** Every button, link and field on the screen right now is big enough for a thumb. The marks on the paper have their own big buttons. */
+  const small = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".pl-more button, .pl-more textarea, .pl-more .pl-style-opt, .pl-side button, .pl-dock button")]
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 43.5 || box.right > innerWidth + 0.5 || box.left < -0.5))
+        .map(({ el, box }) => `${el.dataset.testid ?? el.textContent} ${Math.round(box.width)}x${Math.round(box.height)}`),
+    );
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  expect(await small()).toEqual([]);
+
+  await page.getByTestId("open-map").tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /needs you/ }).first().tap();
+  await page.getByTestId("jump-needs").tap();
+  const need = page.getByTestId("need").first();
+  await need.getByTestId("type-answer").tap();
+  await need.getByTestId("type-answer").fill("three out of four");
+  expect(await small()).toEqual([]);
+  await need.getByTestId("done-typed").tap();
+  await expect(page.getByTestId("says-now")).toContainText("three out of four");
+  const [said, now] = await Promise.all(["said-before", "says-now"].map(async (id) => (await page.getByTestId(id).boundingBox())!));
+  expect(now.y).toBeGreaterThan(said.y + said.height); // one above the other on a phone
+
+  await page.getByTestId("style-over").tap();
+  await expect(page.getByTestId("style-over")).toBeChecked();
+  await expect(page.getByTestId("says-now")).toContainText("three out of four", { timeout: 60_000 }); // words I typed stay
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  expect(await small()).toEqual([]);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").tap()]);
+  expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("three out of four"))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  await context.close();
+});
+
 test("I scrolled while it was reading: the page stays where I put it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stubSpeech(page);

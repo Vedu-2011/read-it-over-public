@@ -51,20 +51,28 @@ await until(26);
 await page.getByTestId("file-input").setInputFiles(file); at("whole test opened");
 await page.waitForFunction(() => /^Read \d+ of/.test(document.querySelector('[data-testid="page-counter"]')?.textContent || ""), null, { timeout: 60_000 });
 at("all pages read");
-await until(35);
-for (let i = 0; i < 90; i++) { await page.mouse.wheel(0, 40); await page.waitForTimeout(30); } // look down the pages
-await until(41);
-await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-await until(42.5); await press("jump-needs");
-await until(45); await press("type-answer");
+await until(35); // the first page with math has come up by itself
+const mark = page.getByTestId("map").getByRole("button", { name: /needs you/ }).first(); // the map: straight to the page that needs a person
+const spot = await mark.boundingBox();
+await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2, { steps: 25 });
+await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); at("map mark that needs you");
+await until(38.5); await press("jump-needs");
+await until(41.5); await press("type-answer");
 await page.keyboard.type(words, { delay: 45 });
-await until(51); await press("hear-typed");
-await until(54); await press("done-typed");
+await until(47); await press("hear-typed");
+await until(50); await press("done-typed");
 await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
-await until(57);
+await until(52.5);
+for (let i = 0; i < 200; i++) { // the finish: both sentences on one screen
+  const y = (await page.locator(".pl-band").boundingBox()).y;
+  if (y < 84) break;
+  await page.mouse.wheel(0, Math.min(40, (y - 60) / 3)); await page.waitForTimeout(16);
+}
+at("both sentences on screen");
+await until(57.5);
 const [d] = await Promise.all([page.waitForEvent("download"), press("download-pdf")]);
 await d.saveAs(path.join(out, "saved.pdf"));
-await until(60);
+await until(61);
 const video = page.video();
 await ctx.close();
 fs.renameSync(await video.path(), path.join(out, "raw.webm"));
