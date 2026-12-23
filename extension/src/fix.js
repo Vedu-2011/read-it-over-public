@@ -16,7 +16,12 @@ pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
 const $ = (id) => document.getElementById(id);
 const src = new URLSearchParams(location.search).get("src");
 const SAMPLE = "samples/ny2023-grade3-page9.pdf";
-const READER_FAILED = { message: "The math reader didn't start.", hint: "Close this tab and open it again. If it keeps happening, reload Read It Over on chrome://extensions." };
+const READER_FAILED = {
+  message: "The math reader didn't start.",
+  hint: "Close this tab and open it again. If it keeps happening, reload Read It Over on chrome://extensions.",
+  offerSample: false, // the sample needs the same reader
+};
+const UNREADABLE = { message: "I couldn't open that file.", hint: "Check that it is still there, then choose it again." };
 const VIEWS = ["start", "permission", "loading", "error", "results"];
 
 const state = {
@@ -36,7 +41,18 @@ worker.onmessage = (e) => {
   pending.delete(m.id);
   m.type === "done" ? p.resolve(m.result) : p.reject(new Error(m.message));
 };
+// If the worker can't load or Chrome stops it, every waiting call fails (and later ones fail at once) instead of
+// leaving the page on the loading screen.
+let workerStopped = null;
+function stopAll(why) {
+  workerStopped = new Error(why);
+  for (const p of pending.values()) p.reject(workerStopped);
+  pending.clear();
+}
+worker.onerror = (e) => { e.preventDefault?.(); stopAll("The reader stopped."); };
+worker.onmessageerror = () => stopAll("The reader sent a message I couldn't read.");
 function call(payload, onProgress) {
+  if (workerStopped) return Promise.reject(workerStopped);
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject, onProgress });
@@ -83,6 +99,11 @@ function fail(problem) {
   say(`${problem.message} ${problem.hint || ""}`);
 }
 
+/** fail(), but only while this file is still the one on screen (an older file's error never covers a newer one). */
+function failFor(id, problem) {
+  if (id === state.runId) fail(problem);
+}
+
 function startOver() {
   state.runId++;
   Object.assign(state, { reading: false, bytes: null, readings: [], picks: {}, report: null, fixed: null, fixing: null, fixError: null });
@@ -126,13 +147,16 @@ async function fromFile(file) {
   showLoading(file.name, "Opening the PDF.");
   // a file over the limit is turned away before it is read into memory
   if (file.size > 25 * 1024 * 1024) return fail(fileProblem(new Uint8Array(0), file.size));
-  return readFile(id, file.name, new Uint8Array(await file.arrayBuffer()));
+  let bytes;
+  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return failFor(id, UNREADABLE); }
+  return readFile(id, file.name, bytes);
 }
 
 async function fromSample() {
   const id = ++state.runId;
   showLoading("ny2023-grade3-page9.pdf", "Opening the New York page.");
-  const bytes = new Uint8Array(await (await fetch(SAMPLE)).arrayBuffer());
+  let bytes;
+  try { bytes = new Uint8Array(await (await fetch(SAMPLE)).arrayBuffer()); } catch { return failFor(id, READER_FAILED); }
   state.sample = true;
   return readFile(id, "ny2023-grade3-page9.pdf", bytes);
 }
@@ -187,11 +211,16 @@ async function openPdf(bytes) {
 async function readFile(id, name, bytes) {
   state.reading = true;
   const bad = fileProblem(bytes);
-  if (bad) return fail(bad);
+  if (bad) return failFor(id, bad);
   const { pdf, problem } = await openPdf(bytes);
-  if (problem) return fail(problem);
+  if (problem) return failFor(id, problem);
   const texts = [];
-  for (let n = 1; n <= pdf.numPages; n++) texts.push(await pageText(pdf, n));
+  try {
+    for (let n = 1; n <= pdf.numPages; n++) texts.push(await pageText(pdf, n));
+  } catch (err) {
+    console.error("page text failed", err);
+    return failFor(id, DAMAGED);
+  }
   if (id !== state.runId) return;
   if (texts.every((t) => !t.items.some((i) => i.str.trim()))) return fail(SCAN);
   state.texts = texts;
@@ -206,7 +235,7 @@ async function readFile(id, name, bytes) {
   } catch (err) {
     console.error("Read It Over engine error", err);
     if (id !== state.runId) return;
-    const p = engineProblem(String(err?.message || err));
+    const p = workerStopped ? NO_READER : engineProblem(String(err?.message || err));
     return fail(p === NO_READER ? READER_FAILED : p);
   }
   if (id !== state.runId) return;
@@ -308,11 +337,28 @@ function example(now) {
 }
 
 // ---------- drawing the results ----------
-/** Redraws the results. Whatever had focus keeps it (the cards are rebuilt, so focus goes by id). */
+/**
+ * Redraws the results. The cards are rebuilt, so two things are carried across by id: words typed in a box but not
+ * used yet, and focus. A control that is turned off while the file is re-read (the style choice, the download) gets
+ * focus back as soon as it is on again.
+ */
+let refocus = null;
 function render() {
-  const had = document.activeElement?.id;
+  const active = document.activeElement;
+  const had = active?.id || (!active || active === document.body ? refocus : null); // never pull focus from where you went
+  const typed = [...document.querySelectorAll("#unsure-wrap textarea[id]")].map((t) => [t.id, t.value, t.selectionStart]);
   draw();
-  if (had && document.activeElement?.id !== had) document.getElementById(had)?.focus({ preventScroll: true });
+  for (const [id, value, at] of typed) {
+    const box = document.getElementById(id);
+    if (!box || !value || box.value) continue;
+    box.value = value;
+    box.dispatchEvent(new Event("input")); // the buttons follow the box
+    box.setSelectionRange(at, at);
+  }
+  const back = had && document.getElementById(had);
+  refocus = back && back.matches(":disabled, fieldset:disabled *") ? had : null;
+  const lost = !document.activeElement || document.activeElement === document.body;
+  if (back && !refocus && (lost || document.activeElement.id !== had)) back.focus({ preventScroll: true });
 }
 
 function draw() {

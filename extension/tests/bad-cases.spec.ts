@@ -204,3 +204,24 @@ test("while the reader works: page 1 and what the file says today, before any re
   await expect(page.locator("#results")).toBeVisible({ timeout: 60_000 });
   await page.close();
 });
+
+test("the reader can't load: a plain message on the first screen and after choosing a file, and no sample offered", async () => {
+  const page = await context.newPage();
+  // SAMPLE for the test only: point the math reader's worker at a file that doesn't exist, the way a broken install would.
+  await page.addInitScript(() => {
+    const W = window.Worker;
+    window.Worker = class extends W {
+      constructor(url: string | URL, opts?: WorkerOptions) {
+        super(String(url).includes("engine-worker") ? "no-such-reader.js" : url, opts);
+      }
+    } as typeof Worker;
+  });
+  await page.goto(`${ext}/fix.html`);
+  await expect(page.locator("#warm-label")).toHaveText("The math reader didn't start.", { timeout: 20_000 });
+  await page.locator("#file").setInputFiles(NY_PDF);
+  await expect(page.locator("#error-msg")).toHaveText("The math reader didn't start.", { timeout: 20_000 });
+  await expect(page.locator("#error-hint")).toContainText("chrome://extensions");
+  await expect(page.locator("#error")).toBeFocused();
+  await expect(page.locator("#error-sample")).toBeHidden();
+  await page.close();
+});

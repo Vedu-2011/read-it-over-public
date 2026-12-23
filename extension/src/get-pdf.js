@@ -11,12 +11,13 @@ export const OFFLINE = {
 };
 export const WEB_PAGE = {
   message: "That link opens a web page, not a PDF.",
-  hint: "Open the page, find the link to the PDF itself, and right-click that one. Or save the PDF and choose it here.",
+  hint: "Open the page, find the link to the PDF itself, and right-click that one. If the site wants you to sign in first, open the PDF in a tab, save it, and choose it here.",
 };
 export const REFUSED = { message: "That website wouldn't let me download the PDF.", hint: SAVE_IT };
 export const GONE = { message: "That PDF isn't at this link anymore.", hint: "Ask for a new link, or choose a copy you saved." };
 export const TOO_BIG = { message: "That file is bigger than 25 MB.", hint: "Try a smaller worksheet, or split the PDF." };
 export const NOT_WEB = { message: "I can only open web addresses.", hint: "Choose the file from this computer instead." };
+export const STOPPED = { message: "The download stopped part way.", hint: "Try again. If it keeps stopping, save the PDF and choose it here.", retry: true };
 export const NO_DOWNLOAD = { message: "I couldn't download this PDF.", hint: SAVE_IT, retry: true };
 
 /** A status the website answered with, in plain words. */
@@ -58,7 +59,12 @@ export async function download(url, { onLine = navigator.onLine, fetchImpl = fet
     stop.abort();
     return { problem: TOO_BIG };
   }
-  const bytes = await readCapped(res, stop);
+  let bytes;
+  try {
+    bytes = await readCapped(res, stop);
+  } catch {
+    return { problem: navigator.onLine === false ? OFFLINE : STOPPED }; // the connection dropped part way
+  }
   if (!bytes) return { problem: TOO_BIG };
   if (looksLikeHtml(bytes)) return { problem: WEB_PAGE };
   return { bytes };

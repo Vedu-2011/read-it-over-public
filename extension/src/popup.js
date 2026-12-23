@@ -25,4 +25,5 @@ if (/^https?:/i.test(url) && looksLikePdfUrl(url)) {
     ? "Chrome doesn't let extensions open files from this computer by their address. Choose the file instead."
     : "This tab isn't a PDF. Right-click a PDF link and pick “Fix and hear this PDF”, or choose a file.";
 }
-document.body.dataset.ready = "";
+// let the final colors land first, then allow fades (same tick would still fade)
+requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = ""; }));

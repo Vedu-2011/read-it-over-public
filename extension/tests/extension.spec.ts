@@ -69,7 +69,10 @@ test("manifest asks for the smallest permissions and loads no remote code", asyn
   for (const f of ["vendor/pyodide/pyodide.mjs", "vendor/pyodide/pyodide.asm.wasm", "vendor/pyodide/python_stdlib.zip", "py/pypdf-7.4.2-py3-none-any.whl", "engine/reader.py", "engine/speech.py"]) {
     expect(fs.existsSync(path.join(DIST, f)), f).toBe(true);
   }
-  const code = ["fix.js", "engine-worker.js", "popup.js", "background.js", "util.js"].map((f) => fs.readFileSync(path.join(DIST, f), "utf8")).join("\n");
+  // every script of my own and every bundled site module (the vendor libraries are checked by being packed at all)
+  const scripts = [...fs.readdirSync(DIST).filter((f) => f.endsWith(".js")), ...fs.readdirSync(path.join(DIST, "site")).map((f) => `site/${f}`)];
+  expect(scripts.length).toBeGreaterThan(10);
+  const code = scripts.map((f) => fs.readFileSync(path.join(DIST, f), "utf8")).join("\n");
   expect(code).not.toMatch(/jsdelivr|unpkg|cdnjs|https:\/\//);
 });
 
@@ -124,10 +127,14 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   expect(web.suggestedFilename()).toBe("ny2023-grade3-page9 - web copy.html");
   expect(fs.readFileSync((await web.path())!, "utf8")).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  // change the setting after the file is read: the rows and the next download follow it
-  await page.getByRole("radio", { name: "four over four" }).check();
+  // change the setting after the file is read, by keyboard: the rows and the next download follow it, and focus
+  // stays on the choice while the file is re-read (the choice is turned off for that moment)
+  await page.locator("#style-teacher").focus();
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
   await expect(page.locator("#style")).toBeEnabled();
+  await expect(page.locator("#style-over")).toBeChecked();
+  await expect(page.locator("#style-over")).toBeFocused();
   await expect(page.getByTestId("row-ok")).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
   const [dl2] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
   const bytes2 = fs.readFileSync((await dl2.path())!);
@@ -161,6 +168,10 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   await page.locator("#file").setInputFiles(NY_PDF);
   await expect(page.locator("#results")).toBeVisible({ timeout: 150_000 });
   await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
+  // keyboard only: type the words, but don't use them yet; they survive every redraw while the file is re-read
+  const box = page.getByTestId("need").getByRole("textbox", { name: "Not right? Type how it should be said" });
+  await box.focus();
+  await page.keyboard.type("four out of four");
   await page.getByRole("radio", { name: "four over four" }).check();
   await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
   const card = page.getByTestId("need");
@@ -178,10 +189,10 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
     await card.screenshot({ path: path.join(SHOTS, "read-it-over-extension-cant-tell.jpg"), quality: 85 });
   }
 
-  // keyboard only: type the words and press Enter
-  const box = card.getByRole("textbox", { name: "Not right? Type how it should be said" });
+  // the typed words are still there; Enter uses them
+  await expect(box).toHaveValue("four out of four");
+  await expect(card.getByTestId("done-typed")).toBeVisible();
   await box.focus();
-  await page.keyboard.type("four out of four");
   await page.keyboard.press("Enter");
   await expect(card).toContainText("Done, page 1");
   await expect(card).toContainText("four out of four");

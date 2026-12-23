@@ -78,14 +78,14 @@
             <button type="button" id="hear" class="pl-btn-quiet pl-btn-big">Hear the first math</button>
             <p id="fix-wait" class="pl-wait" hidden></p>
           </div>
-          <p id="heard" class="pl-heard" hidden></p>
+          <p id="heard" class="pl-heard" aria-live="polite" hidden></p>
         </div>
         <p id="fix-error" class="pl-warn" role="alert" hidden></p>
 
         <fieldset id="style" class="pl-style">
           <legend>Say fractions like</legend>
-          <label class="pl-style-opt"><input type="radio" name="style" value="teacher" checked aria-describedby="style-note"> four fourths</label>
-          <label class="pl-style-opt"><input type="radio" name="style" value="over" aria-describedby="style-note"> four over four</label>
+          <label class="pl-style-opt"><input type="radio" id="style-teacher" name="style" value="teacher" checked aria-describedby="style-note"> four fourths</label>
+          <label class="pl-style-opt"><input type="radio" id="style-over" name="style" value="over" aria-describedby="style-note"> four over four</label>
           <p id="style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
         </fieldset>
 

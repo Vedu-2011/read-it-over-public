@@ -35,9 +35,9 @@ Writes the math in a worksheet PDF into the file as words, like "four fourths". 
 
 **Detailed description:**
 
-A worksheet PDF often stores a fraction as two loose numbers. Read aloud, "4 over 4" comes out as "4 4", or as
-nothing at all. Read It Over finds the math on each page, says how it should be read ("four fourths"), and writes
-those words into the PDF itself. You get the fixed PDF back, plus a simple web copy of the text with the math in it.
+A worksheet PDF often stores a fraction as two loose numbers, with nothing in the file that says how to read them.
+Read It Over finds the math on each page, works out the words for it ("four fourths"), and writes those words into
+the PDF itself. You get the fixed PDF back, plus a simple web copy of the text with the math in it.
 
 How to use it:
 - On a PDF tab, click the toolbar button and pick "Fix and hear this PDF".
@@ -45,8 +45,9 @@ How to use it:
 - Or open the extension and choose a PDF from your computer, or drop one on the page.
 
 What you see:
-- A finish line: how many pieces of math it found and how many now read out loud.
-- One real line from your file, the way it reads today next to the way it reads now, with a button to hear it.
+- A finish line: how many pieces of math it found and how many now have their words.
+- One real line from your file: what the file says today next to what it should say, with a button to hear it
+  in a voice on your computer.
 - Any piece it can't tell gets a card with a picture of that spot, its best guess, and a box to type the words.
 - A page map and every piece of math with its picture, page by page.
 - A choice of "four fourths" or "four over four", so the file says fractions the way your class does.
@@ -56,6 +57,7 @@ What it can't do yet:
 - PDFs that already carry their own reading tags: it doesn't write over those yet, so for those it gives you the web
   copy, which has every piece.
 - Password-protected PDFs: open them without the password first.
+- The fixed files have not been tested with screen readers (VoiceOver, JAWS, NVDA) yet.
 
 Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
 uploaded. Once the file is read, the page counts every request that left your computer (normally only the PDF
@@ -63,7 +65,7 @@ download, or none for a file you chose) and lists any other, so you can check.
 
 ## Single purpose
 
-Read It Over writes the math in a PDF into the file as words, so the file reads the math out loud correctly.
+Read It Over writes the math in a worksheet PDF into the file as words.
 
 ## Permissions, one reason each
 
@@ -93,8 +95,9 @@ Read It Over works on your computer. It has no account, no server of its own, no
 
 - Your PDF stays on your computer. The extension reads it and writes the fixed copy inside your browser. It never
   uploads the file or anything in it.
-- When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it, the same way your
-  browser would. If the site blocks that, the extension asks for your OK for that one site, in Chrome's own box.
+- When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it. It sends no
+  cookies or sign-ins with that download. If the site blocks it, the extension asks for your OK for that one site,
+  in Chrome's own box.
 - The fixed PDF and the web copy are saved only where you save them.
 - "Hear this line" uses a voice that runs on your computer. If Chrome has no such English voice, nothing is spoken
   and the words are shown instead.
