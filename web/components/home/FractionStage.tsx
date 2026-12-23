@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/gsap";
+import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/env";
 import { fracState, type PartId } from "@/lib/motion/fracState";
 
 const FractionScene = dynamic(() => import("@/components/three/FractionScene"), { ssr: false });
@@ -29,7 +29,7 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     if (params.has("still")) return;
     // ?shot=top|bar|bot|q renders one part alone, for scripts/hero-stills.mjs (makes the still images)
     const part = params.get("shot") as PartId | null;
-    if (part && ["top", "bar", "bot", "q"].includes(part)) { setShot(part); setLive(true); return; }
+    if (part && ["top", "bar", "bot", "q"].includes(part)) { queueMicrotask(() => { setShot(part); setLive(true); }); return; }
     let idle = 0;
     let usedIdle = false;
     const start = () => {

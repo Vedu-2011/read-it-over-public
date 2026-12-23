@@ -134,6 +134,34 @@ math {
 .site-head > * {
   pointer-events: auto;
 }
+/* reading down, the header leaves; scrolling up, it comes back on a soft band, so page text never runs under the links */
+.site-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -34px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--head-band, var(--paper)) 62%, transparent);
+  visibility: hidden;
+}
+html[data-head="back"] .site-head::before {
+  visibility: visible;
+}
+html.on-dark .site-head::before {
+  --head-band: var(--night);
+}
+html[data-head="away"] .site-head:not(:focus-within) {
+  transform: translateY(-110%);
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-head {
+    transition: transform 380ms var(--ease-out), visibility 0s;
+  }
+  html[data-head="away"] .site-head:not(:focus-within) {
+    transition: transform 260ms var(--ease-move), visibility 0s 260ms;
+  }
+}
 .wordmark {
   position: absolute;
   left: clamp(16px, 3.5vw, 56px);
@@ -258,7 +286,7 @@ html.on-dark .cursor-light {
   visibility: hidden;
   pointer-events: none;
 }
-/* the load intro: hidden until GSAP shows it (html.mw is set by the head script, removed after 2.6 s at most) */
+/* the load intro: hidden until its script shows it (html.mw is set by the head script, removed after 2.6 s at most). The home page plays its intro in CSS instead */
 html.mw [data-intro] {
   visibility: hidden;
 }
