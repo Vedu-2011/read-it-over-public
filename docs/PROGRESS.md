@@ -105,3 +105,12 @@ which symbols would say what to add next.
 - For fh2: `scripts/record-gpu.mjs` presses the home page fraction with the browser's real voice, so the Mac can speak out loud. Use `tests/real/silent-voice.mjs`.
   `lib/hear.ts:16` and `lib/speak.ts:23` can fall back to a voice that is not on the device; the home page only sends fixed words, but /fix now refuses those voices.
   Two lint errors are in `components/home/FractionStage.tsx` and `components/three/FractionScene.tsx`.
+
+### Silent in every test and script (fh6 job 030, Dec 23)
+- `web/lib/silent-voice.ts` is the one silent voice. `app/layout.tsx` puts it on every page, before the page's other inline script, only when `navigator.webdriver` is true.
+- Every browser is opened by `web/tests/silent-browser.mjs` (`launchSilent`, `launchSilentContext`), and every spec takes `test` from `tests/e2e/helpers.ts`. `npm test` fails if a
+  file opens a browser any other way. It replaces `tests/real/silent-voice.mjs`.
+- For fh2 (job 060): after the merge `npm test` will name the `site` scripts and specs that still open a browser themselves; move them to the launcher. The two extension
+  tests are on the `NOT_YET` list in `tests/unit/silent.test.ts`: use `launchSilentContext`, then take them off the list.
+- For fh1: five files in `engine/browser_check/` and `engine/dev/` are on that list too. Their pages hold nothing that speaks. Both `engine/dev/chrome_*.mjs` files ask for the
+  real Chrome app and a Playwright path that is only on the MacBook.

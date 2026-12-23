@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // This reads every script and test in the repo and fails if one opens a browser by itself.
 const REPO = path.resolve(import.meta.dirname, "..", "..", "..");
 const SKIP = new Set(["node_modules", "out", "dist", "build", "public", "test-results", "playwright-report", "__pycache__"]);
-const CODE = /\.(m?[jt]sx?|c[jt]s|py|sh)$/;
+const CODE = /\.(m?[jt]sx?|c[jt]s|py|sh)$|^package\.json$/;
 
 const LAUNCHER = "web/tests/silent-browser.mjs";
 const THIS_FILE = "web/tests/unit/silent.test.ts";
@@ -29,13 +29,14 @@ const NOT_YET = [
 
 const OPENS_A_BROWSER: [RegExp, string][] = [
   [/\blaunch(PersistentContext|Server)?\s*\(/, "opens a browser itself"],
-  [/\.connect(OverCDP)?\s*\(\s*["'`{]/, "takes over a browser that is already open"],
+  [/connectOverCDP\s*\(|\b(chromium|firefox|webkit)\.connect\s*\(/, "takes over a browser that is already open"],
   [/\bpuppeteer\b|\bselenium\b/, "uses another browser robot"],
-  [/playwright["',\s]+(open|codegen|screenshot|pdf|cr|wk|ff)\b/, "opens a browser from the command line"],
+  [/\bexecutablePath\s*\(/, "starts the browser program directly"],
+  [/playwright["',\s]+(--?[\w=-]+["',\s]+)*(open|codegen|screenshot|pdf|cr|wk|ff)\b/, "opens a browser from the command line"],
   [/Google Chrome|chrome-headless-shell|--remote-debugging-p/, "starts Chrome directly"],
 ];
 /** `import { test } from "@playwright/test"`: its pages do not get the silent voice. The one in helpers.ts does. */
-const PLAIN_TEST = /import\s*\{[^}]*(?<!type )\btest\b[^}]*\}\s*from\s*["'](@playwright\/test|playwright\/test)["']/;
+const PLAIN_TEST = /import\s+(?!type\b)(\w+\s*,\s*)?(\{[^}]*(?<!type )\btest\b[^}]*\}|\*\s*as\s+\w+)\s*from\s*["'](@playwright\/test|playwright\/test)["']/;
 
 function whyLoud(source: string): string[] {
   const why = OPENS_A_BROWSER.filter(([re]) => re.test(source)).map(([, says]) => says);
@@ -77,6 +78,13 @@ describe("no test or script can make a sound", () => {
       "await chromium.launchPersistentContext('', {})",
       "browser = p.chromium.launch(headless=True)",
       "await chromium.connectOverCDP('http://localhost:9222')",
+      "await chromium.connectOverCDP(process.env.CDP_URL)",
+      "await chromium.connect(ws)",
+      'spawn(chromium.executablePath(), ["--headless", url])',
+      '"shot": "playwright screenshot http://localhost out.png"',
+      "npx playwright --browser=chromium screenshot http://localhost out.png",
+      'import pw, { test } from "@playwright/test";',
+      'import * as pw from "@playwright/test";',
       'import puppeteer from "puppeteer";',
       "npx playwright screenshot http://localhost out.png",
       'execFileSync("npx", ["playwright", "screenshot", url])',
@@ -87,7 +95,10 @@ describe("no test or script can make a sound", () => {
       "const b = await launchSilent(chromium);",
       'await launchSilentContext(chromium, "");',
       'import { expect, type Page } from "@playwright/test";',
+      'import type { Page } from "@playwright/test";',
       'import { test } from "./helpers";',
+      '"e2e": "playwright test"',
+      "server.connect(port)",
     ]) expect(whyLoud(fine), fine).toEqual([]);
   });
 
