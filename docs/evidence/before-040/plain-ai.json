@@ -1,0 +1,1938 @@
+{
+ "model": "claude-opus-5-6",
+ "effort": "medium",
+ "labels": 108,
+ "found": {
+  "text": {
+   "found": 103,
+   "rest": 87,
+   "sheet": 16
+  },
+  "picture": {
+   "found": 106,
+   "rest": 90,
+   "sheet": 16
+  },
+  "Read It Over": {
+   "found": 90,
+   "rest": 90,
+   "sheet": 0
+  }
+ },
+ "missed": {
+  "text": [
+   [
+    "ma2024g10",
+    48,
+    "a equals i w",
+    [
+     "one cup equals eight fluid ounces",
+     "one pint equals two cups",
+     "one quart equals two pints",
+     "one gallon equals four quarts",
+     "one gallon is approximately equal to three point seven eight five liters",
+     "one liter is approximately equal to zero point two six four gallon",
+     "one liter equals one thousand cubic centimeters",
+     "one inch equals two point five four centimeters",
+     "one meter is approximately equal to thirty nine point three seven inches",
+     "one mile equals five thousand two hundred eighty feet",
+     "one mile equals one thousand seven hundred sixty yards",
+     "one mile is approximately equal to one point six zero nine kilometers",
+     "one kilometer is approximately equal to zero point six two mile",
+     "one pound equals sixteen ounces",
+     "one pound is approximately equal to zero point four five four kilogram",
+     "one kilogram is approximately equal to two point two pounds",
+     "one ton equals two thousand pounds",
+     "a equals s to power of two",
+     "a equals l w",
+     "a equals b h",
+     "a equals one over two b h",
+     "a equals one over two h open parenthesis b sub one plus b sub two close parenthesis",
+     "a equals pi r to power of two",
+     "s a equals six s to power of two",
+     "s a equals s to power of two plus two s l",
+     "l equals slant height",
+     "s a equals two open parenthesis l w close parenthesis plus two open parenthesis h w close parenthesis plus two open parenthesis l h close parenthesis",
+     "v equals s to power of three",
+     "s equals length of an edge",
+     "v equals b h",
+     "v equals pi r to power of two h",
+     "v equals one over three pi r to power of two h",
+     "v equals one over three b h",
+     "v equals four over three pi r to power of three",
+     "pi is approximately equal to three point one four",
+     "c equals two pi r",
+     "c equals pi d",
+     "a equals pi r to power of two",
+     "a",
+     "b",
+     "a to power of two plus b to power of two equals c to power of two",
+     "sine of theta equals a over c",
+     "cosine of theta equals b over c",
+     "tangent of theta equals a over b",
+     "x"
+    ]
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals one over two h of b subscript one end plus b subscript two end",
+    [
+     "one cup equals eight fluid ounces",
+     "one pint equals two cups",
+     "one quart equals two pints",
+     "one gallon equals four quarts",
+     "one gallon is approximately equal to three point seven eight five liters",
+     "one liter is approximately equal to zero point two six four gallon",
+     "one liter equals one thousand cubic centimeters",
+     "one inch equals two point five four centimeters",
+     "one meter is approximately equal to thirty nine point three seven inches",
+     "one mile equals five thousand two hundred eighty feet",
+     "one mile equals one thousand seven hundred sixty yards",
+     "one mile is approximately equal to one point six zero nine kilometers",
+     "one kilometer is approximately equal to zero point six two mile",
+     "one pound equals sixteen ounces",
+     "one pound is approximately equal to zero point four five four kilogram",
+     "one kilogram is approximately equal to two point two pounds",
+     "one ton equals two thousand pounds",
+     "a equals s to power of two",
+     "a equals l w",
+     "a equals b h",
+     "a equals one over two b h",
+     "a equals one over two h open parenthesis b sub one plus b sub two close parenthesis",
+     "a equals pi r to power of two",
+     "s a equals six s to power of two",
+     "s a equals s to power of two plus two s l",
+     "l equals slant height",
+     "s a equals two open parenthesis l w close parenthesis plus two open parenthesis h w close parenthesis plus two open parenthesis l h close parenthesis",
+     "v equals s to power of three",
+     "s equals length of an edge",
+     "v equals b h",
+     "v equals pi r to power of two h",
+     "v equals one over three pi r to power of two h",
+     "v equals one over three b h",
+     "v equals four over three pi r to power of three",
+     "pi is approximately equal to three point one four",
+     "c equals two pi r",
+     "c equals pi d",
+     "a equals pi r to power of two",
+     "a",
+     "b",
+     "a to power of two plus b to power of two equals c to power of two",
+     "sine of theta equals a over c",
+     "cosine of theta equals b over c",
+     "tangent of theta equals a over b",
+     "x"
+    ]
+   ],
+   [
+    "ny2023g3",
+    9,
+    "two over one",
+    [
+     "four over four",
+     "one over two",
+     "two over two",
+     "one over four",
+     "two over four"
+    ]
+   ],
+   [
+    "ny2023g3",
+    9,
+    "four over one",
+    [
+     "four over four",
+     "one over two",
+     "two over two",
+     "one over four",
+     "two over four"
+    ]
+   ],
+   [
+    "ny2023g3",
+    9,
+    "four over two",
+    [
+     "four over four",
+     "one over two",
+     "two over two",
+     "one over four",
+     "two over four"
+    ]
+   ]
+  ],
+  "picture": [
+   [
+    "ma2024g10",
+    48,
+    "a equals i w",
+    [
+     "one cup equals eight fluid ounces",
+     "one pint equals two cups",
+     "one quart equals two pints",
+     "one gallon equals four quarts",
+     "one gallon is approximately equal to three point seven eight five liters",
+     "one liter is approximately equal to zero point two six four gallon",
+     "one liter equals one thousand cubic centimeters",
+     "one inch equals two point five four centimeters",
+     "one meter is approximately equal to thirty nine point three seven inches",
+     "one mile equals five thousand two hundred eighty feet",
+     "one mile equals one thousand seven hundred sixty yards",
+     "one mile is approximately equal to one point six zero nine kilometers",
+     "one kilometer is approximately equal to zero point six two mile",
+     "one pound equals sixteen ounces",
+     "one pound is approximately equal to zero point four five four kilogram",
+     "one kilogram is approximately equal to two point two pounds",
+     "one ton equals two thousand pounds",
+     "a equals s to power of two",
+     "a equals l w",
+     "a equals b h",
+     "a equals one over two b h",
+     "a equals one over two h open parenthesis b sub one plus b sub two close parenthesis",
+     "a equals pi r to power of two",
+     "s a equals six s to power of two",
+     "s a equals s to power of two plus two s l",
+     "l equals slant height",
+     "s a equals two open parenthesis l w close parenthesis plus two open parenthesis h w close parenthesis plus two open parenthesis l h close parenthesis",
+     "v equals s to power of three",
+     "s equals length of an edge",
+     "v equals b h",
+     "v equals pi r to power of two h",
+     "v equals one over three pi r to power of two h",
+     "v equals one over three b h",
+     "v equals four over three pi r to power of three",
+     "pi is approximately equal to three point one four",
+     "c equals two pi r",
+     "c equals pi d",
+     "a equals pi r to power of two",
+     "a",
+     "c",
+     "theta",
+     "b",
+     "a to power of two plus b to power of two equals c to power of two",
+     "sine theta equals a over c",
+     "cosine theta equals b over c",
+     "tangent theta equals a over b",
+     "x",
+     "x square root of two end root",
+     "x",
+     "y",
+     "two y",
+     "y square root of three end root"
+    ]
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals one over two h of b subscript one end plus b subscript two end",
+    [
+     "one cup equals eight fluid ounces",
+     "one pint equals two cups",
+     "one quart equals two pints",
+     "one gallon equals four quarts",
+     "one gallon is approximately equal to three point seven eight five liters",
+     "one liter is approximately equal to zero point two six four gallon",
+     "one liter equals one thousand cubic centimeters",
+     "one inch equals two point five four centimeters",
+     "one meter is approximately equal to thirty nine point three seven inches",
+     "one mile equals five thousand two hundred eighty feet",
+     "one mile equals one thousand seven hundred sixty yards",
+     "one mile is approximately equal to one point six zero nine kilometers",
+     "one kilometer is approximately equal to zero point six two mile",
+     "one pound equals sixteen ounces",
+     "one pound is approximately equal to zero point four five four kilogram",
+     "one kilogram is approximately equal to two point two pounds",
+     "one ton equals two thousand pounds",
+     "a equals s to power of two",
+     "a equals l w",
+     "a equals b h",
+     "a equals one over two b h",
+     "a equals one over two h open parenthesis b sub one plus b sub two close parenthesis",
+     "a equals pi r to power of two",
+     "s a equals six s to power of two",
+     "s a equals s to power of two plus two s l",
+     "l equals slant height",
+     "s a equals two open parenthesis l w close parenthesis plus two open parenthesis h w close parenthesis plus two open parenthesis l h close parenthesis",
+     "v equals s to power of three",
+     "s equals length of an edge",
+     "v equals b h",
+     "v equals pi r to power of two h",
+     "v equals one over three pi r to power of two h",
+     "v equals one over three b h",
+     "v equals four over three pi r to power of three",
+     "pi is approximately equal to three point one four",
+     "c equals two pi r",
+     "c equals pi d",
+     "a equals pi r to power of two",
+     "a",
+     "c",
+     "theta",
+     "b",
+     "a to power of two plus b to power of two equals c to power of two",
+     "sine theta equals a over c",
+     "cosine theta equals b over c",
+     "tangent theta equals a over b",
+     "x",
+     "x square root of two end root",
+     "x",
+     "y",
+     "two y",
+     "y square root of three end root"
+    ]
+   ]
+  ],
+  "Read It Over": [
+   [
+    "ma2024g10",
+    48,
+    "a equals s to power of two",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals i w",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals b h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals one over two b h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals one over two h of b subscript one end plus b subscript two end",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals pi r to power of two",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "s a equals six s to power of two",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "s a equals two open parenthesis l w close parenthesis plus two open parenthesis h w close parenthesis plus two open parenthesis l h close parenthesis",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals s to power of three",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals b h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals pi r to power of two h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals one over three pi r to power of two h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals one over three b h",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "v equals four over three pi r to power of three",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "c equals two pi r",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "c equals pi d",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a equals pi r to power of two",
+    []
+   ],
+   [
+    "ma2024g10",
+    48,
+    "a to power of two plus b to power of two equals c to power of two",
+    []
+   ]
+  ]
+ },
+ "cross_check": {
+  "picture": {
+   "same": 150
+  },
+  "text": {
+   "same": 104,
+   "different": 46
+  }
+ },
+ "disagree": {
+  "picture": [],
+  "text": [
+   [
+    "ny2023g4",
+    21,
+    "twelve times n equals three",
+    [
+     "twelve times can t tell equals three",
+     "three times twelve equals can t tell",
+     "three divided by can t tell equals twelve",
+     "twelve divided by three equals can t tell",
+     "twenty four times eleven"
+    ]
+   ],
+   [
+    "ny2023g4",
+    21,
+    "three times twelve equals n",
+    [
+     "twelve times can t tell equals three",
+     "three times twelve equals can t tell",
+     "three divided by can t tell equals twelve",
+     "twelve divided by three equals can t tell",
+     "twenty four times eleven"
+    ]
+   ],
+   [
+    "ny2023g4",
+    21,
+    "three divided by n equals twelve",
+    [
+     "twelve times can t tell equals three",
+     "three times twelve equals can t tell",
+     "three divided by can t tell equals twelve",
+     "twelve divided by three equals can t tell",
+     "twenty four times eleven"
+    ]
+   ],
+   [
+    "ny2023g4",
+    21,
+    "twelve divided by three equals n",
+    [
+     "twelve times can t tell equals three",
+     "three times twelve equals can t tell",
+     "three divided by can t tell equals twelve",
+     "twelve divided by three equals can t tell",
+     "twenty four times eleven"
+    ]
+   ],
+   [
+    "ny2023g5",
+    8,
+    "thirty two times ten to power of four",
+    [
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    7,
+    "c equals d plus four hundred fifty",
+    [
+     "minus one one over three",
+     "can t tell",
+     "can t tell",
+     "can t tell equals can t tell plus four hundred fifty",
+     "can t tell equals can t tell plus four hundred fifty",
+     "four hundred fifty can t tell equals can t tell",
+     "four hundred fifty can t tell equals can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    7,
+    "d equals c plus four hundred fifty",
+    [
+     "minus one one over three",
+     "can t tell",
+     "can t tell",
+     "can t tell equals can t tell plus four hundred fifty",
+     "can t tell equals can t tell plus four hundred fifty",
+     "four hundred fifty can t tell equals can t tell",
+     "four hundred fifty can t tell equals can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    7,
+    "four hundred fifty d equals c",
+    [
+     "minus one one over three",
+     "can t tell",
+     "can t tell",
+     "can t tell equals can t tell plus four hundred fifty",
+     "can t tell equals can t tell plus four hundred fifty",
+     "four hundred fifty can t tell equals can t tell",
+     "four hundred fifty can t tell equals can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    7,
+    "four hundred fifty c equals d",
+    [
+     "minus one one over three",
+     "can t tell",
+     "can t tell",
+     "can t tell equals can t tell plus four hundred fifty",
+     "can t tell equals can t tell plus four hundred fifty",
+     "four hundred fifty can t tell equals can t tell",
+     "four hundred fifty can t tell equals can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    9,
+    "fourteen minus eight y",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    9,
+    "fourteen minus y over eight",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    9,
+    "eight y minus fourteen",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    9,
+    "y over eight minus fourteen",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    10,
+    "three open parenthesis seven minus two close parenthesis plus five to power of three over two",
+    [
+     "three open parenthesis seven minus two close parenthesis plus five to power of three all over two"
+    ]
+   ],
+   [
+    "ny2023g6",
+    12,
+    "five z plus open parenthesis nine divided by three close parenthesis",
+    [
+     "five can t tell plus open parenthesis nine divided by three close parenthesis",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "five b plus c to power of three",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "b equals seven",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "c equals four",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "eight open parenthesis two a plus three b close parenthesis minus two b",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "sixteen a plus b",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "sixteen a plus eight b",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "sixteen a plus twenty two b",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    14,
+    "sixteen a plus twenty four b",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    22,
+    "four open parenthesis three m plus one close parenthesis",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    22,
+    "seven m plus one",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    22,
+    "seven m plus five",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    22,
+    "twelve m plus one",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    22,
+    "twelve m plus four",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g6",
+    29,
+    "seven times open parenthesis five minus three close parenthesis to power of three minus twenty divided by four",
+    [
+     "seven times open parenthesis five minus three minus twenty divided by four close parenthesis to power of three"
+    ]
+   ],
+   [
+    "ny2023g7",
+    15,
+    "y equals one point five x",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g7",
+    15,
+    "y equals fifteen x",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g7",
+    15,
+    "x equals one point five y",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g7",
+    15,
+    "x equals fifteen y",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g7",
+    22,
+    "one point zero nine d plus two point five nine less than or equal to fifteen",
+    [
+     "one point zero nine can t tell plus two point five nine less than or equal to fifteen",
+     "one point zero nine can t tell plus two point five nine greater than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell less than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell greater than or equal to fifteen"
+    ]
+   ],
+   [
+    "ny2023g7",
+    22,
+    "one point zero nine d plus two point five nine greater than or equal to fifteen",
+    [
+     "one point zero nine can t tell plus two point five nine less than or equal to fifteen",
+     "one point zero nine can t tell plus two point five nine greater than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell less than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell greater than or equal to fifteen"
+    ]
+   ],
+   [
+    "ny2023g7",
+    22,
+    "one point zero nine plus two point five nine d less than or equal to fifteen",
+    [
+     "one point zero nine can t tell plus two point five nine less than or equal to fifteen",
+     "one point zero nine can t tell plus two point five nine greater than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell less than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell greater than or equal to fifteen"
+    ]
+   ],
+   [
+    "ny2023g7",
+    22,
+    "one point zero nine plus two point five nine d greater than or equal to fifteen",
+    [
+     "one point zero nine can t tell plus two point five nine less than or equal to fifteen",
+     "one point zero nine can t tell plus two point five nine greater than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell less than or equal to fifteen",
+     "one point zero nine plus two point five nine can t tell greater than or equal to fifteen"
+    ]
+   ],
+   [
+    "ny2023g7",
+    26,
+    "one over two open parenthesis eighteen y minus two y plus ten close parenthesis",
+    [
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g8",
+    11,
+    "open parenthesis two to power of minus four end power close parenthesis to power of minus one",
+    [
+     "one over sixteen",
+     "open parenthesis two to power of minus four close parenthesis to power of minus one",
+     "open parenthesis two to power of four close parenthesis to power of minus one",
+     "open parenthesis two to power of eight close parenthesis to power of minus two",
+     "open parenthesis two to power of minus eight close parenthesis to power of minus two"
+    ]
+   ],
+   [
+    "ny2023g8",
+    11,
+    "open parenthesis two to power of minus eight end power close parenthesis to power of minus two",
+    [
+     "one over sixteen",
+     "open parenthesis two to power of minus four close parenthesis to power of minus one",
+     "open parenthesis two to power of four close parenthesis to power of minus one",
+     "open parenthesis two to power of eight close parenthesis to power of minus two",
+     "open parenthesis two to power of minus eight close parenthesis to power of minus two"
+    ]
+   ],
+   [
+    "ny2023g8",
+    14,
+    "y equals zero point three five x plus two",
+    [
+     "can t tell equals zero point three five can t tell plus two",
+     "can t tell",
+     "can t tell",
+     "c d",
+     "can t tell",
+     "e f",
+     "e f",
+     "e f",
+     "c d",
+     "e f",
+     "c d",
+     "e f",
+     "c d",
+     "e f",
+     "c d"
+    ]
+   ],
+   [
+    "ny2023g8",
+    15,
+    "y equals three x plus two",
+    [
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell",
+     "can t tell equals three can t tell plus two",
+     "can t tell",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g8",
+    25,
+    "x to power of three equals one hundred twenty five",
+    [
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g8",
+    27,
+    "minus eight minus five x equals twenty",
+    [
+     "minus eight minus five can t tell equals twenty",
+     "can t tell"
+    ]
+   ],
+   [
+    "ny2023g8",
+    29,
+    "twenty four x plus thirty three equals three open parenthesis five x plus twenty one close parenthesis minus nine",
+    [
+     "can t tell",
+     "twenty four can t tell plus thirty three equals three open parenthesis five can t tell plus twenty one close parenthesis minus nine",
+     "can t tell equals blank"
+    ]
+   ],
+   [
+    "ny2023g8",
+    33,
+    "five to power of six times five to power of minus two",
+    [
+     "five to power of seven over five to power of three times five to power of six",
+     "five to power of minus two"
+    ]
+   ]
+  ]
+ },
+ "only_picture": [
+  [
+   "ny2023g4",
+   7,
+   "seven hundred thousand plus five thousand plus two hundred plus ten plus nine"
+  ],
+  [
+   "ny2023g4",
+   7,
+   "eight divided by two equals question mark"
+  ],
+  [
+   "ny2023g4",
+   7,
+   "eight minus two equals question mark"
+  ],
+  [
+   "ny2023g4",
+   7,
+   "eight plus two equals question mark"
+  ],
+  [
+   "ny2023g4",
+   7,
+   "eight times two equals question mark"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "four one over four"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "four one over two"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "five one over four"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "five one over two"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "thirteen over three"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "three one over three"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "three two over three"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "four one over three"
+  ],
+  [
+   "ny2023g4",
+   9,
+   "four two over three"
+  ],
+  [
+   "ny2023g4",
+   10,
+   "five one over two"
+  ],
+  [
+   "ny2023g4",
+   10,
+   "seven one over two"
+  ],
+  [
+   "ny2023g4",
+   10,
+   "six one over two"
+  ],
+  [
+   "ny2023g4",
+   11,
+   "blank times three over six equals fifteen times one over six"
+  ],
+  [
+   "ny2023g4",
+   14,
+   "sixty degrees"
+  ],
+  [
+   "ny2023g4",
+   15,
+   "one thousand two hundred four r one"
+  ],
+  [
+   "ny2023g4",
+   15,
+   "one thousand two hundred five r one"
+  ],
+  [
+   "ny2023g4",
+   32,
+   "open parenthesis average points earned divided by total possible points close parenthesis"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "seven over eight"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "three over eight"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "ten over eight"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "five over eight"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "four over eight"
+  ],
+  [
+   "ny2023g5",
+   7,
+   "three over eight"
+  ],
+  [
+   "ny2023g5",
+   20,
+   "cube equals one cubic unit"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "one over eight"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "one over four"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "three over eight"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "one over two"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "five over eight"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "three over four"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "seven over eight"
+  ],
+  [
+   "ny2023g5",
+   30,
+   "eight one over four"
+  ],
+  [
+   "ny2023g5",
+   32,
+   "p value open parenthesis average points earned divided by total possible points close parenthesis"
+  ],
+  [
+   "ny2023g6",
+   12,
+   "z"
+  ],
+  [
+   "ny2023g6",
+   13,
+   "a open parenthesis minus four comma eight close parenthesis"
+  ],
+  [
+   "ny2023g6",
+   13,
+   "b open parenthesis six comma eight close parenthesis"
+  ],
+  [
+   "ny2023g6",
+   13,
+   "c open parenthesis six comma four close parenthesis"
+  ],
+  [
+   "ny2023g6",
+   13,
+   "d open parenthesis minus four comma four close parenthesis"
+  ],
+  [
+   "ny2023g6",
+   13,
+   "a b"
+  ],
+  [
+   "ny2023g6",
+   15,
+   "x greater than two"
+  ],
+  [
+   "ny2023g6",
+   15,
+   "x less than two"
+  ],
+  [
+   "ny2023g6",
+   15,
+   "x greater than or equal to two"
+  ],
+  [
+   "ny2023g6",
+   15,
+   "x less than or equal to two"
+  ],
+  [
+   "ny2023g6",
+   21,
+   "five over eight"
+  ],
+  [
+   "ny2023g6",
+   21,
+   "one three over four"
+  ],
+  [
+   "ny2023g6",
+   21,
+   "three thousand five hundred twenty to two"
+  ],
+  [
+   "ny2023g6",
+   24,
+   "minus twenty seven degrees f"
+  ],
+  [
+   "ny2023g6",
+   24,
+   "minus thirty five degrees f"
+  ],
+  [
+   "ny2023g6",
+   26,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   26,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   26,
+   "three x"
+  ],
+  [
+   "ny2023g6",
+   26,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   26,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   32,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   32,
+   "y"
+  ],
+  [
+   "ny2023g6",
+   32,
+   "y"
+  ],
+  [
+   "ny2023g6",
+   32,
+   "x"
+  ],
+  [
+   "ny2023g6",
+   34,
+   "average points earned divided by total possible points"
+  ],
+  [
+   "ny2023g7",
+   7,
+   "open parenthesis minus one over three close parenthesis divided by open parenthesis two over five close parenthesis"
+  ],
+  [
+   "ny2023g7",
+   7,
+   "minus six over five"
+  ],
+  [
+   "ny2023g7",
+   7,
+   "minus five over six"
+  ],
+  [
+   "ny2023g7",
+   7,
+   "five over six"
+  ],
+  [
+   "ny2023g7",
+   7,
+   "six over five"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   10,
+   "h"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "eight one over two"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "seventeen over twenty"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "one one over two"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "one seven over eight"
+  ],
+  [
+   "ny2023g7",
+   12,
+   "one seven over ten"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "eight b plus eight g"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "b"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "g"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "eight b g"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "sixteen b g"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "eight open parenthesis b plus g close parenthesis"
+  ],
+  [
+   "ny2023g7",
+   13,
+   "sixteen open parenthesis b plus g close parenthesis"
+  ],
+  [
+   "ny2023g7",
+   22,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "x"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "y"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "open parenthesis x close parenthesis"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "open parenthesis y close parenthesis"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "one one over two"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "four one over two"
+  ],
+  [
+   "ny2023g7",
+   24,
+   "seven one over two"
+  ],
+  [
+   "ny2023g7",
+   27,
+   "t"
+  ],
+  [
+   "ny2023g7",
+   27,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   27,
+   "d"
+  ],
+  [
+   "ny2023g7",
+   27,
+   "t"
+  ],
+  [
+   "ny2023g7",
+   28,
+   "g"
+  ],
+  [
+   "ny2023g7",
+   35,
+   "open parenthesis average points earned divided by total possible points close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   7,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   8,
+   "a b c d"
+  ],
+  [
+   "ny2023g8",
+   8,
+   "a"
+  ],
+  [
+   "ny2023g8",
+   8,
+   "a prime b prime c prime d prime"
+  ],
+  [
+   "ny2023g8",
+   8,
+   "a prime"
+  ],
+  [
+   "ny2023g8",
+   8,
+   "open parenthesis zero comma five close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "y equals five over four x"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "one point two five greater than three point three repeating"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "one point two five less than three point three repeating"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "one point two five less than zero point three"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "square root of one hundred forty five end root"
+  ],
+  [
+   "ny2023g8",
+   9,
+   "square root of one hundred eighty five end root"
+  ],
+  [
+   "ny2023g8",
+   10,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   10,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   10,
+   "open brace minus one comma one comma three comma five close brace"
+  ],
+  [
+   "ny2023g8",
+   10,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   12,
+   "open parenthesis nine comma zero close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   15,
+   "open parenthesis thirteen x plus six close parenthesis degrees"
+  ],
+  [
+   "ny2023g8",
+   15,
+   "open parenthesis eleven x plus thirty close parenthesis degrees"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "triangle a b c"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "triangle a prime b prime c prime"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "triangle a b c"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "triangle a prime b prime c prime"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   16,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   22,
+   "square root of fifty end root"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "pi"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "one thousand two hundred thirty two pi"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "three thousand three hundred eighty eight pi"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "six thousand seven hundred seventy six pi"
+  ],
+  [
+   "ny2023g8",
+   23,
+   "twenty seven thousand one hundred four pi"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "a b c d"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "c"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "open parenthesis minus four comma three close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "a b c d"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "a prime b prime c prime d prime"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "c prime"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "open parenthesis four comma three close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "open parenthesis four comma minus three close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "open parenthesis minus four comma three close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   24,
+   "open parenthesis minus four comma minus three close parenthesis"
+  ],
+  [
+   "ny2023g8",
+   25,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   26,
+   "d e f"
+  ],
+  [
+   "ny2023g8",
+   26,
+   "f"
+  ],
+  [
+   "ny2023g8",
+   26,
+   "line segment d f"
+  ],
+  [
+   "ny2023g8",
+   26,
+   "line segment f e"
+  ],
+  [
+   "ny2023g8",
+   26,
+   "line segment d e"
+  ],
+  [
+   "ny2023g8",
+   27,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x y z"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x prime y prime z prime"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "z"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x prime"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "z prime"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "y prime"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x y z"
+  ],
+  [
+   "ny2023g8",
+   28,
+   "x prime y prime z prime"
+  ],
+  [
+   "ny2023g8",
+   29,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   29,
+   "x equals"
+  ],
+  [
+   "ny2023g8",
+   31,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   31,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   31,
+   "y"
+  ],
+  [
+   "ny2023g8",
+   31,
+   "x"
+  ],
+  [
+   "ny2023g8",
+   34,
+   "y equals two x plus three"
+  ],
+  [
+   "ny2023g8",
+   36,
+   "open parenthesis average points earned divided by total possible points close parenthesis"
+  ]
+ ],
+ "picture_items": 341,
+ "dollars": 3.95
+}

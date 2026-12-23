@@ -1,0 +1,25 @@
+{
+  "chrome": "160.0.8195.44",
+  "files": [
+    {
+      "file": "ny.orig.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "viewer": {
+        "tag": null,
+        "body": "\n    \n  \n\n"
+      },
+      "errors": []
+    },
+    {
+      "file": "ny.fixed.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "viewer": {
+        "tag": null,
+        "body": "\n    \n  \n\n"
+      },
+      "errors": []
+    }
+  ]
+}

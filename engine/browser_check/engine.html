@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Read It Over: whole engine in the browser</title></head>
+<body>
+<h1>Whole engine in the browser</h1>
+<pre id="log">starting</pre>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+// Loads Pyodide + numpy + pypdf, copies the engine package (and its model weights) into Pyodide's
+// file system, then runs read() + fix() on input.pdf in rules mode and in model mode, timing each.
+const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+const toB64 = (bytes) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+window.result = null;
+(async () => {
+  const t0 = performance.now();
+  try {
+    const pyodide = await loadPyodide();
+    const tLoaded = performance.now();
+    await pyodide.loadPackage(['numpy', 'micropip']);
+    await pyodide.pyimport('micropip').install('pypdf==7.4.2');
+    const tPkgs = performance.now();
+    const names = await (await fetch('engine_files.json')).json();
+    for (const name of names) {
+      const dir = '/home/pyodide/' + name.split('/').slice(0, -1).join('/');
+      pyodide.FS.mkdirTree(dir);
+      pyodide.FS.writeFile('/home/pyodide/' + name, new Uint8Array(await (await fetch('/src/' + name)).arrayBuffer()));
+    }
+    const pdf = new Uint8Array(await (await fetch('input.pdf')).arrayBuffer());
+    pyodide.globals.set('pdf_js', pdf);
+    const tFiles = performance.now();
+    const out = await pyodide.runPythonAsync(`
+import sys, json, time, numpy, pypdf
+sys.path.insert(0, '/home/pyodide')
+t = time.perf_counter()
+import engine.reader, engine.fix, engine.relations
+seconds_import = time.perf_counter() - t
+data = bytes(pdf_js.to_py())
+info = {"python": sys.version.split()[0], "numpy": numpy.__version__, "pypdf": pypdf.__version__,
+        "seconds_import": round(seconds_import, 2), "modes": {}}
+t = time.perf_counter()
+model = engine.relations.default_model()
+info["seconds_load_weights"] = round(time.perf_counter() - t, 3)
+info["model_cut"] = model.cant_tell_cut
+outputs = []
+for mode in ("rules", "model"):
+    t = time.perf_counter()
+    readings = engine.reader.read(data, doc="ny2023g3.pdf", mode=mode)
+    t_read = time.perf_counter() - t
+    t = time.perf_counter()
+    fixed, report = engine.fix.fix(data, readings, {})
+    t_fix = time.perf_counter() - t
+    info["modes"][mode] = {
+        "seconds_read": round(t_read, 2), "seconds_fix": round(t_fix, 2),
+        "readings": len(readings), "ok": sum(1 for r in readings if r["status"] == "ok"),
+        "formulas_written": len(report["formulas_written"]), "formulas_skipped": len(report["formulas_skipped"]),
+        "speech": [r["speech"] for r in readings], "out_len": len(fixed)}
+    outputs.append(fixed)
+json.dumps(info), outputs[0], outputs[1]
+`);
+    const [infoJson, rulesPdf, modelPdf] = out.toJs();
+    const tDone = performance.now();
+    const info = JSON.parse(infoJson);
+    info.seconds_pyodide_core = +((tLoaded - t0) / 1000).toFixed(2);
+    info.seconds_packages = +((tPkgs - tLoaded) / 1000).toFixed(2);
+    info.seconds_copy_engine = +((tFiles - tPkgs) / 1000).toFixed(2);
+    info.seconds_engine_total = +((tDone - tFiles) / 1000).toFixed(2);
+    info.seconds_total = +((tDone - t0) / 1000).toFixed(2);
+    info.pyodide = pyodide.version;
+    window.rulesB64 = toB64(rulesPdf);
+    window.modelB64 = toB64(modelPdf);
+    window.result = info;
+    log(JSON.stringify(info, null, 2));
+  } catch (e) {
+    window.result = { error: String(e) };
+    log('ERROR ' + e);
+  }
+})();
+</script>
+</body>
+</html>
