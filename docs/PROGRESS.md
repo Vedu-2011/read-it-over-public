@@ -80,6 +80,15 @@ None crashed, no page errors. Time to the first page on screen: 0.3–0.9 s. Tim
 Engine asks: (1) ma2024g8 finder recall; (2) the most common Can't tell on grade 10 is "a symbol I don't know yet" — a list of
 which symbols would say what to add next.
 
+### Job 050, real worksheets (fh1)
+- (fh1, Dec 23) Tell fh2 and fh6: a typed fraction ("1/2") is now a `frac` node with an empty `bar` and `"g": [slash]`. Anything that draws the bar must
+  skip an empty one. See docs/CONTRACTS.md. The browser copy of the engine needs `engine/labels.py` too.
+- Step 1: list numbers, dashes and bullets stay out of the math, and small mixed numbers are not powers. On DEV-3 (practice worksheets) real wrong
+  readings with status ok went from 5 to 0, and right readings (allowing wording) from 58 to 85 of 201.
+- Step 2: LaTeX files whose fonts name their glyphs only inside the font file are read (`engine/fontfile.py`, the browser copy needs it too).
+  Real wrong ok 0, right (allowing wording) 85 to 99, found 113 to 128. The other three files that gave nothing are not a font problem: their
+  labels are blanks to fill in, words and units.
+
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
 

@@ -11,15 +11,20 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 - Digits of different sizes or heights joined into one number: "101" with a small "2" below is base two, not 1012.
 - Math that starts or ends a printed line next to a sign on the line above or below: "Solve 3x +" / "7 = 22" wraps,
   so "7 = 22" alone is not what the page says.
+- An answer blank that touches a number or letter: "2__" is a missing digit, "x_1" is a typed index.
 """
 from __future__ import annotations
 
+import re
+
+from .answers import blank_lines
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
-from .tree import children, glyph_ids
+from .tree import BLANK, children, glyph_ids, printed_lines
 
 NUMBER_SPACE = 0.2    # digits of one number this far apart (em) may be two numbers split by a word space (Times 0.25,
                       # Helvetica 0.278; real digits in DEV and TRAIN sit at most 0.146 apart)
+ROW_REACH = 0.65      # marks this close (em) on one baseline are one printed piece of text
 COLUMN_REACH = 1.0    # a digit this close above a fraction's top (em) stacks it into a column sum
 DENOMINATOR_GAP = 0.6  # a bar this close above a digit (em) makes the digit the bottom of a fraction
 COLUMN_SIDE = 0.2     # how far past the bar's ends the column may reach, em
@@ -29,6 +34,7 @@ SQUASH = 0.3          # text this much flatter or thinner than normal is a speck
 SLANT = 0.35          # a slant up to this is italic, not turned
 SEGMENT_TOUCH = 0.25  # another line this close to a bar's end (em), on the same height, makes the bar a table rule
 SEGMENT_HEIGHT = 1.0  # same height means centres within this many points (or the line's thickness)
+BLANK_TOUCH = 0.12    # a typed blank this close to a number or letter (em) is part of it, not an answer line
 NUMBER_SIZE = 0.15    # digits of one number differ in size by more than this share: a small raised or lowered digit
 NUMBER_RISE = 0.1     # digits of one number sit on baselines this far apart (em): one of them is raised or lowered
 INK_FLOOR = 0.15      # a digit whose real ink starts this far above its baseline (em) is drawn raised
@@ -50,15 +56,18 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _whole_number_before(page, tree, used)
     out += _turned_text(page, used)
     out += _painted_over(page, used)
-    out += _line_wrap(page, used)
+    out += _line_wrap(page, used, [set(glyph_ids(t)) for t in printed_lines(tree)])
     out += _odd_widths(page, used)
+    out += sorted({why for i, why in page.maybe_labels.items() if i in used})
+    in_a_sum = _in_a_sum(tree)
     for node in _walk(tree):
         if node["t"] == "num":
             out += _number_gaps(page, node)
         elif node["t"] == "row":
             out += _numbers_side_by_side(node)
-        elif node["t"] == "frac":
-            out += _column_above(page, node, used)
+            out += _blank_touches(page, node)
+        elif node["t"] == "frac" and node["bar"]:
+            out += _column_above(page, node, used, id(node) in in_a_sum)
             out += _segmented_bar(page, node)
     return out
 
@@ -107,6 +116,19 @@ def _numbers_side_by_side(node: dict) -> list[str]:
     return []
 
 
+def _blank_touches(page: PageContent, node: dict) -> list[str]:
+    for a, b in zip(node["c"], node["c"][1:]):
+        if (a["t"], b["t"]).count("text") == 0 or BLANK not in (a.get("v"), b.get("v")) or "op" in (a["t"], b["t"]):
+            continue
+        ends = [Box(*page.lines[k].bbox).x1 for k in blank_lines(a)] + [vbox(page.glyphs[i]).x1 for i in glyph_ids(a)]
+        starts = [Box(*page.lines[k].bbox).x0 for k in blank_lines(b)] + [vbox(page.glyphs[i]).x0 for i in glyph_ids(b)]
+        size = max((page.glyphs[i].size for i in glyph_ids(a) + glyph_ids(b)), default=0)
+        if ends and starts:
+            if min(starts) - max(ends) <= BLANK_TOUCH * size:
+                return ["a blank touches the mark beside it, so it may be a missing digit or an index"]
+    return []
+
+
 def _leftmost(node: dict) -> dict:
     """The part read first: the base of a power or a small number below, the first item of a row."""
     while node["t"] in ("sup", "sub", "row") and (node["t"] != "row" or node["c"]):
@@ -119,7 +141,38 @@ def _top(page: PageContent, node: dict) -> float | None:
     return max((vbox(page.glyphs[i]).y1 for i in ids), default=None)
 
 
-def _column_above(page: PageContent, node: dict, used: set[int]) -> list[str]:
+def own_line_above(page: PageContent, g, bbox: Box, size: float) -> bool:
+    """The number above stands in a printed line with words, "a denominator of 100", or in a point, "(0, 30)": that is
+    the line before, not the top of a column sum ("47" over "+15") or of a fraction whose bar cannot be seen."""
+    row = [h for h in page.glyphs if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
+    row.sort(key=lambda h: vbox(h).x0)
+    at = next(k for k, h in enumerate(row) if h.i == g.i)
+    run = [g]
+    for step in (-1, 1):
+        k = at + step
+        while 0 <= k < len(row):
+            a, b = (row[k], run[0]) if step < 0 else (run[-1], row[k])
+            if vbox(b).x0 - vbox(a).x1 > ROW_REACH * size:
+                break
+            run = [row[k]] + run if step < 0 else run + [row[k]]
+            k += step
+    text = "".join(h.ch or "\ufffd" for h in run)
+    return re.search(r"[^\W\d_]{2}", text) is not None or \
+        re.fullmatch(r"\([-\u2212\u2013]?[\d.]+,[-\u2212\u2013]?[\d.]+\)", text) is not None
+
+
+def _in_a_sum(tree: dict) -> set[int]:
+    """Fractions with a sign right beside them on the bar's height: "y = 3/4 x". A column of numbers has none there."""
+    out = set()
+    for node in _walk(tree):
+        kids = node.get("c", []) if node["t"] == "row" else []
+        for a, b in zip(kids, kids[1:]):
+            if "op" in (a["t"], b["t"]):
+                out |= {id(a), id(b)}
+    return out
+
+
+def _column_above(page: PageContent, node: dict, used: set[int], in_a_sum: bool) -> list[str]:
     bar = Box(*node["bar"])
     ids = glyph_ids(node)
     if not ids:
@@ -133,7 +186,8 @@ def _column_above(page: PageContent, node: dict, used: set[int]) -> list[str]:
         if g.i in used or not g.visible or g.ch not in DIGITS:
             continue
         b = vbox(g)
-        if lo <= b.cx <= hi and 0 <= b.y0 - top <= COLUMN_REACH * size and not _under_a_bar(page, b, size):
+        if lo <= b.cx <= hi and 0 <= b.y0 - top <= COLUMN_REACH * size and not _under_a_bar(page, b, size) and \
+                not (in_a_sum and own_line_above(page, g, bar, max(size, g.size))):
             return ["the number above the top of this fraction makes it look like a column sum"]
     return []
 
@@ -167,11 +221,16 @@ def _whole_number_before(page: PageContent, tree: dict, used: set[int]) -> list[
     first = tree["c"][0] if tree["t"] == "row" and tree["c"] else tree
     if first["t"] != "frac":
         return []
-    bar = Box(*first["bar"])
     ids = glyph_ids(first)
     size = max((page.glyphs[i].size for i in ids), default=12.0)
+    if first["bar"]:
+        bar = Box(*first["bar"])
+    else:                                              # typed with a slash: the numbers themselves are the line
+        bar = vbox(page.glyphs[ids[0]])
+        for i in ids[1:]:
+            bar = bar.union(vbox(page.glyphs[i]))
     for g in page.glyphs:
-        if g.i in used or not g.visible or g.ch not in DIGITS:
+        if g.i in used or g.i in page.labels or not g.visible or g.ch not in DIGITS:
             continue
         b = vbox(g)
         if b.y0 <= bar.cy <= b.y1 + 0.3 * size and 0 <= bar.x0 - b.x1 <= WHOLE_REACH * size:
@@ -211,8 +270,15 @@ def _painted_over(page: PageContent, used: set[int]) -> list[str]:
     return out + [UNSURE_WHY[w] for w in whys]
 
 
-def _line_wrap(page: PageContent, used: set[int]) -> list[str]:
-    marks = [page.glyphs[i] for i in used if (page.glyphs[i].ch or "").strip()]
+def _line_wrap(page: PageContent, used: set[int], printed: list[set[int]]) -> list[str]:
+    """printed: the marks of each printed line; more than one only for "=" lines put under each other."""
+    if len(printed) > 1:
+        return _wraps(page, used, printed[0], down=False) + _wraps(page, used, printed[-1], up=False)
+    return _wraps(page, used, used)
+
+
+def _wraps(page: PageContent, used: set[int], own: set[int], up: bool = True, down: bool = True) -> list[str]:
+    marks = [page.glyphs[i] for i in own if (page.glyphs[i].ch or "").strip()]
     if not marks:
         return []
     size = max(g.size for g in marks)
@@ -221,12 +287,12 @@ def _line_wrap(page: PageContent, used: set[int]) -> list[str]:
     first_ch = _end_char(min(row, key=lambda g: vbox(g).x0), first, marks, size, left=True)
     last_ch = _end_char(max(row, key=lambda g: vbox(g).x1), last, marks, size, left=False)
     start = _line_start(page, first, used, size)
-    if start is not None:
+    if up and start is not None:
         above = _next_line(page, start, size, up=True, used=used)
         end = _walk_right(page, above, size) if above is not None else None
         if end is not None and _joins(end.ch, first_ch, marks, _line_marks(page, end, size, used)):
             return ["the math may start on the line above, so this part alone may not be what the page says"]
-    if _walk_right(page, last, size, skip=used) is last:
+    if down and _walk_right(page, last, size, skip=used) is last:
         line_start = start if start is not None else _walk_left(page, first, size)
         below = _next_line(page, line_start, size, up=False, used=used)
         if below is not None and _joins(last_ch, below.ch, marks, _line_marks(page, below, size, used)):

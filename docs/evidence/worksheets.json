@@ -9,7 +9,7 @@
  "modes": {
   "rules": {
    "mode": "rules",
-   "readings": 233,
+   "readings": 275,
    "by_doc": {
     "amsi-decimals": {
      "labels": 10,
@@ -24,470 +24,42 @@
     "amsi-fractions": {
      "labels": 6,
      "found": 6,
-     "right": 4,
-     "right_wording": 4,
+     "right": 6,
+     "right_wording": 6,
      "wrong_ok": 0,
      "wrong_real": 0,
-     "cant_tell": 2,
+     "cant_tell": 0,
      "missed": 0
     },
     "amsi-lineq": {
      "labels": 13,
-     "found": 10,
-     "right": 7,
-     "right_wording": 8,
-     "wrong_ok": 1,
-     "wrong_real": 0,
-     "cant_tell": 2,
-     "missed": 3
-    },
-    "amsi-percent": {
-     "labels": 24,
-     "found": 18,
-     "right": 11,
-     "right_wording": 11,
-     "wrong_ok": 1,
-     "wrong_real": 1,
-     "cant_tell": 6,
-     "missed": 6
-    },
-    "orcca-p1": {
-     "labels": 29,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 29
-    },
-    "sis-em1": {
-     "labels": 0,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 0
-    },
-    "sis-em7": {
-     "labels": 3,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 3
-    },
-    "sis-hm4": {
-     "labels": 0,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 0
-    },
-    "sis-mm5": {
-     "labels": 10,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 10
-    },
-    "sm35-4p50": {
-     "labels": 3,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 0,
-     "missed": 3
-    },
-    "sm35-5p23": {
-     "labels": 7,
-     "found": 2,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 2,
-     "wrong_real": 2,
-     "cant_tell": 0,
-     "missed": 5
-    },
-    "sm35-p9": {
-     "labels": 15,
-     "found": 15,
-     "right": 0,
-     "right_wording": 6,
-     "wrong_ok": 6,
-     "wrong_real": 0,
-     "cant_tell": 9,
-     "missed": 0
-    },
-    "sm67-7p76": {
-     "labels": 11,
-     "found": 1,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 1,
-     "wrong_real": 1,
-     "cant_tell": 0,
-     "missed": 10
-    },
-    "umsmp-6ch6": {
-     "labels": 15,
      "found": 11,
      "right": 8,
      "right_wording": 9,
      "wrong_ok": 1,
      "wrong_real": 0,
      "cant_tell": 2,
-     "missed": 4
-    },
-    "umsmp-8ch1": {
-     "labels": 8,
-     "found": 7,
-     "right": 2,
-     "right_wording": 6,
-     "wrong_ok": 4,
-     "wrong_real": 0,
-     "cant_tell": 1,
-     "missed": 1
-    },
-    "umsmp-8ch7": {
-     "labels": 19,
-     "found": 16,
-     "right": 4,
-     "right_wording": 4,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 12,
-     "missed": 3
-    },
-    "wallace-algebra": {
-     "labels": 28,
-     "found": 16,
-     "right": 2,
-     "right_wording": 3,
-     "wrong_ok": 2,
-     "wrong_real": 1,
-     "cant_tell": 12,
-     "missed": 12
-    }
-   },
-   "total": {
-    "labels": 201,
-    "found": 111,
-    "right": 45,
-    "right_wording": 58,
-    "wrong_ok": 18,
-    "wrong_real": 5,
-    "cant_tell": 48,
-    "missed": 90
-   },
-   "intervals": {
-    "found": {
-     "estimate": 0.5522388059701493,
-     "ci95": [
-      0.3406113537117904,
-      0.7384615384615385
-     ]
-    },
-    "right": {
-     "estimate": 0.22388059701492538,
-     "ci95": [
-      0.10204081632653061,
-      0.36787564766839376
-     ]
-    },
-    "right_wording": {
-     "estimate": 0.2885572139303483,
-     "ci95": [
-      0.15789473684210525,
-      0.43617021276595747
-     ]
-    },
-    "wrong_ok": {
-     "estimate": 0.08955223880597014,
-     "ci95": [
-      0.03333333333333333,
-      0.16666666666666666
-     ]
-    },
-    "wrong_real": {
-     "estimate": 0.024875621890547265,
-     "ci95": [
-      0.004975124378109453,
-      0.053763440860215055
-     ]
-    },
-    "cant_tell": {
-     "estimate": 0.23880597014925373,
-     "ci95": [
-      0.11170212765957446,
-      0.358974358974359
-     ]
-    },
-    "right_of_answered": {
-     "estimate": 0.7142857142857143,
-     "ci95": [
-      0.45652173913043476,
-      0.8923076923076924
-     ]
-    }
-   },
-   "official": {
-    "seed": 20261222,
-    "resamples": 2000,
-    "confidence_threshold": 0.9,
-    "unmatched_predictions": 122,
-    "strata": {
-     "overall": {
-      "eligible": 201,
-      "answered": 63,
-      "exact": 45,
-      "wrong_confident_count": 18,
-      "documents": 15,
-      "accuracy_on_answered": {
-       "estimate": 0.7142857142857143,
-       "ci95": [
-        0.457599484156227,
-        0.8923076923076924
-       ],
-       "defined_resamples": 2000
-      },
-      "coverage": {
-       "estimate": 0.31343283582089554,
-       "ci95": [
-        0.1825359389038634,
-        0.46080316742081434
-       ],
-       "defined_resamples": 2000
-      },
-      "wrong_confident": {
-       "estimate": 18,
-       "ci95": [
-        7.0,
-        32.0
-       ],
-       "defined_resamples": 2000
-      }
-     },
-     "fraction": {
-      "eligible": 13,
-      "answered": 7,
-      "exact": 7,
-      "wrong_confident_count": 0,
-      "documents": 4,
-      "accuracy_on_answered": {
-       "estimate": 1.0,
-       "ci95": [
-        1.0,
-        1.0
-       ],
-       "defined_resamples": 1739
-      },
-      "coverage": {
-       "estimate": 0.5384615384615384,
-       "ci95": [
-        0.0,
-        0.9615384615384616
-       ],
-       "defined_resamples": 1984
-      },
-      "wrong_confident": {
-       "estimate": 0,
-       "ci95": [
-        0.0,
-        0.0
-       ],
-       "defined_resamples": 2000
-      }
-     },
-     "mixed number": {
-      "eligible": 4,
-      "answered": 1,
-      "exact": 1,
-      "wrong_confident_count": 0,
-      "documents": 2,
-      "accuracy_on_answered": {
-       "estimate": 1.0,
-       "ci95": [
-        1.0,
-        1.0
-       ],
-       "defined_resamples": 1300
-      },
-      "coverage": {
-       "estimate": 0.25,
-       "ci95": [
-        0.0,
-        1.0
-       ],
-       "defined_resamples": 1790
-      },
-      "wrong_confident": {
-       "estimate": 0,
-       "ci95": [
-        0.0,
-        0.0
-       ],
-       "defined_resamples": 2000
-      }
-     },
-     "exponent": {
-      "eligible": 0,
-      "answered": 0,
-      "exact": 0,
-      "wrong_confident_count": 0,
-      "documents": 0,
-      "accuracy_on_answered": {
-       "estimate": null,
-       "ci95": null,
-       "defined_resamples": 0
-      },
-      "coverage": {
-       "estimate": null,
-       "ci95": null,
-       "defined_resamples": 0
-      },
-      "wrong_confident": {
-       "estimate": 0,
-       "ci95": null,
-       "defined_resamples": 0
-      }
-     },
-     "root": {
-      "eligible": 4,
-      "answered": 4,
-      "exact": 4,
-      "wrong_confident_count": 0,
-      "documents": 1,
-      "accuracy_on_answered": {
-       "estimate": 1.0,
-       "ci95": [
-        1.0,
-        1.0
-       ],
-       "defined_resamples": 1295
-      },
-      "coverage": {
-       "estimate": 1.0,
-       "ci95": [
-        1.0,
-        1.0
-       ],
-       "defined_resamples": 1295
-      },
-      "wrong_confident": {
-       "estimate": 0,
-       "ci95": [
-        0.0,
-        0.0
-       ],
-       "defined_resamples": 2000
-      }
-     },
-     "equation": {
-      "eligible": 133,
-      "answered": 37,
-      "exact": 26,
-      "wrong_confident_count": 11,
-      "documents": 13,
-      "accuracy_on_answered": {
-       "estimate": 0.7027027027027027,
-       "ci95": [
-        0.4375,
-        0.88
-       ],
-       "defined_resamples": 2000
-      },
-      "coverage": {
-       "estimate": 0.2781954887218045,
-       "ci95": [
-        0.12407186593619078,
-        0.46995423554683813
-       ],
-       "defined_resamples": 2000
-      },
-      "wrong_confident": {
-       "estimate": 11,
-       "ci95": [
-        3.0,
-        20.0
-       ],
-       "defined_resamples": 2000
-      }
-     }
-    }
-   },
-   "extras": {
-    "all": 122,
-    "on_pages_with_no_math": 0,
-    "on_capped_pages": 91,
-    "other": 31
-   }
-  },
-  "model": {
-   "mode": "model",
-   "readings": 233,
-   "by_doc": {
-    "amsi-decimals": {
-     "labels": 10,
-     "found": 9,
-     "right": 7,
-     "right_wording": 7,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 2,
-     "missed": 1
-    },
-    "amsi-fractions": {
-     "labels": 6,
-     "found": 6,
-     "right": 4,
-     "right_wording": 4,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 2,
-     "missed": 0
-    },
-    "amsi-lineq": {
-     "labels": 13,
-     "found": 10,
-     "right": 7,
-     "right_wording": 8,
-     "wrong_ok": 1,
-     "wrong_real": 0,
-     "cant_tell": 2,
-     "missed": 3
+     "missed": 2
     },
     "amsi-percent": {
      "labels": 24,
-     "found": 18,
-     "right": 1,
-     "right_wording": 1,
-     "wrong_ok": 0,
+     "found": 21,
+     "right": 18,
+     "right_wording": 20,
+     "wrong_ok": 2,
      "wrong_real": 0,
-     "cant_tell": 17,
-     "missed": 6
+     "cant_tell": 1,
+     "missed": 3
     },
     "orcca-p1": {
      "labels": 29,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
-     "wrong_ok": 0,
+     "found": 21,
+     "right": 8,
+     "right_wording": 21,
+     "wrong_ok": 13,
      "wrong_real": 0,
      "cant_tell": 0,
-     "missed": 29
+     "missed": 8
     },
     "sis-em1": {
      "labels": 0,
@@ -521,63 +93,63 @@
     },
     "sis-mm5": {
      "labels": 10,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
+     "found": 10,
+     "right": 10,
+     "right_wording": 10,
      "wrong_ok": 0,
      "wrong_real": 0,
      "cant_tell": 0,
-     "missed": 10
+     "missed": 0
     },
     "sm35-4p50": {
      "labels": 3,
-     "found": 0,
-     "right": 0,
-     "right_wording": 0,
+     "found": 2,
+     "right": 2,
+     "right_wording": 2,
      "wrong_ok": 0,
      "wrong_real": 0,
      "cant_tell": 0,
-     "missed": 3
+     "missed": 1
     },
     "sm35-5p23": {
      "labels": 7,
-     "found": 2,
-     "right": 0,
-     "right_wording": 0,
+     "found": 3,
+     "right": 3,
+     "right_wording": 3,
      "wrong_ok": 0,
      "wrong_real": 0,
-     "cant_tell": 2,
-     "missed": 5
+     "cant_tell": 0,
+     "missed": 4
     },
     "sm35-p9": {
      "labels": 15,
      "found": 15,
      "right": 0,
-     "right_wording": 6,
-     "wrong_ok": 6,
+     "right_wording": 15,
+     "wrong_ok": 15,
      "wrong_real": 0,
-     "cant_tell": 9,
+     "cant_tell": 0,
      "missed": 0
     },
     "sm67-7p76": {
      "labels": 11,
-     "found": 1,
-     "right": 0,
-     "right_wording": 0,
+     "found": 7,
+     "right": 7,
+     "right_wording": 7,
      "wrong_ok": 0,
      "wrong_real": 0,
-     "cant_tell": 1,
-     "missed": 10
+     "cant_tell": 0,
+     "missed": 4
     },
     "umsmp-6ch6": {
      "labels": 15,
-     "found": 11,
-     "right": 6,
-     "right_wording": 7,
+     "found": 13,
+     "right": 12,
+     "right_wording": 13,
      "wrong_ok": 1,
      "wrong_real": 0,
-     "cant_tell": 4,
-     "missed": 4
+     "cant_tell": 0,
+     "missed": 2
     },
     "umsmp-8ch1": {
      "labels": 8,
@@ -591,83 +163,83 @@
     },
     "umsmp-8ch7": {
      "labels": 19,
-     "found": 16,
-     "right": 4,
-     "right_wording": 4,
-     "wrong_ok": 0,
-     "wrong_real": 0,
-     "cant_tell": 12,
-     "missed": 3
+     "found": 19,
+     "right": 16,
+     "right_wording": 16,
+     "wrong_ok": 3,
+     "wrong_real": 3,
+     "cant_tell": 0,
+     "missed": 0
     },
     "wallace-algebra": {
      "labels": 28,
-     "found": 16,
-     "right": 2,
-     "right_wording": 3,
-     "wrong_ok": 2,
+     "found": 18,
+     "right": 7,
+     "right_wording": 17,
+     "wrong_ok": 11,
      "wrong_real": 1,
-     "cant_tell": 12,
-     "missed": 12
+     "cant_tell": 0,
+     "missed": 10
     }
    },
    "total": {
     "labels": 201,
-    "found": 111,
-    "right": 33,
-    "right_wording": 46,
-    "wrong_ok": 14,
-    "wrong_real": 1,
-    "cant_tell": 64,
-    "missed": 90
+    "found": 162,
+    "right": 106,
+    "right_wording": 152,
+    "wrong_ok": 50,
+    "wrong_real": 4,
+    "cant_tell": 6,
+    "missed": 39
    },
    "intervals": {
     "found": {
-     "estimate": 0.5522388059701493,
+     "estimate": 0.8059701492537313,
      "ci95": [
-      0.3406113537117904,
-      0.7384615384615385
+      0.72,
+      0.8910891089108911
      ]
     },
     "right": {
-     "estimate": 0.16417910447761194,
+     "estimate": 0.527363184079602,
      "ci95": [
-      0.06880733944954129,
-      0.29518072289156627
+      0.3624454148471616,
+      0.7
      ]
     },
     "right_wording": {
-     "estimate": 0.22885572139303484,
+     "estimate": 0.7562189054726368,
      "ci95": [
-      0.11666666666666667,
-      0.375
+      0.6774193548387096,
+      0.8333333333333334
      ]
     },
     "wrong_ok": {
-     "estimate": 0.06965174129353234,
+     "estimate": 0.24875621890547264,
      "ci95": [
-      0.014018691588785047,
-      0.1488095238095238
+      0.09929078014184398,
+      0.4008810572687225
      ]
     },
     "wrong_real": {
-     "estimate": 0.004975124378109453,
+     "estimate": 0.01990049751243781,
      "ci95": [
       0.0,
-      0.014150943396226415
+      0.052941176470588235
      ]
     },
     "cant_tell": {
-     "estimate": 0.31840796019900497,
+     "estimate": 0.029850746268656716,
      "ci95": [
-      0.15813953488372093,
-      0.4623115577889447
+      0.005555555555555556,
+      0.06493506493506493
      ]
     },
     "right_of_answered": {
-     "estimate": 0.7021276595744681,
+     "estimate": 0.6794871794871795,
      "ci95": [
-      0.4358974358974359,
-      0.9285714285714286
+      0.4859154929577465,
+      0.868421052631579
      ]
     }
    },
@@ -675,43 +247,43 @@
     "seed": 20261222,
     "resamples": 2000,
     "confidence_threshold": 0.9,
-    "unmatched_predictions": 122,
+    "unmatched_predictions": 113,
     "strata": {
      "overall": {
       "eligible": 201,
-      "answered": 47,
-      "exact": 33,
-      "wrong_confident_count": 14,
+      "answered": 156,
+      "exact": 106,
+      "wrong_confident_count": 50,
       "documents": 15,
       "accuracy_on_answered": {
-       "estimate": 0.7021276595744681,
+       "estimate": 0.6794871794871795,
        "ci95": [
-        0.43635198135198133,
-        0.928596579476861
+        0.4868189399555226,
+        0.868421052631579
        ],
        "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.23383084577114427,
+       "estimate": 0.7761194029850746,
        "ci95": [
-        0.12257053291536049,
-        0.3768853884808659
+        0.6944408462867012,
+        0.8611271121351766
        ],
        "defined_resamples": 2000
       },
       "wrong_confident": {
-       "estimate": 14,
+       "estimate": 50,
        "ci95": [
-        3.0,
-        28.0
+        17.0,
+        90.0
        ],
        "defined_resamples": 2000
       }
      },
      "fraction": {
       "eligible": 13,
-      "answered": 7,
-      "exact": 7,
+      "answered": 9,
+      "exact": 9,
       "wrong_confident_count": 0,
       "documents": 4,
       "accuracy_on_answered": {
@@ -720,13 +292,441 @@
         1.0,
         1.0
        ],
-       "defined_resamples": 1739
+       "defined_resamples": 1919
       },
       "coverage": {
-       "estimate": 0.5384615384615384,
+       "estimate": 0.6923076923076923,
        "ci95": [
         0.0,
-        0.9615384615384616
+        1.0
+       ],
+       "defined_resamples": 1984
+      },
+      "wrong_confident": {
+       "estimate": 0,
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "defined_resamples": 2000
+      }
+     },
+     "mixed number": {
+      "eligible": 4,
+      "answered": 4,
+      "exact": 4,
+      "wrong_confident_count": 0,
+      "documents": 2,
+      "accuracy_on_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "defined_resamples": 1790
+      },
+      "coverage": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "defined_resamples": 1790
+      },
+      "wrong_confident": {
+       "estimate": 0,
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "defined_resamples": 2000
+      }
+     },
+     "exponent": {
+      "eligible": 0,
+      "answered": 0,
+      "exact": 0,
+      "wrong_confident_count": 0,
+      "documents": 0,
+      "accuracy_on_answered": {
+       "estimate": null,
+       "ci95": null,
+       "defined_resamples": 0
+      },
+      "coverage": {
+       "estimate": null,
+       "ci95": null,
+       "defined_resamples": 0
+      },
+      "wrong_confident": {
+       "estimate": 0,
+       "ci95": null,
+       "defined_resamples": 0
+      }
+     },
+     "root": {
+      "eligible": 4,
+      "answered": 4,
+      "exact": 4,
+      "wrong_confident_count": 0,
+      "documents": 1,
+      "accuracy_on_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "defined_resamples": 1295
+      },
+      "coverage": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "defined_resamples": 1295
+      },
+      "wrong_confident": {
+       "estimate": 0,
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "defined_resamples": 2000
+      }
+     },
+     "equation": {
+      "eligible": 133,
+      "answered": 108,
+      "exact": 77,
+      "wrong_confident_count": 31,
+      "documents": 13,
+      "accuracy_on_answered": {
+       "estimate": 0.7129629629629629,
+       "ci95": [
+        0.5384328358208955,
+        0.9138054187192118
+       ],
+       "defined_resamples": 2000
+      },
+      "coverage": {
+       "estimate": 0.8120300751879699,
+       "ci95": [
+        0.7025303379014541,
+        0.9197665056360708
+       ],
+       "defined_resamples": 2000
+      },
+      "wrong_confident": {
+       "estimate": 31,
+       "ci95": [
+        7.0,
+        61.0
+       ],
+       "defined_resamples": 2000
+      }
+     }
+    }
+   },
+   "extras": {
+    "all": 113,
+    "on_pages_with_no_math": 0,
+    "on_capped_pages": 95,
+    "other": 18
+   }
+  },
+  "model": {
+   "mode": "model",
+   "readings": 275,
+   "by_doc": {
+    "amsi-decimals": {
+     "labels": 10,
+     "found": 9,
+     "right": 7,
+     "right_wording": 7,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 2,
+     "missed": 1
+    },
+    "amsi-fractions": {
+     "labels": 6,
+     "found": 6,
+     "right": 6,
+     "right_wording": 6,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "amsi-lineq": {
+     "labels": 13,
+     "found": 11,
+     "right": 7,
+     "right_wording": 8,
+     "wrong_ok": 1,
+     "wrong_real": 0,
+     "cant_tell": 3,
+     "missed": 2
+    },
+    "amsi-percent": {
+     "labels": 24,
+     "found": 21,
+     "right": 1,
+     "right_wording": 1,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 20,
+     "missed": 3
+    },
+    "orcca-p1": {
+     "labels": 29,
+     "found": 21,
+     "right": 7,
+     "right_wording": 20,
+     "wrong_ok": 13,
+     "wrong_real": 0,
+     "cant_tell": 1,
+     "missed": 8
+    },
+    "sis-em1": {
+     "labels": 0,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "sis-em7": {
+     "labels": 3,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 3
+    },
+    "sis-hm4": {
+     "labels": 0,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "sis-mm5": {
+     "labels": 10,
+     "found": 10,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 10,
+     "missed": 0
+    },
+    "sm35-4p50": {
+     "labels": 3,
+     "found": 2,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 1,
+     "wrong_real": 1,
+     "cant_tell": 1,
+     "missed": 1
+    },
+    "sm35-5p23": {
+     "labels": 7,
+     "found": 3,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 3,
+     "missed": 4
+    },
+    "sm35-p9": {
+     "labels": 15,
+     "found": 15,
+     "right": 0,
+     "right_wording": 15,
+     "wrong_ok": 15,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "sm67-7p76": {
+     "labels": 11,
+     "found": 7,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 7,
+     "missed": 4
+    },
+    "umsmp-6ch6": {
+     "labels": 15,
+     "found": 13,
+     "right": 10,
+     "right_wording": 11,
+     "wrong_ok": 1,
+     "wrong_real": 0,
+     "cant_tell": 2,
+     "missed": 2
+    },
+    "umsmp-8ch1": {
+     "labels": 8,
+     "found": 7,
+     "right": 2,
+     "right_wording": 6,
+     "wrong_ok": 4,
+     "wrong_real": 0,
+     "cant_tell": 1,
+     "missed": 1
+    },
+    "umsmp-8ch7": {
+     "labels": 19,
+     "found": 19,
+     "right": 4,
+     "right_wording": 4,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 15,
+     "missed": 0
+    },
+    "wallace-algebra": {
+     "labels": 28,
+     "found": 18,
+     "right": 7,
+     "right_wording": 17,
+     "wrong_ok": 11,
+     "wrong_real": 1,
+     "cant_tell": 0,
+     "missed": 10
+    }
+   },
+   "total": {
+    "labels": 201,
+    "found": 162,
+    "right": 51,
+    "right_wording": 95,
+    "wrong_ok": 46,
+    "wrong_real": 2,
+    "cant_tell": 65,
+    "missed": 39
+   },
+   "intervals": {
+    "found": {
+     "estimate": 0.8059701492537313,
+     "ci95": [
+      0.72,
+      0.8910891089108911
+     ]
+    },
+    "right": {
+     "estimate": 0.2537313432835821,
+     "ci95": [
+      0.14356435643564355,
+      0.38613861386138615
+     ]
+    },
+    "right_wording": {
+     "estimate": 0.472636815920398,
+     "ci95": [
+      0.2813852813852814,
+      0.6413043478260869
+     ]
+    },
+    "wrong_ok": {
+     "estimate": 0.22885572139303484,
+     "ci95": [
+      0.06493506493506493,
+      0.39215686274509803
+     ]
+    },
+    "wrong_real": {
+     "estimate": 0.009950248756218905,
+     "ci95": [
+      0.0,
+      0.02666666666666667
+     ]
+    },
+    "cant_tell": {
+     "estimate": 0.32338308457711445,
+     "ci95": [
+      0.13106796116504854,
+      0.5527638190954773
+     ]
+    },
+    "right_of_answered": {
+     "estimate": 0.5257731958762887,
+     "ci95": [
+      0.3185840707964602,
+      0.8214285714285714
+     ]
+    }
+   },
+   "official": {
+    "seed": 20261222,
+    "resamples": 2000,
+    "confidence_threshold": 0.9,
+    "unmatched_predictions": 113,
+    "strata": {
+     "overall": {
+      "eligible": 201,
+      "answered": 97,
+      "exact": 51,
+      "wrong_confident_count": 46,
+      "documents": 15,
+      "accuracy_on_answered": {
+       "estimate": 0.5257731958762887,
+       "ci95": [
+        0.31996460176991154,
+        0.8214810924369744
+       ],
+       "defined_resamples": 2000
+      },
+      "coverage": {
+       "estimate": 0.48258706467661694,
+       "ci95": [
+        0.2933992728828058,
+        0.6510982096523091
+       ],
+       "defined_resamples": 2000
+      },
+      "wrong_confident": {
+       "estimate": 46,
+       "ci95": [
+        12.0,
+        86.02499999999986
+       ],
+       "defined_resamples": 2000
+      }
+     },
+     "fraction": {
+      "eligible": 13,
+      "answered": 9,
+      "exact": 9,
+      "wrong_confident_count": 0,
+      "documents": 4,
+      "accuracy_on_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ],
+       "defined_resamples": 1919
+      },
+      "coverage": {
+       "estimate": 0.6923076923076923,
+       "ci95": [
+        0.0,
+        1.0
        ],
        "defined_resamples": 1984
       },
@@ -825,31 +825,31 @@
      },
      "equation": {
       "eligible": 133,
-      "answered": 22,
-      "exact": 15,
-      "wrong_confident_count": 7,
+      "answered": 53,
+      "exact": 27,
+      "wrong_confident_count": 26,
       "documents": 13,
       "accuracy_on_answered": {
-       "estimate": 0.6818181818181818,
+       "estimate": 0.5094339622641509,
        "ci95": [
-        0.4117647058823529,
-        1.0
+        0.3333333333333333,
+        0.9168269230769222
        ],
-       "defined_resamples": 1997
+       "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.16541353383458646,
+       "estimate": 0.39849624060150374,
        "ci95": [
-        0.04320721583652618,
-        0.3278752561475409
+        0.13968545751633987,
+        0.6259083642177167
        ],
        "defined_resamples": 2000
       },
       "wrong_confident": {
-       "estimate": 7,
+       "estimate": 26,
        "ci95": [
-        0.0,
-        16.0
+        1.0,
+        55.0
        ],
        "defined_resamples": 2000
       }
@@ -857,10 +857,10 @@
     }
    },
    "extras": {
-    "all": 122,
+    "all": 113,
     "on_pages_with_no_math": 0,
-    "on_capped_pages": 91,
-    "other": 31
+    "on_capped_pages": 95,
+    "other": 18
    }
   }
  },
@@ -935,53 +935,274 @@
   },
   {
    "mode": "rules",
-   "doc": "sm35-5p23",
-   "page": 2,
-   "label_id": "p2-e1",
+   "doc": "amsi-percent",
+   "page": 6,
+   "label_id": "p6-e12",
    "kind": "equation",
-   "label": "six thousand three hundred seventy eight over one thousand seven hundred thirty seven equals three point seven",
-   "engine": "one minus six thousand three hundred seventy eight divided by one thousand seven hundred thirty seven equals three point seven",
+   "label": "one hundred percent equals one hundred hundredths equals one",
+   "engine": "one hundred percent equals one hundred over one hundred equals one",
    "confidence": 0.9,
-   "wording_only": false,
+   "wording_only": true,
    "engine_bbox": [
-    131.64,
-    704.7,
-    249.41,
-    713.1
+    380.37,
+    214.07,
+    447.08,
+    228.67
    ]
   },
   {
    "mode": "rules",
-   "doc": "sm35-5p23",
-   "page": 2,
-   "label_id": "p2-e2",
+   "doc": "amsi-percent",
+   "page": 6,
+   "label_id": "p6-e15",
    "kind": "equation",
-   "label": "three hundred eighty four thousand over six thousand three hundred seventy eight equals sixty point two",
-   "engine": "four minus three hundred eighty four thousand divided by six thousand three hundred seventy eight equals sixty point two",
+   "label": "two sevenths times one hundred percent equals two hundred sevenths percent equals twenty eight and four sevenths percent",
+   "engine": "two over seven multiplied by one hundred percent equals two hundred over seven percent equals twenty eight and four over seven percent",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    85.8,
+    79.07,
+    199.24,
+    93.67
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label_id": "p31-e9",
+   "kind": "equation",
+   "label": "cube root of one over two hundred sixteen equals blank",
+   "engine": "cube root of one over two hundred sixteen end root equals blank",
    "confidence": 0.9,
    "wording_only": false,
    "engine_bbox": [
-    131.64,
-    580.5,
-    272.85,
-    588.9
+    72.74,
+    195.74,
+    154.7,
+    219.05
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label_id": "p31-e10",
+   "kind": "equation",
+   "label": "cube root of one over one thousand equals blank",
+   "engine": "cube root of one over one thousand end root equals blank",
+   "confidence": 0.9,
+   "wording_only": false,
+   "engine_bbox": [
+    360.79,
+    412.75,
+    450.7,
+    436.03
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label_id": "p31-e11",
+   "kind": "equation",
+   "label": "cube root of eight over one hundred twenty five equals blank",
+   "engine": "cube root of eight over one hundred twenty five end root equals blank",
+   "confidence": 0.9,
+   "wording_only": false,
+   "engine_bbox": [
+    360.79,
+    355.85,
+    448.78,
+    379.15
    ]
   },
   {
    "mode": "rules",
    "doc": "wallace-algebra",
    "page": 391,
-   "label_id": "p391-e13",
+   "label_id": "p391-e11",
    "kind": "equation",
-   "label": "y open parenthesis x close parenthesis equals x over x squared minus twenty five",
-   "engine": "ten y open parenthesis x close parenthesis equals begin fraction x over x squared minus twenty five end fraction",
+   "label": "f open parenthesis x close parenthesis equals negative two over x squared minus three x minus four",
+   "engine": "f open parenthesis x close parenthesis equals begin fraction minus two over x squared minus three x minus four end fraction",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    144.58,
+    178.5,
+    161.32
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label_id": "p391-e12",
+   "kind": "equation",
+   "label": "h open parenthesis x close parenthesis equals square root of three x minus twelve over x squared minus twenty five",
+   "engine": "h open parenthesis x close parenthesis equals begin fraction square root of three x minus twelve end root over x squared minus twenty five end fraction",
    "confidence": 0.9,
    "wording_only": false,
    "engine_bbox": [
-    84.96,
-    117.94,
-    164.46,
-    134.68
+    321.96,
+    141.1,
+    394.32,
+    158.82
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e2",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus zero close parenthesis plus thirty",
+   "engine": "y equals minus twelve over five open parenthesis x minus zero close parenthesis plus thirty",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    258.7,
+    674.21,
+    349.41,
+    694.75
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e3",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths x plus thirty",
+   "engine": "y equals minus twelve over five x plus thirty",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    163.63,
+    655.05,
+    228.42,
+    667.29
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e4",
+   "kind": "other",
+   "label": "open parenthesis twenty comma negative eighteen close parenthesis",
+   "engine": "open parenthesis twenty comma minus eighteen close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    158.3,
+    642.55,
+    197.92,
+    649.52
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e5",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus twenty close parenthesis minus eighteen",
+   "engine": "y equals minus twelve over five open parenthesis x minus twenty close parenthesis minus eighteen",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    256.21,
+    608.37,
+    351.9,
+    628.92
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e6",
+   "kind": "other",
+   "label": "open parenthesis negative five comma forty two close parenthesis",
+   "engine": "open parenthesis minus five comma forty two close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    229.61,
+    585.68,
+    264.25,
+    592.66
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e7",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus open parenthesis negative five close parenthesis close parenthesis plus forty two",
+   "engine": "y equals minus twelve over five open parenthesis x minus open parenthesis minus five close parenthesis close parenthesis plus forty two",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    251.06,
+    551.5,
+    357.05,
+    572.05
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e8",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x plus five close parenthesis plus forty two",
+   "engine": "y equals minus twelve over five open parenthesis x plus five close parenthesis plus forty two",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    258.7,
+    511.19,
+    349.41,
+    531.73
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e10",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths x plus thirty",
+   "engine": "y equals minus twelve over five x plus thirty",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    82.21,
+    477.09,
+    146.53,
+    489.33
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e11",
+   "kind": "equation",
+   "label": "y equals two times open parenthesis x plus five close parenthesis plus six",
+   "engine": "y equals two open parenthesis x plus five close parenthesis plus six",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    175.2,
+    367.4,
+    246.38,
+    374.37
    ]
   },
   {
@@ -1056,6 +1277,23 @@
    "mode": "rules",
    "doc": "sm35-p9",
    "page": 2,
+   "label_id": "p2-e3",
+   "kind": "other",
+   "label": "positive two times open parenthesis negative six plus three close parenthesis plus four",
+   "engine": "plus two open parenthesis minus six plus three close parenthesis plus four",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    128.61,
+    391.14,
+    211.66,
+    399.54
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
    "label_id": "p2-e4",
    "kind": "other",
    "label": "negative three times open parenthesis negative five plus two close parenthesis plus open parenthesis negative four plus three close parenthesis",
@@ -1067,6 +1305,23 @@
     363.54,
     251.57,
     371.94
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e5",
+   "kind": "other",
+   "label": "positive five minus open parenthesis negative eight plus two close parenthesis",
+   "engine": "plus five minus open parenthesis minus eight plus two close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    125.93,
+    335.94,
+    205.35,
+    344.34
    ]
   },
   {
@@ -1090,6 +1345,23 @@
    "mode": "rules",
    "doc": "sm35-p9",
    "page": 2,
+   "label_id": "p2-e7",
+   "kind": "other",
+   "label": "positive one minus one plus three plus four minus five minus eight",
+   "engine": "plus one minus one plus three plus four minus five minus eight",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    122.58,
+    280.74,
+    240.4,
+    289.14
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
    "label_id": "p2-e8",
    "kind": "other",
    "label": "negative three times open parenthesis negative twelve plus nine close parenthesis",
@@ -1101,6 +1373,91 @@
     446.34,
     409.03,
     454.74
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e9",
+   "kind": "other",
+   "label": "positive two minus three plus five minus ten plus two",
+   "engine": "plus two minus three plus five minus ten plus two",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    338.57,
+    418.74,
+    443.01,
+    427.14
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e10",
+   "kind": "other",
+   "label": "positive four times open parenthesis negative five plus three close parenthesis minus open parenthesis negative seven plus six close parenthesis",
+   "engine": "plus four open parenthesis minus five plus three close parenthesis minus open parenthesis minus seven plus six close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    338.62,
+    391.14,
+    470.36,
+    399.54
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e11",
+   "kind": "other",
+   "label": "positive three times open parenthesis negative eight plus six close parenthesis minus three",
+   "engine": "plus three open parenthesis minus eight plus six close parenthesis minus three",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    337.94,
+    363.54,
+    424.63,
+    371.94
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e12",
+   "kind": "other",
+   "label": "positive four times open parenthesis eight minus three close parenthesis minus three times open parenthesis positive six minus eight plus twelve close parenthesis",
+   "engine": "plus four open parenthesis eight minus three close parenthesis minus three open parenthesis plus six minus eight plus twelve close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    337.91,
+    335.94,
+    501.72,
+    344.34
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e13",
+   "kind": "other",
+   "label": "positive two times open parenthesis positive eight minus five plus ten close parenthesis minus open parenthesis positive ten plus five minus two close parenthesis",
+   "engine": "plus two open parenthesis plus eight minus five plus ten close parenthesis minus open parenthesis plus ten plus five minus two close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    341.36,
+    308.34,
+    532.55,
+    316.74
    ]
   },
   {
@@ -1122,19 +1479,53 @@
   },
   {
    "mode": "rules",
-   "doc": "sm67-7p76",
+   "doc": "sm35-p9",
    "page": 2,
-   "label_id": "p2-e10",
-   "kind": "equation",
-   "label": "eighty eight over zero point four equals two hundred twenty",
-   "engine": "eighty eight divided by zero point four equals two hundred twenty",
+   "label_id": "p2-e15",
+   "kind": "other",
+   "label": "positive two times open parenthesis negative three plus eight close parenthesis minus five",
+   "engine": "plus two open parenthesis minus three plus eight close parenthesis minus five",
    "confidence": 0.9,
-   "wording_only": false,
+   "wording_only": true,
    "engine_bbox": [
-    165.76,
-    228.72,
-    232.81,
-    237.12
+    128.61,
+    223.26,
+    217.93,
+    231.66
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e3",
+   "kind": "equation",
+   "label": "y minus two equals one half times open parenthesis x minus two close parenthesis",
+   "engine": "y minus two equals one over two open parenthesis x minus two close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    677.74,
+    180.36,
+    694.36
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e4",
+   "kind": "equation",
+   "label": "y minus one equals negative one half times open parenthesis x minus two close parenthesis",
+   "engine": "y minus one equals minus one over two open parenthesis x minus two close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    651.94,
+    191.64,
+    668.44
    ]
   },
   {
@@ -1156,19 +1547,172 @@
   },
   {
    "mode": "rules",
-   "doc": "amsi-percent",
-   "page": 5,
-   "label_id": "p5-e8",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e7",
    "kind": "equation",
-   "label": "forty five and one half percent equals forty five and one half over one hundred equals ninety one over two hundred",
-   "engine": "forty five and one over two percent equals begin fraction forty five to the power of one over two end power over one hundred end fraction equals ninety one over two hundred",
+   "label": "y minus one equals three fourths times open parenthesis x plus four close parenthesis",
+   "engine": "y minus one equals three over four open parenthesis x plus four close parenthesis",
    "confidence": 0.9,
-   "wording_only": false,
+   "wording_only": true,
    "engine_bbox": [
-    172.92,
-    143.59,
-    251.56,
-    161.09
+    99.96,
+    582.46,
+    179.89,
+    599.08
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e11",
+   "kind": "equation",
+   "label": "y plus five equals negative one fourth x",
+   "engine": "y plus five equals minus one over four x",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    491.38,
+    168.53,
+    508.0
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e12",
+   "kind": "equation",
+   "label": "y minus two equals negative five fourths x",
+   "engine": "y minus two equals minus five over four x",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    465.46,
+    169.01,
+    482.08
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e13",
+   "kind": "equation",
+   "label": "y plus three equals one fifth times open parenthesis x plus five close parenthesis",
+   "engine": "y plus three equals one over five open parenthesis x plus five close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    439.66,
+    185.29,
+    456.16
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e14",
+   "kind": "equation",
+   "label": "y plus four equals negative two thirds times open parenthesis x plus one close parenthesis",
+   "engine": "y plus four equals minus two over three open parenthesis x plus one close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    413.74,
+    196.57,
+    430.36
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e15",
+   "kind": "equation",
+   "label": "y minus four equals negative five fourths times open parenthesis x plus one close parenthesis",
+   "engine": "y minus four equals minus five over four open parenthesis x plus one close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    387.82,
+    197.05,
+    404.44
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e5",
+   "kind": "other",
+   "label": "three times open parenthesis r plus seven close parenthesis",
+   "engine": "three open parenthesis r plus seven close parenthesis",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    401.75,
+    603.09,
+    435.72,
+    610.07
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e7",
+   "kind": "equation",
+   "label": "three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n",
+   "engine": "three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    312.08,
+    438.01,
+    353.9,
+    459.93
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e8",
+   "kind": "equation",
+   "label": "three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n equals fifteen n",
+   "engine": "three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n equals fifteen n",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    313.33,
+    359.76,
+    355.14,
+    396.62
+   ]
+  },
+  {
+   "mode": "rules",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e11",
+   "kind": "equation",
+   "label": "three times open parenthesis r plus seven close parenthesis equals three times r plus three times seven equals three r plus twenty one",
+   "engine": "three open parenthesis r plus seven close parenthesis equals three multiplied by r plus three multiplied by seven equals three r plus twenty one",
+   "confidence": 0.9,
+   "wording_only": true,
+   "engine_bbox": [
+    301.31,
+    140.96,
+    357.2,
+    177.82
    ]
   },
   {
@@ -1241,19 +1785,206 @@
   },
   {
    "mode": "model",
+   "doc": "sm35-4p50",
+   "page": 2,
+   "label_id": "p2-e3",
+   "kind": "other",
+   "label": "six point zero meters times three point four meters",
+   "engine": "six point zero m x three point four m",
+   "confidence": 0.9509,
+   "wording_only": false,
+   "engine_bbox": [
+    365.33,
+    397.08,
+    425.91,
+    404.1
+   ]
+  },
+  {
+   "mode": "model",
    "doc": "wallace-algebra",
    "page": 391,
-   "label_id": "p391-e13",
+   "label_id": "p391-e11",
    "kind": "equation",
-   "label": "y open parenthesis x close parenthesis equals x over x squared minus twenty five",
-   "engine": "ten y open parenthesis x close parenthesis equals begin fraction x over x squared minus twenty five end fraction",
+   "label": "f open parenthesis x close parenthesis equals negative two over x squared minus three x minus four",
+   "engine": "f open parenthesis x close parenthesis equals begin fraction minus two over x squared minus three x minus four end fraction",
+   "confidence": 0.9965,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    144.58,
+    178.5,
+    161.32
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label_id": "p391-e12",
+   "kind": "equation",
+   "label": "h open parenthesis x close parenthesis equals square root of three x minus twelve over x squared minus twenty five",
+   "engine": "h open parenthesis x close parenthesis equals begin fraction square root of three x minus twelve end root over x squared minus twenty five end fraction",
    "confidence": 0.997,
    "wording_only": false,
    "engine_bbox": [
-    84.96,
-    117.94,
-    164.46,
-    134.68
+    321.96,
+    141.1,
+    394.32,
+    158.82
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e2",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus zero close parenthesis plus thirty",
+   "engine": "y equals minus twelve over five open parenthesis x minus zero close parenthesis plus thirty",
+   "confidence": 0.9937,
+   "wording_only": true,
+   "engine_bbox": [
+    258.7,
+    674.21,
+    349.41,
+    694.75
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e3",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths x plus thirty",
+   "engine": "y equals minus twelve over five x plus thirty",
+   "confidence": 0.9837,
+   "wording_only": true,
+   "engine_bbox": [
+    163.63,
+    655.05,
+    228.42,
+    667.29
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e4",
+   "kind": "other",
+   "label": "open parenthesis twenty comma negative eighteen close parenthesis",
+   "engine": "open parenthesis twenty comma minus eighteen close parenthesis",
+   "confidence": 0.9971,
+   "wording_only": true,
+   "engine_bbox": [
+    158.3,
+    642.55,
+    197.92,
+    649.52
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e5",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus twenty close parenthesis minus eighteen",
+   "engine": "y equals minus twelve over five open parenthesis x minus twenty close parenthesis minus eighteen",
+   "confidence": 0.9942,
+   "wording_only": true,
+   "engine_bbox": [
+    256.21,
+    608.37,
+    351.9,
+    628.92
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e6",
+   "kind": "other",
+   "label": "open parenthesis negative five comma forty two close parenthesis",
+   "engine": "open parenthesis minus five comma forty two close parenthesis",
+   "confidence": 0.9986,
+   "wording_only": true,
+   "engine_bbox": [
+    229.61,
+    585.68,
+    264.25,
+    592.66
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e7",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x minus open parenthesis negative five close parenthesis close parenthesis plus forty two",
+   "engine": "y equals minus twelve over five open parenthesis x minus open parenthesis minus five close parenthesis close parenthesis plus forty two",
+   "confidence": 0.995,
+   "wording_only": true,
+   "engine_bbox": [
+    251.06,
+    551.5,
+    357.05,
+    572.05
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e8",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths times open parenthesis x plus five close parenthesis plus forty two",
+   "engine": "y equals minus twelve over five open parenthesis x plus five close parenthesis plus forty two",
+   "confidence": 0.9937,
+   "wording_only": true,
+   "engine_bbox": [
+    258.7,
+    511.19,
+    349.41,
+    531.73
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e10",
+   "kind": "equation",
+   "label": "y equals negative twelve fifths x plus thirty",
+   "engine": "y equals minus twelve over five x plus thirty",
+   "confidence": 0.959,
+   "wording_only": true,
+   "engine_bbox": [
+    82.21,
+    477.09,
+    146.53,
+    489.33
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 219,
+   "label_id": "p219-e11",
+   "kind": "equation",
+   "label": "y equals two times open parenthesis x plus five close parenthesis plus six",
+   "engine": "y equals two open parenthesis x plus five close parenthesis plus six",
+   "confidence": 0.9883,
+   "wording_only": true,
+   "engine_bbox": [
+    175.2,
+    367.4,
+    246.38,
+    374.37
    ]
   },
   {
@@ -1328,6 +2059,23 @@
    "mode": "model",
    "doc": "sm35-p9",
    "page": 2,
+   "label_id": "p2-e3",
+   "kind": "other",
+   "label": "positive two times open parenthesis negative six plus three close parenthesis plus four",
+   "engine": "plus two open parenthesis minus six plus three close parenthesis plus four",
+   "confidence": 0.9856,
+   "wording_only": true,
+   "engine_bbox": [
+    128.61,
+    391.14,
+    211.66,
+    399.54
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
    "label_id": "p2-e4",
    "kind": "other",
    "label": "negative three times open parenthesis negative five plus two close parenthesis plus open parenthesis negative four plus three close parenthesis",
@@ -1339,6 +2087,23 @@
     363.54,
     251.57,
     371.94
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e5",
+   "kind": "other",
+   "label": "positive five minus open parenthesis negative eight plus two close parenthesis",
+   "engine": "plus five minus open parenthesis minus eight plus two close parenthesis",
+   "confidence": 0.9827,
+   "wording_only": true,
+   "engine_bbox": [
+    125.93,
+    335.94,
+    205.35,
+    344.34
    ]
   },
   {
@@ -1362,6 +2127,23 @@
    "mode": "model",
    "doc": "sm35-p9",
    "page": 2,
+   "label_id": "p2-e7",
+   "kind": "other",
+   "label": "positive one minus one plus three plus four minus five minus eight",
+   "engine": "plus one minus one plus three plus four minus five minus eight",
+   "confidence": 0.9881,
+   "wording_only": true,
+   "engine_bbox": [
+    122.58,
+    280.74,
+    240.4,
+    289.14
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
    "label_id": "p2-e8",
    "kind": "other",
    "label": "negative three times open parenthesis negative twelve plus nine close parenthesis",
@@ -1373,6 +2155,91 @@
     446.34,
     409.03,
     454.74
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e9",
+   "kind": "other",
+   "label": "positive two minus three plus five minus ten plus two",
+   "engine": "plus two minus three plus five minus ten plus two",
+   "confidence": 0.9867,
+   "wording_only": true,
+   "engine_bbox": [
+    338.57,
+    418.74,
+    443.01,
+    427.14
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e10",
+   "kind": "other",
+   "label": "positive four times open parenthesis negative five plus three close parenthesis minus open parenthesis negative seven plus six close parenthesis",
+   "engine": "plus four open parenthesis minus five plus three close parenthesis minus open parenthesis minus seven plus six close parenthesis",
+   "confidence": 0.9915,
+   "wording_only": true,
+   "engine_bbox": [
+    338.62,
+    391.14,
+    470.36,
+    399.54
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e11",
+   "kind": "other",
+   "label": "positive three times open parenthesis negative eight plus six close parenthesis minus three",
+   "engine": "plus three open parenthesis minus eight plus six close parenthesis minus three",
+   "confidence": 0.9856,
+   "wording_only": true,
+   "engine_bbox": [
+    337.94,
+    363.54,
+    424.63,
+    371.94
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e12",
+   "kind": "other",
+   "label": "positive four times open parenthesis eight minus three close parenthesis minus three times open parenthesis positive six minus eight plus twelve close parenthesis",
+   "engine": "plus four open parenthesis eight minus three close parenthesis minus three open parenthesis plus six minus eight plus twelve close parenthesis",
+   "confidence": 0.993,
+   "wording_only": true,
+   "engine_bbox": [
+    337.91,
+    335.94,
+    501.72,
+    344.34
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e13",
+   "kind": "other",
+   "label": "positive two times open parenthesis positive eight minus five plus ten close parenthesis minus open parenthesis positive ten plus five minus two close parenthesis",
+   "engine": "plus two open parenthesis plus eight minus five plus ten close parenthesis minus open parenthesis plus ten plus five minus two close parenthesis",
+   "confidence": 0.9943,
+   "wording_only": true,
+   "engine_bbox": [
+    341.36,
+    308.34,
+    532.55,
+    316.74
    ]
   },
   {
@@ -1394,6 +2261,57 @@
   },
   {
    "mode": "model",
+   "doc": "sm35-p9",
+   "page": 2,
+   "label_id": "p2-e15",
+   "kind": "other",
+   "label": "positive two times open parenthesis negative three plus eight close parenthesis minus five",
+   "engine": "plus two open parenthesis minus three plus eight close parenthesis minus five",
+   "confidence": 0.9856,
+   "wording_only": true,
+   "engine_bbox": [
+    128.61,
+    223.26,
+    217.93,
+    231.66
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e3",
+   "kind": "equation",
+   "label": "y minus two equals one half times open parenthesis x minus two close parenthesis",
+   "engine": "y minus two equals one over two open parenthesis x minus two close parenthesis",
+   "confidence": 0.9906,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    677.74,
+    180.36,
+    694.36
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e4",
+   "kind": "equation",
+   "label": "y minus one equals negative one half times open parenthesis x minus two close parenthesis",
+   "engine": "y minus one equals minus one over two open parenthesis x minus two close parenthesis",
+   "confidence": 0.9915,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    651.94,
+    191.64,
+    668.44
+   ]
+  },
+  {
+   "mode": "model",
    "doc": "wallace-algebra",
    "page": 450,
    "label_id": "p450-e5",
@@ -1407,6 +2325,176 @@
     633.1,
     178.69,
     641.47
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e7",
+   "kind": "equation",
+   "label": "y minus one equals three fourths times open parenthesis x plus four close parenthesis",
+   "engine": "y minus one equals three over four open parenthesis x plus four close parenthesis",
+   "confidence": 0.9906,
+   "wording_only": true,
+   "engine_bbox": [
+    99.96,
+    582.46,
+    179.89,
+    599.08
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e11",
+   "kind": "equation",
+   "label": "y plus five equals negative one fourth x",
+   "engine": "y plus five equals minus one over four x",
+   "confidence": 0.9648,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    491.38,
+    168.53,
+    508.0
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e12",
+   "kind": "equation",
+   "label": "y minus two equals negative five fourths x",
+   "engine": "y minus two equals minus five over four x",
+   "confidence": 0.9646,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    465.46,
+    169.01,
+    482.08
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e13",
+   "kind": "equation",
+   "label": "y plus three equals one fifth times open parenthesis x plus five close parenthesis",
+   "engine": "y plus three equals one over five open parenthesis x plus five close parenthesis",
+   "confidence": 0.9906,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    439.66,
+    185.29,
+    456.16
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e14",
+   "kind": "equation",
+   "label": "y plus four equals negative two thirds times open parenthesis x plus one close parenthesis",
+   "engine": "y plus four equals minus two over three open parenthesis x plus one close parenthesis",
+   "confidence": 0.9916,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    413.74,
+    196.57,
+    430.36
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label_id": "p450-e15",
+   "kind": "equation",
+   "label": "y minus four equals negative five fourths times open parenthesis x plus one close parenthesis",
+   "engine": "y minus four equals minus five over four open parenthesis x plus one close parenthesis",
+   "confidence": 0.9915,
+   "wording_only": true,
+   "engine_bbox": [
+    105.84,
+    387.82,
+    197.05,
+    404.44
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e5",
+   "kind": "other",
+   "label": "three times open parenthesis r plus seven close parenthesis",
+   "engine": "three open parenthesis r plus seven close parenthesis",
+   "confidence": 0.9748,
+   "wording_only": true,
+   "engine_bbox": [
+    401.75,
+    603.09,
+    435.72,
+    610.07
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e7",
+   "kind": "equation",
+   "label": "three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n",
+   "engine": "three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n",
+   "confidence": 0.9849,
+   "wording_only": true,
+   "engine_bbox": [
+    312.08,
+    438.01,
+    353.9,
+    459.93
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e8",
+   "kind": "equation",
+   "label": "three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n equals fifteen n",
+   "engine": "three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n equals fifteen n",
+   "confidence": 0.9849,
+   "wording_only": true,
+   "engine_bbox": [
+    313.33,
+    359.76,
+    355.14,
+    396.62
+   ]
+  },
+  {
+   "mode": "model",
+   "doc": "orcca-p1",
+   "page": 74,
+   "label_id": "p74-e11",
+   "kind": "equation",
+   "label": "three times open parenthesis r plus seven close parenthesis equals three times r plus three times seven equals three r plus twenty one",
+   "engine": "three open parenthesis r plus seven close parenthesis equals three multiplied by r plus three multiplied by seven equals three r plus twenty one",
+   "confidence": 0.9748,
+   "wording_only": true,
+   "engine_bbox": [
+    301.31,
+    140.96,
+    357.2,
+    177.82
    ]
   }
  ],
@@ -1422,9 +2510,7 @@
   "docs/evidence/worksheets/worst-09.png",
   "docs/evidence/worksheets/worst-10.png"
  ],
- "labels_with_unmapped_glyphs": {
-  "orcca-p1": 27
- },
+ "labels_with_unmapped_glyphs": {},
  "boxes_fixed": [
   "orcca-p1 page 169 p169-e1",
   "orcca-p1 page 169 p169-e3"

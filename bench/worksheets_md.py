@@ -28,7 +28,7 @@ def intro(data, pages) -> list[str]:
     return [
         "# Real worksheets (DEV-3): how the engine reads classroom files",
         "",
-        f"Rebuild: `{COMMAND}` (about two minutes). It writes this file, `worksheets.json` and the pictures in `worksheets/`.",
+        f"Rebuild: `{COMMAND}` (about a minute). It writes this file, `worksheets.json` and the pictures in `worksheets/`.",
         "",
         "**This is DEV-3, a practice set. It is not a test result.** I looked at these numbers and may tune against them.",
         "FROZEN C, the other half of the same worksheet collection, is never run here (the script refuses its documents).",
@@ -77,7 +77,61 @@ def totals(data, results) -> list[str]:
             "prints 3(...) and -2; the contract's spoken style says \"minus\" and adds no \"times\". So the strict row is "
             "harsher than the engine deserves, and the wording row is the fairer read. Both are shown.",
             "\"Elsewhere\" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) "
-            "or real false alarms; I did not sort them by eye.", ""]
+            "or real false alarms; I did not sort all of them by eye.", ""]
+    return out
+
+
+def before_after(data, default) -> list[str]:
+    """Job 050: the default engine before and after, and what each step moved. `before` and `steps` are saved files."""
+    before = data["before"]
+    now = default["intervals"]
+    rows = [("Found", "found"), ("Right, exact words", "right"), ("Right, wording allowed", "right_wording"),
+            ("Wrong but status ok, all", "wrong_ok"), ("Wrong but status ok, not wording", "wrong_real"),
+            ("Can't tell", "cant_tell")]
+    out = [f"## Before and after (rules, {data['labels']} labels)", "",
+           "Before = the engine at the end of job 040 (saved in `before-050/`). After = this file. Same labels, same pages, same "
+           "scorer. I looked at these pages while fixing, so this shows what the fixes did, not how a new worksheet will go.", "",
+           "| | Before | After |", "|---|---:|---:|"]
+    for title, key in rows:
+        out.append(f"| {title} | {before['total'][key]}: {ci(before['intervals'][key])} | "
+                   f"{default['total'][key]}: {ci(now[key])} |")
+    out.append(f"| Missed | {before['total']['missed']} | {default['total']['missed']} |")
+    out += ["", "| After step | Right, wording allowed | Can't tell | Missed | Wrong ok, not wording |", "|---|---:|---:|---:|---:|"]
+    out += [f"| {s['step']} | {s['right_wording']} | {s['cant_tell']} | {s['missed']} | {s['wrong_real']} |" for s in data["steps"]]
+    return out + [""]
+
+
+def looked_at(data, default) -> list[str]:
+    """The ones the scorer calls real errors, with what a look at the page picture showed."""
+    seen = data["causes"]["wrong_looked_at"]
+    wrong = [f"{r['label']['doc']} {r['label']['id']}" for r in default["rows"]
+             if r["result"] == "wrong_ok" and not r["wording_only"]]
+    if not wrong:
+        return ["The scorer counts no real error with status ok.", ""]
+    right = [w for w in wrong if w in seen]
+    out = [f"The scorer counts {len(wrong)} real errors with status ok. I looked at the page picture for {len(right)} of them, and "
+           f"in {'each one' if len(right) == len(wrong) else 'those'} the app's reading is what the page prints. I did not "
+           "change the scorer or the labels, so the number above still counts them:", ""]
+    out += [f"- {w}: {seen.get(w, 'NOT looked at yet; treat it as a real error')}." for w in wrong]
+    return out + [""]
+
+
+def causes(data, default) -> list[str]:
+    """What is still missed or can't be told, counted by the cause sorted by hand in bench/worksheets-causes.json."""
+    titles = {"missed": "Still missed", "cant_tell": "Still \"can't tell\""}
+    out = ["## What is left, by cause", "",
+           "Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the counts are made by the script.", ""]
+    for result, title in titles.items():
+        left = {f"{r['label']['doc']} {r['label']['id']}" for r in default["rows"] if r["result"] == result}
+        out += [f"**{title}: {len(left)}**", "", "| Cause | Count | What I do about it |", "|---|---:|---|"]
+        for c in data["causes"][result]:
+            here = left & set(c["labels"])
+            left -= here
+            if here:
+                out.append(f"| {cell(c['cause'])} | {len(here)} | {cell(c['plan'])} |")
+        if left:
+            out.append(f"| Not sorted yet: {', '.join(sorted(left))} | {len(left)} | |")
+        out.append("")
     return out
 
 
@@ -134,8 +188,8 @@ def misses(data, default) -> list[str]:
     none_found = [d for d, c in default["by_doc"].items() if c["labels"] and not c["found"]]
     unmapped = data["labels_with_unmapped_glyphs"]
     out = ["## Where it finds nothing", "",
-           f"With the default engine, {len(none_found)} documents with labelled math get no reading on any label: "
-           f"{', '.join(none_found)}. I checked one possible cause (below) and did not look into the others; this is a lead for lane fh1.", ""]
+           f"Documents with labelled math where the default engine gets no reading on any label: "
+           f"{', '.join(none_found) or 'none'}. The causes are in the table above.", ""]
     if unmapped:
         out += ["Labels whose box holds a glyph that the engine's glyph reader (engine.glyphs) returns with no character. "
                 "On orcca-p1 these are TeX Euler fonts (EURM10, EUFM10, EURM7) embedded as Type1 with no ToUnicode map and "
@@ -215,10 +269,8 @@ def limits(data, default, cases) -> list[str]:
         "errors in the strict row.",
         f"- {data['labels']} expressions in {len(docs)} documents is small; the intervals are wide"
         + (f", and {empty} documents have no labelled math at all." if empty else "."),
-        "- A typed slash between numbers (\"88/0.4\") is \"over\" in the AI labels and \"divided by\" in the engine. The "
-        "scorer counts that as wrong, so it sits in the real-error row; both mean the same thing to a listener."
-        + (f" Worst cases {', '.join(map(str, slash))} above have this difference (alone or next to a real error)."
-           if slash else ""),
+        *([f"- Worst cases {', '.join(map(str, slash))} above say \"divided by\" where the AI label says \"over\"; the scorer "
+           "counts that as wrong."] if slash else []),
         "- Capped pages: only the first 15 expressions are labelled, so readings on the rest count as \"no label\", not as "
         "wrong.",
         "- Pages are a seeded sample, not every page; a document with one odd layout can move the totals a lot.",
@@ -228,6 +280,8 @@ def limits(data, default, cases) -> list[str]:
 
 def render(data, results, cases, images, meta, publishers, pages, repo: Path) -> str:
     default = next(r for r in results if r["mode"] == data["default_mode"])
-    parts = (intro(data, pages) + totals(data, results) + by_document(default, meta, publishers, pages)
-             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data) + limits(data, default, cases))
+    parts = (intro(data, pages) + before_after(data, default) + totals(data, results) + looked_at(data, default)
+             + causes(data, default) + by_document(default, meta, publishers, pages)
+             + misses(data, default) + worst(cases, images, repo) + wrong_list(data) + how_common(data)
+             + limits(data, default, cases))
     return "\n".join(parts).rstrip() + "\n"
