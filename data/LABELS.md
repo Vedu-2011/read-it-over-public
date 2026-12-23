@@ -131,3 +131,56 @@ The frozen run goes through `bench.score --frozen --ma-counts-only` using the co
 | ma2025g7 | 99 | 63 | 36 |
 | ma2025g8 | 89 | 39 | 50 |
 | ma2025g10 | 181 | 82 | 99 |
+
+## DEV-2 (Dec 23, written by lane fh4)
+About 30 pages of New York 2023 grades 4-8 (not frozen), chosen by `bench/sample_pages.py dev2` (seed 20261222) before any page was looked at.
+Labels are AI labels (Claude, read from page pictures with a point grid, never from PDF text or engine output). File:
+`~/Hackathons/_data/forge/labels/dev2.jsonl` (outside git). Boxes are by eye on a 50-point grid, so they are good to a few points, not exact.
+Rule: label every fraction, mixed number, equation, expression, inequality, root, percent and coordinate pair. Bare whole numbers and
+single variables are not labeled, and neither are table cells or text-only answers. Of the 30 pages, 18 had no math to label
+(cover, directions, tables, pictures, word-only questions): that is by the sampling rule, not a mistake.
+
+## Frozen B sampling run (Dec 23, 2026)
+Run with the rule in `bench/sample_pages.py`, committed before any Frozen B label existed. The 17 documents were ny2024g3–g8, ny2025g3–g8, ck7u6, ck7u7, ok2425g6, ok2425g7, ok2425g8. It gave 40 pages. The page list and all labels stay outside git. Labeling goes in sample order and stops at 200 expressions.
+
+## Frozen B pass 1 (Dec 23, 2026)
+Pass 1 was done by Claude (an AI), from rendered page images only, never from PDF text or engine output. All 40 sampled pages were labeled, in sample order, so the 200-expression stop rule never triggered. It gave 74 expressions, labeled with the same rule as DEV-2 (decimals alone, bare whole numbers, single variables, table cells and figure labels are not labeled). Boxes are by eye and good to a few points. The file is `labels/frozen_b/pass1.jsonl` outside git, labeler `claude-pass1-ai`. Pass 2 must be done by a different tool, not Claude, working from the same page images, then a third pass settles disagreements. These are AI labels, not human labels. Frozen content is not quoted anywhere in git.
+
+## DEV-3 and FROZEN C: real worksheets (Dec 23, 2026, lane fh4, job 030). Written BEFORE any page was looked at.
+Sources: 33 openly licensed worksheet and lesson PDFs from 6 publishers (data/worksheets.csv, data/worksheets-files.csv;
+`python3 -m data.worksheets fetch|check|split|sample|render`). Split by document with seed 20261231: 17 DEV-3, 16 FROZEN C.
+40 pages from each half with seed 20261232, pages with no math kept.
+
+THESE ARE AI LABELS, NOT HUMAN LABELS. Labelers read rendered page pictures with a point grid only, never PDF text, PDF tags or
+engine output.
+- What to label: every fraction, mixed number, equation, inequality, expression with an operator, power, root, percent, ratio and
+  coordinate pair. Not labeled: bare whole numbers, bare decimals, single letters, table cells, figure and axis labels, page numbers.
+- At most 15 expressions per page, in reading order (top to bottom; left column before right). A page with more gets
+  `"more": true` in the page list. This keeps dense textbook pages from swamping the sample; scores only count labeled expressions.
+- Speech in the app's spoken style (docs/CONTRACTS.md), lowercase words. `kind` is one of the scorer's kinds (fraction, mixed number,
+  exponent, root, equation, other); `detail` says more (inequality, expression, point, percent, ratio).
+- Box: drawn by eye on the grid (PDF points, origin bottom left), then tightened by `bench/snap_boxes.py` to the union of the glyph
+  boxes whose centres fall inside the drawn box (positions only; it never reads which characters they are). If no glyph is inside,
+  the drawn box stays.
+- FROZEN C: labeler 1 is this Claude session; labeler 2 is a fresh Claude session that has not seen labeler 1's file; a third fresh
+  session looks only at the expressions where the two differ and settles them. Agreement between 1 and 2 is written down.
+  Raw labels from all three are kept in ~/Hackathons/_data/forge/frozen/C/labels/.
+
+### FROZEN C results (Dec 23, 2026). Counts only; no frozen expression or reading is written in this repo.
+- Box snapping also keeps thin drawn rules (fraction bars) that sit inside the drawn box, so a stacked fraction's box covers its bar.
+- AI labeler 1: 208 expressions. AI labeler 2: 208 expressions. Both found 17 of the 40 pages had no math they would label.
+- Paired by box (`python3 -m bench.label_agree`, same pairing as the scorer, overlap at least 0.5): 183 pairs, so 25 expressions only
+  labeler 1 marked and 25 only labeler 2 marked. Of the 183 pairs, 182 had the same kind, 142 had the same speech after the
+  scorer's normaliser, and 155 had the same speech once grouping words (open, close, parenthesis, quantity, of, and) were ignored.
+  Full agreement (same box, kind and loose speech): 155 of 233 distinct expressions, 67%. 78 cases went to the third session.
+- Third AI session (settler, page pictures and the two rows only): kept labeler 1's row 22 times, labeler 2's row 17 times, kept a
+  box and rewrote the speech 14 times, dropped 25 (mostly the worse of two boxes on one expression, where the box cut off part of it or took in words, and the other row was kept).
+- Final file `frozen/C/labels/final.jsonl`: 208 expressions on 23 pages (17 pages with no math), none over the 15-per-page cap.
+  It passes `bench.score.read_jsonl(..., frozen=True)`.
+- From the PDF tags alone (`python3 -m data.spoken_tags`, no engine, no finder, no model): 122 of the 208 expressions sit in PDFs
+  with a structure tree, and 0 of 208 are covered by a tag whose Alt or ActualText holds spoken math words. Rows stay outside git
+  in `frozen/C/labels/spoken-tags.jsonl`.
+- Nothing ran the engine, the finder or plain_ai on FROZEN C. The planner orders one scored run after the engine freezes.
+- Box check after settling (glyph positions only, no engine): 4 of the 208 final boxes hold no digit or math sign, so they may sit
+  beside their math (the same slip moved 2 DEV-3 boxes about 30 points). I left them as they are for the planner to decide; ids
+  are in `frozen/C/labels/box-check.jsonl`, outside git.
