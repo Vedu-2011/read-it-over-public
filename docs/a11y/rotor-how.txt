@@ -9,12 +9,12 @@ main:
 heading 1: How it works
 region: Four steps, all inside your browser
 heading 2: Four steps, all inside your browser
-heading 3: Find the marks
-heading 3: Decide how they fit
-heading 3: Check the answer
-heading 3: Write it back
-region: The reader
-heading 2: The reader
+heading 3: Every mark lights up.
+heading 3: The math is found.
+heading 3: Each one is rebuilt, or it says “Can’t tell”.
+heading 3: The words go into the same PDF.
+region: Rules or a model
+heading 2: Rules or a model
 region: Why it says “four fourths”
 heading 2: Why it says “four fourths”
 region: The checker
@@ -22,6 +22,8 @@ heading 2: The checker
 region: “Can’t tell”
 heading 2: “Can’t tell”
 MathMLMath: 
+region: How common this is
+heading 2: How common this is
 region: Test results
 heading 2: Test results
 region: What experts told me, and what I changed

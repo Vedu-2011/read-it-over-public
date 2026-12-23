@@ -39,11 +39,12 @@ for (const path of PAGES) {
   });
 }
 
-test("reduced motion: the fraction snap has no transition", async ({ page }) => {
+test("reduced motion: the hero headline shows at once and no section is pinned", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const durations = await page.locator("[data-testid=snap] *").evaluateAll((els) => els.map((e) => getComputedStyle(e).transitionDuration));
-  for (const d of durations) expect(d.split(",").every((x) => parseFloat(x) <= 0.01)).toBe(true);
+  await expect(page.locator(".hero-line").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.classList.contains("mw"))).toBe(false);
+  await expect(page.locator(".pin-spacer")).toHaveCount(0);
 });
 
 test("the results table shows no numbers until the frozen run", async ({ page }) => {

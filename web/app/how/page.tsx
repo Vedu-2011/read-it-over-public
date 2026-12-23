@@ -4,25 +4,27 @@ import experts from "@/data/experts.json";
 import { MathFrac } from "@/components/MathFrac";
 import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
 import { ExpertNotes, type ExpertData } from "@/components/ExpertNotes";
+import { FILE_SAYS } from "@/lib/hear";
+import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
 
 const STEPS = [
   {
-    name: "Find the marks",
-    body: "I pull every character and every drawn line out of the PDF, with its exact spot and size. A fraction is a 4, a short bar, and another 4 stacked on top of each other.",
+    name: "Every mark lights up.",
+    body: "Inside your browser, I read every letter, digit and line the PDF draws, with its exact spot and size on the page.",
   },
   {
-    name: "Decide how they fit",
-    body: "For each pair of marks the reader decides how they relate: one over the other, a small raised power, side by side, or inside a root. That gives a tree: a fraction with 4 on top and 4 below.",
+    name: "The math is found.",
+    body: "Position rules and a small trained finder pick out which marks are math. On Question 16 that is five fractions.",
   },
   {
-    name: "Check the answer",
-    body: "Before anything is said, a checker tests the tree three ways. If any test fails, the answer is “Can’t tell”.",
+    name: "Each one is rebuilt, or it says “Can’t tell”.",
+    body: "The marks are put back together as a tree: a fraction with 4 on top and 4 below. A checker holds the tree up against the page. If anything doesn’t fit, it asks you instead of guessing.",
   },
   {
-    name: "Write it back",
-    body: "The words go into the same PDF as a tagged formula, in reading order. The page looks exactly the same. A web copy with real math markup comes along too.",
+    name: "The words go into the same PDF.",
+    body: "Each expression gets a Formula tag holding its words, in reading order. The page looks exactly the same. A web copy with real math markup comes along too.",
   },
 ];
 
@@ -32,120 +34,149 @@ const CHECKS = [
   "The words read back to the same math. “four fourths” is turned back into a tree, and it has to match the tree it came from.",
 ];
 
+function Part({ id, label, title, children, testId }: { id: string; label: string; title: string; children: React.ReactNode; testId?: string }) {
+  return (
+    <section id={id} className="how-part" aria-labelledby={`${id}-h`} data-testid={testId}>
+      <p className="how-label" aria-hidden="true">{label}</p>
+      <div className="how-body">
+        <h2 id={`${id}-h`} className="how-h2">{title}</h2>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export default function HowPage() {
   return (
-    <main id="main" className="mx-auto max-w-5xl px-5 pt-10 sm:px-8 sm:pt-14">
-      <h1 className="font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-extrabold">How it works</h1>
-      <p className="mt-3 max-w-[60ch] text-[1.15rem] text-[var(--ink-2)]">
-        A screen reader can only say what the PDF stores. When a worksheet stores <span className="tnum">4? 4</span> instead of a fraction,
-        that’s what a student hears. Read It Over rebuilds the fraction from where the marks sit on the page.
-      </p>
+    <main id="main" className="how">
+      <header className="how-top">
+        <h1 className="how-h1">How it works</h1>
+        <p className="how-lead">
+          A PDF keeps its math as loose characters in the order they were drawn. On New York&rsquo;s released Grade 3 test, the text
+          stored for Question 16 is <q className="how-stored">{FILE_SAYS}</q> Read It Over rebuilds each expression from where its
+          marks sit on the page, and writes the words back into the same file.
+        </p>
+      </header>
 
-      <section aria-labelledby="steps-h" className="mt-14">
-        <h2 id="steps-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">Four steps, all inside your browser</h2>
-        <ol className="flow mt-8" aria-describedby="flow-note">
+      <Part id="steps" label="01" title="Four steps, all inside your browser">
+        <ol className="how-steps">
           {STEPS.map((step, i) => (
-            <li key={step.name} className="flow-step">
-              <span className="flow-num tnum" aria-hidden="true">{i + 1}</span>
-              <h3 className="font-display text-[1.3rem] font-bold">{step.name}</h3>
-              <p className="mt-2 text-[var(--ink-2)]">{step.body}</p>
+            <li key={step.name} className="how-step">
+              <span className="how-n" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3 className="how-h3">{step.name}</h3>
+                <p>{step.body}</p>
+              </div>
             </li>
           ))}
         </ol>
-        <p id="flow-note" className="mt-5 max-w-[60ch] text-[var(--ink-2)]">
-          The whole thing runs in Python inside this tab. Your PDF is never uploaded.
-        </p>
-      </section>
+        <p className="how-quiet">The whole thing runs in Python inside this tab. Your PDF is never uploaded.</p>
+      </Part>
 
-      <section aria-labelledby="reader-h" className="mt-16 max-w-[62ch]">
-        <h2 id="reader-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">The reader</h2>
-        <p className="mt-4">
-          Step two is where the thinking happens. Right now it uses position rules I wrote: is one mark above the other with a bar between
-          them, is a mark raised and smaller, and so on.
+      <Part id="reader" label="02" title="Rules or a model">
+        <p>
+          Step three can be done two ways. By default it uses position rules I wrote: is one mark above another with a bar between them,
+          is a mark raised and smaller, and so on. I also trained a small model to make the same calls from the marks&rsquo; position,
+          size and the lines between them.
         </p>
-        <p className="mt-4">
-          I’m training a small model to make the same decisions from the marks’ position, size and the lines between them. It learns from
-          Massachusetts’ released math tests, which come with descriptions people wrote, like “seven over four”. The model only replaces the
-          rules if it does better on test files it has never seen. If it doesn’t, I’ll say so here.
+        <p>
+          On 108 practice expressions from two files I kept for development (Massachusetts 2024 grade 10 and New York 2023 grade 3),
+          the rules got 59 exactly right and the model 58. The model answers fewer (79 against 90) but is right more often when it does
+          answer (73% against 66%). That is too close to call, so the rules stay the default.
         </p>
-      </section>
+      </Part>
 
-      <section aria-labelledby="say-h" className="mt-16 max-w-[62ch]" data-testid="why-fourths">
-        <h2 id="say-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">Why it says “four fourths”</h2>
-        <p className="mt-4">
-          Massachusetts writes its test fractions with “over”, so I first had it say “four over four”. An expert told me to say fractions
-          the way a teacher does, so I changed it to “four fourths”.
+      <Part id="say" label="03" title="Why it says “four fourths”" testId="why-fourths">
+        <p>
+          Massachusetts writes its test fractions with &ldquo;over&rdquo;, so I first had it say &ldquo;four over four&rdquo;. An expert
+          told me to say fractions the way a teacher does, so I changed it to &ldquo;four fourths&rdquo;.
         </p>
-        <p className="mt-4 text-[var(--ink-2)]">
-          Teachers who want the Massachusetts wording can pick “four over four” on the Fix page. Fractions like 2/1 or x/4 still use “over”.
+        <p className="how-quiet">
+          Teachers who want the Massachusetts wording can pick &ldquo;four over four&rdquo; on the Fix page. Fractions like 2/1 or x/4
+          still use &ldquo;over&rdquo;.
         </p>
-      </section>
+      </Part>
 
-      <section aria-labelledby="checker-h" className="mt-16 max-w-[62ch]">
-        <h2 id="checker-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">The checker</h2>
-        <ul className="mt-4 space-y-4">
+      <Part id="checker" label="04" title="The checker">
+        <ul className="how-list">
           {CHECKS.map((c) => (
-            <li key={c} className="check-item">{c}</li>
+            <li key={c}>{c}</li>
           ))}
         </ul>
-      </section>
+      </Part>
 
-      <section aria-labelledby="cant-h" className="mt-16 max-w-[62ch]">
-        <h2 id="cant-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">“Can’t tell”</h2>
-        <p className="mt-4">
-          A wrong answer read out loud is worse than no answer. So when a check fails, Read It Over doesn’t guess. It shows the teacher a
-          picture of that spot and asks: type what it says, or leave it out. Nothing it isn’t sure of goes into the file unless a person
-          confirms it.
+      <Part id="cant" label="05" title="“Can’t tell”">
+        <p>
+          A wrong answer read out loud is worse than no answer. So when a check fails, Read It Over doesn&rsquo;t guess. It shows the
+          teacher a picture of that spot and asks: type what it says, or leave it out. Nothing it isn&rsquo;t sure of goes into the file
+          unless a person confirms it.
         </p>
-        <p className="mt-4">
-          For example, <MathFrac n="4" d="4" /> passes every check and is written as “four fourths”. A smudge, a symbol it doesn’t know, or
-          a mark left over would send it to “Can’t tell” instead.
+        <p>
+          For example, <MathFrac n="4" d="4" /> passes every check and is written as &ldquo;four fourths&rdquo;. A smudge, a symbol it
+          doesn&rsquo;t know yet (like &pi; on a reference sheet), or a mark left over sends it to &ldquo;Can&rsquo;t tell&rdquo; instead.
         </p>
-      </section>
+      </Part>
 
-      <section aria-labelledby="results-h" className="mt-16">
-        <h2 id="results-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">Test results</h2>
+      <Part id="counted" label="06" title="How common this is">
+        <p className="how-count" aria-hidden="true">
+          133 <span>of 133</span>
+        </p>
+        <p>
+          My detector found 133 math expressions in New York&rsquo;s six released 2023 tests (grades 3 to 8), and all 133 were stored out
+          of order with no spoken label. In 22 Massachusetts test PDFs from 2021 to 2024 it flagged 7 of 681.
+        </p>
+        <p className="how-quiet">
+          These are the detector&rsquo;s own counts. I checked 10 page crops by eye in each file to make sure each one really shows that
+          kind of math. That is not a measure of everything it might miss, and it is not a test with a screen reader.
+        </p>
+      </Part>
+
+      <Part id="results" label="07" title="Test results">
         <ResultsTable data={results as ResultsData} />
-      </section>
+      </Part>
 
-      <ExpertNotes data={experts as ExpertData} />
+      <div className="how-experts">
+        <ExpertNotes data={experts as ExpertData} />
+      </div>
 
-      <section aria-labelledby="sources-h" className="mt-16 max-w-[66ch]">
-        <h2 id="sources-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">Sources</h2>
-        <ul className="mt-4 space-y-4">
+      <Part id="sources" label="08" title="Sources">
+        <ul className="how-list">
           <li>
-            New York State’s released 2023 Grade 3 math test, Question 16. The text stored in the file reads “Which fraction is equivalent to |
-            A B C D | 2 1 2 2 4 1 4 2 | 4? 4”, and the file has no alt text for its math.
+            New York State&rsquo;s released 2023 Grade 3 math test, Question 16. The file has no alt text for its math, and its stored
+            text is in the order shown at the top of this page.
           </li>
           <li>
-            Massachusetts’ released 2022 Grade 3 MCAS math test, whose math has descriptions written by people, such as “seven over four” and
-            “48 divided by 6 equals n”.
+            Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math has descriptions written by people, such as
+            &ldquo;seven over four&rdquo; and &ldquo;48 divided by 6 equals n&rdquo;.
           </li>
           <li>
-            Bell, E. &amp; Silverman, A. (2019). A survey of blind and low-vision youth, <i>Journal of Blindness Innovation and Research</i>, 9(1).
-            About 85% of the 49 students said they got materials late, or couldn’t use what was on the board, at least some of the time.
+            Bell, E. &amp; Silverman, A. (2019). A survey of blind and low-vision youth, <i>Journal of Blindness Innovation and
+            Research</i>, 9(1). About 85% of the 49 students said they got materials late, or couldn&rsquo;t use what was on the board, at
+            least some of the time.
           </li>
-          <li>Diane Brauner, Perkins School for the Blind, “Accessibility of common math worksheet formats”: JAWS reading 5/12 as “512”.</li>
+          <li>Diane Brauner, Perkins School for the Blind, &ldquo;Accessibility of common math worksheet formats&rdquo;: JAWS reading 5/12 as &ldquo;512&rdquo;.</li>
           <li>
             U.S. Department of Justice web accessibility rule for state and local governments, 91 FR 20902 (Federal Register document
             2026-07663): public schools must meet WCAG 2.1 AA by April 2027 or April 2028, depending on size.
           </li>
         </ul>
-      </section>
+      </Part>
 
-      <section id="limits" aria-labelledby="limits-h" className="mt-16 max-w-[66ch] scroll-mt-24">
-        <h2 id="limits-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">What it can’t do yet</h2>
-        <ul className="mt-4 space-y-4">
+      <Part id="limits" label="09" title="What it can’t do yet">
+        <ul className="how-list">
           <li>Scanned pages. If a page is a picture, there are no marks to read, and it says so.</li>
-          <li>Pages that already have tags are left alone, so it won’t undo work someone already did.</li>
+          <li>Pages that already have tags are left alone, so it won&rsquo;t undo work someone already did.</li>
           <li>Graphs, pictures and charts. It reads math expressions, not images.</li>
-          <li>The sound on the home page is a synthetic voice reading the file’s text. It is not a recording of a screen reader.</li>
           <li>
-            States also make separate accessible editions of their live tests. This is about the public practice PDFs teachers download and
-            hand out.
+            The sound on the home page is my computer&rsquo;s synthetic voice reading the file&rsquo;s text. I have not tried a screen
+            reader on these files yet.
+          </li>
+          <li>
+            States also make separate accessible editions of their live tests. This is about the public practice PDFs teachers download
+            and hand out.
           </li>
         </ul>
-      </section>
+      </Part>
     </main>
   );
 }

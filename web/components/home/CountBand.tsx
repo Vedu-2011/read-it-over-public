@@ -30,7 +30,7 @@ export function CountBand() {
   return (
     <section ref={root} className="cb" data-dark aria-labelledby="cb-title">
       <h2 id="cb-title" className="sr-only">
-        {FLAGGED} of {FOUND} math expressions in New York&rsquo;s six released 2023 tests had no spoken label
+        {FLAGGED} of {FOUND} math expressions my detector found in New York&rsquo;s six released 2023 tests were stored out of order with no spoken label
       </h2>
       <div className="cb-fit" aria-hidden="true">
         <p className="cb-line">
@@ -40,13 +40,13 @@ export function CountBand() {
       </div>
       <div className="cb-under">
         <p className="cb-say">
-          math expressions my checker found in New York&rsquo;s six released 2023 tests, grades 3 to 8, with no spoken label.
+          math expressions my detector found in New York&rsquo;s released 2023 tests, grades 3 to 8, were stored out of order, with no spoken label.
         </p>
         <p className="cb-src">
           <span className="cb-src-k">Source</span>
-          My own run of the checker on the six PDFs, with 10 page crops checked by eye in each file. These are the
-          checker&rsquo;s counts, not a measure of everything it might miss, and not a test with a screen reader.{" "}
-          <a href="/how/#results">How I counted</a>
+          My own run of my detector on the six PDFs, with 10 page crops checked by eye in each file. These are the
+          detector&rsquo;s counts, not a measure of everything it might miss, and not a test with a screen reader.{" "}
+          <a href="/how/#counted">How I counted</a>
         </p>
       </div>
     </section>
