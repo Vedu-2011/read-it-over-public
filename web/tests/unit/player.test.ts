@@ -305,6 +305,19 @@ describe("the line shown at the finish", () => {
     const x = pickExample([line("× 3 6")], [line("blank times three sixths")])!;
     expect([text(x.said), text(x.says)]).toEqual(["× 3 6", "blank times three sixths"]);
   });
+  it("leaves off a question number that sits at an end of both sides, so only the math moves", () => {
+    const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];
+    const num = { text: "16", page: 1, rect: at(0), start: 0 };
+    const ask = { text: "Which fraction is equivalent to", page: 1, rect: at(1), start: 0 };
+    const math = (text: string) => ({ text, page: 1, rect: at(2), mathId: "m", start: 0 });
+    const line = (pieces: { text: string; page: number; rect: [number, number, number, number]; start: number }[]) => ({ page: 1, text: "", pieces });
+    const x = pickExample([line([ask, math("4 4"), num])], [line([num, ask, math("four fourths")])])!;
+    expect([text(x.said), text(x.says)]).toEqual(["Which fraction is equivalent to 4 4", "Which fraction is equivalent to four fourths"]);
+    // a number inside the sentence stays
+    const mid = { text: "has 16 apples and", page: 1, rect: at(1), start: 0 };
+    const y = pickExample([line([mid, math("4 4")])], [line([mid, math("four fourths")])])!;
+    expect(text(y.says)).toBe("has 16 apples and four fourths");
+  });
   it("cuts a long line to the same words on both sides, whatever order the file stores them in", () => {
     const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];
     const words = (n: string, x: number) => ({ text: Array.from({ length: 20 }, (_, i) => `${n}${i}`).join(" "), page: 1, rect: at(x), start: 0 });

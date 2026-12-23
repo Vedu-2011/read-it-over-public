@@ -75,7 +75,7 @@ function usePageInView(): number {
 
 const KEY: [MarkKind, string][] = [
   ["math", "Math read"],
-  ["needs", "Needs you"],
+  ["needs", "Can't tell"],
   ["picture", "Picture"],
   ["failed", "Couldn't read"],
   ["none", "No math"],

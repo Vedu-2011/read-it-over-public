@@ -235,12 +235,23 @@ function toParts(line: Token[], keep: Set<string>): Part[] {
   return parts;
 }
 
+/** A question number ("16", "3.") at an end of the line on both sides: the file stores it after the question and reads it
+ *  before, so it would look like a change. It is left off both sides, so only the math moves. */
+const QUESTION_NUMBER = /^\(?\d{1,3}[.)]?$/;
+function dropEdgeNumbers(a: Token[], b: Token[]): [Token[], Token[]] {
+  const ends = (ts: Token[]) => new Set([ts[0], ts[ts.length - 1]].flatMap((t) => (t && !t.math && QUESTION_NUMBER.test(t.text) ? t.key : [])));
+  const inA = ends(a);
+  const both = new Set([...ends(b)].filter((k) => inA.has(k)));
+  const keep = (ts: Token[]) => ts.filter((t) => !both.has(t.key));
+  return [keep(a), keep(b)];
+}
+
 /** The line that shows the fix best: the one the teacher just answered, or else the one that reads most like a sentence.
  *  Both sides hold the same words of the page: `said` in the order the file stores them, `says` the way it reads now.
  *  A line with a "Can't tell" still open is never used, and neither is a page in `skip`: its file already says something
  *  else than its printed text (it has its own reading tags), so I can't show what it said. */
 export function pickExample(today: Line[], fixed: Line[], answered: string[] = [], skip: number[] = []): Example | null {
-  let best: { score: number; page: number; now: Token[]; own: Piece[]; keep: Set<string> } | null = null;
+  let best: { score: number; page: number; now: Token[]; own: Token[]; keep: Set<string> } | null = null;
   for (const line of fixed) {
     const ids = line.pieces.flatMap((p) => p.mathId ?? []);
     if (!ids.length || skip.includes(line.page) || line.pieces.some((p) => p.unsure)) continue;
@@ -250,15 +261,15 @@ export function pickExample(today: Line[], fixed: Line[], answered: string[] = [
     const own = today.filter((l) => l.page === line.page).flatMap((l) => l.pieces.filter((p) => here.has(pieceKey(p))));
     const changed = own.some((p) => p.mathId && line.pieces.some((q) => q.mathId === p.mathId && q.text !== p.text));
     if (!changed) continue;
-    const now = tokens(shown);
+    const [now, ownTokens] = dropEdgeNumbers(tokens(shown), tokens(own));
     const keep = nearMath(now);
     const plain = line.pieces.filter((p) => !p.mathId).flatMap((p) => p.text.match(/[a-z]{2,}/gi) ?? []).length;
     const typed = Math.max(...ids.map((id) => answered.indexOf(id)));
     const cut = now.some((t) => !keep.has(t.key));
     const score = (typed + 1) * 100 + Math.min(plain, FULL_SENTENCE) - (ids.length > 2 ? 2 : 0) - (cut ? 3 : 0);
-    if (!best || score > best.score) best = { score, page: line.page, now, own, keep };
+    if (!best || score > best.score) best = { score, page: line.page, now, own: ownTokens, keep };
   }
-  return best && { page: best.page, said: toParts(tokens(best.own), best.keep), says: toParts(best.now, best.keep) };
+  return best && { page: best.page, said: toParts(best.own, best.keep), says: toParts(best.now, best.keep) };
 }
 
 /** Which piece of a line holds a character offset. */

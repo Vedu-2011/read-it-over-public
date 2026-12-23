@@ -130,7 +130,7 @@ function mathLabel(r: Reading, answer?: string): string {
 /** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
 const DRAW_AHEAD = "1200px 0px";
 
-/** How big the "Needs a person" tag on a drawing is, on a page this wide (its type grows with the page). */
+/** How big the "Check by hand" tag on a drawing is, on a page this wide (its type grows with the page). */
 const tagSize = (pageWidth: number) => {
   const type = Math.max(12, pageWidth * 0.017);
   return { width: type * 9, height: type * 1.65 + 4 };
@@ -343,7 +343,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           const at = tag.spots[tagSpots[k] ?? 0] ?? tag.spots[0];
           return (
             <span key={k} className="pl-drawing-tag" style={{ top: `${at.top}%`, ...(at.end ? { right: `${100 - at.left - at.width}%` } : { left: `${at.left}%` }) }} data-testid="drawing-tag">
-              Needs a person
+              Check by hand
             </span>
           );
         })}

@@ -970,9 +970,7 @@
   bottom: calc(10px + env(safe-area-inset-bottom));
   padding: 10px;
   border-radius: 14px;
-  background: color-mix(in oklab, var(--paper) 86%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--paper);
   box-shadow: 0 18px 40px -16px color-mix(in oklab, var(--night) 40%, transparent);
 }
 .pl-dock {
@@ -1254,8 +1252,8 @@
   outline-offset: 4px;
 }
 .pl-need[data-done] {
-  background: color-mix(in oklab, var(--cobalt) 7%, var(--paper));
-  box-shadow: none;
+  background: var(--paper-2);
+  box-shadow: 0 20px 40px -30px color-mix(in oklab, var(--night) 40%, transparent);
 }
 /* the marks are the biggest thing on the card: nobody should have to lean in to answer */
 .pl-need-crop {
@@ -1468,11 +1466,9 @@
   display: grid;
   gap: clamp(20px, 3vw, 36px);
 }
-@media (min-width: 1024px) {
-  .pl-band-top {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-  }
+/* the line first, the numbers right under it: one column, read top to bottom */
+.pl-band-top {
+  max-width: 1100px;
 }
 /* one line of this file, both ways: persimmon is what it said, paper is what it says now */
 .pl-pair {
@@ -1542,13 +1538,31 @@
   color: var(--paper);
 }
 .pl-band-say {
-  max-width: 20ch;
-  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  max-width: 24ch;
+  font-size: clamp(2rem, 3.8vw, 3.6rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.05em;
   color: var(--paper);
   text-wrap: balance;
+}
+/* what still needs a person: its own line, smaller, in the "needs you" color */
+.pl-band-rest {
+  display: block;
+  margin-top: 0.4em;
+  font-size: 0.6em;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--persimmon-soft);
+}
+/* a PDF with its own reading tags has no before and after to show: the reason stands where the pair would */
+.pl-band-note {
+  max-width: 52ch;
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  color: var(--paper);
 }
 /* the commas are for the sentence a screen reader hears; the eye gets three columns */
 .pl-sep {
@@ -1755,10 +1769,11 @@
   }
 }
 
-/* Phone: the headline stands at the bottom of the screen, by the thumb, with open paper above it. */
+/* Phone: the headline starts near the top, the drop tile right under it, so the first screen is never half empty. */
 @media (max-width: 699px) {
   .pl-hero {
-    justify-content: flex-end;
+    justify-content: flex-start;
+    padding-top: clamp(20px, 5svh, 48px);
     padding-bottom: clamp(40px, 9svh, 96px);
   }
 }

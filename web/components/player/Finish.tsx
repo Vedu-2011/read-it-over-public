@@ -70,6 +70,18 @@ export function drawingNote(ds: Standing["drawings"]): string {
   return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. A person needs to describe ${them(kinds.length)}.`;
 }
 
+/** The big line in two sizes: what is done, then (smaller, on its own line) what still needs a person. */
+export function splitSay(say: string): [string, string] {
+  const at = say.indexOf(". ");
+  return at < 0 ? [say, ""] : [say.slice(0, at + 1), say.slice(at + 2)];
+}
+
+/** Why a PDF with its own reading tags gets the web copy only. */
+function taggedWords(s: Standing): string {
+  const web = s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`;
+  return `This PDF came with its own reading tags, and I don't write over those yet. So I can't put the math into this PDF. ${web}`;
+}
+
 /** A piece of math this short ("2 2", "four fourths") never breaks across two lines; a longer one may, so it fits a phone. */
 const MARK_WHOLE_CHARS = 18;
 
@@ -99,17 +111,24 @@ export function Finish(p: FinishProps) {
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
   const check = p.reading ? [] : pagesToCheck(s);
   const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
+  const [lead, rest] = splitSay(say);
   // "0 left for you" over a list of pages to check reads as "all done": the pages get their own number instead
   const showLeft = s.left > 0 || check.length === 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
-  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.tagged.length > 0;
+  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagged.length) > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
         <div className="pl-band-top">
           <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
-            {say}
+            {lead}
+            {rest && (
+              <>
+                {" "}
+                <span className="pl-band-rest">{rest}</span>
+              </>
+            )}
           </h2>
           <p className="pl-count" data-testid="count" data-n={2 + Number(showLeft) + Number(check.length > 0)}>
             <span className="pl-stat">
@@ -126,11 +145,16 @@ export function Finish(p: FinishProps) {
             {showLeft && check.length > 0 && " "}
             {check.length > 0 && (
               <span className="pl-stat" data-left data-testid="count-check">
-                <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check<span className="pl-sep">.</span>
+                <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check by hand<span className="pl-sep">.</span>
               </span>
             )}
           </p>
         </div>
+        {s.allTagged && !p.reading && (
+          <p className="pl-band-note" data-testid="note-tagged">
+            {taggedWords(s)}
+          </p>
+        )}
         {x && (
           <div className="pl-pair" role="group" aria-label={`One line from page ${x.page}, before and after`} data-testid="pair">
             <Sentence label="The file said" parts={x.said} />
@@ -187,12 +211,6 @@ export function Finish(p: FinishProps) {
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">
-          {s.allTagged && (
-            <li data-testid="note-tagged">
-              This PDF came with its own reading tags, and I don&apos;t write over those yet. So I can&apos;t put the math into this PDF.{" "}
-              {s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`}
-            </li>
-          )}
           {someWebOnly && (
             <li data-testid="note-partly">
               {s.inPdf} of the {s.read} pieces are in the fixed PDF. The web copy has all {s.read}.
