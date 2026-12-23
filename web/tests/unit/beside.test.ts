@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { besideMath, placeStyle, viewOf } from "@/components/player/beside";
+import { besideMath, clearBeside, placeStyle, viewOf } from "@/components/player/beside";
 import { CAMERA_REST, type Box } from "@/components/player/pages";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
@@ -76,5 +76,55 @@ describe("words beside the math stay inside the frame", () => {
     const v = viewOf(null, { x: -50, y: -100, s: 2 });
     expect(v.top).toBeGreaterThan(50);
     expect(v.bottom).toBeLessThan(100);
+  });
+});
+
+describe("words on the paper never cover print", () => {
+  const math = box(40, 40, 6, 4);
+  const big = { width: 20, height: 9 };
+  const slim = { width: 16, height: 4 };
+
+  it("take the biggest size that is clear, on the right first", () => {
+    expect(clearBeside(math, [big, slim], [math], FULL_VIEW, 2)).toEqual({ size: 0, place: { side: "right", x: 48, maxWidth: null } });
+  });
+
+  it("get smaller when the big size would reach the row above", () => {
+    const above = box(10, 35.5, 80, 3.5);
+    expect(clearBeside(math, [big, slim], [above], FULL_VIEW, 2)?.size).toBe(1);
+  });
+
+  it("go left when the right side is taken, by another row or by the math's own line", () => {
+    for (const taken of [box(47, 45, 40, 3), box(47, 40.5, 40, 3)])
+      expect(clearBeside(math, [big], [taken], FULL_VIEW, 2)?.place).toEqual({ side: "left", x: 38, maxWidth: null });
+  });
+
+  it("hang over the math in the middle of a line, or under it when the row above is close", () => {
+    const line = [box(5, 40.5, 34, 3), box(47, 40.5, 2, 3)]; // "Which fraction is equivalent to" 4/4 "?"
+    expect(clearBeside(math, [slim], line, FULL_VIEW, 2)?.place).toEqual({ side: "above", x: 40, maxWidth: null });
+    expect(clearBeside(math, [slim], [...line, box(0, 35, 100, 3)], FULL_VIEW, 2)?.place.side).toBe("below");
+    // at the right edge they start further left, so they stay whole in the frame
+    expect(clearBeside(math, [slim], line, { left: 0, right: 50 }, 2)?.place).toEqual({ side: "above", x: 34, maxWidth: null });
+  });
+
+  it("end where the math ends near the right side of the page, zoomed in or not", () => {
+    const late = box(80, 40, 6, 4);
+    const line = [box(5, 40.5, 74, 3), box(87, 40.5, 2, 3)];
+    for (const view of [FULL_VIEW, { left: 20, right: 90 }])
+      expect(clearBeside(late, [slim], line, view, 2)?.place).toEqual({ side: "above", x: 70, maxWidth: null });
+  });
+
+  it("never jump past a mark that follows the math, however much room is behind it", () => {
+    const line = [box(5, 40.5, 34, 3), box(46.5, 40.5, 1, 3)];
+    expect(clearBeside(math, [slim], line, FULL_VIEW, 2)?.place.side).toBe("above");
+  });
+
+  it("do not mistake the math's own marks for print in the way", () => {
+    expect(clearBeside(math, [big], [box(41, 40.2, 4, 1.8), box(41, 42, 4, 1.8)], FULL_VIEW, 2)?.place.side).toBe("right");
+  });
+
+  it("stay off the paper when nothing is clear or nothing fits the frame", () => {
+    const rows = [box(0, 36, 100, 3), box(0, 45, 100, 3)];
+    expect(clearBeside(math, [big], rows, FULL_VIEW, 2)).toBeNull();
+    expect(clearBeside(math, [{ width: 120, height: 4 }], [], FULL_VIEW, 2)).toBeNull();
   });
 });

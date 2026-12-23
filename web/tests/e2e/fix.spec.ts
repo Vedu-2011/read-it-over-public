@@ -25,7 +25,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   await stubSpeech(page);
 
   await page.goto("/fix/");
-  await expect(page.getByRole("heading", { level: 1, name: "Drop a worksheet." })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: "Fix the math in a worksheet PDF" })).toHaveCount(1);
   await tabTo(page, "sample");
   const t0 = Date.now();
   await page.keyboard.press("Enter");
@@ -54,7 +54,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 can't tell.");
   // One line of this file both ways, above the downloads.
   await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
   await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
@@ -71,14 +71,11 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   for (const h of hosts) expect([origin, "cdn.jsdelivr.net"]).toContain(h);
 });
 
-test("play reads the page; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {
+test("the New York page plays at once; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {
   await stubSpeech(page);
   await page.goto("/fix/");
   await page.getByTestId("sample").click();
-  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
-
-  await page.getByTestId("play").click();
-  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause");
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause"); // nobody pressed play
   await expect.poll(async () => (await spoken(page)).join(" "), { timeout: 20_000 }).toContain("four fourths");
   await expect(page.locator(".pl-math[data-now]")).toHaveCount(1);
 
@@ -126,7 +123,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 read out loud, 1 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 read out loud, 1 can't tell.");
 
   // Enter on the glowing mark takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
@@ -139,7 +136,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 can't tell.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
@@ -218,13 +215,26 @@ async function cutOff(page: Page, sel: string, within: string | null) {
   );
 }
 
+/** Every tag or bubble that lies over math on another row, as "words over words" lines. */
+async function onOtherMath(page: Page) {
+  return page.evaluate(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>("[data-box]")].map((el) => el.getBoundingClientRect());
+    return [...document.querySelectorAll<HTMLElement>(".pl-tag, .pl-bubble")].flatMap((el) => {
+      const t = el.getBoundingClientRect();
+      const middle = t.top + t.height / 2;
+      const hit = boxes.filter((b) => (b.bottom < middle || b.top > middle) && b.left < t.right - 1 && b.right > t.left + 1 && b.top < t.bottom - 3 && b.bottom > t.top + 3);
+      return hit.length ? [`"${el.textContent}" covers math on another row`] : [];
+    });
+  });
+}
+
 for (const [width, height] of [
   [375, 812],
   [1366, 768],
   [1440, 810],
   [1920, 1080],
 ]) {
-  test(`at ${width}x${height} the headline fits the window and every lit tag stays on its paper`, async ({ page }) => {
+  test(`at ${width}x${height} the headline fits the window and every tag stays on its paper and off the other rows`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(silentVoice, { pace: "calm" as const }); // slow enough that each lit bubble stays up to be measured
     await page.goto("/fix/");
@@ -237,9 +247,11 @@ for (const [width, height] of [
       if (mode === "today") await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click();
       for (const math of await page.getByTestId("math").all()) {
         await math.click();
-        await expect(page.locator(".pl-bubble")).toHaveCount(1);
+        // the words are always in the caption; on the paper too, when there is room beside the math
+        await expect(page.getByTestId(width < 1024 ? "caption-dock" : "caption")).toContainText(/\S/);
         await page.waitForTimeout(350); // the lit bubble grows in
         expect(await cutOff(page, ".pl-tag, .pl-bubble", ".pl-page")).toEqual([]);
+        expect(await onOtherMath(page)).toEqual([]);
       }
     }
   });

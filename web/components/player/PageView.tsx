@@ -5,7 +5,7 @@ import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
 import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
-import { besideMath, clearBeside, placeStyle, textPx, viewOf, type View } from "./beside";
+import { besideMath, clearBeside, placeStyle, textPx, viewOf, wordsBox, type View } from "./beside";
 
 export interface Drawing {
   bbox: Rect;
@@ -290,8 +290,22 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   // the words beside the math measure themselves against what the frame shows right now, so none is cut at its edge
   const view = viewOf(crop, cam);
   const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;
-  /** everything printed here, so the words beside the math never lie over another row */
+  /** everything printed here, so the words beside the math never lie over any of it */
   const print = useMemo(() => [...marks.map((it) => boxOf(info, itemRect(it), 0)), ...drawn.map((d) => d.box)], [marks, info, drawn]);
+
+  /** where each piece's words go; each keeps off the print and off the words already placed */
+  const tagSpotsHere: Record<string, ReturnType<typeof clearBeside>> = {};
+  if (p.tags && drawnWidth) {
+    const taken = [...print];
+    const height = tagHeight(pageW, sheetH);
+    p.readings.forEach((r, k) => {
+      const words = p.tags?.[r.id];
+      if (!words) return;
+      const width = tagWidth(words, p.tagMode, pageW, drawnWidth);
+      const spot = (tagSpotsHere[r.id] = clearBeside(mathBoxes[k], [{ width, height }], taken, view, TAG_GAP_PCT));
+      if (spot) taken.push(wordsBox(spot.place, mathBoxes[k], width, height));
+    });
+  }
 
   return (
     <div ref={leaf} className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
@@ -382,7 +396,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             const words = p.tags?.[r.id];
             if (!words || nowHere?.mathId === r.id) return null;
             const b = boxOf(info, r.bbox, MATH_PAD_PT);
-            const spot = drawnWidth ? clearBeside(b, [{ width: tagWidth(words, p.tagMode, pageW, drawnWidth), height: tagHeight(pageW, sheetH) }], print, view, TAG_GAP_PCT) : null;
+            const spot = tagSpotsHere[r.id];
             if (drawnWidth && !spot) return null;
             const at = spot?.place;
             return (

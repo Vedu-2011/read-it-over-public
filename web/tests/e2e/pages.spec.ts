@@ -209,7 +209,7 @@ test("the page map on a phone: Pages opens it by the thumb, a tap goes there and
   await expect(map).toHaveCount(0);
   await expect(open).toBeFocused();
   await open.tap();
-  await map.getByRole("button", { name: "Page 3, a picture" }).tap();
+  await map.getByRole("button", { name: "Page 3, a picture, check by hand" }).tap();
   await expect(map).toHaveCount(0);
   await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
@@ -253,7 +253,7 @@ test("a thumb does all of it at 390: land on the math, answer, both sentences, t
   expect(await small()).toEqual([]);
 
   await page.getByTestId("open-map").tap();
-  await page.getByTestId("map-dock").getByRole("button", { name: /needs you/ }).first().tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /can't tell/ }).first().tap();
   await page.getByTestId("jump-needs").tap();
   const need = page.getByTestId("need").first();
   await need.getByTestId("type-answer").tap();

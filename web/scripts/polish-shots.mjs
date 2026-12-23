@@ -37,6 +37,10 @@ async function cutOff(page, where) {
       if (paper && (r.right > paper.right + 1 || r.left < paper.left - 1)) out.push(`${label} past the paper (${Math.round(r.right)} > ${Math.round(paper.right)})`);
       if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== "visible") out.push(`${label} clipped inside itself`);
     }
+    for (const el of document.querySelectorAll(".pl-need-marks, .pl-need-row, .pl-need-words")) {
+      const [r, box] = [el.getBoundingClientRect(), (el.closest(".pl-need-crop") ?? el.closest(".pl-need")).getBoundingClientRect()];
+      if (r.right > box.right + 1 || r.left < box.left - 1) out.push(`${el.className} past its card (${Math.round(r.left)}..${Math.round(r.right)} of ${Math.round(box.left)}..${Math.round(box.right)})`);
+    }
     return out;
   });
   for (const f of found) report.cut.push(`${where}: ${f}`);

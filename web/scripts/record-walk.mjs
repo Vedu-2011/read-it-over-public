@@ -59,7 +59,6 @@ await until(39); await press("fix-cta");
 await page.waitForURL("**/fix/");
 const opened = Date.now();
 await page.waitForTimeout(1800); await press("sample");
-await page.waitForTimeout(1200); await press("play");
 await page.waitForFunction(() => document.querySelector(".pl-caption-word")?.textContent);
 const firstWords = ((Date.now() - opened) / 1000).toFixed(1);
 at(`first words, ${firstWords} s after /fix opened`);

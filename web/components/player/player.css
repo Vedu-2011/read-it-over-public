@@ -1410,6 +1410,7 @@
 /* the marks are the biggest thing on the card: nobody should have to lean in to answer */
 .pl-need-crop {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the card, however long the marks are */
   place-items: center;
   min-height: 150px;
   padding: clamp(6px, 1.6vw, 20px);

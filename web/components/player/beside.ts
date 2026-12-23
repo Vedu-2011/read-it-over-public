@@ -68,25 +68,52 @@ export function besideMath(math: Box, width: number, view: View, gap: number, he
 /** Only this much of the words' height may brush a row above or below, so type set close together is not called covered. */
 const BRUSH = 0.12;
 
-/** The first of these sizes (biggest first) that fits beside the math on one line without lying over another row of print,
- *  and where it goes. Null when none does: then the page stays readable, and the caption has the words in full.
- *  `print` = the boxes of everything printed on the page; what stands on the math's own line may be covered. */
+/** Words hung over or under the math leave this share of their height free between the two (0.3em in player.css). */
+const HANG = 0.25;
+
+/** The first of these sizes (biggest first) that fits on one line near the math without lying over any print, and where it
+ *  goes: right of the math, left of it, over it, or under it. Null when nowhere is free: then the page stays readable, and
+ *  the caption has the words in full. `print` = the boxes of everything printed on the page, the math's own marks too. */
 export function clearBeside(math: Box, sizes: { width: number; height: number }[], print: Box[], view: View, gap: number): { size: number; place: Place } | null {
   const end = math.left + math.width;
   const bottom = math.top + math.height;
   const middle = math.top + math.height / 2;
-  const otherRows = print.filter((b) => {
-    const at = b.top + b.height / 2;
-    return at < math.top || at > bottom;
+  const others = print.filter((b) => {
+    const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+    return x < math.left || x > end || y < math.top || y > bottom;
   });
+  const free = (left: number, top: number, width: number, height: number) => {
+    const brush = height * BRUSH;
+    return (
+      left >= view.left &&
+      left + width <= view.right &&
+      !others.some((b) => b.left < left + width && b.left + b.width > left && b.top < top + height - brush && b.top + b.height > top + brush)
+    );
+  };
+  // beside the math at any size comes before hanging over or under it
   for (const [size, { width, height }] of sizes.entries()) {
-    const reach = (height / 2) * (1 - 2 * BRUSH);
-    const near = otherRows.filter((b) => b.top < middle + reach && b.top + b.height > middle - reach);
-    const free = (left: number) => left >= view.left && left + width <= view.right && !near.some((b) => b.left < left + width && b.left + b.width > left);
-    if (free(end + gap)) return { size, place: { side: "right", x: end + gap, maxWidth: null } };
-    if (free(math.left - gap - width)) return { size, place: { side: "left", x: math.left - gap, maxWidth: null } };
+    const top = middle - height / 2;
+    // the gap is free too: words past a "?" would look like they belong to something else
+    if (free(end, top, width + gap, height)) return { size, place: { side: "right", x: end + gap, maxWidth: null } };
+    if (free(math.left - gap - width, top, width + gap, height)) return { size, place: { side: "left", x: math.left - gap, maxWidth: null } };
+  }
+  for (const [size, { width, height }] of sizes.entries()) {
+    // near the right side the words end where the math ends, so they hold still while the camera moves
+    const start = math.left + math.width / 2 > 50 ? end - width : math.left;
+    const x = Math.max(view.left, Math.min(start, view.right - width));
+    const hung = height * (1 + HANG);
+    if (math.top - hung >= (view.top ?? 0) && free(x, math.top - hung, width, height)) return { size, place: { side: "above", x, maxWidth: null } };
+    if (bottom + hung <= (view.bottom ?? 100) && free(x, bottom + height * HANG, width, height)) return { size, place: { side: "below", x, maxWidth: null } };
   }
   return null;
+}
+
+/** The box one line of words takes up at a Place. */
+export function wordsBox(p: Place, math: Box, width: number, height: number): Box {
+  const left = p.side === "left" ? p.x - width : p.x;
+  if (p.side === "above") return { left, top: math.top - height * (1 + HANG), width, height };
+  if (p.side === "below") return { left, top: math.top + math.height + height * HANG, width, height };
+  return { left, top: math.top + math.height / 2 - height / 2, width, height };
 }
 
 /** The CSS for a Place: left or right edge, the line it sits on, and the width it may take. */
