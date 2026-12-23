@@ -2,6 +2,7 @@
 engine say something wrong:
 
 - A small box painted over only part of a letter: two white specks over the upright of a + leave a minus sign.
+- A pen line drawn across only part of a letter: a short white stroke over the upright of a + does the same.
 - A letter painted in the same colour as the band under it: grey text on a grey band cannot be seen.
 
 Each one only makes the reader unsure of a letter; none of them changes what is read.
@@ -57,3 +58,33 @@ def same_colour(text_lum: dict[int, float], centres: dict[int, tuple[float, floa
 def _holds(fill, x: float, y: float) -> bool:
     polys, even_odd = fill[3], fill[4]
     return polys is None or ink._inside_polys((x, y), polys, even_odd)
+
+
+def stroke_hides(a: tuple[float, float], b: tuple[float, float], pen: float, letter: Box) -> bool:
+    """Does a pen line from a to b, this wide, run over a real share of the letter's ink box?"""
+    lw, lh = letter[2] - letter[0], letter[3] - letter[1]
+    need = PART_MIN * min(lw, lh)
+    if lw <= 0 or lh <= 0 or pen < need:
+        return False
+    half = pen / 2
+    return _clipped_length(a, b, (letter[0] - half, letter[1] - half, letter[2] + half, letter[3] + half)) >= need
+
+
+def _clipped_length(a, b, box: Box) -> float:
+    """Length of the part of segment a-b inside box (Liang-Barsky)."""
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, ax - box[0]), (dx, box[2] - ax), (-dy, ay - box[1]), (dy, box[3] - ay)):
+        if p == 0:
+            if q < 0:
+                return 0.0
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return 0.0
+    return (t1 - t0) * (dx * dx + dy * dy) ** 0.5

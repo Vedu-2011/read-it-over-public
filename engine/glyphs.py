@@ -261,6 +261,7 @@ class _Walker:
         mc_stack: list[tuple[int | None, str | None]] = []
         tm = tlm = IDENTITY
         path: list[list[tuple[float, float]]] = []
+        flat: list[list[tuple[float, float]]] = []
         path_start: int | None = None
         clip_next = False
 
@@ -366,14 +367,15 @@ class _Walker:
                 elif op in (b"m", b"l", b"c", b"v", b"y", b"re", b"h"):
                     if path_start is None:
                         path_start = index
-                    self._build_path(op, operands, gs.ctm, path)
+                    self._build_path(op, operands, gs.ctm, path, flat)
                 elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
-                    self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index)
+                    self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index,
+                                flat)
                     self._clip(path, gs, clip_next)
-                    path, path_start, clip_next = [], None, False
+                    path, flat, path_start, clip_next = [], [], None, False
                 elif op == b"n":
                     self._clip(path, gs, clip_next)
-                    path, path_start, clip_next = [], None, False
+                    path, flat, path_start, clip_next = [], [], None, False
                 elif op in (b"W", b"W*"):
                     clip_next = op            # the path becomes the clip when it is next painted or ended
                 elif op == b"sh":
@@ -503,23 +505,34 @@ class _Walker:
         return tm
 
     @staticmethod
-    def _build_path(op: bytes, operands, ctm: Matrix, path: list) -> None:
+    def _build_path(op: bytes, operands, ctm: Matrix, path: list, flat: list) -> None:
+        """path keeps a curve's control points (its outer bounds); flat follows the curve itself, for pen lines."""
         vals = [_num(v) for v in operands]
         if op == b"m":
             path.append([apply(ctm, vals[0], vals[1])])
+            flat.append(list(path[-1]))
         elif op == b"re":
             x, y, w, h = vals
             path.append([apply(ctm, x, y), apply(ctm, x + w, y), apply(ctm, x + w, y + h), apply(ctm, x, y + h)])
+            flat.append(path[-1] + [path[-1][0]])     # a rectangle is a closed path
         elif op == b"h":
             if path and path[-1]:
                 path[-1].append(path[-1][0])
+                flat[-1].append(flat[-1][0])
         else:
             if not path:
                 path.append([])
+                flat.append([])
             pts = [apply(ctm, vals[k], vals[k + 1]) for k in range(0, len(vals), 2)]
+            start = flat[-1][-1] if flat[-1] else pts[0]
             path[-1].extend(pts)
+            if op == b"v":
+                pts = [start] + pts
+            elif op == b"y":
+                pts = pts + [pts[-1]]
+            flat[-1].extend(_bezier(start, *pts) if len(pts) == 3 else pts)
 
-    def _paint(self, op: bytes, path, gs: _GState, ref: OpRef, start: int) -> None:
+    def _paint(self, op: bytes, path, gs: _GState, ref: OpRef, start: int, flat=None) -> None:
         points = [p for sub in path for p in sub]
         if not points:
             return
@@ -542,7 +555,7 @@ class _Walker:
         if not self.layer_off:
             self._paint_clip_glyphs(gs, ref)
         if stroked and not self.layer_off and gs.stroke_alpha > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip):
-            self._stroke_cover(path, pen)
+            self._stroke_cover(flat or path, pen, closed=op in (b"s", b"b", b"b*"))
         kind, thickness = _kind(w, h, stroked, len(points), pen)
         if kind is None:
             self.out.drawn.append(Line(kind="big", bbox=(x0, y0, x1, y1), thickness=pen, points=tuple(points), op=ref,
@@ -608,20 +621,28 @@ class _Walker:
         if not ink.is_plain_rect(polys):
             gs.outlines = gs.outlines + (ink.outline(polys, clip_next == b"W*"),)
 
-    def _stroke_cover(self, path, pen: float) -> None:
-        """A thick stroked line over the middle of a glyph hides it, whatever its colour (a white pen over a digit)."""
-        if pen < COVER_MIN:
-            return
+    def _stroke_cover(self, path, pen: float, closed: bool) -> None:
+        """A thick stroked line over the middle of a glyph hides it, whatever its colour (a white pen over a digit).
+        A pen line over only part of a letter's ink can change its shape (a short white stroke over the upright of
+        a + leaves a minus sign), so that counts too."""
         segments = []
         for sub in path:
-            pts = sub + [sub[0]] if len(sub) >= 3 else sub
+            pts = sub + [sub[0]] if closed and len(sub) >= 3 else sub
             segments += list(zip(pts, pts[1:]))
-        for g in self.out.glyphs:
+        if not segments:
+            return
+        x0, y0, x1, y1 = _bbox([p for sub in path for p in sub])
+        x0, y0, x1, y1 = x0 - pen, y0 - pen, x1 + pen, y1 + pen
+        for g, ink_box in zip(self.out.glyphs, self.ink_boxes):
             gx0, gy0, gx1, gy1 = g.bbox
-            if pen < 0.5 * min(gx1 - gx0, gy1 - gy0):
+            ux0, uy0, ux1, uy1 = _union(g.bbox, ink_box) if ink_box is not None else g.bbox
+            if ux1 < x0 or ux0 > x1 or uy1 < y0 or uy0 > y1 or g.i in self.out.covered:
                 continue
             centre = ((gx0 + gx1) / 2, (gy0 + gy1) / 2)
-            if any(ink.near_segment(centre, a, b, pen / 2) for a, b in segments):
+            if pen >= COVER_MIN and pen >= 0.5 * min(gx1 - gx0, gy1 - gy0) and \
+                    any(ink.near_segment(centre, a, b, pen / 2) for a, b in segments):
+                self.out.covered.add(g.i)
+            elif ink_box is not None and g.visible and any(hiding.stroke_hides(a, b, pen, ink_box) for a, b in segments):
                 self.out.covered.add(g.i)
 
     def _cover(self, box: tuple[float, float, float, float], gs: _GState, part: bool = False,
@@ -774,6 +795,21 @@ def _kind(w: float, h: float, stroked: bool, n_points: int, pen: float) -> tuple
     if max(w, h) <= SMALL_PATH_MAX and min(w, h) > 0:
         return "shape", min(w, h)     # a letter or sign drawn as a shape: nothing can read it, but it is there
     return None, pen
+
+
+def _bezier(p0, p1, p2, p3, steps: int = 8) -> list:
+    """Points along a cubic curve after p0 (p0 itself is already in the path)."""
+    out = []
+    for k in range(1, steps + 1):
+        t = k / steps
+        u = 1 - t
+        a, b, c, d = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+        out.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
+    return out
+
+
+def _union(a, b):
+    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
 
 def _intersect(clip, box):

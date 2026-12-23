@@ -226,3 +226,30 @@ def test_black_text_inside_the_box_of_a_black_shape_but_not_on_it_still_reads():
     # a black triangle whose corner box holds the text, but whose ink does not reach it
     c = "0 g 60 560 m 260 560 l 60 590 l h f\n" + PRE + TWO + POST
     assert ("ok", WRONG) in speeches(page(c))
+
+
+# --- a pen line over part of a letter (found while checking round 4) ---------------------------------------------
+
+def test_short_white_pen_lines_over_the_upright_of_a_plus_are_never_ok():
+    cx = HYPHEN_X + 0.292 * EM
+    base = text("Solve 3x + 7 = 22 for x.")
+    upright = f"1 G 1 w {cx:.3f} 600.96 m {cx:.3f} 603.72 l {cx:.3f} 604.8 m {cx:.3f} 607.44 l S\n"
+    never_ok(page(base + upright), WRONG)
+    across = f"1 G 3 w {HYPHEN_X:.3f} 602.16 m {HYPHEN_X + 7.2:.3f} 602.16 l " \
+             f"{HYPHEN_X:.3f} 606.36 m {HYPHEN_X + 7.2:.3f} 606.36 l S\n"
+    never_ok(page(base + across), WRONG)
+
+
+def test_an_underline_stroked_under_the_text_still_reads():
+    assert ("ok", WRONG) in speeches(page(PRE + TWO + POST + "0 G 0.6 w 72 598 m 200 598 l S\n"))
+
+
+def test_a_curve_stroked_beside_the_text_is_followed_not_cut_short():
+    # an open curve passing beside the math: its straight chord would cross the text, the curve does not
+    curve = "0.5 G 2 w 150 640 m 300 640 300 560 150 560 c S\n"
+    assert ("ok", WRONG) in speeches(page(PRE + TWO + POST + curve))
+
+
+def test_thin_stroked_boxes_over_the_upright_of_a_plus_are_never_ok():
+    box = f"1 G 1.2 w {HYPHEN_X + 3.504 - 0.6:.3f} 600.96 0 2.76 re {HYPHEN_X + 3.504 - 0.6:.3f} 604.8 0 2.64 re S\n"
+    never_ok(page(text("Solve 3x + 7 = 22 for x.") + box), WRONG)
