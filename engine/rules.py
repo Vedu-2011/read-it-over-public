@@ -942,7 +942,7 @@ def _space(nodes: list[dict], k: int, glyphs) -> float:
     if not left or not right:
         return 0.0
     size = max(glyphs[i].size for n in (nodes[k], nodes[k + 1]) for i in glyph_ids(n))
-    return (min(b.x0 for b in right) - max(b.x1 for b in left)) / size
+    return (min(b.x0 for b in right) - max(b.x1 for b in left)) / size if size > 0 else 0.0
 
 
 def _carets(nodes: list[dict]) -> list[dict]:

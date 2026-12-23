@@ -142,7 +142,7 @@ def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[s
     from .rules import vbox
     for i in glyph_ids(part):
         own = page.glyphs[i]
-        if not (own.ch or "").strip() or not own.ch[0].isalnum():
+        if own.size <= 0 or not (own.ch or "").strip() or not own.ch[0].isalnum():
             continue
         b = vbox(own)
         for g in page.marks_near(own.origin[1] - OVER_OR_UNDER * own.size, own.origin[1] + OVER_OR_UNDER * own.size):
@@ -159,7 +159,7 @@ def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[s
 def _room(page: PageContent, a: dict, b: dict) -> float:
     """The space between two parts that stand beside each other, em."""
     left, right = _extent(page, a), _extent(page, b)
-    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right else 0.0
+    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right and max(left[1], right[1]) > 0 else 0.0
 
 
 def _choice_letter(page: PageContent, items: list[dict]) -> list[str]:

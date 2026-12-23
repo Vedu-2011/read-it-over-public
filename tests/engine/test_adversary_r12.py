@@ -261,3 +261,14 @@ def test_degrees_inside_a_fraction():
     """The part of a circle: 90 degrees over 360 degrees, times 3.14 times 6 squared."""
     placed = [("90", 72, 648, 12), ("0", 85.4, 652.5, 8), ("360", 72, 632, 12), ("0", 92.1, 636.5, 8), (" \u00d7 3.14 \u00d7 6", 98, 640, 12)]
     assert page(*placed, bars=[(71, 643.5, 27)]) == []
+
+
+@pytest.mark.parametrize("body", [
+    "(3 + 4 = 7 ~)", "(~ 3 + 4 = 7)", "(3 + 4 = 7) Tj ET BT /F1 0 Tf 72 700 Td (hello ~ * 5)",     # these three stopped the engine
+    "(1/2)", "(5 < 6)", "(7)", "(x = 7)", "(3x)", "(12 + 5 ~)",
+    "(3) Tj /F1 12 Tf 8 0 Td (+ 4 = 7)", "(x) Tj /F1 12 Tf 0 0 Td (^ + 1 = 5)",
+])
+def test_letters_of_size_0_stop_nothing_and_are_never_sure(body):
+    """Found by the random pages (engine.dev.fuzz): letters printed at font size 0."""
+    got = speeches(make_pdf(f"BT /F1 0 Tf 72 700 Td {body} Tj ET".encode(), HF))      # an engine stop warns, and that fails the test
+    assert [s for status, s in got if status == "ok"] == []
