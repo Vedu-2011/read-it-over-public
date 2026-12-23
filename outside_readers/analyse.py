@@ -328,7 +328,7 @@ def warning_notes(w: dict) -> list[str]:
 # ---------- the whole run ----------
 
 def analyse(out: Path, names: list[str]) -> dict:
-    from .explain import explain  # explain uses this module's helpers
+    from .explain import explain, extra_words, publisher_order  # explain uses this module's helpers
 
     files = out / "files"
     pdfjs, pdfium, apple, chrome = (load(out, f) for f in ("pdfjs.json", "pdfium.json", "apple.json", "chrome.json"))
@@ -359,7 +359,9 @@ def analyse(out: Path, names: list[str]) -> dict:
                 v.update(check_text(page_text(reader, data, fixed, page), page_text(reader, data, orig, page), group))
             verdicts[reader] = v
 
-        causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS})
+        order = publisher_order(pdfjs, orig, fixed)
+        causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS}, set(order.get("same", [])))
+        swallowed = extra_words(pdfjs, fixed, written)
 
         views = {}
         for reader, data in (("pdf.js", pdfjs), ("PDFium", pdfium), ("macOS PDFKit", apple),
@@ -398,7 +400,7 @@ def analyse(out: Path, names: list[str]) -> dict:
             "sure": len(sure), "written": len(written), "sure_not_written": dict(not_written),
             "verdicts": {r: {i: list(x) for i, x in v.items()} for r, v in verdicts.items()},
             "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
-            "causes": causes,
+            "causes": causes, "publisher_order_kept": order, "formulas_holding_other_words": swallowed,
             "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
             "drawing_commands_same_on_changed_pages": {str(k): v for k, v in drawing.items()}, "warnings": warn,
             "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
@@ -462,6 +464,17 @@ def tables(result: dict) -> str:
               "|---|" + "---:|" * len(kinds)]
     for r in TAG_READERS:
         lines.append(f"| {r} | " + " | ".join(str(why_no[r][k]) for k in kinds) + " |")
+
+    kept = [f.get("publisher_order_kept", {}) for f in files.values()]
+    n_same, n_diff = sum(len(k.get("same", [])) for k in kept), sum(len(k.get("differ", [])) for k in kept)
+    lines += ["", f"Pages the publisher had already tagged that got a Formula: {n_same + n_diff}; the fixed tag tree "
+              f"holds the same words in the same order (pdf.js): {n_same}."]
+    for name, f in files.items():
+        if f.get("publisher_order_kept", {}).get("differ"):
+            lines.append(f"- {name}: word order differs on pages {f['publisher_order_kept']['differ']}")
+    swallowed = [(name, x) for name, f in files.items() for x in f.get("formulas_holding_other_words", [])]
+    lines += ["", f"Formulas holding more letters than the engine read (other words hidden behind the Alt): "
+              f"{len(swallowed)}."] + [f"- {name} {x}" for name, x in swallowed]
 
     lines += ["", "Every no and cannot tell (tag readers):", ""]
     for name, f in files.items():

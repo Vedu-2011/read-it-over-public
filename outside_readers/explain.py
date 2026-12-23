@@ -10,20 +10,75 @@ come out in that order. For a "no" on one side of a formula we compare the tag o
                    (question number drawn last, the next column, a chart label). Our file kept the source's order;
   drawn on top     the next words are drawn over the formula's own box (a check mark over "="): no before/after;
   thin box         the reader gave the neighbour a box under 2 points tall, so the page-position test is not
-                   meaningful (reader's box, not the file).
+                   meaningful (reader's box, not the file);
+  publisher's order kept
+                   the page was already tagged by the publisher, and the fixed file's tag tree reads the same words in
+                   the same order as the original's (pdf.js, each Formula counted by the words it holds). The
+                   reference on such a page is the publisher's tag order, not the drawing order or the page position,
+                   so the before/after-on-the-page test cannot judge it (the check's limit, not our file).
 Words not found / found the wrong number of times are kept as they are (none were seen in the practice run).
 """
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from .analyse import is_formula, pair, squash
 
-FIX_MOVED, DRAWN, ON_TOP, THIN = ("fix moved it", "drawn that way in the original", "drawn on top of the formula",
-                                  "reader's box too thin")
-CAUSES = (FIX_MOVED, DRAWN, ON_TOP, THIN)
+FIX_MOVED, DRAWN, ON_TOP, THIN, KEPT = ("fix moved it", "drawn that way in the original", "drawn on top of the formula",
+                                        "reader's box too thin", "publisher's tag order kept")
+CAUSES = (FIX_MOVED, DRAWN, ON_TOP, THIN, KEPT)
 WHY = re.compile(r"the words read (before|after) it .*\(boxes \[([^\]]*)\] vs \[([^\]]*)\]\)")
 THIN_PT = 2.0
+
+
+def letters(s: str | None) -> str:
+    """Letters only: NFKC (math italic x -> x) and no spaces."""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s or ""))
+
+
+def tag_words(seq: list[dict]) -> str:
+    """The words a page's tag tree holds, in tag order; an element with Alt counts by the words under it."""
+    return letters("".join((u.get("inner") if u["kind"] == "alt" else u.get("text")) or "" for u in seq))
+
+
+def publisher_order(pdfjs: dict | None, orig: str, fixed: str) -> dict:
+    """Pages the original already had tags on and the fix put a Formula on: does the fixed tag tree hold the same
+    words in the same order (pdf.js)? Also every Formula holding more letters than the engine read (other words
+    swallowed into the formula, so its Alt would hide them)."""
+    files = (pdfjs or {}).get("files", {})
+    a, b = files.get(orig), files.get(fixed)
+    if not a or not b or a.get("error") or b.get("error"):
+        return {"error": "could not open"}
+    before = {p["page"]: p for p in a["pages"]}
+    same, differ = [], []
+    for p in b["pages"]:
+        o = before.get(p["page"])
+        if not o or not o.get("tagged") or not any(u.get("role") == "Formula" for u in p.get("seq", [])):
+            continue
+        (same if tag_words(o["seq"]) == tag_words(p["seq"]) else differ).append(p["page"])
+    return {"same": same, "differ": differ}
+
+
+def extra_words(pdfjs: dict | None, fixed: str, readings: list[dict], slack: int = 2) -> list[str]:
+    """Formulas whose own marked text is longer than the glyphs the engine read for that speech on that page."""
+    entry = (pdfjs or {}).get("files", {}).get(fixed)
+    if not entry or entry.get("error"):
+        return []
+    read: dict[tuple[int, str], int] = {}
+    for r in readings:
+        key = (r["page"], letters(r["speech"]))
+        read[key] = max(read.get(key, 0), len(letters(r.get("glyph_text"))))
+    out = []
+    for p in entry["pages"]:
+        for u in p.get("seq", []):
+            if u.get("role") != "Formula":
+                continue
+            want = read.get((p["page"], letters(u.get("alt"))))
+            inner = letters(u.get("inner"))
+            if want is not None and len(inner) > want + slack:
+                out.append(f"p{p['page']}: Formula \"{u.get('alt')}\" holds {u.get('inner')!r}")
+    return out
 
 
 def drawing_units(pf_page: dict) -> list[dict]:
@@ -97,8 +152,9 @@ def cause(why: str, units: list[dict], i: int | None) -> str | None:
 
 
 def explain(pdfium: dict | None, fixed: str, by_page: dict[int, list[dict]],
-            verdicts: dict[str, dict[str, tuple[str, str]]]) -> dict[str, dict[str, str]]:
-    """reader -> {reading id: cause} for every place "no" of the tag readers."""
+            verdicts: dict[str, dict[str, tuple[str, str]]], kept_pages: set[int] = frozenset()) -> dict[str, dict[str, str]]:
+    """reader -> {reading id: cause} for every place "no" of the tag readers. kept_pages: pages the publisher had
+    already tagged whose word order the fix kept (publisher_order "same")."""
     entry = (pdfium or {}).get("files", {}).get(fixed)
     if not entry or entry.get("error"):
         return {}
@@ -110,6 +166,9 @@ def explain(pdfium: dict | None, fixed: str, by_page: dict[int, list[dict]],
             if verdict != "no" or not why.startswith("place:"):
                 continue
             p = page_of[rid]
+            if p in kept_pages:
+                out.setdefault(reader, {})[rid] = KEPT
+                continue
             if p not in cache:
                 units = drawing_units(entry["pages"][p - 1])
                 cache[p] = (units, locate(units, by_page[p]))
