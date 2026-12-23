@@ -118,6 +118,16 @@ missed, so read it as "this page has at least these".
 4. Rules only: our pipeline with simple position rules instead of the trained model. If the model doesn't beat this, say so.
 For FROZEN A, baseline 1 must have the Alt text removed (it IS the answer key); say this in every table.
 
+## How the final test is reported (decided Dec 23, 2026, before any engine run on a frozen file)
+- For every set (A, B, C) the report prints: labels, found, right with wording allowed, right word for word, can't tell, missed, wrong but said ok, and a
+  95% range beside each share. The ranges come from redrawing whole documents 2,000 times (seed 20261222), because pages of one document are alike.
+- **"Right with wording allowed" leads. "Right word for word" is always printed beside it, never left out.** Why: the labels say "three times open
+  parenthesis" or "negative two" where the app says "three open parenthesis" and "minus two". A listener hears the same math. The list of allowed
+  differences is fixed: `engine/dev/wording.py` plus `loose` in `bench/worksheets_report.py`. It may not change after the first frozen run.
+- "Right word for word" means what it always meant in `bench/score.py`. Four DEV-3 practice labels leave out "end root"; they stay as they are and count as wrong.
+- Shares are of all labels, so what the app misses or can't tell counts against it. Right out of the answers it gave is printed as an extra line.
+- One run per set and engine commit, logged in `bench/RUNS.md`. Command: `bench/run_frozen.py`.
+
 ## Fixed PDF: done means
 Pixels identical before/after at 150 dpi · opens in Chrome, Preview, Acrobat Reader if present · every "ok" expression is a Formula element with Alt = speech, in reading order ·
 no text lost or added · veraPDF PDF/UA shows no NEW failure types (never use the number of failures as a score; a PDF expert warned against that).
