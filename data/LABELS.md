@@ -184,3 +184,17 @@ engine output.
 - Box check after settling (glyph positions only, no engine): 4 of the 208 final boxes hold no digit or math sign, so they may sit
   beside their math (the same slip moved 2 DEV-3 boxes about 30 points). I left them as they are for the planner to decide; ids
   are in `frozen/C/labels/box-check.jsonl`, outside git.
+
+## DEV-4: fresh worksheets, first look (Dec 23, 2026, lane fh9, job 030). Written BEFORE any page was looked at.
+Sources: 12 openly licensed worksheet and lesson PDFs from 7 makers that are not in DEV-3, FROZEN C or the state-test sets
+(data/worksheets4.csv, data/worksheets4-files.csv; `python3 -m data.worksheets4 fetch|check|sample|render`). Maker programs from the
+PDF producer field: Word 6, LaTeX 4, InDesign 1, Prince 1. I found no openly licensed Google Docs file I was allowed to fetch (see the
+job handoff). 40 pages with seed 20261241 (rule in data/worksheets4.py, committed before sampling), pages with no math kept. The
+sample is bench/dev4-sample.json.
+
+THESE ARE AI LABELS, NOT HUMAN LABELS. Same rules as DEV-3 above (what to label, the 15 per page cap, spoken style, kinds, boxes
+drawn on the grid then snapped by `bench/snap_boxes.py`). Labeler 1 and labeler 2 are two separate fresh Claude sessions that see
+only the page pictures and these rules, never PDF text, tags or engine output, and never each other's file. A third fresh session
+sees only the expressions where the two differ (`bench.label_agree`) and settles them. The settled file is bench/dev4.jsonl; its
+sha256 goes in bench/dev4-labels.sha256 and is committed BEFORE the engine runs on any DEV-4 page. Raw passes stay in
+~/Hackathons/_data/forge/worksheets4/labels/.
