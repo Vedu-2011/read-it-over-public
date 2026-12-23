@@ -162,6 +162,17 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
   });
 }
 
+test("Home during the glide to the first math goes to the top and stays there", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await page.waitForFunction(() => window.scrollY > 40, undefined, { polling: "raf", timeout: 90_000 }); // gliding
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(1500); // longer than the glide
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(5);
+});
+
 test("the page map: one mark per page, one Tab stop, arrows move, a press takes me there", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stubSpeech(page);

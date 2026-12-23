@@ -323,7 +323,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, []);
 
   const onPlay = useCallback(() => {
-    if (playing) return stop();
+    if (playing) {
+      getLenis()?.reset(); // paused: a glide to the next word ends here too, or it pulls back someone who scrolls away
+      return stop();
+    }
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
@@ -440,8 +443,13 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       following.current = false;
       landing.current.until = 0; // the glide to the first math ends here too
     };
-    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leave();
-    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leave(); // the scroll bar
+    // a wheel or a finger stops a glide by itself; the keys and the scroll bar do not
+    const leaveNow = () => {
+      leave();
+      getLenis()?.reset();
+    };
+    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leaveNow();
+    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leaveNow(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
     window.addEventListener("wheel", leave, { passive: true });
     window.addEventListener("touchmove", leave, { passive: true });
