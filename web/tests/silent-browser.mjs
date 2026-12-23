@@ -26,15 +26,17 @@ export function keepSilent(browser, voice = {}) {
   return browser;
 }
 
-/** @param {import("@playwright/test").BrowserType} chromium  @param {import("@playwright/test").LaunchOptions} [options] */
-export async function launchSilent(chromium, options, voice) {
+/** @param {import("@playwright/test").BrowserType} chromium 
+ *  @param {import("@playwright/test").LaunchOptions} [options] */
+export async function launchSilent(chromium, options = {}, voice = {}) {
   return keepSilent(await chromium.launch(quiet(options)), voice);
 }
 
 /** For a browser that needs its own profile folder, like one with an extension in it.
- *  @param {import("@playwright/test").BrowserType} chromium  @param {string} folder */
-export async function launchSilentContext(chromium, folder, options, voice) {
+ *  @param {import("@playwright/test").BrowserType} chromium  @param {string} folder
+ *  @param {object} [options] */
+export async function launchSilentContext(chromium, folder, options = {}, voice = {}) {
   const context = await chromium.launchPersistentContext(folder, quiet(options));
-  await context.addInitScript(silentVoice, voice ?? {});
+  await context.addInitScript(silentVoice, voice);
   return context;
 }
