@@ -123,8 +123,9 @@ def _in_a_list(pt, k: int, seen: dict[int, tuple[str, int]], bracketed: bool = F
 def _bracket_left_open(pt, k: int) -> bool:
     """An open bracket earlier on this line or on the line above is still waiting, so ")" may be its partner."""
     toks, t = pt.tokens, pt.tokens[k]
-    here = [j for j in range(len(toks)) if _level(toks[j], t) and toks[j].box.x1 <= t.box.x0]
-    above = [j for j in range(len(toks)) if LINE_ABOVE[0] * t.size <= toks[j].base - t.base <= LINE_ABOVE[1] * t.size]
+    marks = [j for j in range(len(toks)) if toks[j].text in OPEN or toks[j].text in CLOSE]
+    here = [j for j in marks if _level(toks[j], t) and toks[j].box.x1 <= t.box.x0]
+    above = [j for j in marks if LINE_ABOVE[0] * t.size <= toks[j].base - t.base <= LINE_ABOVE[1] * t.size]
     for line in (here, above):
         depth = 0
         for j in sorted(line, key=lambda j: toks[j].box.x0):
