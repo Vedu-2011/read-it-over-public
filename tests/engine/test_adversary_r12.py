@@ -272,3 +272,44 @@ def test_letters_of_size_0_stop_nothing_and_are_never_sure(body):
     """Found by the random pages (engine.dev.fuzz): letters printed at font size 0."""
     got = speeches(make_pdf(f"BT /F1 0 Tf 72 700 Td {body} Tj ET".encode(), HF))      # an engine stop warns, and that fails the test
     assert [s for status, s in got if status == "ok"] == []
+
+
+def test_a_word_of_size_0_beside_a_line_does_not_lose_the_file():
+    content = (b"BT /F1 12 Tf 72 600 Td (3 + 4 = 7) Tj ET 72 560 60 0.5 re f "
+               b"BT /F1 12 Tf 74 563 Td (Name) Tj ET BT /F1 0 Tf 100 556 Td (key) Tj ET")
+    assert ("ok", "three plus four equals seven") in speeches(make_pdf(content, HF))
+
+
+@pytest.mark.parametrize("parts", [
+    ("1 \u00d7 1 = 1", ("3",)), ("1 \u00d7 1 \u00d7 1 \u00d7 1 = 1", ("3",)), ("0 \u00d7 0 = 0", ("3",)), ("1 = 1", ("3",)), ("1 \u00d7 1 \u00d7 1 = 1", ("2",)),
+    ("x + 10", ("0",), " = 90"), ("x = 10", ("0",)), ("10", ("0",), " + x = 90"),
+])
+def test_a_footnote_after_1_or_0_and_ten_degrees(parts):
+    assert raised(*parts) == []
+
+
+@pytest.mark.parametrize("parts, says", [
+    (("10", ("3",), " + 10", ("0",), " = 1001"), "ten cubed plus ten to the power of zero equals one thousand one"),
+    (("7 \u00d7 10", ("0",), " = 7"), "seven multiplied by ten to the power of zero equals seven"),
+    (("10", ("0",), " = 1"), "ten to the power of zero equals one"),
+])
+def test_ten_to_the_power_of_zero(parts, says):
+    assert raised(*parts) == [says]
+
+
+@pytest.mark.parametrize("unit", ["m.", "kg.", "cup.", "yard.", "mile.", "cup", "gallon."])
+@pytest.mark.parametrize("tight", [True, False])
+def test_the_second_half_of_a_sum_with_units(unit, tight):
+    got = in_line(("5", "8"), f" {unit} -" + ("" if tight else " "), ("1", "8"), f" {unit}")
+    assert [s for s in got if "minus" in s] == []
+
+
+@pytest.mark.parametrize("text", ["twice the sum x + 5", "the product of 3 and the sum x + 5", "half the sum x + 5"])
+def test_words_that_multiply_the_sum(text):
+    assert page((text, 72, 640, 12)) == []
+
+
+@pytest.mark.parametrize("text, says", [("Find the sum: 3 + 5", "three plus five"), ("Find the product: 3 \u00d7 5", "three multiplied by five"),
+                                        ("Solve 3 + 5 = 8", "three plus five equals eight")])
+def test_words_that_only_ask(text, says):
+    assert page((text, 72, 640, 12)) == [says]

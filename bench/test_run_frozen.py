@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from bench import frozen_sets as sets
 from bench import run_frozen, score
+from engine.reader import STOPPED
 
 COMMIT = "a" * 40
 
@@ -222,6 +223,11 @@ class WholeSetTests(unittest.TestCase):
         self.assertNotIn("SECRET", out)
         total = json.loads((self.root / "evidence" / "set-C.json").read_text())["total"]
         self.assertEqual((total["right"], total["missed"]), (1, 1))
+
+    def test_a_formula_that_stops_the_engine_is_named_in_a_note(self):
+        def engine(data, doc, **_):
+            return [{**self.reading(doc), "status": "cant_tell", "speech": None, "problems": [f"low_confidence: {STOPPED} (KeyError)"]}]
+        self.assertIn("the engine stopped on 1 formula(s) in one; they count as can't tell", self.go(self.group([self.label()]), engine))
 
     def test_a_missing_second_set_is_found_before_the_first_one_runs(self):
         good = self.group([self.label()])

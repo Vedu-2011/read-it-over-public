@@ -30,7 +30,10 @@ ANSWER = 1.0          # ... after an "=" people leave room for the answer, so it
 PRODUCT_GAP = 0.45    # two parts with no sign between them stand closer than this, em
 SMALL_GAP = 0.2       # ... and this close when both sides of the space have their own "="
 EVEN = 1.6            # a wide space is fine when the other spaces on the line are nearly as wide (this many times)
-SHORT_UNITS = {"in", "inch", "ft", "yd", "mi", "oz", "lb", "lbs", "pt", "qt", "gal", "tsp", "tbsp", "cm", "mm", "km", "hr", "hrs", "min", "sec", "sq", "cu"}
+SHORT_UNITS = {"in", "inch", "ft", "yd", "mi", "oz", "lb", "lbs", "pt", "qt", "gal", "tsp", "tbsp", "cm", "mm", "km", "hr", "hrs", "min", "sec", "sq", "cu",
+               "m", "g", "kg", "mg", "l", "ml", "c", "cup", "cups", "yard", "yards", "mile", "miles", "foot", "feet", "inches", "pound", "pounds",
+               "ounce", "ounces", "gallon", "gallons", "pint", "pints", "quart", "quarts", "meter", "meters", "liter", "liters", "hour", "hours"}
+WHOLE = {"sum", "difference", "product", "quotient"}
 TOUCH = 0.1
 WALK = 5              # how many words are looked at on each side
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
@@ -317,6 +320,9 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text == "." and second is not None and \
             second.text.lower() in SHORT_UNITS and left[0].x0 - second.x1 <= TOUCH * size:
         return ["the math starts with a minus sign and a unit stands before it"]           # "5/8 in. - 1/8 in."
+    if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text.lower() in SHORT_UNITS and \
+            second is not None and second.kind == "num" and left[0].x0 - second.x1 <= NEXT * size:
+        return ["the math starts with a minus sign and a number with a unit stands before it"]     # "5/8 cup -1/8 cup"
     if left[0].text in ("x", "X") and (away <= NEXT or second is not None and away <= SIGN_AWAY and (second.kind == "num" or second.text == ")")
                                        and WORD_GAP * size <= left[0].x0 - second.x1 <= NEXT * size):
         return ["an x stands right before the math; it may be a times sign"]
@@ -352,7 +358,7 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             left[0].x0 - second.x1 <= NEXT * size and (left[0].text.lower() == "of" and does_something(second.text) or
                                                        left[0].text.lower() in ("over", "choose") and (second.kind == "num" or len(second.text) == 1)):
         return ["the words before the math do something to it"]                            # "log of x + 5", "x over 2 + 3", "n choose 2 + 1"
-    if len(items) > 1 and _times_before(left, edge, size):
+    if len(items) > 1 and (_times_before(left, edge, size) or left[0].text.lower() in WHOLE and any(w.text.lower() in WHOLE for w in left[1:8])):
         return ["the words before the math multiply all of it"]                            # "3 times the sum x + 5"
     if left[0].text == "{" and away <= NEXT:
         return ["a brace stands before the math, so this may be a set"]
@@ -398,7 +404,7 @@ def _times_before(left: list[Word], edge: float, size: float) -> bool:
     for w in left[:WALK]:
         if edge - w.x1 > NEXT * size or w.kind != "word" and w.text != ":":
             return False
-        if w.text.lower() in ("times", "multiplied"):
+        if w.text.lower() in ("times", "multiplied", "twice", "thrice", "double", "triple", "half"):
             return True
         edge = w.x0
     return False
