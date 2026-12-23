@@ -18,6 +18,8 @@ export interface NowMark {
   note?: boolean;
   mathId?: string;
   words?: string;
+  /** a "Can't tell" nobody has answered: the words are the file's own, and I say so */
+  unsure?: boolean;
   mode: Mode;
 }
 
@@ -120,7 +122,8 @@ const MATH_PAD_PT = 2.5;
 
 function mathLabel(r: Reading, answer?: string): string {
   if (r.status !== "ok" && !answer) return `Can't tell, page ${r.page}. I need your choice. Press Enter to choose.`;
-  return `${kindOf(r.tree as MathNode)}: ${answer || r.speech}`;
+  if (r.status !== "ok") return `Math: ${answer}`; // the teacher's words, not my shape of it
+  return `${kindOf(r.tree as MathNode)}: ${r.speech}`;
 }
 
 /** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
@@ -130,6 +133,7 @@ const LABEL_NOTE: Record<PageState, string> = { waiting: ", not read yet", read:
 
 export const PageView = memo(function PageView(p: PageViewProps) {
   const wrap = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawnWidth, setDrawnWidth] = useState(0);
@@ -225,6 +229,12 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     const k = nearestTap(mathBoxes, ((e.clientX - at.left) / at.width) * 100, ((e.clientY - at.top) / at.height) * 100, at.width, at.height);
     if (k >= 0) p.onMathPress(p.readings[k]);
   };
+  // the buttons move from the page to under it (or back) when the page is resized: keep the keyboard on the same math
+  const lastFocus = useRef("");
+  useLayoutEffect(() => {
+    if (!lastFocus.current || document.activeElement !== document.body) return;
+    leaf.current?.querySelector<HTMLElement>(`button[data-id="${lastFocus.current}"]`)?.focus({ preventScroll: true });
+  }, [crowded]);
   const mathButton = (r: Reading, look: { className: string; style?: React.CSSProperties }, inside?: React.ReactNode) => {
     const unsure = r.status !== "ok" && !p.answers[r.id];
     return (
@@ -239,7 +249,11 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         data-id={r.id}
         onClick={() => p.onMathPress(r)}
         onKeyDown={(e) => p.onMathKey(r, e)}
-        onBlur={() => p.onMathBlur(r)}
+        onFocus={() => (lastFocus.current = r.id)}
+        onBlur={(e) => {
+          if (e.relatedTarget) lastFocus.current = "";
+          p.onMathBlur(r);
+        }}
       >
         {inside}
       </button>
@@ -254,7 +268,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const cam = p.focus && focused ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
 
   return (
-    <div className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
+    <div ref={leaf} className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
     {p.numbered && (
       <p id={`pl-page-${info.n}`} tabIndex={-1} className="pl-leaf-label" data-testid="page-label">
         Page {info.n}
@@ -340,6 +354,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
                 key={`tag-${r.id}`}
                 className="pl-tag"
                 data-mode={p.tagMode}
+                data-unsure={(p.tagMode === "fixed" && r.status !== "ok" && !p.answers[r.id]) || undefined}
                 style={{ left: `${b.left + b.width + 2.4}%`, top: `${b.top + b.height / 2}%` }}
                 aria-hidden="true"
                 data-testid="math-tag"
@@ -350,7 +365,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         })}
 
         {nowHere?.mathId && nowHere.words && (
-          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} />
+          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} />
         )}
 
         {p.explore && (
@@ -415,7 +430,7 @@ function sheetStyle(c: Box): React.CSSProperties {
   };
 }
 
-function Bubble({ info, rect, mode, words, explore }: { info: PageInfo; rect: Rect; mode: Mode; words: string; explore?: boolean }) {
+function Bubble({ info, rect, mode, words, explore, unsure }: { info: PageInfo; rect: Rect; mode: Mode; words: string; explore?: boolean; unsure?: boolean }) {
   const b = boxOf(info, rect, MATH_PAD_PT);
   const right = b.left + b.width;
   const flip = right > 62; // near the right edge: put the words on the left
@@ -423,8 +438,8 @@ function Bubble({ info, rect, mode, words, explore }: { info: PageInfo; rect: Re
     ? { right: `${100 - b.left + 1.4}%`, top: `${b.top + b.height / 2}%` }
     : { left: `${right + 1.4}%`, top: `${b.top + b.height / 2}%` };
   return (
-    <span className="pl-bubble" data-mode={mode} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
-      <span className="pl-bubble-tag">{explore ? "inside" : mode === "today" ? "the file says" : "fixed"}</span>
+    <span className="pl-bubble" data-mode={mode} data-unsure={unsure || undefined} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
+      <span className="pl-bubble-tag">{explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed"}</span>
       <span className="pl-bubble-words">{words}</span>
     </span>
   );

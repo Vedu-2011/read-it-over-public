@@ -49,7 +49,11 @@ class Session:
         return {"picture": not visible and painted, "blank": not visible and not painted, "tagged": tagged,
                 "broken": bool(page.broken), "drawings": drawings}
 
-    def fix(self, readings: list, answers: dict):
+    def fix(self, readings: list, answers: dict, skip=()):
+        """skip: every page the teacher was told I did not read, so none of them is changed."""
+        for n in set(skip) - self.skip:
+            self.skip.add(n)
+            self.contents.pop(n, None)
         return engine.fix.fix(self.data, readings, answers)
 
 

@@ -123,6 +123,95 @@ test("keyboard only on a longer file: jump to what I can't tell, type the words,
   for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
 });
 
+/** Drops a file on the open page, the way a teacher does with a second worksheet. */
+async function dropOver(page: Page, name: string) {
+  await page.evaluate(([b64, n]) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], n, { type: "application/pdf" }));
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, [fs.readFileSync(fixture(name)).toString("base64"), name]);
+}
+
+test("two files in a row: words typed for the first never reach the second, even typed while it opens (SAMPLE: first reading forced)", async ({ page }) => {
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+
+  // the second file is slow to come off the disk, so the first one is still there to be answered
+  await page.evaluate(() => {
+    const real = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      await new Promise((r) => setTimeout(r, 2500));
+      return real.call(this);
+    };
+  });
+  await dropOver(page, "crowded.pdf");
+  await page.getByTestId("type-answer").first().fill("zebra words");
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("need").first()).toContainText("It will say: zebra words");
+  await expect(page.getByTestId("need").first()).toBeFocused(); // the button went away; the keyboard did not
+
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+  await expect(page.locator(".pl-file")).toHaveText("crowded.pdf");
+  await expect(page.getByTestId("need").first()).toContainText("Can't tell, page 1");
+  await expect(page.locator("body")).not.toContainText("zebra words");
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  expect(fs.readFileSync((await pdf.path())!).includes(Buffer.from("zebra"))).toBe(false);
+
+  await page.getByTestId("again").click();
+  await expect(page.getByTestId("choose")).toBeFocused();
+});
+
+test("a page that hangs in one file does not take the next file down with it", async ({ page }) => {
+  // SAMPLE: the first file's pages never come back
+  await page.route("**/engine-worker.js", async (route) => {
+    const res = await route.fetch();
+    const code = await res.text();
+    const hook = 'if (cmd === "readPage") {';
+    expect(code).toContain(hook);
+    await route.fulfill({ response: res, body: code.replace(hook, `${hook} if (msg.doc === 1) await new Promise(() => {});`) });
+  });
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Reading page 1 of 3", { timeout: 90_000 });
+  await dropOver(page, "crowded.pdf");
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+});
+
+test("a Can't tell nobody answered is never called fixed: on the page, out loud, and in the web copy (SAMPLE: first reading forced)", async ({ page }) => {
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  const mark = page.getByTestId("math-unsure").first();
+  await mark.click();
+  await expect(page.locator(".pl-bubble-tag").first()).toHaveText("can't tell yet");
+  await expect.poll(async () => (await spoken(page)).at(-1)).toMatch(/^I can't tell yet\. The file says: /);
+  const save = async () => {
+    const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+    return fs.readFileSync((await web.path())!, "utf8");
+  };
+  const left = await page.getByTestId("need").count();
+  expect((await save()).split("[Math I can't tell.").length - 1).toBe(left);
+
+  // typed words are said as typed, and Enter does not go inside a shape I was not sure of
+  const id = await mark.getAttribute("data-id");
+  await page.locator(`#pl-need-${id}`).getByTestId("type-answer").fill("zebra words");
+  await page.locator(`#pl-need-${id}`).getByTestId("done-typed").click();
+  const button = page.locator(`button[data-id="${id}"]`);
+  await expect(button).toHaveAttribute("aria-label", "Math: zebra words");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe("zebra words");
+  await expect(page.locator(".pl-part")).toHaveCount(0);
+  expect((await save()).split("[Math I can't tell.").length - 1).toBe(left - 1);
+});
+
 const BAD: [file: string, says: RegExp, todo: RegExp][] = [
   ["scan.pdf", /can't find any text/, /save that as a PDF and drop it here/],
   ["password.pdf", /locked with a password/, /save a copy without one/],

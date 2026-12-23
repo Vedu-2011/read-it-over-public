@@ -3,7 +3,7 @@
 // The New York page shows the result the same engine made ahead of time, then the live reader checks it again here and
 // says whether it matches.
 import { useCallback, useRef, useState } from "react";
-import { EngineStopped, loadEngine, openInEngine, readPage, type Progress } from "@/lib/engine-client";
+import { EngineStopped, hurryOldWork, loadEngine, openInEngine, readPage, type Progress } from "@/lib/engine-client";
 import { openPdf, pageText } from "@/lib/pdf";
 import type { FractionStyle } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
@@ -22,6 +22,8 @@ export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 9.pdf";
 const PAGE_TIMEOUT_MS = 90_000;
 /** After this many stuck pages the rest of the file is marked as not read instead of making the teacher wait. */
 const MAX_STOPS = 2;
+/** How long work for an older file may hold up a newer one before the reader starts again. */
+const OLD_WORK_GRACE_MS = 15_000;
 /** New pages are put on the screen in groups this long apart, so a long file never redraws the list 60 times. */
 const SHOW_EVERY_MS = 200;
 
@@ -67,7 +69,7 @@ const mark = (name: string) => performance.mark(`rio:${name}`);
 let warmed = false;
 /** The file on the screen. A new fraction style starts a new reading run but keeps the same file. */
 let openId = 0;
-const stillOpen = (id: number) => openId === id;
+export const stillOpen = (id: number) => openId === id;
 
 export function useEngineDoc() {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -123,10 +125,18 @@ export function useEngineDoc() {
       setReadingPage(0);
       let known: number;
       try {
-        await loadEngine((p) => live() && setProgress(p));
-        if (!live()) return;
-        mark("reader-ready");
-        known = (await openInEngine(d.id, d.bytes, d.name, skip)).pages;
+        hurryOldWork(OLD_WORK_GRACE_MS);
+        const start = async () => {
+          await loadEngine((p) => live() && setProgress(p));
+          if (!live()) return 0;
+          mark("reader-ready");
+          return (await openInEngine(d.id, d.bytes, d.name, skip)).pages;
+        };
+        // stopped here = something older was stuck and took the reader down with it, so this file gets a fresh one
+        known = await start().catch((err) => {
+          if (!live() || !(err instanceof EngineStopped)) throw err;
+          return start();
+        });
       } catch (err) {
         if (!live()) return;
         console.error("Read It Over: could not start reading", err);

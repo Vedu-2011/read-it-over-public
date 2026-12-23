@@ -46,7 +46,7 @@ const them = (n: number) => (n === 1 ? "it" : "them");
 /** The plain count, the two downloads, and every page I could not fix, said plainly. */
 export function Finish(p: FinishProps) {
   const s = p.now;
-  // The engine never writes over reading tags that came with the file. Then the words live in the web copy only.
+  // Nothing could go into the PDF (most often: it came with its own reading tags). Then the words live in the web copy only.
   const webOnly = s.read > 0 && s.inPdf === 0;
   const someWebOnly = s.inPdf > 0 && s.inPdf < s.read;
   const say = p.reading ? "I'm still reading this file." : webOnly && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
@@ -99,9 +99,10 @@ export function Finish(p: FinishProps) {
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">
-          {webOnly && (
+          {s.allTagged && (
             <li data-testid="note-tagged">
-              This PDF came with its own reading tags, and I don&apos;t write over those yet. So I can&apos;t put the math into this PDF. The web copy has all of it.
+              This PDF came with its own reading tags, and I don&apos;t write over those yet. So I can&apos;t put the math into this PDF.{" "}
+              {s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`}
             </li>
           )}
           {someWebOnly && (
@@ -109,7 +110,7 @@ export function Finish(p: FinishProps) {
               {s.inPdf} of the {s.read} pieces are in the fixed PDF. The web copy has all {s.read}.
             </li>
           )}
-          {!webOnly && s.tagged.length > 0 && (
+          {!s.allTagged && s.tagged.length > 0 && (
             <li data-testid="note-tagged">
               {pageList(s.tagged)} came with {s.tagged.length === 1 ? "its" : "their"} own reading tags, and I don&apos;t write over those yet. The math there is in the web copy only.
             </li>

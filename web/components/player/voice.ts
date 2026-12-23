@@ -33,10 +33,18 @@ function canSpeak(): boolean {
   return missedStarts < MAX_MISSED_STARTS && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 }
 
+/** Only a voice that lives on this device. Some browsers also list voices that send the words to a server, and a
+ *  worksheet never leaves this computer, so those are never used: with no local voice the words light up in silence. */
 function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  return english.find((v) => v.localService && v.lang === "en-US") || english.find((v) => v.localService) || english[0] || null;
+  const local = window.speechSynthesis.getVoices().filter((v) => v.localService && v.lang?.toLowerCase().startsWith("en"));
+  return local.find((v) => v.lang === "en-US") || local[0] || null;
+}
+
+const VOICES_WAIT_MS = 1000;
+const VOICES_CHECK_MS = 50;
+/** Browsers hand over the list of voices a moment after they are first asked, so ask as soon as the page opens. */
+export function askForVoices() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.getVoices();
 }
 
 interface WordSpan {
@@ -80,6 +88,11 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
   const clearTimers = () => {
     timers.forEach(clearTimeout);
     timers = [];
+  };
+
+  const goSilent = () => {
+    silentPlay = true;
+    ev.onSilent?.();
   };
 
   const sayLine = (li: number, fromPiece: number) => {
@@ -132,12 +145,16 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
 
     show(0);
     if (silentPlay || !canSpeak()) return onTimer();
+    const voice = pickVoice();
+    if (!voice) {
+      goSilent();
+      return onTimer();
+    }
 
     const synth = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
-    const voice = pickVoice();
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang || "en-US";
+    u.voice = voice;
+    u.lang = voice.lang;
     u.rate = RATE;
     let started = false;
     let sawBoundary = false;
@@ -165,16 +182,19 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
     later(() => {
       if (started || done) return;
       missedStarts++;
-      silentPlay = true;
       // detach first: some browsers fire the old line's end on cancel, which would skip ahead
       u.onstart = u.onboundary = u.onend = u.onerror = null;
       synth.cancel();
-      ev.onSilent?.();
+      goSilent();
       onTimer();
     }, START_WAIT_MS);
   };
 
-  sayLine(spot.line, spot.piece);
+  const begin = (waited: number) => {
+    if (waited < VOICES_WAIT_MS && canSpeak() && !window.speechSynthesis.getVoices().length) later(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS);
+    else sayLine(spot.line, spot.piece);
+  };
+  begin(0);
 
   return () => {
     if (stopped) return;
@@ -185,8 +205,8 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
 }
 
 /** Says one short thing (a fraction, a part of it). Returns stop(). */
-export function sayOnce(text: string, onEnd?: () => void): () => void {
+export function sayOnce(text: string, onEnd?: () => void, onSilent?: () => void): () => void {
   if (!text) return () => {};
   const line: Line = { page: 0, text, pieces: [{ text, page: 0, rect: [0, 0, 0, 0], start: 0 }] };
-  return readFrom([line], { line: 0, piece: 0 }, { onWord: () => {}, onEnd: () => onEnd?.() });
+  return readFrom([line], { line: 0, piece: 0 }, { onWord: () => {}, onEnd: () => onEnd?.(), onSilent });
 }

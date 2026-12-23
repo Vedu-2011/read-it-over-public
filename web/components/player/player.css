@@ -529,7 +529,8 @@
   pointer-events: none;
   animation: pl-bubble 420ms var(--ease-out) both;
 }
-.pl-bubble[data-mode="today"] {
+.pl-bubble[data-mode="today"],
+.pl-bubble[data-unsure] {
   color: var(--night);
   background: var(--persimmon);
   box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--persimmon) 75%, transparent);
@@ -870,7 +871,8 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
-.pl-tag[data-mode="today"] {
+.pl-tag[data-mode="today"],
+.pl-tag[data-unsure] {
   color: var(--night);
   background: color-mix(in oklab, var(--persimmon) 30%, var(--pl-white));
 }

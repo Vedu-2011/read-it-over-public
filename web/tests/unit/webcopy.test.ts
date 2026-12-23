@@ -20,9 +20,10 @@ describe("buildWebCopy", () => {
     expect(html).toContain('<html lang="en">');
   });
 
-  test("leaves an unconfirmed Can't tell as the page's own text", () => {
+  test("keeps the page's own marks for an unconfirmed Can't tell, and says so", () => {
     const html = buildWebCopy("Sample", [page], [sampleReading({ status: "cant_tell", why: "low_confidence" })], {});
     expect(html).not.toContain("<mfrac>");
+    expect(html).toContain("Which fraction is equivalent to <mark>[Math I can't tell. A person needs to check it. The file says: 4 4]</mark> ?");
   });
 
   test("uses the teacher's words for a confirmed Can't tell", () => {

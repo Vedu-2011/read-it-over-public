@@ -34,8 +34,8 @@ import {
   type Spot,
 } from "./script";
 import { partRect, step, type Key, type MathNode } from "./explore";
-import { readFrom, sayOnce, type Cursor } from "./voice";
-import { useEngineDoc } from "./useEngineDoc";
+import { askForVoices, readFrom, sayOnce, type Cursor } from "./voice";
+import { stillOpen, useEngineDoc } from "./useEngineDoc";
 import "./player.css";
 
 const EXPLORE_KEYS: Key[] = [
@@ -70,6 +70,8 @@ function download(data: BlobPart, type: string, filename: string) {
 }
 
 type Played = Cursor & { mode: Mode };
+/** What the teacher chose for a "Can't tell". My own guess, taken as it is, still follows the fraction setting. */
+type Pick = { text: string; guess: boolean };
 
 const NO_READINGS: Reading[] = [];
 const NO_DRAWINGS: PageRead["facts"]["drawings"] = [];
@@ -110,11 +112,11 @@ function pageInView(): number {
 /** Writes the fixed PDF from the file that is open in the reader, opening it again if the reader had to restart. */
 async function writeFixed(doc: { id: number; bytes: Uint8Array; name: string }, readings: Reading[], answers: Record<string, string>, skip: number[]) {
   try {
-    return await fixOpen(doc.id, readings, answers, FIX_TIMEOUT_MS);
+    return await fixOpen(doc.id, readings, answers, skip, FIX_TIMEOUT_MS);
   } catch (err) {
-    if (err instanceof EngineStopped || !/no longer open/.test(String(err))) throw err;
+    if (err instanceof EngineStopped || !/no longer open/.test(String(err)) || !stillOpen(doc.id)) throw err;
     await openInEngine(doc.id, doc.bytes, doc.name, skip);
-    return fixOpen(doc.id, readings, answers, FIX_TIMEOUT_MS);
+    return fixOpen(doc.id, readings, answers, skip, FIX_TIMEOUT_MS);
   }
 }
 
@@ -142,7 +144,7 @@ export function Player() {
     io.observe(moreEl);
     return () => io.disconnect();
   }, [moreEl]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [playing, setPlaying] = useState(false);
   const following = useRef(true); // the page scrolls along with the voice
   const [cursor, setCursor] = useState<Played | null>(null);
@@ -150,6 +152,7 @@ export function Player() {
     id: string;
     page: number;
     words: string;
+    unsure: boolean;
     mode: Mode;
   } | null>(null);
   const [explore, setExplore] = useState<{
@@ -181,10 +184,17 @@ export function Player() {
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => stopVoice.current?.(), []);
+  useEffect(() => {
+    askForVoices();
+    return () => stopVoice.current?.();
+  }, []);
 
   // ---- the two scripts ----
   const all = useMemo(() => pages.flatMap((p) => p?.readings ?? NO_READINGS), [pages]);
+  const answers = useMemo(() => {
+    const guesses = new Map(all.map((r) => [r.id, r.speech]));
+    return Object.fromEntries(Object.entries(picks).map(([id, p]) => [id, (p.guess && guesses.get(id)) || p.text]));
+  }, [picks, all]);
   const count = doc?.count ?? 0;
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
@@ -210,6 +220,8 @@ export function Player() {
     stopVoice.current = null;
     setPlaying(false);
   }, []);
+
+  const onSilent = useCallback(() => setNoVoice(true), []);
 
   const playFrom = useCallback((m: Mode, spot: Spot) => {
     stopVoice.current?.();
@@ -295,6 +307,7 @@ export function Player() {
           rect: piece.rect,
           mathId: piece.mathId,
           words: piece.text,
+          unsure: piece.unsure,
           mode: cursor.mode,
         };
       return {
@@ -311,6 +324,7 @@ export function Player() {
           rect: r.bbox,
           mathId: r.id,
           words: pressed.words,
+          unsure: pressed.unsure,
           mode: pressed.mode,
         };
     }
@@ -355,7 +369,7 @@ export function Player() {
 
   // keep the lit word in view
   useEffect(() => {
-    if (!now) return;
+    if (!now || !cursor) return; // a press is already where the person is looking
     const el = document.querySelector<HTMLElement>(
       `.pl-leaf[data-leaf="${now.page}"] ${now.note ? ".pl-picture" : now.mathId ? `[data-box="${now.mathId}"]` : ".pl-now"}`,
     );
@@ -375,15 +389,18 @@ export function Player() {
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
     else
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
-  }, [now, reduced]);
+  }, [now, cursor, reduced]);
 
   // ---- open a file ----
+  const ticket = useRef(0); // the newest file asked for wins, even when an older one is slower to come off the disk
   const clean = useCallback(() => {
+    ticket.current++;
+    following.current = true;
     stop();
     setCursor(null);
     setPressed(null);
     setExplore(null);
-    setAnswers({});
+    setPicks({});
     setFixed(null);
     setFixError(null);
     setFailedKey("");
@@ -393,6 +410,7 @@ export function Player() {
   const startFile = useCallback(
     async (file: File, from: DOMRect | null) => {
       clean();
+      const mine = ticket.current;
       flipFrom.current = from;
       setLive(`Opening ${file.name}.`);
       const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
@@ -401,9 +419,11 @@ export function Player() {
       try {
         bytes = new Uint8Array(await file.arrayBuffer());
       } catch (err) {
+        if (mine !== ticket.current) return;
         console.error("Could not read the dropped file", err); // a folder, or a file that moved
         return e.fail({ message: "I couldn't open that.", hint: "Drop one PDF file, not a folder.", offerSample: true });
       }
+      if (mine !== ticket.current) return;
       await e.open(file.name, bytes, style);
     },
     [e, style, clean],
@@ -462,7 +482,25 @@ export function Player() {
 
   // the dropped page flies from the tile to its place, then focus goes to the headline
   const docKey = doc?.id ?? 0;
+  // The old file can still be used while the new one opens. Nothing done to it may reach the new one: math is numbered
+  // page by page, so the first piece in both files has the same id.
+  const [shownDoc, setShownDoc] = useState(docKey);
+  if (shownDoc !== docKey) {
+    setShownDoc(docKey);
+    setPlaying(false);
+    setCursor(null);
+    setPressed(null);
+    setExplore(null);
+    setPicks({});
+    setFixed(null);
+    setFixError(null);
+    setFailedKey("");
+    setTouched(false);
+    setLive("");
+  }
   useLayoutEffect(() => {
+    stopVoice.current?.();
+    stopVoice.current = null;
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -494,12 +532,21 @@ export function Player() {
     problemRef.current?.focus();
   }, [e.problem]);
 
+  // "Try another worksheet" takes its own button away with it: the keyboard goes on from the drop tile
+  const toTile = useRef(false);
+  useEffect(() => {
+    if (doc || e.problem || !toTile.current) return;
+    toTile.current = false;
+    document.querySelector<HTMLElement>('[data-testid="choose"]')?.focus();
+  }, [doc, e.problem]);
+
   // ---- status ----
   const unsure = useMemo(() => all.filter((r) => r.status !== "ok"), [all]);
   const many = count > 1;
   const reading = !!doc && ready < count;
   const working = !!doc && ready === 0;
-  const report = fixed?.report ?? null;
+  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}`;
+  const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
   const left = stands.left;
   const firstMath = all[0]?.page ?? 0;
@@ -554,7 +601,6 @@ export function Player() {
   const crops = doc && cropState.doc === doc.id ? cropState.crops : {};
 
   // ---- the fixed PDF is written as soon as every page is read, and again after each answer; never two at once ----
-  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}`;
   useEffect(() => {
     if (!doc || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
     const t = setTimeout(() => {
@@ -616,12 +662,12 @@ export function Player() {
     [e, stop],
   );
 
-  const onAnswer = useCallback((id: string, text: string | null) => {
+  const onAnswer = useCallback((id: string, text: string | null, guess = false) => {
     stop(); // the words after this one just changed
     setCursor(null);
-    setAnswers((a) => {
+    setPicks((a) => {
       const next = { ...a };
-      if (text) next[id] = text;
+      if (text) next[id] = { text, guess };
       else delete next[id];
       return next;
     });
@@ -633,9 +679,9 @@ export function Player() {
       stop();
       setCursor(null);
       setLive(text);
-      stopVoice.current = sayOnce(text);
+      stopVoice.current = sayOnce(text, undefined, onSilent);
     },
-    [stop],
+    [stop, onSilent],
   );
 
   // ---- a piece of math on the page ----
@@ -648,17 +694,25 @@ export function Player() {
 
   // while the page plays, every piece of math wears what it says in the current mode, so a still frame shows Today vs Fixed
   const wearing = playing || !!cursor;
+  const tagWords = useCallback(
+    (r: Reading) => {
+      if (mode === "today") return ownText(r.id) || "nothing";
+      const w = fixedWords(r, answers, ownText(r.id));
+      return w.unsure ? "can't tell yet" : w.text;
+    },
+    [mode, answers, ownText],
+  );
   const tags = useMemo(
     () =>
       wearing
         ? Object.fromEntries(
             all.map((r) => [
               r.id,
-              mode === "today" ? ownText(r.id) || "nothing" : fixedWords(r, answers, ownText(r.id)).text,
+              tagWords(r),
             ]),
           )
         : null,
-    [wearing, all, mode, ownText, answers],
+    [wearing, all, tagWords],
   );
 
   const onMathPress = useStable(
@@ -667,14 +721,15 @@ export function Player() {
       setCursor(null);
       setExplore(null);
       setTouched(true);
-      const words =
-        mode === "today"
-          ? ownText(r.id) || "nothing"
-          : fixedWords(r, answers, ownText(r.id)).text;
-      setPressed({ id: r.id, page: r.page, words, mode });
-      setLive(words);
-      stopVoice.current = sayOnce(words, () =>
-        setPressed((p) => (p?.id === r.id ? null : p)),
+      const own = ownText(r.id) || "nothing";
+      const w = mode === "today" ? { text: own, unsure: false } : fixedWords(r, answers, own);
+      const spoken = w.unsure ? `I can't tell yet. The file says: ${w.text}.` : w.text;
+      setPressed({ id: r.id, page: r.page, words: w.text, unsure: w.unsure, mode });
+      setLive(spoken);
+      stopVoice.current = sayOnce(
+        spoken,
+        () => setPressed((p) => (p?.id === r.id ? null : p)),
+        onSilent,
       );
     },
   );
@@ -692,6 +747,11 @@ export function Player() {
         });
         return;
       }
+      // the teacher typed these words because my shape of it was in doubt, so there is nothing sure to go inside of
+      if (picks[r.id] && !picks[r.id].guess && k === "Enter") {
+        ev.preventDefault();
+        return onMathPress(r);
+      }
       const inside = explore?.id === r.id;
       if (!EXPLORE_KEYS.includes(k) || (!inside && k !== "Enter")) return;
       ev.preventDefault();
@@ -707,7 +767,7 @@ export function Player() {
       );
       setExplore(res.path ? { id: r.id, path: res.path, say: res.say } : null);
       setLive(res.say);
-      stopVoice.current = sayOnce(res.say);
+      stopVoice.current = sayOnce(res.say, undefined, onSilent);
     },
   );
 
@@ -718,6 +778,7 @@ export function Player() {
 
   const again = useCallback(() => {
     clean();
+    toTile.current = true;
     e.reset();
     setLive("Ready for another worksheet.");
   }, [e, clean]);

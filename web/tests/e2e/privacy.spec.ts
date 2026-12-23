@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { spoken, stubSpeech } from "./helpers";
 
 // "Your file never leaves this computer." This records every request the page and its workers make while a file is
 // opened, read, answered, fixed and saved, and fails if any of them could carry the file.
@@ -54,6 +55,7 @@ function leaks(sent: Sent[], origin: string): string[] {
 
 test("no request carries the file while it is opened, read, fixed and saved", async ({ page, context, baseURL }) => {
   const net = record(context, page);
+  await stubSpeech(page);
   await page.goto("/fix/");
   await page.getByTestId("file-input").setInputFiles({ name: NAME, mimeType: "application/pdf", buffer: BYTES });
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
@@ -101,4 +103,14 @@ test("with the internet cut off after the reader has loaded, a new file is still
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+});
+
+test("a voice that lives on a server is never used: the words light up in silence", async ({ page }) => {
+  await stubSpeech(page, false);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await page.getByTestId("play").first().click();
+  await expect(page.getByTestId("no-voice").first()).toBeVisible();
+  await expect(page.locator(".pl-now, .pl-bubble").first()).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
 });

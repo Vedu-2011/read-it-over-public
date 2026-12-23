@@ -122,15 +122,17 @@ export function spreadTaps(boxes: Box[], sheetW: number, sheetH: number, frame: 
   return { nudges: taps.map(({ x, y }) => ({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 })), crowded };
 }
 
-/** The math nearest to a tap, if the tap is close to any. x and y are % of the page. */
+/** The math nearest to a tap, if the tap is close to any. Boxes that lie on each other: the one whose middle is nearer. x and y are % of the page. */
 export function nearestTap(boxes: Box[], x: number, y: number, sheetW: number, sheetH: number, within = MIN_TAP_PX): number {
   let best = -1;
   let bestD = within;
+  let bestMid = Infinity;
   boxes.forEach((b, k) => {
     const dx = (Math.max(b.left - x, 0, x - b.left - b.width) / 100) * sheetW;
     const dy = (Math.max(b.top - y, 0, y - b.top - b.height) / 100) * sheetH;
     const d = Math.hypot(dx, dy);
-    if (d < bestD) [best, bestD] = [k, d];
+    const mid = Math.hypot(((b.left + b.width / 2 - x) / 100) * sheetW, ((b.top + b.height / 2 - y) / 100) * sheetH);
+    if (d < bestD || (best >= 0 && d === bestD && mid < bestMid)) [best, bestD, bestMid] = [k, d, mid];
   });
   return best;
 }

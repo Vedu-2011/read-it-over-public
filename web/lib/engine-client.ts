@@ -12,6 +12,8 @@ type Pending = {
   reject: (e: Error) => void;
   onProgress?: (p: Progress) => void;
   timer?: ReturnType<typeof setTimeout>;
+  /** work on one page or one fix: it can hang, so a newer file does not wait for it forever */
+  canHang: boolean;
 };
 
 /** The reader took too long or stopped, and was shut down. Open the file again to carry on. */
@@ -66,9 +68,19 @@ function call<T>(payload: Record<string, unknown>, onProgress?: (p: Progress) =>
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
     const timer = timeoutMs ? setTimeout(() => shutDown("The reader took too long."), timeoutMs) : undefined;
-    pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress, timer });
+    pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress, timer, canHang: timeoutMs > 0 });
     getWorker().postMessage({ id, ...payload }, transfer);
   });
+}
+
+/** A newer file (or a new reading of this one) is waiting behind old work. The old work gets a moment to end on its own,
+ *  which is much faster than starting the reader again; if it is stuck, the reader starts again. */
+export function hurryOldWork(graceMs: number) {
+  for (const p of pending.values()) {
+    if (!p.canHang) continue;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => shutDown("The reader was stuck on older work."), graceMs);
+  }
 }
 
 export function loadEngine(onProgress?: (p: Progress) => void) {
@@ -112,6 +124,7 @@ export function readPage(doc: number, page: number, style: FractionStyle, timeou
   return call<{ page: number; readings: Reading[]; facts: PageFacts; engineSha: string }>({ cmd: "readPage", doc, page, style }, undefined, [], timeoutMs);
 }
 
-export function fixOpen(doc: number, readings: Reading[], answers: Record<string, string>, timeoutMs: number) {
-  return call<{ bytes: Uint8Array; report: FixReport; engineSha: string }>({ cmd: "fixOpen", doc, readings, answers }, undefined, [], timeoutMs);
+/** `skip` = every page I told the teacher I did not read. Nothing on those is changed. */
+export function fixOpen(doc: number, readings: Reading[], answers: Record<string, string>, skip: number[], timeoutMs: number) {
+  return call<{ bytes: Uint8Array; report: FixReport; engineSha: string }>({ cmd: "fixOpen", doc, readings, answers, skip }, undefined, [], timeoutMs);
 }

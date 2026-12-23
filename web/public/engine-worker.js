@@ -90,8 +90,9 @@ async function handle(msg) {
     pyodide.globals.set("_session", sessionFor(msg.doc));
     pyodide.globals.set("readings_json", JSON.stringify(msg.readings));
     pyodide.globals.set("answers_json", JSON.stringify(msg.answers || {}));
+    pyodide.globals.set("skip_json", JSON.stringify(msg.skip || []));
     const pair = await pyodide.runPythonAsync(`
-_out_bytes, _out_report = _session.fix(json.loads(readings_json), json.loads(answers_json))
+_out_bytes, _out_report = _session.fix(json.loads(readings_json), json.loads(answers_json), json.loads(skip_json))
 [_out_bytes, json.dumps(_out_report, ensure_ascii=False)]
 `);
     const proxy = pair.get(0);

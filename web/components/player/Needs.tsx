@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Reading } from "@/lib/types";
 import { whyText } from "@/lib/readings";
 
@@ -10,7 +10,8 @@ export interface NeedsProps {
   /** pages that came with someone else's tags: words typed there can only go in the web copy */
   taggedPages: number[];
   onHear: (text: string) => void;
-  onAnswer: (id: string, text: string | null) => void;
+  /** `guess` = my own guess was taken as it is, so it still follows the fraction setting */
+  onAnswer: (id: string, text: string | null, guess?: boolean) => void;
 }
 
 /** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
@@ -32,11 +33,17 @@ export function Needs({ items, answers, crops, taggedPages, onHear, onAnswer }: 
   );
 }
 
-function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answer?: string; crop?: string; webOnly: boolean; onHear: (t: string) => void; onAnswer: (id: string, t: string | null) => void }) {
+function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answer?: string; crop?: string; webOnly: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
   const [typed, setTyped] = useState("");
   const inputId = `pl-type-${r.id}`;
+  const card = useRef<HTMLLIElement>(null);
+  /** The button just pressed goes away with the answer, so the keyboard waits on the card instead of getting lost. */
+  const answerWith = (text: string | null, guess = false) => {
+    card.current?.focus({ preventScroll: true });
+    onAnswer(r.id, text, guess);
+  };
   return (
-    <li className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
+    <li ref={card} className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
       <div className="pl-need-crop">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {crop ? <img src={crop} alt={`The marks on page ${r.page}`} /> : <span>Page {r.page}</span>}
@@ -53,7 +60,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
               <button type="button" className="pl-btn-quiet" onClick={() => onHear(answer)} data-testid="hear-answer">
                 Hear it
               </button>
-              <button type="button" className="pl-btn-quiet" onClick={() => onAnswer(r.id, null)}>
+              <button type="button" className="pl-btn-quiet" onClick={() => answerWith(null)}>
                 Change
               </button>
             </div>
@@ -74,7 +81,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
                   <button type="button" className="pl-btn-quiet" onClick={() => onHear(r.speech)} data-testid="hear-guess">
                     Hear my guess
                   </button>
-                  <button type="button" className="pl-btn" onClick={() => onAnswer(r.id, r.speech)} data-testid="use-guess">
+                  <button type="button" className="pl-btn" onClick={() => answerWith(r.speech, true)} data-testid="use-guess">
                     Use my guess
                   </button>
                 </>
@@ -84,7 +91,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
               className="pl-need-type"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (typed.trim()) onAnswer(r.id, typed.trim());
+                if (typed.trim()) answerWith(typed.trim());
               }}
             >
               <label htmlFor={inputId}>Or type how it should be said</label>

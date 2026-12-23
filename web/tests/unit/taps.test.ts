@@ -47,4 +47,10 @@ describe("tap areas on a phone", () => {
     expect(nearestTap(rows, 30, 24, 100, 100)).toBe(1);
     expect(nearestTap(rows, 90, 90, 100, 100)).toBe(-1);
   });
+
+  it("where two boxes lie on each other, the one whose middle is nearer wins", () => {
+    const rows = [box(20, 10, 40, 20), box(20, 22, 40, 20)];
+    expect(nearestTap(rows, 40, 24, 100, 100)).toBe(0);
+    expect(nearestTap(rows, 40, 28, 100, 100)).toBe(1);
+  });
 });

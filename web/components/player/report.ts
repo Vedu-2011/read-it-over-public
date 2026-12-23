@@ -34,6 +34,8 @@ export interface Standing {
   left: number;
   /** of `read`, how many are in the fixed PDF (the report's own count once the PDF is written) */
   inPdf: number;
+  /** nothing went into the PDF, and the only reason is tags that came with the file */
+  allTagged: boolean;
   /** pages with math whose tags came with the file: the engine never writes over them */
   tagged: number[];
   picture: number[];
@@ -44,7 +46,8 @@ export interface Standing {
 }
 
 export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null): Standing {
-  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, tagged: [], picture: [], failed: [], drawings: [], notFixed: [] };
+  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, allTagged: false, tagged: [], picture: [], failed: [], drawings: [], notFixed: [] };
+  let readOnTagged = 0;
   pages.forEach((p, i) => {
     if (!p) return;
     const page = i + 1;
@@ -54,11 +57,13 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     if (p.failed) s.failed.push(page);
     if (p.facts.picture) s.picture.push(page);
     if (p.facts.tagged && p.readings.length) s.tagged.push(page);
+    if (p.facts.tagged) readOnTagged += read;
     if (!p.facts.tagged && !p.facts.broken) s.inPdf += read;
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
   });
   s.left = s.found - s.read;
   if (report?.formulas_written) s.inPdf = report.formulas_written.length;
+  s.allTagged = s.read > 0 && s.inPdf === 0 && readOnTagged === s.read;
   s.notFixed = (report?.pages_not_fixed ?? [])
     .filter((n) => !s.tagged.includes(n.page) && n.formulas.length > 0)
     .map((n) => ({ page: n.page, pieces: n.formulas.length }));

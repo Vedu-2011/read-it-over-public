@@ -4,6 +4,7 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
+import { silentVoice } from "../tests/real/silent-voice.mjs";
 
 const [url, out, file, words] = process.argv.slice(2);
 if (!words) { console.error('usage: node scripts/record-fix.mjs <url> <outdir> <worksheet.pdf> "<words>"'); process.exit(1); }
@@ -18,6 +19,7 @@ await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => {
   document.body.append(dot);
   addEventListener("mousemove", (e) => (dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`), true);
 }));
+await ctx.addInitScript(silentVoice);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));

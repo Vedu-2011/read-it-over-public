@@ -60,7 +60,10 @@ describe("standing", () => {
   });
   it("never says math is in the PDF when the page came with its own tags", () => {
     const s = standing([read({ readings: [sampleReading()], facts: { ...NO_FACTS, tagged: true } })], {}, null);
-    expect(s).toMatchObject({ read: 1, inPdf: 0, tagged: [1] });
+    expect(s).toMatchObject({ read: 1, inPdf: 0, tagged: [1], allTagged: true });
+    // nothing in the PDF for another reason: never blamed on tags
+    const broken = standing([read({ readings: [sampleReading()], facts: { ...NO_FACTS, broken: true } })], {}, null);
+    expect(broken).toMatchObject({ read: 1, inPdf: 0, tagged: [], allTagged: false });
   });
   it("lists pages that failed or are pictures", () => {
     expect(standing([read({ failed: true }), read({ facts: { ...NO_FACTS, picture: true } })], {}, null)).toMatchObject({ failed: [1], picture: [2] });
