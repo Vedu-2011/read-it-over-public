@@ -410,7 +410,7 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return ["dots stand right after the math, so something may be left out"]
     if first.text in JOINING and away <= SIGN_AWAY and end.get("v") not in RELATIONS:
         return [f"the sign {first.text!r} stands after the math, so this may be only its first part"]
-    if times_dot(first, away, second, (second.x0 - first.x1) / size if second else 0):
+    if not (second is not None and second.text == ")") and times_dot(first, away, second, (second.x0 - first.x1) / size if second else 0):
         return ["a dot stands after the math with the same room on both sides; it may be a times sign"]
     if first.text == "a" and away <= NEXT and (related or second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
         return ["the letter a after the math may belong to it"]                                           # "F = m a"

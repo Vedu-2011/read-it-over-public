@@ -129,6 +129,7 @@ def test_these_are_still_read():
     assert ok(t("So m < 5.")) == ["m is less than five"]
     assert ok(t("The point (3, 5) is here.")) == ["open parenthesis three comma five close parenthesis"]
     assert ok(t("We found that x = 3.")) == ["x equals three"]
+    assert ok(t("(This is the same as 86 - 54 = 32.)")) == ["eighty six minus fifty four equals thirty two"]
     assert ok(t("3. x + 4 = 7")) == ["x plus four equals seven"]
     assert ok(t("Total . . . . . . . . . x + 5 = 9"))[-1:] == ["x plus five equals nine"]
     assert "five halves" in ok(line("Is ", ("frac", "5", "2"), " a solution of this?"))
