@@ -1,8 +1,9 @@
-"""Makes the small PDFs the /fix tests open. Run with pypdf, pillow and cryptography installed:
+"""Makes the small PDFs the /fix tests open. Run with pypdf, pillow, cryptography and fpdf2 installed:
 python make.py ../../public/samples/ny2023-grade3-page9.pdf
 Everything is made up here or is the New York page that is already the site's sample."""
 import io, sys, zipfile
 from pathlib import Path
+from fpdf import FPDF
 from PIL import Image, ImageDraw
 from pypdf import PdfReader, PdfWriter
 
@@ -43,3 +44,13 @@ with zipfile.ZipFile(here / "word-renamed.pdf", "w") as z:
     z.writestr("[Content_Types].xml", "<Types/>")
     z.writestr("word/document.xml", "<w:document>1/2 + 1/2</w:document>")
 (here / "cut-off.pdf").write_bytes(Path(sys.argv[1]).read_bytes()[:20000])
+
+# six lines of math printed 14 points apart, and one line as wide as the page
+f = FPDF(unit="pt", format="Letter")
+f.add_page()
+f.set_font("Times", size=11)
+f.text(50, 90, "1. Which of these number sentences are true? Look at every one before you choose your answers here.")
+for k, t in enumerate(["12 \u00f7 4 = 3", "3 \u00d7 4 = 12", "12 \u00f7 3 = 4", "4 \u00d7 3 = 12", "24 \u00f7 6 = 4", "6 \u00d7 4 = 24"]):
+    f.text(90, 120 + 14 * k, t)
+f.text(50, 260, " + ".join(str(n) for n in range(101, 124)) + " = 2576")
+f.output(str(here / "crowded.pdf"))

@@ -334,7 +334,7 @@ export function Player() {
   useEffect(() => {
     if (!now) return;
     const el = document.querySelector<HTMLElement>(
-      `.pl-leaf[data-leaf="${now.page}"] ${now.note ? ".pl-picture" : now.mathId ? `[data-id="${now.mathId}"]` : ".pl-now"}`,
+      `.pl-leaf[data-leaf="${now.page}"] ${now.note ? ".pl-picture" : now.mathId ? `[data-box="${now.mathId}"]` : ".pl-now"}`,
     );
     if (!el) return;
     const r = el.getBoundingClientRect();

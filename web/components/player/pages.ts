@@ -46,19 +46,96 @@ export function boxStyle(b: Box): React.CSSProperties {
   return { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` };
 }
 
-/** WCAG 2.5.8: on a phone the tap area is never smaller than 24 px, grown evenly around the marks so it stays
- *  centred on them. On a big screen the marks are far enough apart that the box can hug the print (minPx 0). */
+/** WCAG 2.5.8: a tap area is never smaller than 24 px. It is not drawn: the box you see is a separate layer that hugs
+ *  the print, so the area can grow and move a little without the box leaving its marks. */
 export const MIN_TAP_PX = 24;
-export function tapStyle(b: Box, minPx = MIN_TAP_PX): React.CSSProperties {
+export function tapStyle(b: Box, minPx = MIN_TAP_PX, nudge: Nudge = NO_NUDGE): React.CSSProperties {
   const w = `max(${b.width}%, ${minPx}px)`;
   const h = `max(${b.height}%, ${minPx}px)`;
   return {
-    left: `calc(${b.left + b.width / 2}% - ${w} / 2)`,
-    top: `calc(${b.top + b.height / 2}% - ${h} / 2)`,
+    left: `calc(${b.left + b.width / 2}% - ${w} / 2 + ${nudge.x}px)`,
+    top: `calc(${b.top + b.height / 2}% - ${h} / 2 + ${nudge.y}px)`,
     width: w,
     height: h,
   };
 }
+
+/** How far a tap area moves, in px, so it does not lie on its neighbour. */
+export interface Nudge {
+  x: number;
+  y: number;
+}
+const NO_NUDGE: Nudge = { x: 0, y: 0 };
+const TAP_GAP_PX = 0.5;
+const TAP_CLOSE_ENOUGH_PX = 0.2;
+const TAP_PASSES = 400;
+/** The middle of the marks always stays at least this far inside their own tap area. */
+const TAP_KEEP_PX = 4;
+/** And no area ever moves further than this. */
+const TAP_MAX_MOVE_PX = 10;
+
+/** Answer choices printed close together (A, B, C, D) get grown tap areas that lie on each other on a phone. This
+ *  spreads them apart a little, inside `frame` (the part of the page that shows). `crowded` means the print is too
+ *  tight for that, so the page gets its big buttons underneath instead. */
+export function spreadTaps(boxes: Box[], sheetW: number, sheetH: number, frame: Box = { left: 0, top: 0, width: 100, height: 100 }, minPx = MIN_TAP_PX): { nudges: Nudge[]; crowded: boolean } {
+  const [fx0, fy0] = [(frame.left / 100) * sheetW, (frame.top / 100) * sheetH];
+  const [fx1, fy1] = [fx0 + (frame.width / 100) * sheetW, fy0 + (frame.height / 100) * sheetH];
+  const taps = boxes.map((b) => {
+    const w = Math.max((b.width / 100) * sheetW, minPx);
+    const h = Math.max((b.height / 100) * sheetH, minPx);
+    const cx = ((b.left + b.width / 2) / 100) * sheetW;
+    const cy = ((b.top + b.height / 2) / 100) * sheetH;
+    const range = (c: number, size: number, lo: number, hi: number): [number, number] => {
+      const room = Math.min(TAP_MAX_MOVE_PX, size / 2 - TAP_KEEP_PX);
+      const min = Math.min(room, Math.max(-room, lo + size / 2 - c));
+      return [min, Math.max(min, Math.min(room, hi - size / 2 - c))];
+    };
+    const t = { cx, cy, w, h, rx: range(cx, w, fx0, fx1), ry: range(cy, h, fy0, fy1), x: 0, y: 0 };
+    t.x = hold(0, t.rx);
+    t.y = hold(0, t.ry);
+    return t;
+  });
+  let crowded = true;
+  for (let pass = 0; pass < TAP_PASSES && crowded; pass++) {
+    crowded = false;
+    for (let i = 0; i < taps.length; i++) {
+      for (let j = i + 1; j < taps.length; j++) {
+        const [a, b] = [taps[i], taps[j]];
+        const dx = b.cx + b.x - a.cx - a.x;
+        const dy = b.cy + b.y - a.cy - a.y;
+        const overX = (a.w + b.w) / 2 + TAP_GAP_PX - Math.abs(dx);
+        const overY = (a.h + b.h) / 2 + TAP_GAP_PX - Math.abs(dy);
+        if (overX <= TAP_CLOSE_ENOUGH_PX || overY <= TAP_CLOSE_ENOUGH_PX) continue;
+        crowded = true;
+        if (overY <= overX) {
+          const push = ((dy < 0 ? -1 : 1) * overY) / 2;
+          a.y = hold(a.y - push, a.ry);
+          b.y = hold(b.y + push, b.ry);
+        } else {
+          const push = ((dx < 0 ? -1 : 1) * overX) / 2;
+          a.x = hold(a.x - push, a.rx);
+          b.x = hold(b.x + push, b.rx);
+        }
+      }
+    }
+  }
+  return { nudges: taps.map(({ x, y }) => ({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 })), crowded };
+}
+
+/** The math nearest to a tap, if the tap is close to any. x and y are % of the page. */
+export function nearestTap(boxes: Box[], x: number, y: number, sheetW: number, sheetH: number, within = MIN_TAP_PX): number {
+  let best = -1;
+  let bestD = within;
+  boxes.forEach((b, k) => {
+    const dx = (Math.max(b.left - x, 0, x - b.left - b.width) / 100) * sheetW;
+    const dy = (Math.max(b.top - y, 0, y - b.top - b.height) / 100) * sheetH;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) [best, bestD] = [k, d];
+  });
+  return best;
+}
+
+const hold = (v: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, v));
 
 /** Where the page camera sits: a translate in % of the frame, then a scale, with the origin at the top left. */
 export interface Camera {

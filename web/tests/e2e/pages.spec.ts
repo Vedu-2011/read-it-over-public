@@ -46,6 +46,33 @@ for (const width of [375, 1440]) {
   });
 }
 
+test("math printed too close for a finger: big buttons under the page, and a tap on the paper finds the nearest (375px)", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 375, height: 900 }, hasTouch: true })).newPage();
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "crowded.pdf");
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 90_000 });
+  const taps = page.getByTestId("crowded-math").getByRole("button");
+  await expect(taps).toHaveCount(await page.locator("[data-box]").count());
+  expect(await taps.count()).toBeGreaterThanOrEqual(6);
+  for (const b of await taps.all()) {
+    const box = (await b.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  expect(await axe(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+  const marks = page.locator("[data-box]").nth(2);
+  await marks.scrollIntoViewIfNeeded();
+  const at = (await marks.boundingBox())!;
+  await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+  const onPaper = await expect.poll(async () => (await spoken(page)).at(-1)).toContain("equals").then(() => spoken(page));
+  await taps.nth(2).tap();
+  await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(onPaper.length);
+  expect((await spoken(page)).at(-1)).toBe(onPaper.at(-1)); // the same math, both ways
+  await page.context().close();
+});
+
 test("keyboard only on a longer file: jump to what I can't tell, type the words, hear them, and they are in the PDF (SAMPLE: first reading forced)", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);

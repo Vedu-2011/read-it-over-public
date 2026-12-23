@@ -397,15 +397,29 @@
   }
 }
 
-/* math the engine found */
+/* math the engine found. The button is the tap area and is not drawn; the box after it is what you see. */
 .pl-math {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
   padding: 0;
   border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pl-math:focus-visible {
+  outline: none;
+}
+.pl-math:focus-visible + .pl-math-box {
+  z-index: 3;
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+.pl-math-box {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
   border-radius: 6px;
   background: color-mix(in oklab, var(--cobalt) 9%, transparent);
-  cursor: pointer;
   box-shadow:
     0 0 0 2px color-mix(in oklab, var(--cobalt) 70%, transparent),
     0 0 26px 2px color-mix(in oklab, var(--cobalt) 30%, transparent);
@@ -443,11 +457,11 @@
   transition: transform 340ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pl-math:hover {
+  .pl-math:hover + .pl-math-box {
     background: color-mix(in oklab, var(--cobalt) 16%, transparent);
   }
 }
-.pl-math[data-now] {
+.pl-math-box[data-now] {
   z-index: 4;
   transform: translateY(-7%) scale(1.16);
   background: var(--pl-white);
@@ -455,12 +469,12 @@
     0 0 0 3px var(--cobalt),
     0 14px 30px -10px color-mix(in oklab, var(--cobalt) 60%, transparent);
 }
-.pl-math[data-now][data-mode="today"] {
+.pl-math-box[data-now][data-mode="today"] {
   box-shadow:
     0 0 0 3px var(--persimmon),
     0 14px 30px -10px color-mix(in oklab, var(--persimmon) 60%, transparent);
 }
-.pl-math[data-unsure] {
+.pl-math-box[data-unsure] {
   background: color-mix(in oklab, var(--persimmon) 12%, transparent);
   box-shadow:
     0 0 0 2px var(--persimmon),
@@ -625,6 +639,58 @@
   font-size: 0.98rem;
   font-weight: 500;
   color: var(--ink-2);
+}
+/* A page whose math is printed too close for a finger: the same math again, big enough to tap. */
+.pl-overlay[data-crowded] {
+  cursor: pointer;
+}
+.pl-taps {
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px 0;
+  color: var(--ink-2);
+}
+.pl-taps ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-taps li {
+  min-width: 0;
+  max-width: 100%;
+}
+.pl-tap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pl-white);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--night) 45%, transparent);
+}
+.pl-tap-marks {
+  display: block;
+}
+.pl-tap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pl-tap[data-now] {
+  box-shadow: 0 0 0 3px var(--cobalt);
+}
+.pl-tap[data-unsure] {
+  background: var(--persimmon-soft);
 }
 .pl-picture {
   display: grid;
@@ -1237,14 +1303,14 @@
 
 /* ---------- reduced motion: a finished, still page ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .pl-math,
-  .pl-math[data-unsure],
+  .pl-math-box,
+  .pl-math-box[data-unsure],
   .pl-bubble,
   .pl-cue,
   .pl-mark {
     animation: none;
   }
-  .pl-math,
+  .pl-math-box,
   .pl-math-img,
   .pl-now,
   .pl-part,
@@ -1253,7 +1319,7 @@
   .pl-tile {
     transition: none;
   }
-  .pl-math[data-now] {
+  .pl-math-box[data-now] {
     transform: none;
   }
 }

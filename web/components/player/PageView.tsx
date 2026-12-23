@@ -1,9 +1,9 @@
 "use client";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -213,6 +213,39 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readingIds, drawnVersion, info, near]);
 
+  const sheetH = (drawnWidth * info.h) / info.w;
+  const mathBoxes = useMemo(() => p.readings.map((r) => boxOf(info, r.bbox, MATH_PAD_PT)), [p.readings, info]);
+  const { nudges, crowded } = useMemo(
+    () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
+    [mathBoxes, drawnWidth, sheetH, crop],
+  );
+  /** Crowded page: the marks are too close for a finger, so the big buttons sit under the page. */
+  const onPaperTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const at = e.currentTarget.getBoundingClientRect();
+    const k = nearestTap(mathBoxes, ((e.clientX - at.left) / at.width) * 100, ((e.clientY - at.top) / at.height) * 100, at.width, at.height);
+    if (k >= 0) p.onMathPress(p.readings[k]);
+  };
+  const mathButton = (r: Reading, look: { className: string; style?: React.CSSProperties }, inside?: React.ReactNode) => {
+    const unsure = r.status !== "ok" && !p.answers[r.id];
+    return (
+      <button
+        type="button"
+        {...look}
+        data-now={p.now?.mathId === r.id || undefined}
+        data-unsure={unsure || undefined}
+        aria-label={mathLabel(r, p.answers[r.id])}
+        aria-describedby="pl-math-hint"
+        data-testid={unsure ? "math-unsure" : "math"}
+        data-id={r.id}
+        onClick={() => p.onMathPress(r)}
+        onKeyDown={(e) => p.onMathKey(r, e)}
+        onBlur={() => p.onMathBlur(r)}
+      >
+        {inside}
+      </button>
+    );
+  };
+
   const marks = useMemo(() => p.items.filter((it) => it.str.trim()), [p.items]);
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
@@ -255,7 +288,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       >
       <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
       <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
-      <div className="pl-overlay">
+      <div className="pl-overlay" onClick={crowded ? onPaperTap : undefined} data-crowded={crowded || undefined}>
         {!reduced && info.n === 1 && (
           <div className="pl-marks" aria-hidden="true">
             {marks.map((it, k) => (
@@ -276,27 +309,24 @@ export const PageView = memo(function PageView(p: PageViewProps) {
           const answer = p.answers[r.id];
           const unsure = r.status !== "ok" && !answer;
           const isNow = nowHere?.mathId === r.id;
-          const box = boxOf(info, r.bbox, MATH_PAD_PT);
+          const box = mathBoxes[k];
           return (
-            <button
-              key={r.id}
-              type="button"
-              className="pl-math"
-              data-unsure={unsure || undefined}
-              data-now={isNow || undefined}
-              data-mode={isNow ? nowHere?.mode : undefined}
-              style={{ ...tapStyle(box, phone ? MIN_TAP_PX : 0), animationDelay: `${k * 90}ms` }}
-              aria-label={mathLabel(r, answer)}
-              aria-describedby="pl-math-hint"
-              data-testid={unsure ? "math-unsure" : "math"}
-              data-id={r.id}
-              onClick={() => p.onMathPress(r)}
-              onKeyDown={(e) => p.onMathKey(r, e)}
-              onBlur={() => p.onMathBlur(r)}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {near && crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
-            </button>
+            <Fragment key={r.id}>
+              {/* the tap area: at least 24 px and never on top of its neighbour. The box you see is the next element. */}
+              {!crowded && mathButton(r, { className: "pl-math", style: tapStyle(box, MIN_TAP_PX, nudges[k]) })}
+              <span
+                className="pl-math-box"
+                data-box={r.id}
+                data-unsure={unsure || undefined}
+                data-now={isNow || undefined}
+                data-mode={isNow ? nowHere?.mode : undefined}
+                style={{ ...boxStyle(box), animationDelay: `${k * 90}ms` }}
+                aria-hidden="true"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {near && crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
+              </span>
+            </Fragment>
           );
         })}
 
@@ -344,9 +374,36 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       </div>
       </div>
     </div>
+    {crowded && (
+      <div className="pl-taps" data-testid="crowded-math">
+        <p>The math on this page is printed close together. Tap it here.</p>
+        <ul>
+          {p.readings.map((r) => (
+            <li key={r.id}>
+              {mathButton(
+                r,
+                { className: "pl-tap" },
+                // the same size before and after the picture is ready, so nothing below it jumps
+                <span className="pl-tap-marks" style={tapMarksStyle(r)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {crops[r.id] && <img src={crops[r.id]} alt="" draggable={false} />}
+                </span>,
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
     </div>
   );
 });
+
+const TAP_MARKS_PX = 26;
+/** One line of marks at reading size; a very wide formula shrinks to fit the screen. */
+function tapMarksStyle(r: Reading): React.CSSProperties {
+  const ratio = (r.bbox[2] - r.bbox[0] + 2 * MATH_PAD_PT) / (r.bbox[3] - r.bbox[1] + 2 * MATH_PAD_PT);
+  return { aspectRatio: ratio, width: `min(${Math.round(TAP_MARKS_PX * ratio)}px, 100%)` };
+}
 
 /** Places the full page so only the cropped part shows through the frame. */
 function sheetStyle(c: Box): React.CSSProperties {
