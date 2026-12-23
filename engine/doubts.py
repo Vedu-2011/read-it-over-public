@@ -31,10 +31,16 @@ SEGMENT_TOUCH = 0.25  # another line this close to a bar's end (em), on the same
 SEGMENT_HEIGHT = 1.0  # same height means centres within this many points (or the line's thickness)
 NUMBER_SIZE = 0.15    # digits of one number differ in size by more than this share: a small raised or lowered digit
 NUMBER_RISE = 0.1     # digits of one number sit on baselines this far apart (em): one of them is raised or lowered
+INK_FLOOR = 0.15      # a digit whose real ink starts this far above its baseline (em) is drawn raised
+INK_TOP = 0.4         # a digit whose real ink ends below this height (em) is drawn small or lowered
 LINE_GAP = 1.5        # marks closer than this (em) on one baseline belong to the same printed line
 LINE_ABOVE = (0.8, 2.5)  # the next printed line up or down has its baseline this far away (em)
 AMBIGUOUS = frozenset("+-\u2212\u2013")   # at the start of a line these may be a sign, not a join
 RELATION_MARKS = frozenset("=<>\u2264\u2265\u2260")
+# A font's width for a mark decides where the next one is printed, and the reader's box for the mark spans that width.
+# Outside these ranges (em) the box is not where the ink is: the next digit may be printed on top or far away.
+DIGIT_WIDTH = (0.3, 1.0)
+MARK_WIDTH = (0.1, 1.2)
 CARRY_SIGNS = frozenset("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u00b7*/")
 
 
@@ -45,6 +51,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _turned_text(page, used)
     out += _painted_over(page, used)
     out += _line_wrap(page, used)
+    out += _odd_widths(page, used)
     for node in _walk(tree):
         if node["t"] == "num":
             out += _number_gaps(page, node)
@@ -56,6 +63,18 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     return out
 
 
+def _odd_widths(page: PageContent, used: set[int]) -> list[str]:
+    for i in sorted(used):
+        g = page.glyphs[i]
+        if g.tight or g.ch is None or not g.ch.strip() or g.size <= 0:
+            continue
+        lo, hi = DIGIT_WIDTH if g.ch.isdigit() else MARK_WIDTH
+        if not lo <= g.advance / g.size <= hi:
+            return [f"the font gives {g.ch!r} a width of {g.advance / g.size:.2f} em, so the next mark may be printed "
+                    "on top of it or far from it"]
+    return []
+
+
 def _walk(node: dict):
     yield node
     for c in children(node):
@@ -63,6 +82,13 @@ def _walk(node: dict):
 
 
 def _number_gaps(page: PageContent, node: dict) -> list[str]:
+    for i in node["g"]:
+        g = page.glyphs[i]
+        if g.tight and g.size > 0 and (g.ch or "").isdigit():
+            rise = (g.bbox[1] - g.origin[1]) / g.size
+            top = (g.bbox[3] - g.origin[1]) / g.size
+            if rise > INK_FLOOR or top < INK_TOP:
+                return [f"a digit of {node['v']} is drawn raised, lowered or small, so it may be a power or an index"]
     for a, b in zip(node["g"], node["g"][1:]):
         ga, gb = page.glyphs[a], page.glyphs[b]
         big = max(ga.size, gb.size)
@@ -168,6 +194,10 @@ UNSURE_WHY = {
     "cut": "some of this text is cut off by a clip or the page edge, so part of it may not show",
     "layer": "some of this text is in a layer that may be turned off",
     "note": "a note drawn on top of the page sits over some of this text",
+    "colour": "some of this text is painted in a colour the reader cannot work out, so it may not show",
+    "mask": "some of this text is drawn through a mask or a colour change that may hide it",
+    "drawn": "a letter here is drawn by a small picture inside the font that the reader cannot follow",
+    "turned": "this font turns or mirrors its letters, so a 6 may show as a 9",
 }
 
 

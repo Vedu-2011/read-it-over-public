@@ -7,6 +7,9 @@ Pure Python, so it runs in the browser through Pyodide.
 """
 from __future__ import annotations
 
+import math
+import re
+
 from pypdf.generic import ArrayObject, DictionaryObject
 
 Point = tuple[float, float]
@@ -31,8 +34,8 @@ def lightness(kind: str, vals: list[float]) -> float | None:
     if kind == "DeviceCMYK" and len(vals) == 4:
         c, m, y, k = vals
         return lightness("DeviceRGB", [(1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k)])
-    if kind in ("Separation", "DeviceN") and vals:
-        return 1.0 - max(vals)            # tint 0 is no ink
+    if kind == "Lab" and vals:
+        return vals[0] / 100.0            # L runs from 0 (black) to 100 (white)
     return None
 
 
@@ -43,8 +46,8 @@ def is_white(kind: str, vals: list[float]) -> bool:
         return min(vals) >= 0.999
     if kind == "DeviceCMYK" and len(vals) == 4:
         return max(vals) <= 0.001
-    if kind in ("Separation", "DeviceN"):
-        return bool(vals) and max(vals) <= 0.001
+    if kind == "Lab" and vals:
+        return vals[0] >= 99.9
     return False
 
 
@@ -72,6 +75,181 @@ def palette_colour(cs_def, index: float) -> tuple[str, list[float]] | None:
         return (kind, [v / 255 for v in entry]) if len(entry) == n else None
     except (IndexError, KeyError, TypeError, ValueError, AttributeError):
         return None
+
+
+def tint_colour(cs_def, tints: list[float]) -> tuple[str, list[float]] | None:
+    """The colour a Separation or DeviceN tint really paints, through its tint function into the alternate space:
+    (kind, values 0..1), or None if unknown. The colorant /None paints nothing, so it counts as white."""
+    try:
+        names = cs_def[1].get_object()
+        names = [str(n) for n in (names if isinstance(names, ArrayObject) else [names])]
+        if names and all(n == "/None" for n in names):
+            return ("DeviceGray", [1.0])
+        if names == ["/All"]:
+            return ("DeviceGray", [1.0 - tints[0]]) if tints else None
+        kind = _base_kind(cs_def[2])
+        n = _COMPONENTS.get(kind)
+        out = run_function(cs_def[3], tints)
+        if n is None or out is None or len(out) < n:
+            return None
+        return kind, [min(1.0, max(0.0, v)) for v in out[:n]]
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError, OverflowError):
+        return None
+
+
+def run_function(fn, args: list[float]) -> list[float] | None:
+    """A PDF function (types 2, 3 and 4) on its inputs; None for a type the reader does not work out (0)."""
+    fn = fn.get_object() if hasattr(fn, "get_object") else fn
+    if isinstance(fn, ArrayObject):                    # one function per output
+        outs = [run_function(f, args) for f in fn]
+        return None if any(o is None for o in outs) else [o[0] for o in outs]
+    if not isinstance(fn, DictionaryObject):
+        return None
+    domain = [float(v) for v in fn.get("/Domain", [])]
+    args = [min(domain[2 * i + 1], max(domain[2 * i], a)) if 2 * i + 1 < len(domain) else a
+            for i, a in enumerate(args)]
+    kind = int(fn.get("/FunctionType", -1))
+    if kind == 2:
+        c0 = [float(v) for v in fn.get("/C0", [0.0])]
+        c1 = [float(v) for v in fn.get("/C1", [1.0])]
+        t = args[0] ** float(fn.get("/N", 1))
+        out = [a + t * (b - a) for a, b in zip(c0, c1)]
+    elif kind == 3:
+        out = _stitch(fn, args[0], domain)
+    elif kind == 4:
+        out = calculator(fn.get_data(), args)
+    else:
+        return None
+    if out is None:
+        return None
+    rng = [float(v) for v in fn.get("/Range", [])]
+    return [min(rng[2 * i + 1], max(rng[2 * i], v)) if 2 * i + 1 < len(rng) else v for i, v in enumerate(out)]
+
+
+def _stitch(fn, x: float, domain: list[float]) -> list[float] | None:
+    funcs = fn["/Functions"].get_object()
+    bounds = [float(v) for v in fn.get("/Bounds", [])]
+    encode = [float(v) for v in fn["/Encode"]]
+    edges = [domain[0]] + bounds + [domain[1]]
+    k = next((i for i, b in enumerate(bounds) if x < b), len(bounds))
+    lo, hi = edges[k], edges[k + 1]
+    e0, e1 = encode[2 * k], encode[2 * k + 1]
+    t = e0 if hi == lo else e0 + (x - lo) * (e1 - e0) / (hi - lo)
+    return run_function(funcs[k], [t])
+
+
+_CALC_STEPS = 10_000      # a calculator program longer than this is not trusted
+
+
+def calculator(code: bytes, args: list[float]) -> list[float] | None:
+    """A PostScript calculator function (type 4): the small stack language PDF allows. None if it fails."""
+    tokens = re.findall(rb"[{}]|[^\s{}]+", code)
+    pos = 0
+
+    def block() -> list:
+        nonlocal pos
+        out: list = []
+        while pos < len(tokens):
+            tok = tokens[pos]
+            pos += 1
+            if tok == b"{":
+                out.append(block())
+            elif tok == b"}":
+                return out
+            else:
+                out.append(tok)
+        return out
+    try:
+        program = block()
+        program = program[0] if len(program) == 1 and isinstance(program[0], list) else program
+        stack: list = list(args)
+        steps = [0]
+        _calc_run(program, stack, steps)
+        return [float(v) for v in stack]
+    except (IndexError, KeyError, TypeError, ValueError, ZeroDivisionError, OverflowError, RecursionError):
+        return None
+
+
+def _calc_run(program: list, st: list, steps: list) -> None:
+    ops = _CALC_OPS
+    for item in program:
+        steps[0] += 1
+        if steps[0] > _CALC_STEPS:
+            raise ValueError("calculator program too long")
+        if isinstance(item, list):
+            st.append(item)
+        elif item in (b"if", b"ifelse"):
+            if item == b"if":
+                body, cond = st.pop(), st.pop()
+                if cond:
+                    _calc_run(body, st, steps)
+            else:
+                no, yes, cond = st.pop(), st.pop(), st.pop()
+                _calc_run(yes if cond else no, st, steps)
+        elif item in ops:
+            ops[item](st)
+        elif item == b"true" or item == b"false":
+            st.append(item == b"true")
+        else:
+            st.append(float(item))
+
+
+def _two(f):
+    def op(st):
+        b, a = st.pop(), st.pop()
+        st.append(f(a, b))
+    return op
+
+
+def _one(f):
+    def op(st):
+        st.append(f(st.pop()))
+    return op
+
+
+def _roll(st):
+    j, n = int(st.pop()), int(st.pop())
+    if n:
+        top = st[-n:]
+        j %= n
+        st[-n:] = top[-j:] + top[:-j] if j else top
+
+
+def _copy(st):
+    n = int(st.pop())
+    if n:
+        st.extend(st[-n:])
+
+
+def _index(st):
+    n = int(st.pop())
+    st.append(st[-1 - n])
+
+
+_CALC_OPS = {
+    b"add": _two(lambda a, b: a + b), b"sub": _two(lambda a, b: a - b), b"mul": _two(lambda a, b: a * b),
+    b"div": _two(lambda a, b: a / b), b"idiv": _two(lambda a, b: float(int(a / b))),
+    b"mod": _two(lambda a, b: float(math.fmod(int(a), int(b)))),
+    b"exp": _two(lambda a, b: a ** b), b"atan": _two(lambda a, b: math.degrees(math.atan2(a, b)) % 360),
+    b"eq": _two(lambda a, b: a == b), b"ne": _two(lambda a, b: a != b), b"gt": _two(lambda a, b: a > b),
+    b"ge": _two(lambda a, b: a >= b), b"lt": _two(lambda a, b: a < b), b"le": _two(lambda a, b: a <= b),
+    b"and": _two(lambda a, b: a and b if isinstance(a, bool) else float(int(a) & int(b))),
+    b"or": _two(lambda a, b: a or b if isinstance(a, bool) else float(int(a) | int(b))),
+    b"xor": _two(lambda a, b: a != b if isinstance(a, bool) else float(int(a) ^ int(b))),
+    b"bitshift": _two(lambda a, b: float(int(a) << int(b) if b >= 0 else int(a) >> -int(b))),
+    b"neg": _one(lambda a: -a), b"abs": _one(abs), b"sqrt": _one(math.sqrt),
+    b"ceiling": _one(lambda a: float(math.ceil(a))), b"floor": _one(lambda a: float(math.floor(a))),
+    b"round": _one(lambda a: float(math.floor(a + 0.5))), b"truncate": _one(lambda a: float(int(a))),
+    b"cvi": _one(lambda a: float(int(a))), b"cvr": _one(float),
+    b"sin": _one(lambda a: math.sin(math.radians(a))), b"cos": _one(lambda a: math.cos(math.radians(a))),
+    b"ln": _one(math.log), b"log": _one(math.log10),
+    b"not": _one(lambda a: (not a) if isinstance(a, bool) else float(~int(a))),
+    b"pop": lambda st: st.pop(), b"exch": lambda st: st.extend([st.pop(), st.pop()]),
+    b"dup": lambda st: st.append(st[-1]),
+    b"copy": _copy,
+    b"index": _index,
+    b"roll": _roll,
+}
 
 
 def colour_def(name, resources):

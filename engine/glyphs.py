@@ -8,6 +8,7 @@ Pure Python on top of pypdf, so it runs in the browser through Pyodide.
 from __future__ import annotations
 
 import io
+import logging
 import math
 from dataclasses import asdict, dataclass, field
 
@@ -156,8 +157,12 @@ class _GState:
     outlines: tuple = ()            # clip paths that are not plain rectangles: ((polygons, even_odd), ...)
     fill_lum: float | None = 0.0    # how light the fill colour is, 0 black to 1 white (None: unknown)
     stroke_lum: float | None = 0.0
-    fill_cs_def: object = None      # the colour space array, for Indexed palettes
+    fill_cs_def: object = None      # the colour space array, for Indexed palettes and tint functions
     stroke_cs_def: object = None
+    soft_mask: bool = False         # a soft mask is on: what shows depends on another drawing
+    transfer: bool = False          # a transfer function is on: it may turn any colour white
+    group_fill: float = 1.0         # see-through share of the transparency groups this is drawn inside
+    group_stroke: float = 1.0
 
     def copy(self) -> "_GState":
         return _GState(**self.__dict__)
@@ -202,7 +207,7 @@ def _colorspace_kind(name, resources) -> str:
     if family == "CalGray":
         return "DeviceGray"
     if family in ("CalRGB", "Lab"):
-        return "DeviceRGB" if family == "CalRGB" else "Other"
+        return "DeviceRGB" if family == "CalRGB" else "Lab"
     return family
 
 
@@ -238,10 +243,11 @@ class _Walker:
         if content is None or depth > MAX_FORM_DEPTH:
             return
         try:
-            ops = content.operations
+            ops, bad_numbers = _parse(content)
         except Exception:  # noqa: BLE001 (pypdf raises many kinds for a stream it cannot parse; all mean the same here)
             self.out.broken += 1              # the drawing commands cannot be parsed at all
             return
+        self.out.broken += bad_numbers        # pypdf reads "158.724.5" as 0; a viewer may read 158.724
         stack: list[_GState] = []
         mc_stack: list[tuple[int | None, str | None]] = []
         tm = tlm = IDENTITY
@@ -385,9 +391,14 @@ class _Walker:
             return
         state = state.get_object()
         if "/ca" in state:
-            gs.fill_alpha = _num(state["/ca"])
+            gs.fill_alpha = _num(state["/ca"]) * gs.group_fill
         if "/CA" in state:
-            gs.stroke_alpha = _num(state["/CA"])
+            gs.stroke_alpha = _num(state["/CA"]) * gs.group_stroke
+        if "/SMask" in state:
+            gs.soft_mask = str(state["/SMask"]) != "/None"
+        for key in ("/TR", "/TR2"):
+            if key in state:
+                gs.transfer = str(state[key]) not in ("/Identity", "/Default")
 
     @staticmethod
     def _props(operands, resources):
@@ -423,6 +434,8 @@ class _Walker:
     def _show(self, string, gs: _GState, tm: Matrix, ref: OpRef, mcid: int | None) -> Matrix:
         font = gs.font
         if font is None:
+            if _string_bytes(string):
+                self.out.broken += 1          # no such font here, but a viewer still draws the text in some font
             return tm
         data = _string_bytes(string)
         size, th = gs.font_size, gs.h_scale
@@ -439,7 +452,9 @@ class _Walker:
             if gs.render_mode >= 4 and self.text_clip is not None:
                 self.text_clip.append(box)
             if shows and (gc.ch is None or gc.ch.strip()):
-                why = "layer" if self.layer_unsure else "faint" if _text_faint(gs) else \
+                why = "drawn" if gc.code in font.unfollowed else "turned" if font.turned else \
+                    "layer" if self.layer_unsure else "faint" if _text_faint(gs) else \
+                    "colour" if _colour_unknown(gs) else "mask" if gs.soft_mask or gs.transfer else \
                     "cut" if ink.clip_test(box, gs.clip, gs.outlines) != "in" else None
                 if why:
                     self.out.unsure[self.glyph_count] = why
@@ -576,6 +591,8 @@ class _Walker:
         if subtype != "/Form":
             return
         inner = gs.copy()
+        if "/Group" in xobj:                  # a group is drawn whole, then made see-through by the outer alpha
+            inner.group_fill, inner.group_stroke = gs.fill_alpha, gs.stroke_alpha
         matrix = tuple(_num(v) for v in xobj.get("/Matrix", IDENTITY))
         inner.ctm = mul(matrix, gs.ctm)
         if "/BBox" in xobj:                   # a form shows only what falls inside its own box
@@ -591,15 +608,46 @@ class _Walker:
         self._enter_layer(layer, -1)
 
 
+class _BadNumbers(logging.Handler):
+    """Counts the numbers pypdf could not read and quietly turned into 0 while parsing a content stream."""
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.count = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if "invalid; use 0" in str(record.msg):
+            self.count += 1
+
+
+def _parse(content):
+    logger = logging.getLogger("pypdf.generic._base")
+    counter, level = _BadNumbers(), logger.level
+    logger.addHandler(counter)
+    if not logger.isEnabledFor(logging.WARNING):
+        logger.setLevel(logging.WARNING)
+    try:
+        return content.operations, counter.count
+    finally:
+        logger.removeHandler(counter)
+        logger.setLevel(level)
+
+
 def _set_space(gs: _GState, fill: bool, kind: str, cs_def) -> None:
     """cs / CS: a new colour space starts at its first colour, black for most, palette entry 0 for Indexed."""
     prefix = "fill" if fill else "stroke"
     setattr(gs, f"{prefix}_cs", kind)
     setattr(gs, f"{prefix}_cs_def", cs_def)
     setattr(gs, f"{prefix}_white", False)
-    setattr(gs, f"{prefix}_lum", 0.0)
+    setattr(gs, f"{prefix}_lum", 0.0 if kind not in ("Pattern", "Other") else None)
     if kind == "Indexed":
         _set_colour(gs, fill, kind, [0])
+    elif kind in ("Separation", "DeviceN"):   # these start at full tint, which the tint function may make white
+        try:
+            names = cs_def[1].get_object()
+            count = len(names) if isinstance(names, list) else 1
+        except (IndexError, TypeError, AttributeError):
+            count = 1
+        _set_colour(gs, fill, kind, [1.0] * count)
 
 
 def _set_colour(gs: _GState, fill: bool, kind: str, operands) -> None:
@@ -611,6 +659,9 @@ def _set_colour(gs: _GState, fill: bool, kind: str, operands) -> None:
     if kind == "Indexed":
         found = ink.palette_colour(getattr(gs, f"{prefix}_cs_def"), vals[0]) if vals else None
         kind, vals = found if found else ("Other", [])
+    elif kind in ("Separation", "DeviceN"):
+        found = ink.tint_colour(getattr(gs, f"{prefix}_cs_def"), vals)
+        kind, vals = found if found else ("Other", [])
     setattr(gs, f"{prefix}_white", ink.is_white(kind, vals))
     setattr(gs, f"{prefix}_lum", ink.lightness(kind, vals))
 
@@ -620,6 +671,17 @@ def _text_faint(gs: _GState) -> bool:
     def faint(lum, alpha):
         return alpha < ink.THIN_ALPHA or (lum is not None and lum >= ink.PALE)
     fill, stroke = faint(gs.fill_lum, gs.fill_alpha), faint(gs.stroke_lum, gs.stroke_alpha)
+    mode = gs.render_mode
+    if mode in (0, 4):
+        return fill
+    if mode in (1, 5):
+        return stroke
+    return fill and stroke
+
+
+def _colour_unknown(gs: _GState) -> bool:
+    """The paint's colour cannot be worked out (a pattern, an unknown colour space or tint function)."""
+    fill, stroke = gs.fill_lum is None, gs.stroke_lum is None
     mode = gs.render_mode
     if mode in (0, 4):
         return fill

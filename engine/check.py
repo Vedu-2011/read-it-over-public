@@ -25,6 +25,10 @@ TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
 EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
 OVER_GAP = 0.3      # a line or odd mark this close above the region changes what it means ("3.3" repeating), em
+# Where the ink of a small mark sits above its own baseline, in em (fonts agree closely). The reader's box for a
+# glyph runs from baseline to cap height, so without this a dot or dash lifted over a digit seems to overlap it.
+MARK_INK = {".": (0.0, 0.12), "\u00b7": (0.2, 0.35), "\u02d9": (0.55, 0.7), "-": (0.2, 0.33),
+            "\u2010": (0.2, 0.33), "\u2013": (0.2, 0.3), "\u2212": (0.2, 0.3), "_": (-0.2, -0.08)}
 REACH = 0.65        # how far to look for the next mark on the row, em
 JOINERS = set("\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u00b7\u22c5*/^")      # nothing starts or ends with one of these
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
@@ -135,8 +139,9 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
             continue
         b = vbox(g)
-        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= b.y0 - bbox.y1 <= OVER_GAP * size and \
-                (g.ch is None or not g.ch.isalnum() and g.ch not in ".,;:?!'\"()"):
+        low = g.origin[1] + MARK_INK[g.ch][0] * g.size if g.ch in MARK_INK and not g.tight else b.y0
+        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= low - bbox.y1 <= OVER_GAP * size and \
+                (g.ch is None or g.ch in MARK_INK or not g.ch.isalnum() and g.ch not in ",;:?!'\"()"):
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right over the expression, like a repeating bar"))
             continue
         if not g.ch or not (g.ch.isalnum() or g.ch in EDGE_SIGNS):
