@@ -64,12 +64,12 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (174 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (762 pass, 1 known edge case marked xfail).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
-with the rules in `engine/dev/wording.py`). It also marked 47 regions that have no label, which are not scored. The other 18 are on one reference sheet
+with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
 result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
 with a fraction, power or root.
@@ -92,10 +92,11 @@ A finder that never saw any 2023 test still marked 1,295 of the 1,322 math piece
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
 earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
-The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chrome the 29-page NY grade 3
-file takes 4.1 s to read and 1.0 s to fix, and grade 8 (36 pages) takes 6.1 s and 1.9 s. One page took 0.4 s or less in all
-16 pages timed. The fixed files are byte-identical to the ones desktop Python makes
-(`docs/evidence/browser-finder-run.json`). Phones and school laptops will be slower; I have not timed one.
+The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chromium the 29-page NY grade 3
+file takes 5.1 processor seconds to read and fix, and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
+fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. The slowest algebra book pages take 0.49
+processor seconds a page. On all six files I timed, the fixed file is byte-identical to the one desktop Python makes
+(`docs/evidence/browser-speed.json`). Phones and school laptops will be slower; I have not timed one.
 
 ## Compared with plain Claude
 
