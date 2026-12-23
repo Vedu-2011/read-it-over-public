@@ -82,7 +82,7 @@ The other layers are small: body glow 6 MB, page 4.5 MB, `.rl-track` 8 to 9 MB, 
 | new, /fix, 3 min | 55 | 0 | 79.1 | page 1512x988 @1x, 6 MB |
 
 - Old build: memory sits at the cap from Question 16 down to the how-steps (480 to 514 MB of 512).
-- New build: 15 to 109 MB, about a fifth of the budget, and no single layer over 16.4 MB. The 10-minute run's four
+- New build (home page, local): 15 to 110 MB, about a fifth of the budget, and no single layer over 16.4 MB. The 10-minute run's four
   passes peak at 109, 95.5, 73.6 and 104.8 MB: no growth over time.
 - Why the old build shows only 1 broken rest: each screenshot repairs the screen, and the bug needs the pull-back to
   happen again before it can show. On my M4 Pro at the normal budget the tiles were held at the cap but I could not
