@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, StreamObject
 
+from .fontfile import own_encoding
 from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
 
 DEFAULT_ASCENT = 0.75
@@ -94,7 +95,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     widths = _parse_cid_widths(descendant.get("/W"))
     default_width = float(descendant.get("/DW", 1000)) / 1000.0
     ascent, descent = _ascent_descent(descendant.get("/FontDescriptor"), 0.001)
-    to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
+    to_unicode = _no_private_marks(_parse_to_unicode(font_obj.get("/ToUnicode")), font_obj, {})
     encoding = font_obj.get("/Encoding")
     encoding = encoding.get_object() if encoding is not None else None
     return Font(
@@ -121,8 +122,9 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
     x_scale = font_matrix[0] if is_type3 else 0.001
     first_char = int(font_obj.get("/FirstChar", 0))
     widths = {first_char + i: float(w) * x_scale for i, w in enumerate(font_obj.get("/Widths", []) or [])}
-    encoding = _simple_encoding(font_obj, subtype)
-    to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
+    own = own_encoding(font_obj) if subtype in ("Type1", "MMType1") else None
+    encoding = _simple_encoding(font_obj, subtype, own[0] if own else None)
+    to_unicode = _no_private_marks(_parse_to_unicode(font_obj.get("/ToUnicode")), font_obj, encoding)
     if is_type3:
         boxes, unfollowed, painting = _type3_boxes(font_obj, encoding, font_matrix)
         ys = [b[1] for b in boxes.values()] + [b[3] for b in boxes.values()]
@@ -146,7 +148,8 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
         disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
-        | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset()),
+        | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset())
+        | (_not_in_the_font(encoding, own, _builtin_encoding(font_obj) is not None) if own else frozenset()),
         no_text=not is_type3 and _picture_font(font_obj),
         unfollowed=unfollowed,
         turned=is_type3 and _turning_matrix(font_matrix),
@@ -162,6 +165,20 @@ def _painted_blanks(to_unicode: dict[int, str], encoding: dict[int, str], painti
         if text is not None and bool(text.strip()) != (code in painting):
             out.add(code)
     return frozenset(out)
+
+
+def _not_in_the_font(encoding: dict[int, str], own: tuple[dict[int, str], frozenset[str] | None], symbol: bool) -> frozenset[int]:
+    """Codes that name a glyph the embedded font does not have (the viewer draws nothing or an empty box there). A Symbol
+    font is read by Symbol's usual table, so there it is the codes for which the font's own table names another sign."""
+    table, names = own
+    if symbol:
+        return frozenset(code for code, name in encoding.items()
+                         if GLYPH_NAMES.get(table.get(code, "")) not in (None, GLYPH_NAMES.get(name)))
+    if not names:
+        return frozenset()
+    have = {GLYPH_NAMES.get(n) for n in names}
+    return frozenset(code for code, name in encoding.items()
+                     if name not in names and (ch := GLYPH_NAMES.get(name)) is not None and ch.strip() and ch not in have)
 
 
 def _turning_matrix(fm: list[float]) -> bool:
@@ -227,9 +244,28 @@ def _base_name(font_obj) -> str:
     return name.split("+", 1)[1] if len(name) > 7 and name[6] == "+" else name
 
 
+# Mathematical Pi numbers its signs. Only the ones checked against a printed page are here.
+_MATH_PI = {"H11003": "\u00d7"}
+
+
+def _no_private_marks(to_unicode: dict[int, str], font_obj, encoding: dict[int, str]) -> dict[int, str]:
+    """Some makers map a sign to a private mark that means nothing outside their font. Two kinds say what they are: Word
+    puts the Symbol font's code after F0 (F03D is Symbol's 3D, an equals sign), and Mathematical Pi names its signs by
+    number. A non-breaking hyphen is a hyphen."""
+    name, out = _base_name(font_obj), dict(to_unicode)
+    for code, text in to_unicode.items():
+        if text == "\u2011":
+            out[code] = "-"
+        elif len(text) == 1 and "\uf020" <= text <= "\uf0ff" and name.startswith("Symbol"):
+            out[code] = GLYPH_NAMES.get(SYMBOL_ENCODING.get(ord(text) - 0xF000, "")) or text
+        elif len(text) == 1 and "\ue000" <= text <= "\uf8ff" and "MathematicalPi" in name:
+            out[code] = _MATH_PI.get(encoding.get(code, ""), text)
+    return out
+
+
 def _same_sign(text: str) -> str:
     # No Unicode folding here: a superscript two named "twosuperior" whose map says "2" must stay a disagreement.
-    return "-" if text in ("\u2212", "\u2010", "\u2013") else text
+    return "-" if text in ("\u2212", "\u2010", "\u2011", "\u2013") else text
 
 
 def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
@@ -252,7 +288,8 @@ def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
     return ascent, descent
 
 
-def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]:
+def _simple_encoding(font_obj: DictionaryObject, subtype: str, own: dict[int, str] | None = None) -> dict[int, str]:
+    """Code -> glyph name. own: the table inside the embedded font file, which counts wherever the PDF names none."""
     enc = font_obj.get("/Encoding")
     base: dict[int, str] = {}
     differences = None
@@ -262,6 +299,8 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
         if isinstance(enc, DictionaryObject):
             base_name = str(enc.get("/BaseEncoding", ""))[1:]
             base = dict(STANDARD_ENCODINGS.get(base_name, {})) if base_name or builtin is None else dict(builtin)
+            if not base_name and builtin is None and own is not None:
+                base = dict(own)
             differences = enc.get("/Differences")
         else:
             base_name = str(enc)[1:]
@@ -270,6 +309,8 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
             base = _agree(base, builtin)
     elif builtin is not None:
         base = dict(builtin)
+    elif own is not None:
+        base = dict(own)
     elif subtype in ("Type1", "TrueType", "MMType1") and (not _is_symbolic(font_obj) or not _is_embedded(font_obj)):
         base = dict(STANDARD_ENCODINGS["StandardEncoding"])   # a font the viewer supplies draws by its own encoding
     if differences:

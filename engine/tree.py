@@ -1,6 +1,7 @@
 """Expression tree helpers (node shapes are fixed by docs/CONTRACTS.md)."""
 from __future__ import annotations
 
+BLANK = "blank"        # a text leaf with this value is a place to write an answer: "____" or an empty box
 LEAF_TYPES = ("num", "id", "op", "text")
 
 OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "\u2022": "\u00d7", "/": "\u00f7"}
@@ -14,6 +15,25 @@ def row(children: list[dict]) -> dict:
     if len(children) == 1:
         return children[0]
     return {"t": "row", "c": list(children)}
+
+
+def lines_row(trees: list[dict]) -> dict:
+    """One row from the trees of the printed lines of one working. "lines" says which item starts each line."""
+    if len(trees) == 1:
+        return trees[0]
+    items, starts = [], []
+    for t in trees:
+        starts.append(len(items))
+        items += t["c"] if t["t"] == "row" else [t]
+    return {"t": "row", "c": items, "lines": starts}
+
+
+def printed_lines(tree: dict) -> list[dict]:
+    """The tree of each printed line (just the tree itself when everything is on one line)."""
+    starts = tree.get("lines")
+    if not starts:
+        return [tree]
+    return [row(tree["c"][a:b]) for a, b in zip(starts, starts[1:] + [len(tree["c"])])]
 
 
 def children(node: dict) -> list[dict]:

@@ -30,6 +30,15 @@ over part of the math; a wide gap inside a number, or two numbers side by side w
 at all: clipped away, render mode 3 or 7, white, or almost fully transparent. A font whose text map and its own glyph name disagree
 on a digit or sign (the shape is an 8, the map says 3) gives that glyph no character, so the reading is `unknown_symbol`. The
 Symbol font with no /Encoding now uses Symbol's own encoding (p is π, q is θ).
+Job 050 (fh1, Dec 23). A fraction typed with a slash, "1/2" or "4x/3", is now `{"t":"frac","n":..,"d":..,"bar":[],"g":[slash]}`: `bar`
+is empty and `g` holds the slash. It is spoken like any other fraction ("one half", "four x over three"). List labels are left
+out of the math (`engine/labels.py`): "4)", "(2)", "19.", "Problem 1 -", and a number alone in front of a problem when the page has its neighbours
+in the same column. When a number or dash could be a label or could be math, the reading is `low_confidence`. A mixed number set with a
+small fraction ("45½") is `mixed`; if the fraction sits so low that it could be a power too, it is `low_confidence`. More `glyph_unused`
+cases: the end of a cut expression ("4 cm x 60 = 240" is never "60 = 240") and a decimal that goes on ("0.333…").
+A font that carries its own code table (every LaTeX file) is now read by that table (`engine/fontfile.py`, also needed in the browser). A
+name the glyph list does not know, or a text map that disagrees on a digit or sign, still gives `unknown_symbol`. A mark lowered by a tenth of
+the letter size or more is `sub` ("y sub two"), and a small number level with a full-size line is `layout`, never ok.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
