@@ -17,14 +17,11 @@ import argparse
 import json
 import re
 from collections import Counter, defaultdict
-from io import BytesIO
 from pathlib import Path
 
-from pdfminer.pdfinterp import PDFResourceManager
-from pdfminer.pdfpage import PDFPage
 from pypdf import PdfReader
 
-from data.pdf_tags import MarkedGlyphs, MarkedInterpreter, bounds, glyphs_for_tag, tagged_text
+from data.pdf_tags import MarkedGlyphs, bounds, glyphs_for_tag, marked_glyphs, tagged_text
 
 COVER = 0.8
 MARGIN = 1.0
@@ -83,14 +80,7 @@ def page_tags(reader, content):
 
 def marked_pages(pdf_bytes: bytes, pages: set[int]) -> MarkedGlyphs:
     """Like data.pdf_tags.marked_glyphs, but reads only the given 1-based pages."""
-    manager = PDFResourceManager()
-    device = MarkedGlyphs(manager)
-    interpreter = MarkedInterpreter(manager, device)
-    for number, page in enumerate(PDFPage.get_pages(BytesIO(pdf_bytes)), 1):
-        if number in pages:
-            device.page_number = number - 1  # begin_page adds one
-            interpreter.process_page(page)
-    return device
+    return marked_glyphs(pdf_bytes, pages)
 
 
 def check(labels: list[dict], folder: Path) -> list[dict]:

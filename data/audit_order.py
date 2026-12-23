@@ -157,8 +157,9 @@ def equation_candidates(page, glyphs):
                              tuple(sorted(g["i"] for g in visual)), "equation")
 
 
-def inspect(pdf_bytes):
-    content = marked_glyphs(pdf_bytes)
+def inspect(pdf_bytes, pages=None):
+    """Detector candidates on every page, or only the given 1-based pages."""
+    content = marked_glyphs(pdf_bytes, pages)
     tags = tagged_text(PdfReader(BytesIO(pdf_bytes)))
     tagged = defaultdict(list)
     for tag in tags:
