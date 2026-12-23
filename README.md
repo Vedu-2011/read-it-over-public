@@ -103,8 +103,9 @@ processor seconds a page. On all six files I timed, the fixed file is byte-ident
 I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evidence/PLAIN-AI.md`). My app never calls it.
 
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
-- **From the text stored in the file, the way you would paste it, it cannot get what the file lost.** On five New York
-  tests (grades 4 to 8), 111 of the 158 expressions my app reads came back right. The rest were mostly "can't tell".
+- **From the text stored in the file, the way you would paste it, it does well on answer-key pages and worse on New York's.**
+  It got 103 of the 108 labels (my app 90). On five New York tests (grades 4 to 8), 111 of the 158 expressions my app reads
+  came back right. The rest were mostly "can't tell".
 - **157 of my app's 158 confident readings on those five tests match what Claude read from the pictures.** The other one is
   "x equals blank" for a printed "x = ______". Claude's list does not have it; I looked at the page and the reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
