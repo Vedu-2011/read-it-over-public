@@ -40,8 +40,10 @@ test("if the 3D file never loads, the still picture stays and the page keeps wor
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => { // a test browser draws in software; here it passes for one with a graphics chip
-    const real = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) { return real.call(this, kind); } as typeof real;
+    for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      const real = gl.prototype.getParameter;
+      gl.prototype.getParameter = function (this: WebGLRenderingContext, what: number) { return what === 37446 ? "A graphics chip" : real.call(this, what); };
+    }
   });
   const blocked = await blockScripts(page, /WebGLRenderer/);
   await page.goto("/");
@@ -54,8 +56,8 @@ test("if the 3D file never loads, the still picture stays and the page keeps wor
 
 test("where 3D is drawn in software the still picture stays, so leaving home never freezes", async ({ page }) => {
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1500);
+  await expect(page.locator("html.mw")).toHaveCount(0, { timeout: 15_000 }); // the live scene comes in after the intro
+  await page.waitForTimeout(3000);
   await expect(page.locator("[data-testid=hear-fraction] .part-top")).toBeVisible();
   await expect(page.locator("[data-testid=hear-fraction] canvas")).toHaveCount(0);
 });

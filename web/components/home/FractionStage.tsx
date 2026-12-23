@@ -10,13 +10,19 @@ const FractionScene = dynamic(
   { ssr: false },
 );
 
+const SOFTWARE_3D = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
 /** Only with a real graphics chip. A browser that draws 3D in software piles up frames, and leaving the page then waits
  *  for all of them (7 seconds or more), so there the still picture stays. */
 function webglOk() {
   try {
     const c = document.createElement("canvas");
     const fast = { failIfMajorPerformanceCaveat: true };
-    return !!(c.getContext("webgl2", fast) || c.getContext("webgl", fast));
+    const gl = (c.getContext("webgl2", fast) || c.getContext("webgl", fast)) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    // some browsers do not admit to it when asked, but the name of the renderer does
+    const name = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+    return !SOFTWARE_3D.test(String(name));
   } catch {
     return false;
   }
@@ -52,7 +58,7 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
 
   useEffect(() => {
     if (!live || !box.current) return;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    const io = new IntersectionObserver((es) => setSeen(es[es.length - 1].isIntersecting));
     io.observe(box.current);
     return () => io.disconnect();
   }, [live]);

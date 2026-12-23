@@ -137,6 +137,14 @@ test("one press right after another on home: the late goodbye of the first line 
   expect(heard.at(-1)).toMatch(/^speak/);
 });
 
+test("a voice that breaks on home: the fraction's story still plays to its fixed words", async ({ page }) => {
+  await troubledVoice(page, true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByTestId("hear-fraction").click();
+  await expect(page.locator("#hero-caption")).toContainText("After Read It Over:", { timeout: 20_000 });
+});
+
 test("a voice that breaks: the words keep lighting up one by one and the page says why there is no sound", async ({ page }) => {
   await troubledVoice(page, true);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -155,7 +163,7 @@ test("a voice that breaks: the words keep lighting up one by one and the page sa
   // word by word along the first line, not racing down the page
   await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("15 A rule was used to create the number pattern shown below.");
   expect((await calls(page)).filter((c) => c.startsWith("speak"))).toHaveLength(1);
-  // the voice is back: a press on the math speaks and the message is gone
+  // the voice is back: the next press on the math clears the message
   await page.evaluate(() => { window.speechSynthesis.speak = (u) => void setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 20); });
   await page.locator('.pl-math:visible').first().click();
   await expect(page.getByTestId("no-voice")).toHaveCount(0);
