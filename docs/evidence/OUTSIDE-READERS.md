@@ -16,7 +16,14 @@ identical, links, bookmarks, labels, language and title are the same; outside th
 shows is that Chromium now reads 21 picture labels the publisher had already written (two umsmp files, explained
 below). qpdf warnings went down from 4,076 to 0. veraPDF finds fewer failed checks in total in every file, but
 in orcca-p1 and wallace-algebra our new Alt text has no language (a real gap, for the engine), and two other
-veraPDF rules count a little higher in three files (see Warnings).
+veraPDF rules count a little higher in three files (see Warnings). The drawing commands keep every glyph in place on
+all 2,335 pages.
+
+**Second engine (`tagged` at 4d91bfd, which also writes into pages the publisher tagged):** 13,743 readings written
+in 35 files; pdf.js finds 13,606 (12,963 + 643), PDFium and Apple 13,548. The extra nos are the same 84 "fix moved
+it" readings, and 18 on publisher-tagged pages where the fixed tag tree reads the same words in the same order as the
+publisher's on all 352 pages it wrote into (the page-position test cannot judge those). One real finding: on
+ma2022g7 p6 a Formula took the page header "Session 1" in with the equation, so its Alt hides it (Table 2).
 
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
@@ -29,7 +36,9 @@ cd ~/Hackathons/work/forgehacks--proof
 It writes `results.json`, `summary.json` and `tables.md` to `/tmp/fh12-outside/<engine>/`. Saved fixes and reader
 output there are reused only when the engine/ folder (its git tree) and the file list are the same; `--fresh` redoes all. This run's copy:
 [`outside-readers/tables-e54176a.md`](outside-readers/tables-e54176a.md) (every no listed with its reason) and
-[`outside-readers/summary-e54176a.json`](outside-readers/summary-e54176a.json).
+[`outside-readers/summary-e54176a.json`](outside-readers/summary-e54176a.json); Table 2's:
+[`outside-readers/tables-4d91bfd.md`](outside-readers/tables-4d91bfd.md),
+[`outside-readers/summary-4d91bfd.json`](outside-readers/summary-4d91bfd.json).
 
 ## Files
 
@@ -44,7 +53,7 @@ readings "not written on purpose: page_already_tagged"; ma2024 grades 3 to 7 hav
 43 files only the "nothing else changed" checks apply. Two of them, umsmp-8ch1 and umsmp-8ch7, are not fully tagged:
 the publisher tagged 78 of 80 pages and set `/Marked false`; the fix tags pages 1 and 2 (text paragraphs, no
 formula) and sets `/Marked true`.
-The `tagged` branch writes into tagged pages too; see "Second engine" below.
+The `tagged` branch writes into tagged pages too; see Table 2 below.
 
 ## Readers
 
@@ -107,8 +116,8 @@ How to read the rows:
 
 I looked at all 180 readings that got a no from pdf.js or PDFium on rendered crops (blue = the formula, red = the
 neighbour box from the reason), and Apple's 177 are the same readings as PDFium's. Then a rule sorted them, using the
-fact that the fix never moves drawing commands (checked below), so the order of marks in the page's content stream is
-the original drawing order: `outside_readers/explain.py`.
+fact that the fix never moves, adds or drops a glyph (checked on every page, below), so the order of marks in the
+page's content stream is the original drawing order: `outside_readers/explain.py`.
 
 | Cause | readings | pdf.js | PDFium (= Apple) | Whose fault |
 |---|---:|---:|---:|---|
@@ -158,6 +167,7 @@ Compared before and after for all 51 files:
 - the tags a file already had: pdf.js on every file that had tags; PDFium only where the original says
   `/Marked true` (PDFium reads no tags from umsmp-8ch1 and 8ch7 before the fix, and the NY books had none);
 - page pictures at 150 dpi in two renderers (PDFium and CoreGraphics), 2,335 pages each.
+- the drawing commands of every page, with the tag marks (BDC/BMC/EMC) left out (pypdf), 2,335 pages.
 
 - **40 of 51 files: everything the same** in every reader, except qpdf warnings that went away (Warnings below).
   The other 11: the 8 files the fix wrote into (text order
@@ -167,7 +177,8 @@ Compared before and after for all 51 files:
   above that reports them.
 - **Tags already in the file: unchanged** on every already-tagged page (pdf.js; PDFium where it reads them).
 - **Text: same letters, new order** on some pages of the 8 files the fix wrote into. pdf.js text is the same in all
-  51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14), and Chromium's on the same 17
+  51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14; each is a page where a text
+  array was cut, see Drawing commands), and Chromium's on the same 17
   pages (it uses PDFium's text): ny2023g6 p14 now reads
   `when 5 + and ? 3` where the original read `when and ? 5 + 3`, and on all 14 wallace pages only spaces and line breaks
   move. PDFKit's text follows the new tags on 337 pages across all 8 files (orcca 148, wallace 155, NY 34), for
@@ -179,6 +190,12 @@ Compared before and after for all 51 files:
   tags only when that is true. The publisher's Figure tags and their Alt are the same before and after (pdf.js); the
   fix only adds tags for pages 1 and 2. Setting the flag on a file whose pages are now all tagged is right (veraPDF
   rule 6.2-1 goes away), but it is a change that reaches the accessibility tree, so it is listed here. Those 16 pages are the only Chromium text changes outside the 8 files.
+- **Drawing commands: no glyph moved, added or lost on any of the 2,335 pages.** With the tag marks left out, 2,053
+  pages are exactly the same. On the other 282 (all in the 8 files the fix wrote into) the fix cut a text-drawing
+  array (`TJ`) into two or three pieces at a formula's edge so each piece can sit in its own mark: wallace p51
+  `[(1) -2.8 ()) -331.7 (a) … (b) 32.1] TJ` becomes `[(1) -2.8 ()) -331.7] TJ [(a) … ] TJ [(f) … (b) 32.1] TJ`.
+  Joined back, the glyphs and the spacing numbers are the same, in the same order, on every one of those pages.
+  The check is `drawing_check` in `outside_readers/analyse.py`.
 - **PDFium pictures: 0 pages differ** out of 2,335.
 - **CoreGraphics pictures: 13 pages differ in 7 files** (NY p2 of every grade, the last page of every grade, one
   pixel on orcca p378): 55 pixels on NY p2, at most 1,154 pixels on a last page (ny2023g6 p34). Measured on the
@@ -222,18 +239,120 @@ Compared before and after for all 51 files:
   - ma2024g4: veraPDF could not open the original ("unknown type of p…", a parse error). It opens the fixed file and
     finds the same 2 rules (5-1, 7.21.4.2-2) as every other MA 2024 file.
 
-## Second engine (`tagged`)
+## Table 2: second engine (`tagged`)
 
-Not run. When this job ran, `origin/tagged` (05a4efe) had no handoff yet; its last progress line was "step 7
-(numbers + evidence) done · next: merge origin/next, full tests, guard, handoff". Once it has one, run:
+`origin/tagged` at 4d91bfd (engine/ tree bcb83da; its handoff is
+`private-notes`). This engine also writes into pages the
+publisher already tagged: it cuts the publisher's marked text at the formula and puts a Formula tag in its place
+in the publisher's tag tree. Same 51 files, same readers, same checks:
 
 ```
-cd ~/Hackathons/work/forgehacks--proof
 ~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine origin/tagged
 ```
 
-It exports that branch's engine/ folder into `/tmp/fh12-outside/origin-tagged/engine-src`, fixes the same 51 files
-with it, reads them with the same readers and writes `tables.md` there; that is Table 2.
+Copy of its output: [`outside-readers/tables-4d91bfd.md`](outside-readers/tables-4d91bfd.md) and
+[`outside-readers/summary-4d91bfd.json`](outside-readers/summary-4d91bfd.json).
+
+Sure readings 15,196 (one fewer than Table 1: this engine rates orcca p370-e15 low confidence). Written: 13,743, in
+35 files. Not written on purpose: 1,453 (page_already_tagged, on pages it leaves alone).
+
+| Reader | yes | kept order | no | cannot tell |
+|---|---:|---:|---:|---:|
+| pdf.js tag tree | 12,963 | 643 | 137 | 0 |
+| PDFium tag tree | 12,924 | 624 | 195 | 0 |
+| Apple CoreGraphics tag tree | 12,924 | 624 | 195 | 0 |
+| Chromium accessibility tree | 0 | 0 | 13,743 | 0 |
+| macOS PDFKit text | 0 | 0 | 13,743 | 0 |
+
+Per file (yes / kept order / no / cannot tell), files where it wrote formulas:
+
+| File | written | pdf.js | PDFium | Apple tag tree | Chromium | PDFKit text |
+|---|---:|---|---|---|---|---|
+| ny2023g3 | 31 | 27 / 4 / 0 / 0 | 27 / 3 / 1 / 0 | 27 / 3 / 1 / 0 | 0 / 0 / 31 / 0 | 0 / 0 / 31 / 0 |
+| ny2023g4 | 20 | 17 / 3 / 0 / 0 | 17 / 2 / 1 / 0 | 17 / 2 / 1 / 0 | 0 / 0 / 20 / 0 | 0 / 0 / 20 / 0 |
+| ny2023g5 | 34 | 27 / 6 / 1 / 0 | 27 / 6 / 1 / 0 | 27 / 6 / 1 / 0 | 0 / 0 / 34 / 0 | 0 / 0 / 34 / 0 |
+| ny2023g6 | 36 | 32 / 4 / 0 / 0 | 32 / 0 / 4 / 0 | 32 / 0 / 4 / 0 | 0 / 0 / 36 / 0 | 0 / 0 / 36 / 0 |
+| ny2023g7 | 32 | 27 / 5 / 0 / 0 | 27 / 2 / 3 / 0 | 27 / 2 / 3 / 0 | 0 / 0 / 32 / 0 | 0 / 0 / 32 / 0 |
+| ny2023g8 | 37 | 31 / 6 / 0 / 0 | 29 / 0 / 8 / 0 | 29 / 0 / 8 / 0 | 0 / 0 / 37 / 0 | 0 / 0 / 37 / 0 |
+| ma2021g5 | 12 | 8 / 0 / 4 / 0 | 8 / 0 / 4 / 0 | 8 / 0 / 4 / 0 | 0 / 0 / 12 / 0 | 0 / 0 / 12 / 0 |
+| ma2021g6 | 9 | 8 / 0 / 1 / 0 | 8 / 0 / 1 / 0 | 8 / 0 / 1 / 0 | 0 / 0 / 9 / 0 | 0 / 0 / 9 / 0 |
+| ma2021g7 | 10 | 9 / 0 / 1 / 0 | 9 / 0 / 1 / 0 | 9 / 0 / 1 / 0 | 0 / 0 / 10 / 0 | 0 / 0 / 10 / 0 |
+| ma2021g8 | 15 | 14 / 0 / 1 / 0 | 14 / 0 / 1 / 0 | 14 / 0 / 1 / 0 | 0 / 0 / 15 / 0 | 0 / 0 / 15 / 0 |
+| ma2021g10 | 30 | 29 / 0 / 1 / 0 | 29 / 0 / 1 / 0 | 29 / 0 / 1 / 0 | 0 / 0 / 30 / 0 | 0 / 0 / 30 / 0 |
+| ma2022g5 | 9 | 9 / 0 / 0 / 0 | 9 / 0 / 0 / 0 | 9 / 0 / 0 / 0 | 0 / 0 / 9 / 0 | 0 / 0 / 9 / 0 |
+| ma2022g6 | 24 | 23 / 0 / 1 / 0 | 23 / 0 / 1 / 0 | 23 / 0 / 1 / 0 | 0 / 0 / 24 / 0 | 0 / 0 / 24 / 0 |
+| ma2022g7 | 40 | 38 / 0 / 2 / 0 | 38 / 0 / 2 / 0 | 38 / 0 / 2 / 0 | 0 / 0 / 40 / 0 | 0 / 0 / 40 / 0 |
+| ma2022g8 | 7 | 6 / 0 / 1 / 0 | 6 / 0 / 1 / 0 | 6 / 0 / 1 / 0 | 0 / 0 / 7 / 0 | 0 / 0 / 7 / 0 |
+| ma2022g10 | 12 | 11 / 0 / 1 / 0 | 11 / 0 / 1 / 0 | 11 / 0 / 1 / 0 | 0 / 0 / 12 / 0 | 0 / 0 / 12 / 0 |
+| ma2023g5 | 12 | 10 / 0 / 2 / 0 | 10 / 0 / 2 / 0 | 10 / 0 / 2 / 0 | 0 / 0 / 12 / 0 | 0 / 0 / 12 / 0 |
+| ma2023g7 | 4 | 4 / 0 / 0 / 0 | 4 / 0 / 0 / 0 | 4 / 0 / 0 / 0 | 0 / 0 / 4 / 0 | 0 / 0 / 4 / 0 |
+| ma2023g8 | 5 | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 | 0 / 0 / 5 / 0 | 0 / 0 / 5 / 0 |
+| ma2023g10 | 17 | 17 / 0 / 0 / 0 | 17 / 0 / 0 / 0 | 17 / 0 / 0 / 0 | 0 / 0 / 17 / 0 | 0 / 0 / 17 / 0 |
+| ma2024g10 | 20 | 20 / 0 / 0 / 0 | 20 / 0 / 0 / 0 | 20 / 0 / 0 / 0 | 0 / 0 / 20 / 0 | 0 / 0 / 20 / 0 |
+| amsi-decimals | 63 | 63 / 0 / 0 / 0 | 63 / 0 / 0 / 0 | 63 / 0 / 0 / 0 | 0 / 0 / 63 / 0 | 0 / 0 / 63 / 0 |
+| amsi-fractions | 147 | 147 / 0 / 0 / 0 | 146 / 1 / 0 / 0 | 146 / 1 / 0 / 0 | 0 / 0 / 147 / 0 | 0 / 0 / 147 / 0 |
+| amsi-lineq | 73 | 73 / 0 / 0 / 0 | 70 / 3 / 0 / 0 | 70 / 3 / 0 / 0 | 0 / 0 / 73 / 0 | 0 / 0 / 73 / 0 |
+| amsi-percent | 53 | 53 / 0 / 0 / 0 | 53 / 0 / 0 / 0 | 53 / 0 / 0 / 0 | 0 / 0 / 53 / 0 | 0 / 0 / 53 / 0 |
+| orcca-p1 | 4,513 | 4140 / 285 / 88 / 0 | 4115 / 270 / 128 / 0 | 4115 / 270 / 128 / 0 | 0 / 0 / 4513 / 0 | 0 / 0 / 4513 / 0 |
+| sis-mm5 | 12 | 12 / 0 / 0 / 0 | 12 / 0 / 0 / 0 | 12 / 0 / 0 / 0 | 0 / 0 / 12 / 0 | 0 / 0 / 12 / 0 |
+| sm35-4p50 | 1 | 1 / 0 / 0 / 0 | 1 / 0 / 0 / 0 | 1 / 0 / 0 / 0 | 0 / 0 / 1 / 0 | 0 / 0 / 1 / 0 |
+| sm35-5p23 | 3 | 3 / 0 / 0 / 0 | 3 / 0 / 0 / 0 | 3 / 0 / 0 / 0 | 0 / 0 / 3 / 0 | 0 / 0 / 3 / 0 |
+| sm35-p9 | 21 | 21 / 0 / 0 / 0 | 21 / 0 / 0 / 0 | 21 / 0 / 0 / 0 | 0 / 0 / 21 / 0 | 0 / 0 / 21 / 0 |
+| sm67-7p76 | 3 | 3 / 0 / 0 / 0 | 3 / 0 / 0 / 0 | 3 / 0 / 0 / 0 | 0 / 0 / 3 / 0 | 0 / 0 / 3 / 0 |
+| umsmp-6ch6 | 972 | 962 / 10 / 0 / 0 | 958 / 14 / 0 / 0 | 958 / 14 / 0 / 0 | 0 / 0 / 972 / 0 | 0 / 0 / 972 / 0 |
+| umsmp-8ch1 | 395 | 392 / 2 / 1 / 0 | 390 / 4 / 1 / 0 | 390 / 4 / 1 / 0 | 0 / 0 / 395 / 0 | 0 / 0 / 395 / 0 |
+| umsmp-8ch7 | 309 | 296 / 11 / 2 / 0 | 296 / 11 / 2 / 0 | 296 / 11 / 2 / 0 | 0 / 0 / 309 / 0 | 0 / 0 / 309 / 0 |
+| wallace-algebra | 6,762 | 6425 / 307 / 30 / 0 | 6423 / 308 / 31 / 0 | 6423 / 308 / 31 / 0 | 0 / 0 / 6762 / 0 | 0 / 0 / 6762 / 0 |
+
+Every no, by cause (`explain.py`):
+
+| Cause | pdf.js | PDFium (= Apple) | Whose fault |
+|---|---:|---:|---|
+| fix moved it | 84 | 84 | our file (engine): the very same 84 readings as Table 1 |
+| drawn that way in the original | 26 | 42 | our file kept the source's order |
+| drawn on top of the formula | 9 | 48 | the check |
+| reader's box too thin | 0 | 3 | the reader |
+| **publisher's tag order kept** | 18 | 18 | the check (below) |
+
+The NY, orcca and wallace rows are the same as Table 1 (orcca one reading fewer). The new files add 18 nos, the same
+18 readings in all three tag readers, and no other no:
+
+- **The publisher's tag order kept (18).** All 18 are on pages the publisher had already tagged. On every one of the
+  352 such pages this engine wrote a formula on, the fixed tag tree holds exactly the same words in exactly the same
+  order as the original's (pdf.js; each new Formula counted by the words it holds; spaces left out, letters
+  normalised so a math italic x is x). The reference on those pages is the publisher's reading order, not the
+  drawing order or the page position, and the page-position test cannot judge it. Where they are: 13 on the
+  "Mathematics Reference Sheet" page of nine MA books (ma2021 g5 to g8 and g10, ma2022 g6 to g8 and g10), where each
+  line of the unit conversion grid became a Formula in its own place and the publisher reads the grid column by
+  column (looked at by eye on ma2021g5 p26; the others are the same page by their text); ma2023g5 p11 (2), two
+  answer choices side by side, where the Formulas replace the publisher's "1.071", "<", "1.09" pieces in place
+  (looked at by eye); umsmp-8ch1 p23 (1, "Solving Multi-Step Linear Equations") and umsmp-8ch7 p30 (2, "Creating
+  Cubes"), not looked at by eye beyond the word-order check.
+- **One real finding: a Formula hides other words.** Of the 13,743 Formulas, one holds more letters than the
+  engine read: ma2022g7 p6, "two x minus one equals nine" holds `2x − 1 = 9 Session 1`. The publisher's marked
+  piece that held the equation also held the page header "Session 1" (at x 476 to 549, y 743 to 759), and the
+  Formula took the whole piece, so its Alt hides "Session 1". For the engine: cut the publisher's piece to the
+  formula's own glyphs.
+- Also seen, harmless: in the 27 publisher-tagged files, 1,415 of the 2,581 Formulas pdf.js lists are followed by
+  an empty text item, the empty leftover of the cut piece.
+
+Nothing else changed, as in Table 1: 15 of 51 files are the same in every reader; links, form field names,
+bookmarks, page labels, language and title are the same in all 51; PDFium pictures differ on 0 of 2,335 pages and
+CoreGraphics on the same 13 NY and orcca pages as Table 1; the drawing commands, with tag marks left out, are
+exactly the same on 1,970 pages and the same glyphs and spacing with text arrays cut on 365, different on 0. What
+differs, beyond Table 1's list:
+
+- **The tags the publisher wrote changed, by design**, on pages of the 27 publisher-tagged files it wrote into (it
+  puts the Formula into the publisher's tree). The words in that tree are in the same order on all 352 pages, above.
+- **PDFium's and Chromium's text change order** on some pages of those files (for example ma2021g5 p16 and p26,
+  ma2022g10 p6, p22 and p50). As in Table 1, each such page is one where a text array was cut; no letter is added or
+  lost.
+
+Warnings: the same as Table 1. qpdf 4,076 → 0. veraPDF: no file has more failed checks in total after; the same three
+rules go up in the same three files (orcca 7.2-22 0 → 4,513, one per Formula written; 7.2-34 72,261 → 72,344;
+7.21.7-1 5 → 56; wallace and ny2023g6 exactly as in Table 1). None of the 27 publisher-tagged files it writes into
+has any rule go up. 23 of them declare a document language; the 4 AMSI files do not, but set `/Lang` on one of their
+own tags, and veraPDF finds no Alt-language failure in them, so the Formulas probably inherit it (not traced).
 
 ## Limits
 
@@ -255,5 +374,7 @@ with it, reads them with the same readers and writes `tables.md` there; that is 
 - The command runs on this Mac only: the practice PDFs live outside the repo (`~/Hackathons/_data/forge`), and pdf.js
   and Playwright are loaded from the site's worktrees. It stops with a plain message if a tool or file is missing,
   and it exits with an error, comparing nothing, if any reader fails.
-- These numbers are for engine/ as in `next` at e54176a. `next` has moved on since; rerun the command on it to
+- Table 2's word-order check on publisher-tagged pages uses pdf.js only, counts each page as a whole, and leaves
+  out spaces; it says the same words come in the same order, not that each word sits in the same tag as before.
+- Table 1 is for engine/ as in `next` at e54176a, Table 2 for `tagged` at 4d91bfd. `next` has moved on since; rerun the command on it to
   update them.
