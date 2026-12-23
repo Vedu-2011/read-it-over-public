@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { spoken, stubSpeech } from "./helpers";
+import { expect } from "@playwright/test";
+import { spoken, stubSpeech, test } from "./helpers";
 
 // A judge with no file: land on /fix, press the sample, press play. The clock starts when the page starts to load.
 test("the New York page speaks within 10 seconds of landing, with a warm cache", async ({ page }) => {

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { spoken, stubSpeech, tabTo } from "./helpers";
+import { expect } from "@playwright/test";
+import { spoken, stubSpeech, tabTo, test } from "./helpers";
 
 // What the computer's voice reads from the file today (the file's own text order), and what it says after the fix.
 const HERO_BEFORE = "Which fraction is equivalent to ? 4 4";

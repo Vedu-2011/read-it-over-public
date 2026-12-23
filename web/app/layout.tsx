@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
 import { INTRO_WAIT_SCRIPT, Motion } from "@/components/Motion";
+import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import "./globals.css";
 
 // One geometric face, used huge for display and plain for reading (Lexend was drawn for reading ease).
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SILENT_WHEN_ROBOT }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_WAIT_SCRIPT }} />
       </head>
       <body>

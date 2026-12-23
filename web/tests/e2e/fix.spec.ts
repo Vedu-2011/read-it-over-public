@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { forceFirstCantTell, spoken, stubSpeech, tabTo } from "./helpers";
+import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 /** Waits for the page's opening move and the glow-in to finish, so axe measures the resting layout. */
 async function settle(page: Page) {

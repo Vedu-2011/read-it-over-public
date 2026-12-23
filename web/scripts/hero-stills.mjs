@@ -2,10 +2,11 @@
 // usage: (dev or prod server running) node scripts/hero-stills.mjs http://localhost:3120
 // The site loads WebP copies (much smaller): afterwards run `cwebp public/hero/part-X.png -o public/hero/part-X.webp` for each part.
 import { chromium } from "playwright";
+import { launchSilent } from "../tests/silent-browser.mjs";
 import { mkdirSync } from "node:fs";
 const base = process.argv[2] || "http://localhost:3120";
 mkdirSync("public/hero", { recursive: true });
-const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 for (const part of ["top", "bar", "bot", "q"]) {
   await page.goto(`${base}/?shot=${part}`, { waitUntil: "load" });

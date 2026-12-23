@@ -4,6 +4,7 @@
 // usage: node scripts/record-gpu.mjs <url> <outdir> [seconds=15] [width=1440] [height=900]
 //   then: ffmpeg -i <outdir>/raw.webm -vf fps=2 <outdir>/f-%03d.jpg     (1 frame every 0.5 s)
 import { chromium } from "playwright";
+import { launchSilent } from "../tests/silent-browser.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,7 +16,7 @@ const STEP_MS = 16;
 const PRESS_MS = 8500; // the voice reads the file's text, then the fraction snaps back
 fs.mkdirSync(out, { recursive: true });
 
-const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] });
+const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] }, { pace: "calm" });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: out, size: { width: W, height: H } } });
 const page = await ctx.newPage();
 const errors = [];

@@ -2,7 +2,7 @@
 // how long the first page took, the longest time the tab was stuck, and every request that was made.
 // The worksheets are not in this repo. Usage: node tests/real/drive.mjs OUT_DIR [--cpu 4] [--width 1440] file.pdf ...
 import { chromium } from "@playwright/test";
-import { silentVoice } from "./silent-voice.mjs";
+import { launchSilent } from "../silent-browser.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,11 +36,10 @@ const slowWorker = (rate) => `;{
 };
 `;
 
-const browser = await chromium.launch();
+const browser = await launchSilent(chromium);
 for (const file of files) {
   const name = path.basename(file, ".pdf");
   const context = await browser.newContext({ viewport: { width, height: 900 }, acceptDownloads: true });
-  await context.addInitScript(silentVoice);
   const page = await context.newPage();
   const row = { file: name, cpu, width, load: os.loadavg()[0].toFixed(0), errors: [], sent: [] };
   context.on("request", (r) => {

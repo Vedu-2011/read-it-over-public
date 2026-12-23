@@ -3,13 +3,12 @@
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
-import { silentVoice } from "./silent-voice.mjs";
+import { launchSilent } from "../silent-browser.mjs";
 
 const [file, words, out, width = "1440"] = process.argv.slice(2);
 const base = process.env.BASE_URL || "http://localhost:3122";
-const browser = await chromium.launch();
+const browser = await launchSilent(chromium);
 const page = await (await browser.newContext({ viewport: { width: Number(width), height: 900 }, acceptDownloads: true })).newPage();
-await page.addInitScript(silentVoice);
 const at = () => page.evaluate(() => document.activeElement?.getAttribute("data-testid") || document.activeElement?.id);
 async function tabTo(id, max) {
   for (let i = 1; i <= max; i++) {
