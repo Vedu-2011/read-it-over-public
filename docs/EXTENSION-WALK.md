@@ -72,5 +72,25 @@ day, with the computer busier, took 7.1 s and 7.5 s.
 - Step 2: a zip and three plain install steps (items 1, 2).
 - Step 3: the site's look and words (5–11).
 - Step 4: one switch for already-tagged files, web copy like the site (12, last table row).
-- Step 5: start Python as the page opens, warm the files from the popup, show the file's own words while loading (4).
+- Step 5: start Python as the page opens, and show the file's own words (its first lines, page count and a picture of
+  page 1) while the math is read (4). I dropped warming from the popup: it would need a new permission (an offscreen
+  page), and the popup opens the fix page anyway, which starts Python at once.
 - Step 6: every bad case gets one plain sentence and a next step (table).
+
+## First start, after (same sample, same script, Dec 23, 2026, 12:20 PM PT)
+
+I ran the old build (kept in a temp folder) and the new build in turns, so both saw the same busy computer (load
+average 14 to 18). Each line is the median of 3 runs; every run is a new page, so Python starts cold.
+
+| how the file comes in | old build: results showed | new build: results showed | new build: first words from the file |
+| --- | --- | --- | --- |
+| PDF link (page opens and starts at once), round 1 | 2,943 ms | 2,624 ms | 76 ms |
+| PDF link, round 2 | 2,559 ms | 2,459 ms | 70 ms |
+| Choose a file 3 s after the page opens, round 1 | 3,063 ms after choosing | 267 ms after choosing | 83 ms after choosing |
+| Choose a file 3 s after the page opens, round 2 | 3,109 ms after choosing | 221 ms after choosing | 58 ms after choosing |
+
+The old build shows nothing from the file until the results. The new one shows the file's own first lines within
+about a tenth of a second, and when someone takes a few seconds to pick a file, Python is already up, so the results
+come about 0.2 s after they choose it. The new times include writing the fixed PDF, which the old build did later,
+on the download click. Commands: `node extension/scripts/measure-start.mjs 3 - link` and `... 3 - file:3000`, with
+`EXT_DIR=<old build>` for the old one.
