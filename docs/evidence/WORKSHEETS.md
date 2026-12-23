@@ -17,22 +17,22 @@ Each cell is a share of all labelled expressions, with the document-grouped 95% 
 
 | | Engine, rules (the app's default) | Engine, trained model |
 |---|---:|---:|
-| Found (a reading sits on the label) | 57% (35% to 75%) | 57% (35% to 75%) |
-| Right, exact words after the scorer's normaliser | 23% (11% to 39%) | 17% (7% to 31%) |
-| Right, also allowing wording-only differences (see below) | 30% (16% to 46%) | 24% (12% to 40%) |
+| Found (a reading sits on the label) | 55% (34% to 74%) | 55% (34% to 74%) |
+| Right, exact words after the scorer's normaliser | 22% (10% to 37%) | 16% (7% to 30%) |
+| Right, also allowing wording-only differences (see below) | 29% (16% to 44%) | 23% (12% to 38%) |
 | Wrong but status ok, all | 9% (3% to 17%) | 7% (1% to 15%) |
 | Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 0% (0% to 1%) |
-| Can't tell | 24% (10% to 38%) | 32% (15% to 48%) |
-| Right, share of the ones it answered | 72% (47% to 90%) | 71% (45% to 93%) |
-| Counts: found / right / wrong ok / can't tell / missed | 114 / 47 / 18 / 49 / 87 | 114 / 35 / 14 / 65 / 87 |
-| Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 91 / 28 | 0 / 91 / 28 |
+| Can't tell | 24% (11% to 36%) | 32% (16% to 46%) |
+| Right, share of the ones it answered | 71% (46% to 89%) | 70% (44% to 93%) |
+| Counts: found / right / wrong ok / can't tell / missed | 111 / 45 / 18 / 48 / 90 | 111 / 33 / 14 / 64 / 90 |
+| Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 91 / 31 | 0 / 91 / 31 |
 
 The official scorer (`bench.score.score`, same seed) on the same readings:
 
 | | accuracy on answered | coverage | wrong with confidence at least 0.9 |
 |---|---:|---:|---:|
-| Engine, rules (the app's default) | 72% (47% to 90%) | 32% (19% to 48%) | 18 |
-| Engine, trained model | 71% (45% to 93%) | 24% (12% to 40%) | 14 |
+| Engine, rules (the app's default) | 71% (46% to 89%) | 31% (18% to 46%) | 18 |
+| Engine, trained model | 70% (44% to 93%) | 23% (12% to 38%) | 14 |
 
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
 "Elsewhere" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) or real false alarms; I did not sort them by eye.
@@ -54,10 +54,10 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 | sm35-5p23 | NASA Space Math | Word | 2 | 7 | 2 | 0 | 0 | 2 | 0 | 5 |
 | sm35-p9 | NASA Space Math | Word | 2 | 15 | 15 | 0 | 6 | 0 | 9 | 0 |
 | sm67-7p76 | NASA Space Math | Word | 2 | 11 | 1 | 0 | 0 | 1 | 0 | 10 |
-| umsmp-6ch6 | Utah Middle School Math Project (UEN) | Word | 2 | 15 | 11 | 10 | 11 | 0 | 0 | 4 |
+| umsmp-6ch6 | Utah Middle School Math Project (UEN) | Word | 2 | 15 | 11 | 8 | 9 | 0 | 2 | 4 |
 | umsmp-8ch1 | Utah Middle School Math Project (UEN) | Word | 3 | 8 | 7 | 2 | 6 | 0 | 1 | 1 |
 | umsmp-8ch7 | Utah Middle School Math Project (UEN) | Word | 2 | 19 | 16 | 4 | 4 | 0 | 12 | 3 |
-| wallace-algebra | Tyler Wallace (Open Course Library) | TeXmacs | 2 | 28 | 19 | 2 | 3 | 1 | 15 | 9 |
+| wallace-algebra | Tyler Wallace (Open Course Library) | TeXmacs | 2 | 28 | 16 | 2 | 3 | 1 | 12 | 12 |
 
 ## Where it finds nothing
 
@@ -105,11 +105,11 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
    ![case 8](worksheets/worst-08.png)
 
-9. sm35-4p50 page 2, equation. AI label: "six point zero meters over one hundred forty four millimeters equals six hundred centimeters over one hundred forty four millimeters equals four point two centimeters per millimeter". Engine said: nothing (not found).
+9. umsmp-6ch6 page 124, fraction. AI label: "t over s". Engine said: can't tell (low_confidence).
 
    ![case 9](worksheets/worst-09.png)
 
-10. orcca-p1 page 169, other. AI label: "one percent". Engine said: nothing (not found).
+10. sm35-4p50 page 2, equation. AI label: "six point zero meters over one hundred forty four millimeters equals six hundred centimeters over one hundred forty four millimeters equals four point two centimeters per millimeter". Engine said: nothing (not found).
 
    ![case 10](worksheets/worst-10.png)
 
