@@ -1,4 +1,4 @@
-// A copy of ~/Hackathons/shared/design/scripts/study.mjs, patched to record WITH the GPU (so WebGL and blur are smooth)
+// A copy of a shared screen-recording script, patched to record WITH the GPU (so WebGL and blur are smooth)
 // and to act like a person: wait for the load intro, move the mouse, scroll the whole page at a steady speed.
 // Read It Over: also presses the hero fraction ("Hear this fraction") and lets it play before scrolling.
 // usage: node scripts/record-gpu.mjs <url> <outdir> [seconds=15] [width=1440] [height=900]
