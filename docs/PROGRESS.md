@@ -49,3 +49,14 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Whole engine runs in Pyodide: `node engine/browser_check/engine_run.mjs in.pdf outdir info.json`
   (`docs/BROWSER-CHECK.md`). NY file: about 3.6 s per mode, byte-identical to the Mac.
 - Retrain: `python -m engine.dev.train_relations` (about 35 s, fixed seed), then `python -m engine.dev.dev_table --pick-cut`.
+
+### Trained finder and reading fixes (planner, cloud container, Dec 22)
+- `engine.read(pdf, doc, finder="both")` is the default. `engine/finder.py` + `engine/model/finder.json` (146 KB).
+  **The site and extension bundles must include `finder.json` and load numpy.**
+- Finds 90 of 108 DEV labels (was 39). `python -m engine.dev.finder_table` writes `docs/evidence/FINDER.md`.
+- New York 2023 grades 4, 6, 7 and 8 store 127 algebra letters with the two halves of the character swapped, so text
+  extraction gives nothing for them. `engine/fonts.py` puts them back. All math-style letters now read as plain letters.
+- Wrong readings fixed: "(2, 1)" was read as one number, "12 squared" gave the power to the 2 only, "1/2-pound" was read
+  with a minus, a minus in front could be lost, a dash used as a fraction bar was ignored. The checker now also refuses
+  a region that a number, letter or sign touches from outside.
+- Next: Pyodide run with the finder, roots with a typed top line, a separate one-page timing.

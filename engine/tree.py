@@ -3,7 +3,7 @@ from __future__ import annotations
 
 LEAF_TYPES = ("num", "id", "op", "text")
 
-OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "/": "\u00f7"}
+OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "\u2022": "\u00d7", "/": "\u00f7"}
 
 
 def leaf(t: str, v: str, glyph_ids: list[int]) -> dict:
@@ -35,7 +35,7 @@ def children(node: dict) -> list[dict]:
 
 def glyph_ids(node: dict) -> list[int]:
     """Every glyph index the tree uses, with repeats (so the checker can catch double use)."""
-    out = list(node.get("g", [])) if node["t"] in LEAF_TYPES or node["t"] == "root" else []
+    out = list(node.get("g", [])) if node["t"] in LEAF_TYPES or node["t"] in ("root", "frac") else []
     for child in children(node):
         out.extend(glyph_ids(child))
     return out

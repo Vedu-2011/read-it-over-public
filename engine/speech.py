@@ -14,6 +14,8 @@ fraction_style="over" gives the Massachusetts answer-key wording ("seven over fo
 """
 from __future__ import annotations
 
+import re
+
 from .tree import OP_CANON, canonical, children, leaf, row
 
 ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
@@ -25,11 +27,11 @@ OP_WORDS = {
     "+": "plus", "\u2212": "minus", "\u00d7": "multiplied by", "\u00f7": "divided by", "=": "equals",
     "<": "is less than", ">": "is greater than", "\u2264": "is less than or equal to",
     "\u2265": "is greater than or equal to", "\u2260": "is not equal to", "(": "open parenthesis",
-    ")": "close parenthesis", "[": "open bracket", "]": "close bracket", ".": "point", "%": "percent",
-    "$": "dollars", "\u00b0": "degrees", ",": "comma",
+    ")": "close parenthesis", "[": "open bracket", "]": "close bracket", "{": "open brace", "}": "close brace", ".": "point", "%": "percent",
+    "$": "dollars", "\u00b0": "degrees", ",": "comma", "\u2192": "maps to",
 }
 # reading back: longest phrases first; "times" is an accepted synonym of "multiplied by"
-PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op not in ".,"] +
+PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op != "."] +
                     [(["times"], "\u00d7")], key=lambda p: -len(p[0]))
 
 
@@ -88,8 +90,13 @@ def _ordinal_parts(node: dict) -> tuple[int, int] | None:
 
 # ------------------------------------------------------------------ numbers
 
+_GROUPED = re.compile(r"\d{1,3}(,\d{3})+(\.\d+)?")
+
+
 def number_words(text: str) -> str:
     """'48' -> 'forty eight', '2.5' -> 'two point five', '1,200' -> 'one thousand two hundred'."""
+    if "," in text and not _GROUPED.fullmatch(text):
+        raise SpeechError(f"not a number: {text!r}")          # "2,1" is two numbers, never "twenty one"
     text = text.replace(",", "")
     if not text or not all(c.isdigit() or c == "." for c in text) or text.count(".") > 1 or text == ".":
         raise SpeechError(f"not a number: {text!r}")

@@ -4,7 +4,8 @@ from __future__ import annotations
 from .check import check
 from .glyphs import read_pages
 from .mathml import to_mathml
-from .rules import PageMath, find_expressions
+from .rules import PageMath
+from .finder import FINDERS, find_math
 
 MODES = ("rules", "model")
 
@@ -13,22 +14,28 @@ MODES = ("rules", "model")
 CONFIDENCE_CHECKED = 0.9
 CONFIDENCE_FAILED = 0.2
 ENGINE_MODE = "rules"
+DEFAULT_FINDER = "both"
 
 
 def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
-         fraction_style: str = "teacher", mode: str = ENGINE_MODE) -> list[dict]:
+         fraction_style: str = "teacher", mode: str = ENGINE_MODE,
+         finder: str = DEFAULT_FINDER) -> list[dict]:
     """fraction_style: "teacher" ("four fourths", the default) or "over" (Massachusetts wording, "four over four").
-    mode: "rules" (default) or "model": the rules still find where the math is; the trained relation model
+    finder: where the math is. "both" (default) = position rules plus the trained finder (engine/finder.py),
+    "rules" or "trained" alone.
+    mode: who builds the tree. "rules" (default) or "model": the trained relation model
     (engine/relations.py) builds the tree, and its calibrated confidence must reach the model's cant_tell_cut."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
+    if finder not in FINDERS:
+        raise ValueError(f"finder must be one of {FINDERS}")
     readings: list[dict] = []
     for page in read_pages(pdf_bytes, pages):
         parser = None
         if mode == "model":
             from .relations import ModelParser
             parser = ModelParser(PageMath(page))
-        for expr in find_expressions(page):
+        for expr in find_math(page, finder):
             tree, confidence = expr.tree, None
             if parser is not None:
                 got = parser.parse(expr.glyphs, expr.lines)
@@ -58,6 +65,7 @@ def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
                 # extensions (fh1 may add fields, never rename): what the checker saw, and which engine read it
                 "problems": result.problems,
                 "mode": mode,
+                "finder": finder,
             })
     return readings
 

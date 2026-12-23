@@ -443,42 +443,19 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 100,
-     "exact": 59,
-     "wrong_confident_count": 41,
+     "answered": 108,
+     "exact": 60,
+     "wrong_confident_count": 48,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.59,
+      "estimate": 0.5555555555555556,
       "ci95": [
-       0.5684210526315789,
+       0.5339805825242718,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.9259259259259259,
-      "ci95": [
-       0.9223300970873787,
-       1.0
-      ],
-      "defined_resamples": 2000
-     },
-     "wrong_confident": {
-      "estimate": 41,
-      "ci95": [
-       0.0,
-       82.0
-      ],
-      "defined_resamples": 2000
-     }
-    },
-    "fraction": {
-     "eligible": 25,
-     "answered": 21,
-     "exact": 21,
-     "wrong_confident_count": 0,
-     "documents": 2,
-     "accuracy_on_answered": {
       "estimate": 1.0,
       "ci95": [
        1.0,
@@ -486,7 +463,22 @@
       ],
       "defined_resamples": 2000
      },
-     "coverage": {
+     "wrong_confident": {
+      "estimate": 48,
+      "ci95": [
+       0.0,
+       96.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 21,
+     "wrong_confident_count": 4,
+     "documents": 2,
+     "accuracy_on_answered": {
       "estimate": 0.84,
       "ci95": [
        0.8,
@@ -494,11 +486,19 @@
       ],
       "defined_resamples": 2000
      },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
      "wrong_confident": {
-      "estimate": 0,
+      "estimate": 4,
       "ci95": [
        0.0,
-       0.0
+       8.0
       ],
       "defined_resamples": 2000
      }
@@ -536,31 +536,31 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
+     "answered": 11,
      "exact": 3,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 8,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.375,
+      "estimate": 0.2727272727272727,
       "ci95": [
-       0.375,
-       0.375
+       0.2727272727272727,
+       0.2727272727272727
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 8,
       "ci95": [
        0.0,
-       10.0
+       16.0
       ],
       "defined_resamples": 2000
      }
@@ -589,23 +589,23 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 65,
-     "exact": 33,
+     "answered": 66,
+     "exact": 34,
      "wrong_confident_count": 32,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.5076923076923077,
+      "estimate": 0.5151515151515151,
       "ci95": [
-       0.5076923076923077,
-       0.5076923076923077
+       0.5151515151515151,
+       0.5151515151515151
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.9848484848484849,
+      "estimate": 1.0,
       "ci95": [
-       0.9848484848484849,
-       0.9848484848484849
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
@@ -620,31 +620,31 @@
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
+     "answered": 37,
      "exact": 25,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 12,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8333333333333334,
+      "estimate": 0.6756756756756757,
       "ci95": [
-       0.8,
+       0.625,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 12,
       "ci95": [
        0.0,
-       10.0
+       24.0
       ],
       "defined_resamples": 2000
      }
@@ -659,50 +659,42 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 95,
-     "exact": 59,
-     "wrong_confident_count": 36,
+     "answered": 103,
+     "exact": 60,
+     "wrong_confident_count": 43,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.6210526315789474,
+      "estimate": 0.5825242718446602,
       "ci95": [
-       0.6,
+       0.5612244897959183,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8796296296296297,
+      "estimate": 0.9537037037037037,
       "ci95": [
-       0.8737864077669902,
+       0.9514563106796117,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 36,
+      "estimate": 43,
       "ci95": [
        0.0,
-       72.0
+       86.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
+     "answered": 25,
      "exact": 21,
-     "wrong_confident_count": 0,
+     "wrong_confident_count": 4,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 1.0,
-      "ci95": [
-       1.0,
-       1.0
-      ],
-      "defined_resamples": 2000
-     },
-     "coverage": {
       "estimate": 0.84,
       "ci95": [
        0.8,
@@ -710,11 +702,19 @@
       ],
       "defined_resamples": 2000
      },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
      "wrong_confident": {
-      "estimate": 0,
+      "estimate": 4,
       "ci95": [
        0.0,
-       0.0
+       8.0
       ],
       "defined_resamples": 2000
      }
@@ -752,31 +752,31 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
+     "answered": 11,
      "exact": 3,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 8,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.375,
+      "estimate": 0.2727272727272727,
       "ci95": [
-       0.375,
-       0.375
+       0.2727272727272727,
+       0.2727272727272727
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 8,
       "ci95": [
        0.0,
-       10.0
+       16.0
       ],
       "defined_resamples": 2000
      }
@@ -805,23 +805,23 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 60,
-     "exact": 33,
+     "answered": 61,
+     "exact": 34,
      "wrong_confident_count": 27,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.55,
+      "estimate": 0.5573770491803278,
       "ci95": [
-       0.55,
-       0.55
+       0.5573770491803278,
+       0.5573770491803278
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.9090909090909091,
+      "estimate": 0.9242424242424242,
       "ci95": [
-       0.9090909090909091,
-       0.9090909090909091
+       0.9242424242424242,
+       0.9242424242424242
       ],
       "defined_resamples": 1509
      },
@@ -836,31 +836,31 @@
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
+     "answered": 37,
      "exact": 25,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 12,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8333333333333334,
+      "estimate": 0.6756756756756757,
       "ci95": [
-       0.8,
+       0.625,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 12,
       "ci95": [
        0.0,
-       10.0
+       24.0
       ],
       "defined_resamples": 2000
      }
@@ -875,53 +875,53 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 100,
-     "exact": 59,
-     "wrong_confident_count": 34,
+     "answered": 104,
+     "exact": 60,
+     "wrong_confident_count": 33,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.59,
+      "estimate": 0.5769230769230769,
       "ci95": [
-       0.5684210526315789,
+       0.5555555555555556,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.9259259259259259,
+      "estimate": 0.9629629629629629,
       "ci95": [
-       0.9223300970873787,
+       0.9611650485436893,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 34,
+      "estimate": 33,
       "ci95": [
        0.0,
-       68.0
+       66.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
+     "answered": 25,
      "exact": 21,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 1.0,
+      "estimate": 0.84,
       "ci95": [
-       1.0,
+       0.8,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.84,
+      "estimate": 1.0,
       "ci95": [
-       0.8,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -1022,14 +1022,14 @@
     "equation": {
      "eligible": 66,
      "answered": 65,
-     "exact": 33,
-     "wrong_confident_count": 25,
+     "exact": 34,
+     "wrong_confident_count": 24,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.5076923076923077,
+      "estimate": 0.5230769230769231,
       "ci95": [
-       0.5076923076923077,
-       0.5076923076923077
+       0.5230769230769231,
+       0.5230769230769231
       ],
       "defined_resamples": 1509
      },
@@ -1042,32 +1042,32 @@
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 25,
+      "estimate": 24,
       "ci95": [
        0.0,
-       50.0
+       48.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
+     "answered": 34,
      "exact": 25,
      "wrong_confident_count": 5,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8333333333333334,
+      "estimate": 0.7352941176470589,
       "ci95": [
-       0.8,
+       0.6896551724137931,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 0.918918918918919,
       "ci95": [
-       0.78125,
+       0.90625,
        1.0
       ],
       "defined_resamples": 2000
@@ -1303,54 +1303,46 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 22,
+   "unmatched_predictions": 13,
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 41,
-     "exact": 27,
-     "wrong_confident_count": 14,
+     "answered": 90,
+     "exact": 59,
+     "wrong_confident_count": 31,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.6585365853658537,
+      "estimate": 0.6555555555555556,
       "ci95": [
-       0.6111111111111112,
+       0.6352941176470588,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.37962962962962965,
+      "estimate": 0.8333333333333334,
       "ci95": [
-       0.34951456310679613,
+       0.8252427184466019,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 14,
+      "estimate": 31,
       "ci95": [
        0.0,
-       28.0
+       62.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
+     "answered": 25,
      "exact": 21,
-     "wrong_confident_count": 0,
+     "wrong_confident_count": 4,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 1.0,
-      "ci95": [
-       1.0,
-       1.0
-      ],
-      "defined_resamples": 2000
-     },
-     "coverage": {
       "estimate": 0.84,
       "ci95": [
        0.8,
@@ -1358,11 +1350,19 @@
       ],
       "defined_resamples": 2000
      },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
      "wrong_confident": {
-      "estimate": 0,
+      "estimate": 4,
       "ci95": [
        0.0,
-       0.0
+       8.0
       ],
       "defined_resamples": 2000
      }
@@ -1400,31 +1400,31 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
+     "answered": 11,
      "exact": 3,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 8,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.375,
+      "estimate": 0.2727272727272727,
       "ci95": [
-       0.375,
-       0.375
+       0.2727272727272727,
+       0.2727272727272727
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 8,
       "ci95": [
        0.0,
-       10.0
+       16.0
       ],
       "defined_resamples": 2000
      }
@@ -1453,62 +1453,62 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 11,
-     "exact": 2,
-     "wrong_confident_count": 9,
+     "answered": 48,
+     "exact": 33,
+     "wrong_confident_count": 15,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.18181818181818182,
+      "estimate": 0.6875,
       "ci95": [
-       0.18181818181818182,
-       0.18181818181818182
+       0.6875,
+       0.6875
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.16666666666666666,
+      "estimate": 0.7272727272727273,
       "ci95": [
-       0.16666666666666666,
-       0.16666666666666666
+       0.7272727272727273,
+       0.7272727272727273
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 9,
+      "estimate": 15,
       "ci95": [
        0.0,
-       18.0
+       30.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
+     "answered": 37,
      "exact": 25,
-     "wrong_confident_count": 5,
+     "wrong_confident_count": 12,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8333333333333334,
+      "estimate": 0.6756756756756757,
       "ci95": [
-       0.8,
+       0.625,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 5,
+      "estimate": 12,
       "ci95": [
        0.0,
-       10.0
+       24.0
       ],
       "defined_resamples": 2000
      }
@@ -1519,35 +1519,35 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 22,
+   "unmatched_predictions": 13,
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 40,
-     "exact": 26,
-     "wrong_confident_count": 14,
+     "answered": 79,
+     "exact": 58,
+     "wrong_confident_count": 21,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.65,
+      "estimate": 0.7341772151898734,
       "ci95": [
-       0.6,
+       0.7162162162162162,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.37037037037037035,
+      "estimate": 0.7314814814814815,
       "ci95": [
-       0.33980582524271846,
+       0.7184466019417476,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 14,
+      "estimate": 21,
       "ci95": [
        0.0,
-       28.0
+       42.0
       ],
       "defined_resamples": 2000
      }
@@ -1669,31 +1669,31 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 11,
-     "exact": 2,
-     "wrong_confident_count": 9,
+     "answered": 45,
+     "exact": 33,
+     "wrong_confident_count": 12,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.18181818181818182,
+      "estimate": 0.7333333333333333,
       "ci95": [
-       0.18181818181818182,
-       0.18181818181818182
+       0.7333333333333333,
+       0.7333333333333333
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.16666666666666666,
+      "estimate": 0.6818181818181818,
       "ci95": [
-       0.16666666666666666,
-       0.16666666666666666
+       0.6818181818181818,
+       0.6818181818181818
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 9,
+      "estimate": 12,
       "ci95": [
        0.0,
-       18.0
+       24.0
       ],
       "defined_resamples": 2000
      }
@@ -2173,39 +2173,39 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 100,
-     "exact": 80,
-     "wrong_confident_count": 20,
+     "answered": 108,
+     "exact": 91,
+     "wrong_confident_count": 17,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8,
+      "estimate": 0.8425925925925926,
       "ci95": [
-       0.7894736842105263,
+       0.8349514563106796,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.9259259259259259,
+      "estimate": 1.0,
       "ci95": [
-       0.9223300970873787,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 20,
+      "estimate": 17,
       "ci95": [
        0.0,
-       40.0
+       34.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
-     "exact": 21,
+     "answered": 25,
+     "exact": 25,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -2217,9 +2217,9 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.84,
+      "estimate": 1.0,
       "ci95": [
-       0.8,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -2266,8 +2266,8 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
-     "exact": 8,
+     "answered": 11,
+     "exact": 11,
      "wrong_confident_count": 0,
      "documents": 1,
      "accuracy_on_answered": {
@@ -2279,10 +2279,10 @@
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
@@ -2319,39 +2319,39 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 65,
-     "exact": 45,
-     "wrong_confident_count": 20,
+     "answered": 66,
+     "exact": 49,
+     "wrong_confident_count": 17,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.6923076923076923,
+      "estimate": 0.7424242424242424,
       "ci95": [
-       0.6923076923076923,
-       0.6923076923076923
+       0.7424242424242424,
+       0.7424242424242424
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.9848484848484849,
+      "estimate": 1.0,
       "ci95": [
-       0.9848484848484849,
-       0.9848484848484849
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 20,
+      "estimate": 17,
       "ci95": [
        0.0,
-       40.0
+       34.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
-     "exact": 30,
+     "answered": 37,
+     "exact": 37,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -2363,9 +2363,9 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -2389,39 +2389,39 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 95,
-     "exact": 80,
-     "wrong_confident_count": 15,
+     "answered": 103,
+     "exact": 91,
+     "wrong_confident_count": 12,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8421052631578947,
+      "estimate": 0.883495145631068,
       "ci95": [
-       0.8333333333333334,
+       0.8775510204081632,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8796296296296297,
+      "estimate": 0.9537037037037037,
       "ci95": [
-       0.8737864077669902,
+       0.9514563106796117,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 15,
+      "estimate": 12,
       "ci95": [
        0.0,
-       30.0
+       24.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
-     "exact": 21,
+     "answered": 25,
+     "exact": 25,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -2433,9 +2433,9 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.84,
+      "estimate": 1.0,
       "ci95": [
-       0.8,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -2482,8 +2482,8 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
-     "exact": 8,
+     "answered": 11,
+     "exact": 11,
      "wrong_confident_count": 0,
      "documents": 1,
      "accuracy_on_answered": {
@@ -2495,10 +2495,10 @@
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
@@ -2535,39 +2535,39 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 60,
-     "exact": 45,
-     "wrong_confident_count": 15,
+     "answered": 61,
+     "exact": 49,
+     "wrong_confident_count": 12,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.75,
+      "estimate": 0.8032786885245902,
       "ci95": [
-       0.75,
-       0.75
+       0.8032786885245902,
+       0.8032786885245902
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.9090909090909091,
+      "estimate": 0.9242424242424242,
       "ci95": [
-       0.9090909090909091,
-       0.9090909090909091
+       0.9242424242424242,
+       0.9242424242424242
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 15,
+      "estimate": 12,
       "ci95": [
        0.0,
-       30.0
+       24.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
-     "exact": 30,
+     "answered": 37,
+     "exact": 37,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -2579,9 +2579,9 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -2605,53 +2605,53 @@
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 100,
-     "exact": 80,
-     "wrong_confident_count": 13,
+     "answered": 104,
+     "exact": 81,
+     "wrong_confident_count": 12,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.8,
+      "estimate": 0.7788461538461539,
       "ci95": [
-       0.7894736842105263,
+       0.7676767676767676,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.9259259259259259,
+      "estimate": 0.9629629629629629,
       "ci95": [
-       0.9223300970873787,
+       0.9611650485436893,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 13,
+      "estimate": 12,
       "ci95": [
        0.0,
-       26.0
+       24.0
       ],
       "defined_resamples": 2000
      }
     },
     "fraction": {
      "eligible": 25,
-     "answered": 21,
+     "answered": 25,
      "exact": 21,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 1.0,
+      "estimate": 0.84,
       "ci95": [
-       1.0,
+       0.8,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.84,
+      "estimate": 1.0,
       "ci95": [
-       0.8,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -2752,14 +2752,14 @@
     "equation": {
      "eligible": 66,
      "answered": 65,
-     "exact": 45,
-     "wrong_confident_count": 13,
+     "exact": 46,
+     "wrong_confident_count": 12,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.6923076923076923,
+      "estimate": 0.7076923076923077,
       "ci95": [
-       0.6923076923076923,
-       0.6923076923076923
+       0.7076923076923077,
+       0.7076923076923077
       ],
       "defined_resamples": 1509
      },
@@ -2772,32 +2772,32 @@
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 13,
+      "estimate": 12,
       "ci95": [
        0.0,
-       26.0
+       24.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
+     "answered": 34,
      "exact": 30,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 1.0,
+      "estimate": 0.8823529411764706,
       "ci95": [
-       1.0,
+       0.8620689655172413,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 0.918918918918919,
       "ci95": [
-       0.78125,
+       0.90625,
        1.0
       ],
       "defined_resamples": 2000
@@ -3033,43 +3033,12 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 22,
+   "unmatched_predictions": 13,
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 41,
-     "exact": 39,
-     "wrong_confident_count": 2,
-     "documents": 2,
-     "accuracy_on_answered": {
-      "estimate": 0.9512195121951219,
-      "ci95": [
-       0.9444444444444444,
-       1.0
-      ],
-      "defined_resamples": 2000
-     },
-     "coverage": {
-      "estimate": 0.37962962962962965,
-      "ci95": [
-       0.34951456310679613,
-       1.0
-      ],
-      "defined_resamples": 2000
-     },
-     "wrong_confident": {
-      "estimate": 2,
-      "ci95": [
-       0.0,
-       4.0
-      ],
-      "defined_resamples": 2000
-     }
-    },
-    "fraction": {
-     "eligible": 25,
-     "answered": 21,
-     "exact": 21,
+     "answered": 90,
+     "exact": 90,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -3081,9 +3050,40 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.84,
+      "estimate": 0.8333333333333334,
       "ci95": [
-       0.8,
+       0.8252427184466019,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "wrong_confident": {
+      "estimate": 0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "defined_resamples": 2000
+     }
+    },
+    "fraction": {
+     "eligible": 25,
+     "answered": 25,
+     "exact": 25,
+     "wrong_confident_count": 0,
+     "documents": 2,
+     "accuracy_on_answered": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "defined_resamples": 2000
+     },
+     "coverage": {
+      "estimate": 1.0,
+      "ci95": [
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -3130,8 +3130,8 @@
     },
     "exponent": {
      "eligible": 11,
-     "answered": 8,
-     "exact": 8,
+     "answered": 11,
+     "exact": 11,
      "wrong_confident_count": 0,
      "documents": 1,
      "accuracy_on_answered": {
@@ -3143,10 +3143,10 @@
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.7272727272727273,
+      "estimate": 1.0,
       "ci95": [
-       0.7272727272727273,
-       0.7272727272727273
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
@@ -3183,39 +3183,39 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 11,
-     "exact": 9,
-     "wrong_confident_count": 2,
+     "answered": 48,
+     "exact": 48,
+     "wrong_confident_count": 0,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.8181818181818182,
+      "estimate": 1.0,
       "ci95": [
-       0.8181818181818182,
-       0.8181818181818182
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.16666666666666666,
+      "estimate": 0.7272727272727273,
       "ci95": [
-       0.16666666666666666,
-       0.16666666666666666
+       0.7272727272727273,
+       0.7272727272727273
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 2,
+      "estimate": 0,
       "ci95": [
        0.0,
-       4.0
+       0.0
       ],
       "defined_resamples": 2000
      }
     },
     "hard (fraction, mixed, exponent, root)": {
      "eligible": 37,
-     "answered": 30,
-     "exact": 30,
+     "answered": 37,
+     "exact": 37,
      "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
@@ -3227,9 +3227,9 @@
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.8108108108108109,
+      "estimate": 1.0,
       "ci95": [
-       0.78125,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
@@ -3249,35 +3249,35 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 22,
+   "unmatched_predictions": 13,
    "strata": {
     "overall": {
      "eligible": 108,
-     "answered": 40,
-     "exact": 38,
-     "wrong_confident_count": 2,
+     "answered": 79,
+     "exact": 79,
+     "wrong_confident_count": 0,
      "documents": 2,
      "accuracy_on_answered": {
-      "estimate": 0.95,
+      "estimate": 1.0,
       "ci95": [
-       0.9428571428571428,
+       1.0,
        1.0
       ],
       "defined_resamples": 2000
      },
      "coverage": {
-      "estimate": 0.37037037037037035,
+      "estimate": 0.7314814814814815,
       "ci95": [
-       0.33980582524271846,
+       0.7184466019417476,
        1.0
       ],
       "defined_resamples": 2000
      },
      "wrong_confident": {
-      "estimate": 2,
+      "estimate": 0,
       "ci95": [
        0.0,
-       4.0
+       0.0
       ],
       "defined_resamples": 2000
      }
@@ -3399,31 +3399,31 @@
     },
     "equation": {
      "eligible": 66,
-     "answered": 11,
-     "exact": 9,
-     "wrong_confident_count": 2,
+     "answered": 45,
+     "exact": 45,
+     "wrong_confident_count": 0,
      "documents": 1,
      "accuracy_on_answered": {
-      "estimate": 0.8181818181818182,
+      "estimate": 1.0,
       "ci95": [
-       0.8181818181818182,
-       0.8181818181818182
+       1.0,
+       1.0
       ],
       "defined_resamples": 1509
      },
      "coverage": {
-      "estimate": 0.16666666666666666,
+      "estimate": 0.6818181818181818,
       "ci95": [
-       0.16666666666666666,
-       0.16666666666666666
+       0.6818181818181818,
+       0.6818181818181818
       ],
       "defined_resamples": 1509
      },
      "wrong_confident": {
-      "estimate": 2,
+      "estimate": 0,
       "ci95": [
        0.0,
-       4.0
+       0.0
       ],
       "defined_resamples": 2000
      }
@@ -3465,107 +3465,107 @@
  "cut_curve": [
   {
    "cut": 0.0,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0002,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0003,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0005,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0014,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0055,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0392,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.0673,
-   "answered": 90,
-   "exact": 80,
+   "answered": 91,
+   "exact": 81,
    "wrong": 10,
    "eligible": 108,
-   "utility": 50
+   "utility": 51
   },
   {
    "cut": 0.0815,
-   "answered": 90,
-   "exact": 80,
+   "answered": 91,
+   "exact": 81,
    "wrong": 10,
    "eligible": 108,
-   "utility": 50
+   "utility": 51
   },
   {
    "cut": 0.0852,
    "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "exact": 81,
+   "wrong": 9,
    "eligible": 108,
-   "utility": 50
+   "utility": 54
   },
   {
    "cut": 0.3626,
    "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "exact": 81,
+   "wrong": 9,
    "eligible": 108,
-   "utility": 50
+   "utility": 54
   },
   {
    "cut": 0.7428,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.9015,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.911,
@@ -3915,43 +3915,43 @@
  "cut_curve_summary": [
   {
    "cut": 0.0,
-   "answered": 90,
-   "exact": 80,
-   "wrong": 10,
+   "answered": 94,
+   "exact": 81,
+   "wrong": 13,
    "eligible": 108,
-   "utility": 50
+   "utility": 42
   },
   {
    "cut": 0.5,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.7,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.8,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.9,
    "answered": 89,
-   "exact": 80,
-   "wrong": 9,
+   "exact": 81,
+   "wrong": 8,
    "eligible": 108,
-   "utility": 53
+   "utility": 57
   },
   {
    "cut": 0.9285,
@@ -3972,11 +3972,11 @@
  ],
  "synthetic_test": {
   "rules": {
-   "right": 1063,
+   "right": 1156,
    "of": 1223,
    "ci95": [
-    0.8501,
-    0.8883
+    0.9315,
+    0.9582
    ]
   },
   "model": {
@@ -4006,7 +4006,7 @@
   "documents": 80,
   "expressions": 1223
  },
- "verdict": "- Official scorer, answering everything: rules and model TIE (59 exact each of 108). With the checker: rules 59 exact of 95 answered (36 wrong), model 58 exact of 86 answered (28 wrong).\n- Wording-tolerant, answering everything: rules and model TIE (80 exact each of 108). With the checker: rules 80 exact of 95 answered (15 wrong), model 79 exact of 86 answered (7 wrong).",
+ "verdict": "- Official scorer, answering everything: rules and model TIE (60 exact each of 108). With the checker: rules 60 exact of 103 answered (43 wrong), model 58 exact of 86 answered (28 wrong).\n- Wording-tolerant, answering everything: the rules WIN (91 vs 81 exact of 108). With the checker: rules 91 exact of 103 answered (12 wrong), model 79 exact of 86 answered (7 wrong).",
  "per_expression_model": [
   {
    "doc": "ma2024g10",
@@ -4564,7 +4564,7 @@
    "doc": "ma2024g10",
    "id": "p29-ma4",
    "kind": "exponent",
-   "confidence": 0.9109819996304404,
+   "confidence": 0.9109819996304409,
    "check_ok": true,
    "exact": true
   },
@@ -4653,7 +4653,7 @@
    "id": "p43-ma1",
    "kind": "fraction",
    "confidence": 0.08517870645036628,
-   "check_ok": false,
+   "check_ok": true,
    "exact": false
   },
   {
@@ -4661,7 +4661,7 @@
    "id": "p43-ma2",
    "kind": "fraction",
    "confidence": 0.03924881956645502,
-   "check_ok": false,
+   "check_ok": true,
    "exact": false
   },
   {
@@ -4669,7 +4669,7 @@
    "id": "p43-ma3",
    "kind": "fraction",
    "confidence": 0.039248819566455484,
-   "check_ok": false,
+   "check_ok": true,
    "exact": false
   },
   {
@@ -4677,7 +4677,7 @@
    "id": "p43-ma4",
    "kind": "fraction",
    "confidence": 0.039248819566455255,
-   "check_ok": false,
+   "check_ok": true,
    "exact": false
   },
   {
@@ -4710,7 +4710,7 @@
    "kind": "equation",
    "confidence": 0.9015230554108781,
    "check_ok": true,
-   "exact": false
+   "exact": true
   },
   {
    "doc": "ma2024g10",

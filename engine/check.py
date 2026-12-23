@@ -20,6 +20,9 @@ from .tree import LEAF_TYPES, canonical, children, glyph_ids
 TOL_V = 0.35       # vertical tolerance, em
 TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
+EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
+OVER_GAP = 0.3      # a line or odd mark this close above the region changes what it means ("3.3" repeating), em
+EDGE_SIGNS = set("+-\u2212\u2013\u2014\u00d7\u00f7=<>\u2264\u2265\u221a()")
 INSIDE_MARGIN = 0.5  # a mark counts as inside the expression box if its centre is this far inside, points
 
 
@@ -36,6 +39,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     problems: list[tuple[str, str]] = []
     problems += _check_symbols(page, glyph_list, tree)
     problems += _check_glyph_use(page, glyph_list, line_list, tree, bbox)
+    problems += _check_edges(page, glyph_list, set(line_list) | _root_bars(page, tree), bbox)
     if not any(kind == "glyph_unused" for kind, _ in problems):
         problems += [("layout_mismatch", msg) for msg in Layout(page).problems(tree)]
     speech = None
@@ -100,6 +104,38 @@ def _check_glyph_use(page: PageContent, glyph_list: list[int], line_list: list[i
         lb = Box(*ln.bbox)
         if inner.x0 <= lb.cx <= inner.x1 and inner.y0 <= lb.cy <= inner.y1:
             out.append(("glyph_unused", f"bar {k} sits inside the expression but is not in the tree"))
+    return out
+
+
+def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
+                 bbox: Box) -> list[tuple[str, str]]:
+    """A number, letter or sign touching the region from outside means part of the expression was left behind:
+    "2(3x + 1)" must not be read when the page says "-2(3x + 1)"."""
+    inside, out = set(glyph_list), []
+    size = max((page.glyphs[i].size for i in glyph_list), default=12.0)
+    first = min(glyph_list, key=lambda i: vbox(page.glyphs[i]).x0, default=0)
+    for g in page.glyphs:
+        if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
+            continue
+        b = vbox(g)
+        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= b.y0 - bbox.y1 <= OVER_GAP * size and \
+                (g.ch is None or not g.ch.isalnum() and g.ch not in ".,;:?!'\"()"):
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right over the expression, like a repeating bar"))
+            continue
+        if not g.ch or not (g.ch.isalnum() or g.ch in EDGE_SIGNS):
+            continue
+        if g.ch.isupper() and glyph_list and page.glyphs[first].ch == "(" and b.cx < bbox.x0:
+            continue                       # the name of a point: the A in A(-4, 8) is read before it
+        side = max(b.x0 - bbox.x1, bbox.x0 - b.x1)
+        stacked = max(b.y0 - bbox.y1, bbox.y0 - b.y1)
+        if bbox.y0 <= b.cy <= bbox.y1 and -0.1 * size <= side <= EDGE_GAP * size or \
+                b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= stacked <= EDGE_GAP * g.size:
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) touches the expression but is not part of it"))
+    for k, ln in enumerate(page.lines):
+        x0, y0, x1, _ = ln.bbox
+        if ln.visible and ln.kind == "hbar" and k not in used_lines and x0 >= bbox.x0 - 1 and x1 <= bbox.x1 + 1 \
+                and 0 <= y0 - bbox.y1 + 0.1 * size <= OVER_GAP * size:
+            out.append(("glyph_unused", f"line {k} sits right over the expression, like a repeating bar"))
     return out
 
 

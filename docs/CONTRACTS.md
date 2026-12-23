@@ -13,6 +13,8 @@ Tree nodes: {"t":"num"|"id"|"op"|"text","v":"4","g":[0]} · {"t":"row","c":[..]}
 {"t":"sub","b":node,"s":node} · {"t":"root","c":node,"i":node|null} · {"t":"mixed","w":node,"f":node}
 Extensions (fh1, Dec 22): `"problems": [..]` (what the checker saw) and `"mode": "rules" | "model"`. In model mode `confidence` is
 calibrated on documents the model never trained on; rules mode keeps 0.9 (ok) / 0.2 (cant_tell).
+`"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
+and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.

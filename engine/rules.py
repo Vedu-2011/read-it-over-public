@@ -15,12 +15,16 @@ from .tree import leaf, row
 
 DIGITS = set("0123456789")
 OPERATORS = set("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260\u00b7\u22c5*()[]")
+HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
+LONG_DASHES = {"\u2014", "\u2013", "\u2015", "\u2212"}
+BULLETS = {"\u2022", "\u25cf", "\u2219"}
 CAP = 0.70             # cap height of digits, in font sizes
 GAP_ATTACH = 0.6       # numerator/denominator must start within this many sizes of the bar
 GAP_ROW = 0.6          # sideways growth: next mark within this many sizes
 SUP_RATIO = 0.85       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
+WHOLE_WORDS = set("sin cos tan log ln sec csc cot min max cm mm km ft in lb oz kg mg ml hr mi yd is of to or if at".split())
 ORDINALS = {"st", "nd", "rd", "th"}
 
 
@@ -82,6 +86,10 @@ class PageMath:
                       (g.visible and g.ch is None)]
         self.box = {g.i: vbox(g) for g in page.glyphs}
         self.bars = [k for k, ln in enumerate(page.lines) if ln.visible and ln.kind == "hbar"]
+        self.dash_bars = self._dash_bars()            # bars typed as a long dash; their key is -(glyph id) - 1
+        self.bars += [-i - 1 for i in self.dash_bars]
+        self.atoms = [i for i in self.atoms if i not in self.dash_bars]
+        self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
 
     # ------------------------------------------------------------ helpers
     def g(self, i: int) -> Glyph:
@@ -109,11 +117,40 @@ class PageMath:
                 return True
         return False
 
+    def bar_box(self, k: int) -> Box:
+        return self.dash_bars[-k - 1] if k < 0 else Box(*self.page.lines[k].bbox)
+
+    def _dash_bars(self) -> dict[int, Box]:
+        """Long dashes used as fraction bars: a number or letter sits tight above and tight below the dash."""
+        out = {}
+        for i in self.atoms:
+            g = self.g(i)
+            if g.ch not in LONG_DASHES:
+                continue
+            x, y, s = g.origin[0], g.origin[1], g.size
+            bar = Box(x, y + 0.26 * s, x + g.advance, y + 0.32 * s)
+            near = [self.box[j] for j in self.atoms if j != i and (self.g(j).ch or "").isalnum()
+                    and bar.x0 <= self.box[j].cx <= bar.x1 and self.g(j).size <= 1.15 * s]
+            if any(-0.1 * s <= b.y0 - bar.y1 <= 0.35 * s for b in near) and \
+                    any(-0.1 * s <= bar.y0 - b.y1 <= 0.35 * s for b in near):
+                out[i] = bar
+        return out
+
+    def _is_times_dot(self, i: int) -> bool:
+        """A round dot with a number, letter, bracket or fraction bar close on both sides means times. With nothing
+        close on one side it is a list bullet."""
+        b, size = self.box[i], self.g(i).size
+        near = [self.box[j] for j in self.atoms if j != i and abs(self.box[j].cy - b.cy) <= 0.4 * size
+                and (self.g(j).ch or "").isalnum() | (self.g(j).ch in ("(", ")"))]
+        near += [self.bar_box(k) for k in self.bars
+                 if abs(self.bar_box(k).cy - b.cy) <= 0.4 * size
+                 and self.bar_box(k).w < 6 * size]
+        return any(0 <= b.x0 - o.x1 <= size for o in near) and any(0 <= o.x0 - b.x1 <= size for o in near)
+
     # ------------------------------------------------------------ fractions
     def stack(self, bar: int, side: str, glyph_pool: set[int], bar_pool: set[int]) -> tuple[list[int], list[int]]:
         """Marks stacked right above (side='n') or below (side='d') a bar, plus anything hanging off nested bars."""
-        ln = self.page.lines[bar]
-        bb = Box(*ln.bbox)
+        bb = self.bar_box(bar)
         size = self.size_near(bb)
         span = (bb.x0 - 0.2 * size, bb.x1 + 0.2 * size)
         got_g: list[int] = []
@@ -138,7 +175,7 @@ class PageMath:
             for k in sorted(bar_pool):
                 if k == bar or k in got_b:
                     continue
-                kb = Box(*self.page.lines[k].bbox)
+                kb = self.bar_box(k)
                 if not (span[0] <= kb.cx <= span[1]) or kb.w > bb.w:
                     continue
                 if side == "n" and kb.y0 <= bb.y1 or side == "d" and kb.y1 >= bb.y0:
@@ -160,7 +197,7 @@ class PageMath:
             return None
         if sum(1 for i in num + den if self.is_word_letter(i)) > 2:
             return None
-        bb = Box(*self.page.lines[bar].bbox)
+        bb = self.bar_box(bar)
         size = self.size_near(bb)
         content_w = max(_span(self.box, num).w, _span(self.box, den).w)
         if bb.w < 0.6 * content_w or bb.w > content_w + 2.0 * size:
@@ -212,12 +249,12 @@ class PageMath:
             rb = Box(*self.g(i).bbox)
             size = self.g(i).size
             bar = None
-            for k in self.bars:
-                kb = Box(*self.page.lines[k].bbox)
+            for k in (k for k in self.bars if k >= 0):
+                kb = self.bar_box(k)
                 if abs(kb.x0 - rb.x1) < 0.4 * size and kb.y0 >= rb.cy and kb.y0 <= rb.y1 + 0.4 * size:
                     bar = k
                     break
-            right = Box(*self.page.lines[bar].bbox).x1 if bar is not None else rb.x1 + 1.2 * size
+            right = self.bar_box(bar).x1 if bar is not None else rb.x1 + 1.2 * size
             inside = [j for j in self.atoms if j != i and rb.x1 - 0.1 * size <= self.box[j].cx <= right
                       and self.box[j].y1 <= (rb.y1 + 0.3 * size) and self.box[j].y0 >= rb.y0 - 0.2 * size]
             if inside:
@@ -232,13 +269,13 @@ class PageMath:
             changed = False
             region = _span(self.box, list(glyph_ids))
             for k in line_ids:
-                region = region.union(Box(*self.page.lines[k].bbox))
+                region = region.union(self.bar_box(k))
             size = statistics.median(self.g(i).size for i in glyph_ids)
             for j in self.atoms:
                 if j in glyph_ids or j in taken:
                     continue
                 g = self.g(j)
-                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or g.ch in ".,"
+                if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in ".,"
                                         or (g.ch.isalpha() and not self.is_word_letter(j))):
                     continue
                 b = self.box[j]
@@ -251,13 +288,21 @@ class PageMath:
                     continue
                 if g.ch in ".," and not self._between_digits(j, glyph_ids):
                     continue
+                if g.ch in HYPHENS and self._joins_a_word(j):
+                    continue
                 if self._blocked(j, region, glyph_ids, size):
                     continue
-                if g.ch not in OPERATORS and gap > 0.3 * size and not self._edge_is_operator(j, glyph_ids, line_ids):
+                if g.ch not in OPERATORS and j not in self.dots and gap > 0.3 * size and not self._edge_is_operator(j, glyph_ids, line_ids):
                     continue   # two numbers side by side with only space between them are a list, not one expression
                 glyph_ids.add(j)
                 changed = True
         return glyph_ids
+
+    def _joins_a_word(self, j: int) -> bool:
+        """The hyphen in "1/2-pound" belongs to the word after it."""
+        b, size = self.box[j], self.g(j).size
+        return any(self.is_word_letter(k) and 0 <= self.box[k].x0 - b.x1 + 0.05 * size <= 0.2 * size
+                   and abs(self.g(k).origin[1] - self.g(j).origin[1]) < 0.2 * size for k in self.atoms)
 
     def _blocked(self, j: int, region: Box, glyph_ids: set[int], size: float) -> bool:
         """True when another mark (a list comma, a word) sits on the same line between the region and glyph j."""
@@ -283,11 +328,11 @@ class PageMath:
             if gap >= -0.5 and gap < best_gap:
                 best, best_gap = ("g", k), gap
         for k in line_ids:
-            kb = Box(*self.page.lines[k].bbox)
+            kb = self.bar_box(k)
             gap = b.x0 - kb.x1 if kb.cx < b.cx else kb.x0 - b.x1
             if gap >= -0.5 and gap < best_gap:
                 best, best_gap = ("l", k), gap
-        return best is not None and best[0] == "g" and self.g(best[1]).ch in OPERATORS
+        return best is not None and best[0] == "g" and (self.g(best[1]).ch in OPERATORS or best[1] in self.dots)
 
     def _between_digits(self, j: int, glyph_ids: set[int]) -> bool:
         b = self.box[j]
@@ -328,8 +373,9 @@ class RegionParser:
 
     def parse(self, glyph_ids: list[int], line_ids: list[int], roots: list[tuple[int, list[int], int | None]]) -> dict:
         pm = self.pm
-        glyph_pool = set(glyph_ids)
-        bar_pool = set(line_ids)
+        dashes = {i for i in glyph_ids if i in pm.dash_bars}
+        glyph_pool = set(glyph_ids) - dashes
+        bar_pool = set(line_ids) | {-i - 1 for i in dashes}
         items: list[tuple[Box, dict, float, float]] = []   # (box, node, baseline, size)
         # roots first (their radicands are claimed), then the longest bars
         for rad, inside, overbar in roots:
@@ -346,7 +392,7 @@ class RegionParser:
                                 "bar": list(pm.page.lines[overbar].bbox) if overbar is not None else None,
                                 **({"line": overbar} if overbar is not None else {})},
                           g.origin[1], g.size))
-        for bar in sorted(bar_pool, key=lambda k: -pm.page.lines[k].bbox[2] + pm.page.lines[k].bbox[0]):
+        for bar in sorted(bar_pool, key=lambda k: -pm.bar_box(k).w):
             if bar not in bar_pool:
                 continue
             num, nb = pm.stack(bar, "n", glyph_pool, bar_pool)
@@ -355,9 +401,9 @@ class RegionParser:
                 continue
             glyph_pool -= set(num) | set(den)
             bar_pool -= {bar} | set(nb) | set(db)
-            bb = Box(*pm.page.lines[bar].bbox)
+            bb = pm.bar_box(bar)
             node = {"t": "frac", "n": self.parse(num, nb, []), "d": self.parse(den, db, []),
-                    "bar": [round(v, 2) for v in pm.page.lines[bar].bbox], "line": bar}
+                    "bar": pm.bar_box(bar).as_list(), **({"line": bar} if bar >= 0 else {"g": [-bar - 1]})}
             box = _span(pm.box, num + den).union(bb)
             size = statistics.median(pm.g(i).size for i in num + den)
             items.append((box, node, bb.cy - 0.3 * size, size))   # baseline of the math axis line
@@ -394,6 +440,12 @@ class RegionParser:
                     del out[opened:]
                     pb = _union_boxes(inside)
                     base = row(self.tokens([(b, n) for b, n, _, _ in inside]))
+                number = self._number_before(out, pb, pnode)
+                if number:                     # the power belongs to the whole number: 12 squared, not 1 and 2 squared
+                    inside = out[-number:] + [(pb, pnode, pbase, psize)]
+                    del out[-number:]
+                    pb = _union_boxes(inside)
+                    base = row(self.tokens([(b, n) for b, n, _, _ in inside]))
                 out.append((pb.union(_union_boxes(group)), {"t": "sup", "b": base, "e": exponent}, pbase, psize))
                 continue
             if out and size <= SUP_RATIO * out[-1][3] and -SUP_RAISE[1] * out[-1][3] <= raised <= -0.15 * out[-1][3]:
@@ -406,6 +458,22 @@ class RegionParser:
             k += 1
         nodes = self.tokens([(b, n) for b, n, _, _ in out])
         return row(nodes)
+
+    def _number_before(self, out, box: Box, node: dict) -> int:
+        """How many items at the end of out are earlier digits of the same number as this digit."""
+        pm = self.pm
+        if node["t"] != "_glyph" or pm.g(node["i"]).ch not in DIGITS:
+            return 0
+        count, edge, i = 0, box.x0, node["i"]
+        for b, n, _, _ in reversed(out):
+            g = pm.g(n["i"]) if n["t"] == "_glyph" else None
+            if g is None or not (g.ch in DIGITS or g.ch in ".,") or edge - b.x1 > 0.2 * g.size \
+                    or abs(g.origin[1] - pm.g(i).origin[1]) > 0.1 * g.size:
+                break
+            count, edge = count + 1, b.x0
+        while count and pm.g(out[-count][1]["i"]).ch in ".,":
+            count -= 1
+        return count
 
     def _matching_open(self, out) -> int | None:
         """Index in out of the "(" that matches a ")" about to be popped (out no longer holds the ")")."""
@@ -425,7 +493,7 @@ class RegionParser:
         """Merge digit runs into numbers, letter runs into words, and a whole number + fraction into a mixed number."""
         pm = self.pm
         out: list[tuple[Box, dict]] = []
-        for box, node in items:
+        for at, (box, node) in enumerate(items):
             if node["t"] == "_glyph":
                 g = pm.g(node["i"])
                 ch = g.ch
@@ -433,7 +501,8 @@ class RegionParser:
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
-                elif (ch in DIGITS or ch in ".,") and close and prev[1]["t"] == "num" and _same_line(prev[0], box):
+                elif (ch in DIGITS or ch in ".," and self._inside_number(items, at)) and close \
+                        and prev[1]["t"] == "num" and _same_line(prev[0], box):
                     p = prev[1]
                     out[-1] = (prev[0].union(box), leaf("num", p["v"] + ch, p["g"] + [node["i"]]))
                 elif ch in DIGITS:
@@ -456,7 +525,29 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return [n for _, n in out]
+        return [part for _, n in out for part in self._apart(n)]
+
+    def _apart(self, node: dict) -> list[dict]:
+        """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
+        if node["t"] != "text":
+            return [node]
+        v = node["v"]
+        if len(v) > 4 or "\ufffd" in v or v.lower() in WHOLE_WORDS or \
+                len(v) > 2 and any(c in "aeiou" for c in v):
+            return [node]
+        return [leaf("id", c, [i]) for c, i in zip(v, node["g"])] if len(v) == len(node["g"]) else [node]
+
+    def _inside_number(self, items, at: int) -> bool:
+        """The point or comma at items[at] belongs to the number before it: "2.5" and "1,800", but not "(2, 1)"."""
+        pm = self.pm
+        digits, edge = 0, items[at][0].x1
+        for box, node in items[at + 1:]:
+            g = pm.g(node["i"]) if node["t"] == "_glyph" else None
+            if g is None or g.ch not in DIGITS or box.x0 - edge > 0.2 * g.size or not _same_line(items[at][0], box) \
+                    and abs(g.origin[1] - pm.g(items[at][1]["i"]).origin[1]) > 0.1 * g.size:
+                break
+            digits, edge = digits + 1, box.x1
+        return digits == 3 if pm.g(items[at][1]["i"]).ch == "," else digits > 0
 
     def finish(self, node: dict) -> dict:
         if node["t"] == "_glyph":
@@ -478,8 +569,11 @@ def _union_boxes(items) -> Box:
 
 # ================================================================ page level
 
-def find_expressions(page: PageContent) -> list[Expression]:
-    pm = PageMath(page)
+def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[set[int]] = (),
+                     agree: set[int] | None = None) -> list[Expression]:
+    """extra: regions from the trained finder (engine/finder.py), added to the bar, power and root seeds.
+    agree: when given, a bar, power or root seed counts only if most of its marks are in this set."""
+    pm = pm or PageMath(page)
     seeds: list[tuple[set[int], set[int], set[int], str]] = []   # glyphs, lines, root glyphs, kind
     for bar in pm.bars:
         found = pm.fraction_seed(bar)
@@ -491,15 +585,22 @@ def find_expressions(page: PageContent) -> list[Expression]:
     for rad, inside, overbar in roots:
         seeds.append(({rad, *inside}, {overbar} if overbar is not None else set(), {rad}, "root"))
 
+    if agree is not None:
+        seeds = [s for s in seeds if 2 * len(s[0] & agree) >= len(s[0])]
+    seeds += [(set(run), set(), set(), "line") for run in extra]
+
     # merge overlapping seeds, then grow sideways and merge again until stable
-    groups = _merge(seeds)
+    groups = _join_lines(pm, _merge(seeds))
     for _ in range(4):
         taken: set[int] = set()
         grown = []
         for gl, ln, rt, kinds in groups:
             others = set().union(*(o[0] for o in groups if o[0] is not gl)) if len(groups) > 1 else set()
+            if kinds == {"line"}:          # the trained finder already drew this region's edges
+                grown.append((gl, ln, rt, kinds))
+                continue
             grown.append((pm.grow(set(gl), ln, taken | (others - gl)), ln, rt, kinds))
-        merged = _merge([(g, l, r, k) for g, l, r, k in grown])
+        merged = _join_lines(pm, _merge([(g, l, r, k) for g, l, r, k in grown]))
         if len(merged) == len(groups) and all(a[0] == b[0] for a, b in zip(merged, groups)):
             groups = merged
             break
@@ -508,18 +609,48 @@ def find_expressions(page: PageContent) -> list[Expression]:
     parser = RegionParser(pm)
     expressions = []
     for gl, ln, rt, kinds in groups:
-        glyph_list = sorted(gl)
+        glyph_list = sorted(gl | {-k - 1 for k in ln if k < 0})
+        ln = {k for k in ln if k >= 0}
         region_roots = [r for r in roots if r[0] in rt]
         tree = parser.parse(glyph_list, sorted(ln), region_roots)
-        box = _span(pm.box, glyph_list)
+        box = _span({**pm.box, **pm.dash_bars}, glyph_list)
         for k in ln:
-            box = box.union(Box(*page.lines[k].bbox))
+            box = box.union(pm.bar_box(k))
         expressions.append(Expression(page=page.page, glyphs=glyph_list, lines=sorted(ln), roots=sorted(rt),
                                       tree=tree, bbox=box, kinds=set(kinds)))
     expressions.sort(key=lambda e: (-round(e.bbox.y1 / 4), e.bbox.x0))
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"
     return expressions
+
+
+def _join_lines(pm: PageMath, groups):
+    """A line region with a fraction, power or root inside it, or right beside it, is one expression: y = 9/5 x - 5."""
+    def region(gl, ln):
+        box = _span(pm.box, list(gl))
+        for k in ln:
+            box = box.union(pm.bar_box(k))
+        return box
+    changed = True
+    while changed:
+        changed = False
+        for a in range(len(groups)):
+            for b in range(len(groups)):
+                if a == b or "line" not in groups[a][3]:
+                    continue
+                (ga, la, ra, ka), (gb, lb, rb, kb) = groups[a], groups[b]
+                line, other = region(ga, la), region(gb, lb)
+                size = max(pm.g(i).size for i in ga)
+                axis = pm.bar_box(max(lb, key=lambda k: pm.bar_box(k).w)).cy if lb and not rb else other.cy
+                if line.y0 - 0.1 * size <= axis <= line.y1 + 0.1 * size and \
+                        max(other.x0 - line.x1, line.x0 - other.x1) <= 0.6 * size:
+                    rest = [g for k, g in enumerate(groups) if k not in (a, b)]
+                    groups = rest + [(ga | gb, la | lb, ra | rb, ka | kb)]
+                    changed = True
+                    break
+            if changed:
+                break
+    return sorted(groups, key=lambda t: min(t[0]))
 
 
 def _merge(seeds):

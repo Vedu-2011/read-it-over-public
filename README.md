@@ -33,12 +33,16 @@ If a person has checked some words, pass them in with `--answers answers.json`
 
 1. `engine/glyphs.py` reads every glyph on a page: its character, box, font and the operator that draws it.
    It also finds the thin bars used as fraction lines.
-2. `engine/rules.py` groups glyphs into expressions with simple layout rules: fractions, mixed numbers,
-   powers, subscripts and roots.
+2. `engine/finder.py` finds the math. A small neural net (numpy only, 146 KB) looks at every number, word and
+   symbol, its neighbours, and what sits above and below it, and says how likely it is to be math. Position rules
+   (`engine/rules.py`) also find fraction bars, powers and roots. Both are used (`--finder both`, the default).
+   The net never sees PDF tags, descriptions or font names. Training: `python -m engine.dev.train_finder`
+   (seed fixed; Massachusetts tests 2021–2023 + made-up worksheets).
+   `engine/rules.py` then builds each expression: fractions, mixed numbers, powers, subscripts and roots.
 3. `engine/check.py` checks each reading. Every glyph must be used exactly once, the layout must match within
    stated tolerances, and the speech must read back to the same tree. If any check fails, the reading
    is "can't tell", with the reason, and it is never written into the file.
-4. In `--mode model`, `engine/relations.py` does step 2 instead: a small neural net (numpy only, weights in
+4. In `--mode model`, `engine/relations.py` builds the expression instead of the rules: a small neural net (numpy only, weights in
    `engine/model/relations.json`, 59 KB) labels each pair of marks as over / under / power / subscript /
    inside root / next to / separate, and the tree is built from those labels. Its confidence is calibrated on
    documents it never trained on, and readings below the cut (0.9285, picked on DEV) become "can't tell".
@@ -48,8 +52,8 @@ If a person has checked some words, pass them in with `--answers answers.json`
 
 ## What I checked (on the DEV file, so these are dev checks, not test results)
 
-On `ny2023g3.pdf`, the engine found 22 expressions and all 22 passed the checker.
-The fixed file was then checked in five ways:
+On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker.
+An earlier build, with 22 of those expressions, was checked in five ways:
 - PDFium (Chrome's PDF renderer) shows the same pixels at 150 dpi on all 29 pages.
 - No text was lost: pdfminer reads the same 14,640 characters.
 - `qpdf --check` is clean.
@@ -57,24 +61,30 @@ The fixed file was then checked in five ways:
 - Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (138 pass, 1 known edge case marked xfail).
+The current build was checked again with a different renderer (poppler): NY 2023 grades 3, 6, 7 and 8, 134 pages,
+0 pages look different.
 
-**Rules vs model (DEV table, one command: `python -m engine.dev.dev_table`, report in `docs/evidence/DEV-TABLE.md`).**
-On 108 DEV expressions (MA 2024 grade 10 + NY Q16), the rules and the model **tie**: both get 80/108 right without the checker
-(wording-tolerant scorer; 59/108 on the strict official scorer). With the checker and
-the cut, the model answers fewer (86) and is wrong less often (7) than rules + checker (95 answered, 15 wrong). The
-cut was picked on these same DEV files, so that last number is optimistic, and DEV has only 2 documents, so the
-intervals are rough. Stored text and layout text get 36/108 (32 on the official scorer) and 0 of the 37 hard ones. On made-up test pages the
-model is much better (97.5% vs 86.9% of trees exact), but made-up pages are not a real-world result.
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (159 pass, 1 known edge case marked xfail).
+
+**Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
+On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
+and all 90 readings match the label's meaning (59 match its exact words). The other 18 are on one reference sheet
+whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
+result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
+with a fraction, power or root.
+
+A finder that never saw any 2023 test still marked 1,511 of the 1,565 math pieces in the seven 2023 tests (96.5%),
+and 96.4% of what it marked was math.
 
 The whole engine (both modes, with the model weights) runs in the browser through Pyodide: NY file read + fixed in
 about 3.6 s per mode, output byte-identical to the Mac (`docs/BROWSER-CHECK.md`).
 
 ## Limits (read these)
 
-- Rules are the default. The model did not beat them on real DEV files, so it is opt-in (`--mode model`).
+- Rules build the expressions by default. The relation model did not beat them on real DEV files, so it is opt-in.
   Fractions and mixed numbers are checked on real files most; powers and roots have few real examples.
-- The engine only finds 2-D math (fractions, powers, roots), so plain one-line equations are not tagged yet.
+- Pages whose letters are drawn as shapes, with hidden machine-read text behind them, are not read.
+- Roots whose top line is typed as a row of minus signs come out as "can't tell" (3 in the NY 2023 grade 8 test).
 - Pages that already have tags are left alone, so already-tagged files (like the MA 2022 test) get no
   formulas yet.
 - Math drawn inside form XObjects is skipped.

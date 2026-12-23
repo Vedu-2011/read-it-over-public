@@ -243,8 +243,8 @@ def write_report(result: dict) -> None:
           "publisher's spoken label after normalising.",
           "- The publisher labels contain known errors (data/LABELS.md). They are kept as they are, so every "
           "method is marked wrong on them.",
-          "- Rows 3 to 6 read the label's own region. The two engine rows also have to find the math, so they "
-          "can miss a region entirely.", ""]
+          "- Rows 3 to 6 read the label's own region. The two engine rows also have to find the math "
+          "(docs/evidence/FINDER.md), so they can miss a region entirely.", ""]
     for title, res in (("Official scorer (bench.normalize)", off),
                        ("Wording-tolerant scorer (engine/dev/wording.py; same labels, same methods)", tol)):
         md += [f"## {title}", ""]
@@ -254,18 +254,12 @@ def write_report(result: dict) -> None:
                 continue
             md += [f"### {stratum}", ""] + table(res, stratum) + [""]
     md += ["## Rules vs model, plainly", "", result["verdict"], "",
-           "- On these real DEV pages the model does NOT read more expressions right than the rules. Its Massachusetts "
-           "training labels came from rules parses that matched the publisher, so on real pages it mostly learned the "
-           "rules. Where it wins clearly is the made-up pages (exponents on numbers with two or more digits, nested "
-           "fractions, roots), which are rare in DEV.",
-           "- What the model adds on DEV is a confidence number. With the cut, model + checker gives fewer wrong "
-           "answers for about the same number of right ones. But the cut was PICKED on DEV, so that row flatters the "
-           "model. It needs the frozen run to confirm it.",
-           "- The two engine rows answer far fewer labels. The engine only marks 2-D math (fractions, powers, roots) "
-           "as a region, so most plain one-line equations in the labels have no matching region and count as not "
-           "answered. That is a coverage gap, not wrong words.",
-           "- Most misses that are left are layouts neither method reads yet (a fraction as an exponent, like 64 to "
-           "the 1/3; dot products between fractions) and label wording that no scorer maps (\"xy\" vs \"x y\").",
+           "- These pages were used to find and fix mistakes, so the engine rows are a practice score, not a test "
+           "score. Only the single frozen run is a test.",
+           "- The labels nobody answers sit on one page (48), the reference sheet: its letters are drawn as shapes with "
+           "hidden, machine-read text behind them. The engine does not read hidden text.",
+           "- The tree model was trained before the finder existed. It does not know a dash used as a fraction bar, and "
+           "its confidence cut turns more readings into \"Can't tell\".",
            "- So the engine keeps \"rules\" as the default. The model is available with `--mode model`.", "",
            "## The \"Can't tell\" cut: coverage vs mistakes (DEV, model + checker, wording-tolerant)", "",
            f"Picked by: most exact answers minus {WRONG_COST}× wrong answers (a wrong reading misleads a student; "
