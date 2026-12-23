@@ -43,8 +43,8 @@ def tag_words(seq: list[dict]) -> str:
     return letters("".join((u.get("inner") if u["kind"] == "alt" else u.get("text")) or "" for u in seq))
 
 
-def publisher_order(pdfjs: dict | None, orig: str, fixed: str) -> dict:
-    """Pages the original already had tags on and the fix put a Formula on: does the fixed tag tree hold the same
+def publisher_order(pdfjs: dict | None, orig: str, fixed: str, written_pages: set[int]) -> dict:
+    """Pages the original already had tags on and the fix wrote a formula on: does the fixed tag tree hold the same
     words in the same order (pdf.js)? Also every Formula holding more letters than the engine read (other words
     swallowed into the formula, so its Alt would hide them)."""
     files = (pdfjs or {}).get("files", {})
@@ -55,7 +55,7 @@ def publisher_order(pdfjs: dict | None, orig: str, fixed: str) -> dict:
     same, differ = [], []
     for p in b["pages"]:
         o = before.get(p["page"])
-        if not o or not o.get("tagged") or not any(u.get("role") == "Formula" for u in p.get("seq", [])):
+        if p["page"] not in written_pages or not o or not o.get("tagged"):
             continue
         (same if tag_words(o["seq"]) == tag_words(p["seq"]) else differ).append(p["page"])
     return {"same": same, "differ": differ}

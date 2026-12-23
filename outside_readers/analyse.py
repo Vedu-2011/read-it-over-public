@@ -393,7 +393,7 @@ def analyse(out: Path, names: list[str]) -> dict:
                 v.update(check_text(page_text(reader, data, fixed, page), page_text(reader, data, orig, page), group))
             verdicts[reader] = v
 
-        order = publisher_order(pdfjs, orig, fixed)
+        order = publisher_order(pdfjs, orig, fixed, set(by_page))
         causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS}, set(order.get("same", [])))
         swallowed = extra_words(pdfjs, fixed, written)
 
@@ -501,7 +501,7 @@ def tables(result: dict) -> str:
 
     kept = [f.get("publisher_order_kept", {}) for f in files.values()]
     n_same, n_diff = sum(len(k.get("same", [])) for k in kept), sum(len(k.get("differ", [])) for k in kept)
-    lines += ["", f"Pages the publisher had already tagged that got a Formula: {n_same + n_diff}; the fixed tag tree "
+    lines += ["", f"Pages the publisher had already tagged that the fix wrote a formula on: {n_same + n_diff}; the fixed tag tree "
               f"holds the same words in the same order (pdf.js): {n_same}."]
     for name, f in files.items():
         if f.get("publisher_order_kept", {}).get("differ"):
