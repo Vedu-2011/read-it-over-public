@@ -79,3 +79,7 @@ None crashed, no page errors. Time to the first page on screen: 0.3–0.9 s. Tim
 | ny2023g8 | 36 | 35 | 35 | 0 (page 18 reported as a picture) |
 Engine asks: (1) ma2024g8 finder recall; (2) the most common Can't tell on grade 10 is "a symbol I don't know yet" — a list of
 which symbols would say what to add next.
+
+### Data lane notes (fh4)
+- (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
+

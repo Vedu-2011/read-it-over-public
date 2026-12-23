@@ -25,11 +25,16 @@ TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
 EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
 OVER_GAP = 0.3      # a line or odd mark this close above the region changes what it means ("3.3" repeating), em
+# Where the ink of a small mark sits above its own baseline, in em (fonts agree closely). The reader's box for a
+# glyph runs from baseline to cap height, so without this a dot or dash lifted over a digit seems to overlap it.
+MARK_INK = {".": (0.0, 0.12), "\u00b7": (0.2, 0.35), "\u02d9": (0.55, 0.7), "-": (0.2, 0.33),
+            "\u2010": (0.2, 0.33), "\u2013": (0.2, 0.3), "\u2212": (0.2, 0.3), "_": (-0.2, -0.08)}
 REACH = 0.65        # how far to look for the next mark on the row, em
 JOINERS = set("\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u00b7\u22c5*/^")      # nothing starts or ends with one of these
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
 CARRY_ON = JOINERS | set("+-\u2212\u00b1~|%\u00b0\u221a\u2220!\u2032'$\u00a2")   # next to the region, the expression goes on
 EDGE_SIGNS = set("+-\u2212\u2013\u2014\u00d7\u00f7=<>\u2264\u2265\u221a()")
+MINUS_LONG = 1.5    # a drawn dash no longer than this at the height of a minus sign may be one, em
 INSIDE_MARGIN = 0.5  # a mark counts as inside the expression box if its centre is this far inside, points
 
 
@@ -134,8 +139,9 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
             continue
         b = vbox(g)
-        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= b.y0 - bbox.y1 <= OVER_GAP * size and \
-                (g.ch is None or not g.ch.isalnum() and g.ch not in ".,;:?!'\"()"):
+        low = g.origin[1] + MARK_INK[g.ch][0] * g.size if g.ch in MARK_INK and not g.tight else b.y0
+        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= low - bbox.y1 <= OVER_GAP * size and \
+                (g.ch is None or g.ch in MARK_INK or not g.ch.isalnum() and g.ch not in ",;:?!'\"()"):
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right over the expression, like a repeating bar"))
             continue
         if not g.ch or not (g.ch.isalnum() or g.ch in EDGE_SIGNS):
@@ -146,14 +152,20 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         stacked = max(b.y0 - bbox.y1, bbox.y0 - b.y1)
         if g.ch.isdigit() and b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and 0 <= b.y0 - bbox.y1 <= 0.45 * size:
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right on top, like a column of numbers"))
-        elif bbox.y0 <= b.cy <= bbox.y1 and -0.1 * size <= side <= EDGE_GAP * size or \
+        elif bbox.y0 <= b.cy <= bbox.y1 and side <= EDGE_GAP * size or \
                 b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= stacked <= EDGE_GAP * g.size:
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) touches the expression but is not part of it"))
-    for k, ln in enumerate(page.lines):
+    bars = [(f"line {k}", ln) for k, ln in enumerate(page.lines) if k not in used_lines] + \
+        [(f"part {k} of a bigger drawing", ln) for k, ln in enumerate(page.pieces)]
+    for name, ln in bars:
         x0, y0, x1, _ = ln.bbox
-        if ln.visible and ln.kind == "hbar" and k not in used_lines and x0 >= bbox.x0 - 1 and x1 <= bbox.x1 + 1 \
+        if ln.visible and ln.kind == "hbar" and x0 >= bbox.x0 - 1 and x1 <= bbox.x1 + 1 \
                 and 0 <= y0 - bbox.y1 + 0.1 * size <= OVER_GAP * size:
-            out.append(("glyph_unused", f"line {k} sits right over the expression, like a repeating bar"))
+            out.append(("glyph_unused", f"{name} sits right over the expression, like a repeating bar"))
+        elif ln.visible and ln.kind == "hbar" and x1 - x0 <= MINUS_LONG * size \
+                and bbox.y0 + 0.1 * size <= (y0 + ln.bbox[3]) / 2 <= bbox.y0 + 0.7 * size \
+                and max(x0 - bbox.x1, bbox.x0 - x1) <= REACH * size:
+            out.append(("glyph_unused", f"{name} is a short dash drawn beside the expression, like a minus sign"))
     return out
 
 
@@ -247,8 +259,16 @@ def _check_shapes(page: PageContent, used_lines: set[int], bbox: Box) -> list[tu
     size = max(bbox.y1 - bbox.y0, 6.0)
     shapes = [(f"{ln.kind} {k}", Box(*ln.bbox)) for k, ln in enumerate(page.lines)
               if ln.visible and ln.kind != "hbar" and k not in used_lines]
-    shapes += [(f"picture {k}", Box(*im.bbox)) for k, im in enumerate(page.images)]
+    shapes += [(f"part {k} of a bigger drawing", Box(*ln.bbox)) for k, ln in enumerate(page.pieces)
+               if ln.kind != "hbar"]
     reach = 0.5 * min(size, 14.0)
+    near = Box(bbox.x0 - reach, bbox.y0, bbox.x1 + reach, bbox.y1)
+    # A picture or a note can hold a digit right beside the math whatever its size: a scanned page under the text,
+    # or a note a viewer draws on top of the page.
+    for name, b in [(f"picture {k}", Box(*im.bbox)) for k, im in enumerate(page.images)] + \
+            [(f"note {k}", Box(*n)) for k, n in enumerate(page.notes)]:
+        if b.x1 >= near.x0 and b.x0 <= near.x1 and b.y1 >= near.y0 and b.y0 <= near.y1:
+            out.append(("unknown_symbol", f"{name} is drawn in or beside the expression and cannot be read"))
     for name, b in shapes:
         around = b.x0 <= bbox.x0 and b.x1 >= bbox.x1 and b.y0 <= bbox.y0 + 1 and b.y1 >= bbox.y1 - 1
         if around or b.y1 - b.y0 > 4 * size or b.w > 8 * size:

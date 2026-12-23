@@ -33,3 +33,15 @@ An answer is any nonempty output. Both deterministic baselines assert each emitt
 | equation | layout text | 66 | 66 | 27 | 40.9% [40.9%, 40.9%] | 100.0% [100.0%, 100.0%] | 39 [0, 78] |
 
 Five other mathematics labels are included in the overall counts. The root row has no eligible labels.
+
+## OpenDataLoader PDF 2.7.0 (DEV only, run Dec 23, 2026)
+
+Run with `python -m bench.odl_baseline --odl <path to opendataloader-pdf>` in a separate venv (88 MB with the scorer packages; Java 23 is on this Mac). I used its default mode: no struct tree, no hybrid AI, no network. Each labeled box gets the text of the extracted elements whose centre sits inside it. It prints plain text such as "4 4" for a stacked fraction; it does not write spoken math, so I expected zero exact matches. The Massachusetts file keeps its Alt text in the PDF, but the default mode does not read it.
+
+| Material | Labeled | Answered | Exact | Coverage | Wrong-but-confident |
+|---|---:|---:|---:|---:|---:|
+| ma2024g10 | 103 | 39 | 0 | 37.9% | 39 |
+| ny2023g3 | 5 | 5 | 0 | 100.0% | 5 |
+| Combined DEV | 108 | 44 | 0 | 40.7% [37.9%, 100.0%] | 44 [10, 78] |
+
+Accuracy on answered is 0.0% in every row. The intervals use the same document-level bootstrap as above, so with two documents they are descriptive only. Not run on any frozen document.
