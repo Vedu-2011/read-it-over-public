@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from .tree import OP_CANON, canonical, children, leaf, row
+from .tree import BLANK, OP_CANON, canonical, children, leaf, row
 
 ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
@@ -323,7 +323,7 @@ def _is_bar(node: dict) -> bool:
 
 
 def _plain(node: dict) -> bool:
-    return node["t"] in ("num", "id")
+    return node["t"] in ("num", "id") or node["t"] == "text" and node["v"] == BLANK
 
 
 def _parenthesised(node: dict) -> bool:

@@ -153,7 +153,8 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
             continue                       # the name of a point: the A in A(-4, 8) is read before it
         side = max(b.x0 - bbox.x1, bbox.x0 - b.x1)
         stacked = max(b.y0 - bbox.y1, bbox.y0 - b.y1)
-        if g.ch.isdigit() and b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and 0 <= b.y0 - bbox.y1 <= 0.45 * size:
+        if g.ch.isdigit() and b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and 0 <= b.y0 - bbox.y1 <= 0.45 * size \
+                and not _own_line_above(page, g, bbox, size):
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right on top, like a column of numbers"))
         elif bbox.y0 <= b.cy <= bbox.y1 and side <= EDGE_GAP * size or \
                 b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= stacked <= EDGE_GAP * g.size:
@@ -170,6 +171,26 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
                 and max(x0 - bbox.x1, bbox.x0 - x1) <= REACH * size:
             out.append(("glyph_unused", f"{name} is a short dash drawn beside the expression, like a minus sign"))
     return out
+
+
+def _own_line_above(page: PageContent, g, bbox: Box, size: float) -> bool:
+    """The number above stands in a printed line with words, "a denominator of 100", or in a point, "(0, 30)": that is
+    the line before, not the top of a column sum ("47" over "+15") or of a fraction whose bar cannot be seen."""
+    row = [h for h in page.glyphs if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
+    row.sort(key=lambda h: vbox(h).x0)
+    at = next(k for k, h in enumerate(row) if h.i == g.i)
+    run = [g]
+    for step in (-1, 1):
+        k = at + step
+        while 0 <= k < len(row):
+            a, b = (row[k], run[0]) if step < 0 else (run[-1], row[k])
+            if vbox(b).x0 - vbox(a).x1 > REACH * size:
+                break
+            run = [row[k]] + run if step < 0 else run + [row[k]]
+            k += step
+    text = "".join(h.ch or "\ufffd" for h in run)
+    return re.search(r"[^\W\d_]{2}", text) is not None or \
+        re.fullmatch(r"\([-\u2212\u2013]?[\d.]+,[-\u2212\u2013]?[\d.]+\)", text) is not None
 
 
 def _row_neighbours(page: PageContent, inside: set[int], bbox: Box, size: float) -> tuple[list, list]:

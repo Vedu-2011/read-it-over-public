@@ -11,12 +11,13 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 - Digits of different sizes or heights joined into one number: "101" with a small "2" below is base two, not 1012.
 - Math that starts or ends a printed line next to a sign on the line above or below: "Solve 3x +" / "7 = 22" wraps,
   so "7 = 22" alone is not what the page says.
+- An answer blank that touches a number or letter: "2__" is a missing digit, "x_1" is a typed index.
 """
 from __future__ import annotations
 
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
-from .tree import children, glyph_ids
+from .tree import BLANK, children, glyph_ids
 
 NUMBER_SPACE = 0.2    # digits of one number this far apart (em) may be two numbers split by a word space (Times 0.25,
                       # Helvetica 0.278; real digits in DEV and TRAIN sit at most 0.146 apart)
@@ -29,6 +30,7 @@ SQUASH = 0.3          # text this much flatter or thinner than normal is a speck
 SLANT = 0.35          # a slant up to this is italic, not turned
 SEGMENT_TOUCH = 0.25  # another line this close to a bar's end (em), on the same height, makes the bar a table rule
 SEGMENT_HEIGHT = 1.0  # same height means centres within this many points (or the line's thickness)
+BLANK_TOUCH = 0.12    # a typed blank this close to a number or letter (em) is part of it, not an answer line
 NUMBER_SIZE = 0.15    # digits of one number differ in size by more than this share: a small raised or lowered digit
 NUMBER_RISE = 0.1     # digits of one number sit on baselines this far apart (em): one of them is raised or lowered
 INK_FLOOR = 0.15      # a digit whose real ink starts this far above its baseline (em) is drawn raised
@@ -58,6 +60,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
             out += _number_gaps(page, node)
         elif node["t"] == "row":
             out += _numbers_side_by_side(node)
+            out += _blank_touches(page, node)
         elif node["t"] == "frac" and node["bar"]:
             out += _column_above(page, node, used)
             out += _segmented_bar(page, node)
@@ -105,6 +108,19 @@ def _numbers_side_by_side(node: dict) -> list[str]:
     for a, b in zip(kids, kids[1:]):
         if a["t"] in ("num", "mixed") and _leftmost(b)["t"] in ("num", "mixed", "frac"):
             return ["two numbers sit side by side with no sign between them"]
+    return []
+
+
+def _blank_touches(page: PageContent, node: dict) -> list[str]:
+    for a, b in zip(node["c"], node["c"][1:]):
+        if (a["t"], b["t"]).count("text") == 0 or BLANK not in (a.get("v"), b.get("v")) or "op" in (a["t"], b["t"]):
+            continue
+        left, right = glyph_ids(a), glyph_ids(b)
+        if left and right:
+            ga = max((page.glyphs[i] for i in left), key=lambda g: vbox(g).x1)
+            gb = min((page.glyphs[i] for i in right), key=lambda g: vbox(g).x0)
+            if vbox(gb).x0 - vbox(ga).x1 <= BLANK_TOUCH * max(ga.size, gb.size):
+                return ["a blank touches the mark beside it, so it may be a missing digit or an index"]
     return []
 
 

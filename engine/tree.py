@@ -1,6 +1,7 @@
 """Expression tree helpers (node shapes are fixed by docs/CONTRACTS.md)."""
 from __future__ import annotations
 
+BLANK = "blank"        # a text leaf with this value is a place to write an answer: "____" or an empty box
 LEAF_TYPES = ("num", "id", "op", "text")
 
 OP_CANON = {"-": "\u2212", "\u2013": "\u2212", "*": "\u00d7", "\u00b7": "\u00d7", "\u22c5": "\u00d7", "\u2022": "\u00d7", "/": "\u00f7"}
