@@ -126,8 +126,8 @@ def ask(max_dollars: float, limit: int | None) -> None:
 
 
 def plain(speech: str) -> str:
-    """Wording-tolerant form; an "end power" with nothing after it changes nothing."""
-    return tolerant(speech).removesuffix(" end power")
+    """Wording-tolerant form; an "end power" with nothing after it, or right before the bracket closes, changes nothing."""
+    return tolerant(speech).replace(" end power close parenthesis", " close parenthesis").removesuffix(" end power")
 
 
 def match(wanted: list[str], said: list[str]) -> list[bool]:

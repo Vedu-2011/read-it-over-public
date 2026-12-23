@@ -87,9 +87,9 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (877 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (879 pass, 11 skip, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
-`~/Hackathons/_data/forge`. With them, 888 pass. The scores also need the Massachusetts answer key taken from its PDFs
+`~/Hackathons/_data/forge`. With them, 890 pass. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
@@ -101,7 +101,7 @@ result. The test files stay closed until one single run. The file's stored text 
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
-expressions from 17 openly licensed worksheets and lessons, not state tests. The labels are AI labels, made from page pictures.
+expressions from 17 free worksheets and lessons, not state tests. The labels are AI labels, made from page pictures.
 95% intervals redraw whole documents.
 
 | | Before | Now |
@@ -130,8 +130,8 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
 
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90. From the file's
   stored text Claude still finds 103 of them.
-- **Where the file lost the order of the marks, the stored text is not enough for Claude either.** On five New York
-  tests (grades 4 to 8), 112 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
+- **Where the file stores letters broken or marks out of order, the stored text is not enough for Claude.** On five New York
+  tests (grades 4 to 8), 114 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
 - **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
   "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
@@ -179,7 +179,7 @@ My code is under the [MIT license](LICENSE). These parts are not mine and keep t
   released MCAS tests. [`data/SOURCES.md`](data/SOURCES.md) has the links and terms.
 - `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
   Mozilla's pdf.js (Apache-2.0). Pyodide (MPL-2.0) is loaded when you fix a file.
-- The practice worksheets are openly licensed by their authors. `data/worksheets.csv` lists each one with its license. The small page
+- The practice worksheets are US government work (public domain), CC BY, or CC BY-NC-ND (no commercial use, no changes). `data/worksheets.csv` lists each one with its license. The small page
   pictures in `docs/evidence/worksheets/` come from them, and `docs/evidence/fix-ny2023g3-chrome-fixed.png` is a page of the New York test above.
 
 ## AI use

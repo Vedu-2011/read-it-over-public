@@ -33,7 +33,7 @@ test("the plain Claude part says practice, shows Claude ahead, and leaves the fi
   // the counts on New York's five tests are the ones docs/evidence/PLAIN-AI.md gives (checked against plain-ai.json in the unit tests)
   await part.locator("summary, button").first().click();
   await expect(part).toContainText("158 of 159");
-  await expect(part).toContainText("112 of 159");
+  await expect(part).toContainText("114 of 159");
   const slot = page.getByTestId("final-slot");
   await expect(slot).toBeVisible();
   expect(await slot.textContent()).not.toMatch(/\d/);
