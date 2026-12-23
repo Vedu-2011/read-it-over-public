@@ -105,6 +105,8 @@ COUNTED = {"cost", "price", "total", "sum", "difference", "product", "quotient",
 SAFE_BEFORE_DASH = SAFE_BEFORE - COUNTED
 STEPS = {"add", "subtract", "multiply", "divide", "take", "combine", "reduce"}      # "y = 2x add 3" and "2x = 8   divide by 2" look the same
 UNIT_NAMES = KNOWN | {"square", "cubic", "sq", "cu", "units", "unit"}
+INCH_MARKS = {'"', "\u2033", "\u201d", "'", "\u2032", "\u2019"}      # 5/8" and 3' are inches and feet
+CLOSING = (")", "]")
 
 
 @dataclass
@@ -321,9 +323,10 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             second.text.lower() in SHORT_UNITS and left[0].x0 - second.x1 <= TOUCH * size and \
             (len(second.text) > 1 or len(left) > 2 and left[2].kind == "num" and not left[2].text):      # "2c. -3 + 8": a label
         return ["the math starts with a minus sign and a unit stands before it"]           # "5/8 in. - 1/8 in."
-    if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text.lower() in SHORT_UNITS and \
-            second is not None and second.kind == "num" and left[0].x0 - second.x1 <= NEXT * size:
-        return ["the math starts with a minus sign and a number with a unit stands before it"]     # "5/8 cup -1/8 cup"
+    if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and \
+            (left[0].text.lower() in SHORT_UNITS or left[0].text in INCH_MARKS) and second is not None and \
+            (second.kind == "num" or second.text in CLOSING) and left[0].x0 - second.x1 <= NEXT * size:
+        return ["the math starts with a minus sign and a number with a unit stands before it"]     # "5/8 cup -1/8 cup", "[5/8] in -[1/8] in"
     if left[0].text in ("x", "X") and (away <= NEXT or second is not None and away <= SIGN_AWAY and (second.kind == "num" or second.text == ")")
                                        and WORD_GAP * size <= left[0].x0 - second.x1 <= NEXT * size):
         return ["an x stands right before the math; it may be a times sign"]
@@ -515,8 +518,13 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
     low, then = first.text.lower(), [x.text.lower() for x in right[1:4]]
     if first.text == "}" and away <= NEXT or first.text == "," and end["t"] in ("frac", "mixed") and _closes_a_set(right, size):
         return ["a brace stands after the math, so this may be part of a set"]
-    if number and first.kind == "word" and away <= NEXT and (not related or low == "of") and _sum_goes_on(right, size):
+    closed = end.get("v") in CLOSING                       # "[5/8] in - [1/8] in"
+    if (number or closed) and first.kind == "word" and away <= NEXT and (not related or low == "of") and _sum_goes_on(right, size):
         return ["a sign stands a few words after the math, so this may be only the first part of the sum"]
+    if (number or closed) and first.text in INCH_MARKS and away <= NEXT and not related and second is not None and \
+            second.text in JOINING | MINUS and second.x0 - first.x1 <= SIGN_AWAY * size and len(right) > 2 and \
+            right[2].x0 - second.x1 <= SIGN_AWAY * size:
+        return ["a sign stands after the measure, so this may be only the first part of the sum"]       # '5/8" - 1/8"'
     if related and first.kind == "word" and away <= NEXT:
         if low == "in" and (second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
             return ["the word 'in' may be inches"]
@@ -533,6 +541,8 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return ["a mod stands after the math"]
     if low == "in" and number and joined and away <= NEXT and (second is None or second.kind != "word"):
         return ["the word 'in' may be inches"]
+    if low in SHORT_UNITS and len(low) > 1 and low != "in" and number and joined and away <= NEXT and (second is None or second.kind != "word"):
+        return [f"the word {first.text!r} after the math may be its unit"]                      # "3/4 hr + 1/2 hr"
     if related and end["t"] == "text" and end["v"] != BLANK and first.kind in ("num", "blank") and away <= NEXT:
         return ["another number stands after the unit, so this may be only the first part of the measure"]
     listed = True                                          # only "and", "or", "with" and commas so far
