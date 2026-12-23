@@ -1,6 +1,6 @@
 {
   "ref": "origin/next",
-  "sha": "b7758fa",
+  "sha": "ae16e56",
   "files": [
     "__init__.py",
     "check.py",
@@ -11,6 +11,8 @@
     "fonts.py",
     "glyphnames.py",
     "glyphs.py",
+    "hiding.py",
+    "ink.py",
     "marking.py",
     "mathml.py",
     "model/finder.json",
