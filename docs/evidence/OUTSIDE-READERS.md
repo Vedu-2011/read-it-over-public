@@ -9,8 +9,11 @@ readings written into the fixed files, pdf.js finds 11,347 as the Alt of exactly
 words on each side (10,727 by page position, 620 matching the original file's own order), PDFium and Apple's
 tag tree find 11,289. The other 180 readings are each explained below: 84 are our fix reading a bracket or a
 neighbouring line in the wrong place (findings for the engine), the rest come from the original file's own drawing
-order or from the check itself. Nothing else changed in a way a reader can see; qpdf warnings went down from
-4,076 to 0.
+order or from the check itself. Chromium's accessibility tree and PDFKit's text give only the drawn letters, never
+a tag's Alt, so they say no to every reading on both the original and the fixed file; that is those readers, not the
+file. Page text kept every letter, page pictures in PDFium are identical, links, bookmarks, labels, language and
+title are the same; the one change a reader shows outside the formulas is that Chromium now reads 21 picture labels
+the publisher had already written (two umsmp files). qpdf warnings went down from 4,076 to 0.
 
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
@@ -44,9 +47,9 @@ The `tagged` branch writes into tagged pages too; see "Second engine" below.
 | pdf.js 6.5.438 (pdfjs-dist, Node 26.3.0) | yes | tag tree with Alt, text, boxes, links, form fields, bookmarks, page labels, language, title |
 | PDFium 161.0.8216.0 (pypdfium2 5.16.0) | yes | tag tree with Alt, text by mark id, boxes, links, bookmarks, labels; page pictures at 150 dpi |
 | macOS PDFKit + CoreGraphics (macOS 26.6) | yes | tag tree order and Alt (CoreGraphics), page text, links, fields, bookmarks, labels, title (PDFKit); page pictures at 150 dpi |
-| Chromium accessibility tree (Playwright's Chromium CHROME_VERSION, chrome://accessibility) | yes | what Chrome's PDF viewer hands to assistive tech |
-| qpdf | yes | structure check (`qpdf --check`) |
-| veraPDF 1.30.4 | yes | PDF/UA-1 rules (`-f ua1`) |
+| Chromium accessibility tree (Playwright's Chromium 161.0.8219.4, chrome://accessibility) | yes | what Chrome's PDF viewer hands to assistive tech: page text, page count |
+| qpdf 12.4.4 | yes | structure check (`qpdf --check`) |
+| veraPDF 1.30.0 | yes | PDF/UA-1 rules (`-f ua1`) |
 | poppler (pdfinfo, pdftotext, pdftoppm) | **no** | not installed; not installed by me |
 | MuPDF (mutool), Ghostscript (gs) | **no** | not installed; not installed by me |
 
@@ -65,14 +68,21 @@ show page order. In the samples I looked at these are two-column pages: the next
 | pdf.js tag tree | 10,727 | 620 | 119 | 0 |
 | PDFium tag tree | 10,698 | 591 | 177 | 0 |
 | Apple CoreGraphics tag tree | 10,698 | 591 | 177 | 0 |
-| Chromium accessibility tree | CHROME_ROW |
+| Chromium accessibility tree | 0 | 0 | 11,466 | 0 |
 | macOS PDFKit text | 0 | 0 | 11,466 | 0 |
 
 Per file (yes / kept order / no / cannot tell), files where the fix wrote formulas:
 
 | File | written | pdf.js | PDFium | Apple tag tree | Chromium | PDFKit text |
 |---|---:|---|---|---|---|---|
-PER_FILE_ROWS
+| ny2023g3 | 31 | 27 / 4 / 0 / 0 | 27 / 3 / 1 / 0 | 27 / 3 / 1 / 0 | 0 / 0 / 31 / 0 | 0 / 0 / 31 / 0 |
+| ny2023g4 | 20 | 17 / 3 / 0 / 0 | 17 / 2 / 1 / 0 | 17 / 2 / 1 / 0 | 0 / 0 / 20 / 0 | 0 / 0 / 20 / 0 |
+| ny2023g5 | 34 | 27 / 6 / 1 / 0 | 27 / 6 / 1 / 0 | 27 / 6 / 1 / 0 | 0 / 0 / 34 / 0 | 0 / 0 / 34 / 0 |
+| ny2023g6 | 36 | 32 / 4 / 0 / 0 | 32 / 0 / 4 / 0 | 32 / 0 / 4 / 0 | 0 / 0 / 36 / 0 | 0 / 0 / 36 / 0 |
+| ny2023g7 | 32 | 27 / 5 / 0 / 0 | 27 / 2 / 3 / 0 | 27 / 2 / 3 / 0 | 0 / 0 / 32 / 0 | 0 / 0 / 32 / 0 |
+| ny2023g8 | 37 | 31 / 6 / 0 / 0 | 29 / 0 / 8 / 0 | 29 / 0 / 8 / 0 | 0 / 0 / 37 / 0 | 0 / 0 / 37 / 0 |
+| orcca-p1 | 4,514 | 4141 / 285 / 88 / 0 | 4116 / 270 / 128 / 0 | 4116 / 270 / 128 / 0 | 0 / 0 / 4514 / 0 | 0 / 0 / 4514 / 0 |
+| wallace-algebra | 6,762 | 6425 / 307 / 30 / 0 | 6423 / 308 / 31 / 0 | 6423 / 308 / 31 / 0 | 0 / 0 / 6762 / 0 | 0 / 0 / 6762 / 0 |
 
 How to read the rows:
 
@@ -82,7 +92,10 @@ How to read the rows:
   the same Alt words. Its place check is not independent of PDFium.
 - **macOS PDFKit text** is `PDFPage.string`: the drawn letters only. It never reads Alt, so every reading is a no
   there. That is the reader, not the file: it reads "4 5" for a fraction before and after the fix.
-- **Chromium accessibility tree**: CHROME_NOTE
+- **Chromium accessibility tree** gives the drawn text (PDFium's text, put into paragraphs by Chromium). It does not
+  use the tags for text, so the Alt words never appear and every reading is a no. That is the reader, not the file:
+  ny2023g3 p18 reads "Which fraction is equivalent to ? 2 8" before and after the fix. Chromium does use a tag's Alt
+  for a picture once the file says it is tagged (see umsmp below), so it reads the tags for pictures, not for text.
 
 ## Every no, and whose fault it is
 
@@ -135,15 +148,25 @@ Compared before and after for all 51 files:
 - the tags a file already had: pdf.js and PDFium;
 - page pictures at 150 dpi in two renderers (PDFium and CoreGraphics), 2,335 pages each.
 
-- **42 of 51 files: everything the same** in every reader. BEFORE_AFTER_NOTE
+- **40 of 51 files: everything the same** in every reader. The other 11: the 8 files the fix wrote into (text order
+  and CoreGraphics edge pixels, below), ma2024g4 (veraPDF can open only the fixed file, see Warnings), and umsmp-8ch1
+  and umsmp-8ch7 (Chromium now reads picture labels the publisher already wrote, below).
 - **Links, form field names, bookmarks, page labels, language, title: the same in all 51 files**, in every reader
   above that reports them.
 - **Tags already in the file: unchanged** on every already-tagged page (pdf.js and PDFium).
 - **Text: same letters, new order** on some pages of the 8 files the fix wrote into. pdf.js text is the same in all
-  51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14): ny2023g6 p14 now reads
+  51. PDFium's text changes order on 17 pages (ny2023g6 1, ny2023g8 2, wallace 14), and Chromium's on the same 17
+  pages (it uses PDFium's text): ny2023g6 p14 now reads
   `when 5 + and ? 3` where the original read `when and ? 5 + 3`, and on all 14 wallace pages only spaces and line breaks
   move. PDFKit's text follows the new tags on 337 pages across all 8 files (orcca 148, wallace 155, NY 34), for
   example the answer table at the end of each NY book. No letter is added or lost.
+- **Chromium reads 21 picture labels it did not read before** (umsmp-8ch1: 20 pictures on 15 pages; umsmp-8ch7: 1).
+  Before the fix it said "Unlabeled image"; after, it reads the Figure tag's Alt that was already in the original:
+  "Product Shot 1" on 8ch7, and on 8ch1 a web address the publisher left as the label of a lined-paper picture. The
+  fix wrote no formula into these files, but it sets /MarkInfo /Marked from false to true, and Chromium uses a file's
+  tags only when that is true. The tag tree is the same before and after (pdf.js and PDFium). This is the right flag
+  for these fully tagged files (veraPDF rule 6.2-1 goes away), but it is a change that reaches the accessibility tree,
+  so it is listed here. Those 16 pages are the only Chromium text changes outside the 8 files.
 - **PDFium pictures: 0 pages differ** out of 2,335.
 - **CoreGraphics pictures: 13 pages differ in 7 files** (NY p2 of every grade, the last page of every grade, one
   pixel on orcca p378). The largest change is 49 of 255 in 55 pixels on NY p2; on the last NY pages it is at most 12
@@ -167,7 +190,16 @@ Compared before and after for all 51 files:
 
 ## Second engine (`tagged`)
 
-SECOND_ENGINE
+Not run. When this job ran, `origin/tagged` (05a4efe) had no handoff yet; its last progress line was "step 7
+(numbers + evidence) done · next: merge origin/next, full tests, guard, handoff". Once it has one, run:
+
+```
+cd ~/Hackathons/work/forgehacks--proof
+~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine origin/tagged
+```
+
+It exports that branch's engine/ folder into `/tmp/fh12-outside/origin-tagged/engine-src`, fixes the same 51 files
+with it, reads them with the same readers and writes `tables.md` there; that is Table 2.
 
 ## Limits
 
@@ -182,5 +214,6 @@ SECOND_ENGINE
   than once on the page (19 pdf.js and 3 PDFium kept-order cases), the match could be a different spot.
 - The cause of each pdf.js no is worked out from PDFium's tag order and the file's drawing order; pdf.js and PDFium
   give the same tag order on these files, and the same cause wherever both say no.
-- CHROME_LIMIT
+- Chromium's tree was read from `chrome://accessibility` in Playwright's own Chromium (headless, silent), not in the
+  Chrome app a person uses, and only its page count and text are compared.
 - These are the 51 practice files. No frozen file was used, so these numbers are not test results.

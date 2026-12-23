@@ -420,7 +420,8 @@ def summary(result: dict) -> dict:
 def tables(result: dict) -> str:
     files = result["files"]
     readers = list(TAG_READERS + TEXT_READERS)
-    lines = [f"Engine {result.get('engine', '?')} ({result.get('engine_ref', '')}), {len(files)} practice files.", ""]
+    lines = [f"Engine {result.get('engine', '?')} ({result.get('engine_ref', '')}; engine/ git tree "
+             f"{result.get('engine_tree', '?')}), {len(files)} practice files.", ""]
     total = {r: Counter() for r in readers}
     for f in files.values():
         for r in readers:
