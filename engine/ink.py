@@ -415,7 +415,7 @@ def near_segment(p: Point, a: Point, b: Point, reach: float) -> bool:
     length2 = dx * dx + dy * dy
     t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
     qx, qy = ax + t * dx, ay + t * dy
-    return (px - qx) ** 2 + (py - qy) ** 2 <= reach * reach
+    return (px - qx) * (px - qx) + (py - qy) * (py - qy) <= reach * reach
 
 
 _UNDRAWN_WITHOUT_PICTURE = ("/Link", "/Popup")   # notes a viewer draws nothing for when they bring no picture

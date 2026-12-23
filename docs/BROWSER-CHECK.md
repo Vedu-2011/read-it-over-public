@@ -84,21 +84,26 @@ Still not checked: Firefox and Safari, memory use, a cold-cache phone, and self-
 ## Speed on 60 page files (fh1, job 050, Wed Dec 23 2026)
 Goal: under 0.6 s a page in the browser, read and fix together. **Met on every file, in processor time.**
 
-`node engine/browser_check/speed_run.mjs out.json files...` reads and fixes each file once, one after the other. The
-Mac was busy with other jobs (load 55 to 110 on 8 cores), so clock time says more about the Mac than about the app.
-Processor seconds come from Chrome itself. Raw numbers: `docs/evidence/browser-speed.json`.
+`node engine/browser_check/speed_run.mjs out.json files...` reads and fixes each file once, one after the other. Two runs:
+the last engine commit (200d3c8) while other jobs kept the Mac busy (load about 50 on 8 cores), and 79c04b6 about 25 minutes
+earlier with less going on. Processor seconds come from Chrome itself. Raw numbers: `docs/evidence/browser-speed.json`.
+All numbers are seconds a page, read and fix together.
 
-| File | Pages | Readings | Processor s a page (read + fix) | Clock s a page on the busy Mac (read only) |
-|---|---|---|---|---|
-| New York 2023 grade 3 | 29 | 31 | 0.14 | 0.29 |
-| New York 2023 grade 8 | 36 | 36 | 0.16 | 0.43 |
-| New York pages | 60 | 65 | 0.13 | 0.24 |
-| Utah grade 8 book pages | 60 | 346 | 0.23 | 0.58 |
-| Algebra book, about 39 sums a page | 60 | 2,315 | 0.31 | 0.60 |
-| Another algebra book, the slowest pages | 60 | 1,171 | 0.47 | 1.00 |
+| File | Pages | Readings | Processor, busy Mac | Processor, quieter | Clock, busy Mac | Clock, quieter |
+|---|---|---|---|---|---|---|
+| New York 2023 grade 3 | 29 | 31 | 0.18 | 0.13 | 0.56 | 0.11 |
+| New York 2023 grade 8 | 36 | 36 | 0.20 | 0.18 | 0.35 | 0.28 |
+| New York pages | 60 | 65 | 0.16 | 0.14 | 0.23 | 0.18 |
+| Utah grade 8 book pages | 60 | 346 | 0.26 | 0.19 | 0.56 | 0.19 |
+| Algebra book, about 39 sums a page | 60 | 2,315 | 0.36 | 0.25 | 1.64 | 0.24 |
+| Another algebra book, the slowest pages | 60 | 1,171 | 0.49 | 0.34 | 1.19 | 0.34 |
 
-- An earlier run of the two algebra files gave 0.42 and 0.57 processor seconds a page. So the slowest file is close to
+- By the clock, the goal is met on every file when the Mac is fairly quiet. When it is busy, the two algebra books take longer
+  than 0.6 s a page (1.6 and 1.2).
+- Runs differ. The highest I saw for the slowest file was 0.58 processor seconds a page, beside my own test run, so it is close to
   the goal, not far under it.
-- On a busy computer the slowest file takes longer than 0.6 s a page by the clock (1.0 s here).
+- **Same bytes as the desktop:** readings and fixed file are identical on all six files. The first time I compared the algebra
+  book, 2 of its 2,315 readings differed. A tie was settled by the order inside a set, and that order is not the same in the
+  browser's 32-bit Python. The tie now goes by the marks on the line, and a test watches for that pattern.
 - Not timed: a phone, a school laptop, Safari, Firefox.
 - 43 of the 60 Utah pages already carry tag marks, so the app leaves them alone and writes no formula into that file.

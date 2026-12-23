@@ -534,9 +534,9 @@
      "found": 2,
      "right": 0,
      "right_wording": 0,
-     "wrong_ok": 1,
-     "wrong_real": 1,
-     "cant_tell": 1,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 2,
      "missed": 1
     },
     "sm35-5p23": {
@@ -615,9 +615,9 @@
     "found": 162,
     "right": 51,
     "right_wording": 95,
-    "wrong_ok": 46,
-    "wrong_real": 2,
-    "cant_tell": 65,
+    "wrong_ok": 45,
+    "wrong_real": 1,
+    "cant_tell": 66,
     "missed": 39
    },
    "intervals": {
@@ -643,31 +643,31 @@
      ]
     },
     "wrong_ok": {
-     "estimate": 0.22885572139303484,
+     "estimate": 0.22388059701492538,
      "ci95": [
-      0.06493506493506493,
-      0.39215686274509803
+      0.059880239520958084,
+      0.3853211009174312
      ]
     },
     "wrong_real": {
-     "estimate": 0.009950248756218905,
+     "estimate": 0.004975124378109453,
      "ci95": [
       0.0,
-      0.02666666666666667
+      0.014150943396226415
      ]
     },
     "cant_tell": {
-     "estimate": 0.32338308457711445,
+     "estimate": 0.3283582089552239,
      "ci95": [
-      0.13106796116504854,
-      0.5527638190954773
+      0.13688212927756654,
+      0.5555555555555556
      ]
     },
     "right_of_answered": {
-     "estimate": 0.5257731958762887,
+     "estimate": 0.53125,
      "ci95": [
-      0.3185840707964602,
-      0.8214285714285714
+      0.3235294117647059,
+      0.8314606741573034
      ]
     }
    },
@@ -679,31 +679,31 @@
     "strata": {
      "overall": {
       "eligible": 201,
-      "answered": 97,
+      "answered": 96,
       "exact": 51,
-      "wrong_confident_count": 46,
+      "wrong_confident_count": 45,
       "documents": 15,
       "accuracy_on_answered": {
-       "estimate": 0.5257731958762887,
+       "estimate": 0.53125,
        "ci95": [
-        0.31996460176991154,
-        0.8214810924369744
+        0.3240604575163399,
+        0.8314636309875814
        ],
        "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.48258706467661694,
+       "estimate": 0.47761194029850745,
        "ci95": [
-        0.2933992728828058,
-        0.6510982096523091
+        0.28566820276497695,
+        0.6467408649398705
        ],
        "defined_resamples": 2000
       },
       "wrong_confident": {
-       "estimate": 46,
+       "estimate": 45,
        "ci95": [
-        12.0,
-        86.02499999999986
+        10.975000000000001,
+        86.0
        ],
        "defined_resamples": 2000
       }
@@ -1781,23 +1781,6 @@
     212.81,
     546.47,
     220.9
-   ]
-  },
-  {
-   "mode": "model",
-   "doc": "sm35-4p50",
-   "page": 2,
-   "label_id": "p2-e3",
-   "kind": "other",
-   "label": "six point zero meters times three point four meters",
-   "engine": "six point zero m x three point four m",
-   "confidence": 0.9509,
-   "wording_only": false,
-   "engine_bbox": [
-    365.33,
-    397.08,
-    425.91,
-    404.1
    ]
   },
   {

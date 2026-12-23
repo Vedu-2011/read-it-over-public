@@ -113,3 +113,48 @@ def test_one_line_of_a_tall_brace_is_not_the_whole_answer():
     lines = t("f(x) =", 60, 640) + t("x + 1", 106, 650) + t("2x = 4", 106, 630)
     assert "two x equals four" in ok(lines)
     assert "two x equals four" not in ok(lines + brace)
+
+
+def test_two_fractions_with_and_between_them_are_two_answers():
+    # The demo file lost four answers ("A  2/4 and 6/8") to the rule for "5 and 1/2", and no check saw it.
+    assert ok(line("A   ", ("frac", "2", "4"), " and ", ("frac", "6", "8"))) == ["two fourths", "six eighths"]
+    assert "one half" not in ok(line("5 and ", ("frac", "1", "2")))
+
+
+def test_same_choice_in_the_browser_and_on_a_desktop():
+    """A tie between two writing levels goes to the first letter, never to the order inside a set: that order is different in
+    the browser's 32-bit Python, and one algebra book was read differently there."""
+    import re
+    from pathlib import Path
+
+    from engine.beside import _usual
+    assert _usual([5.0, 3.0]) == 5.0 and _usual([3.0, 5.0]) == 3.0 and _usual([3.0, 5.0, 5.0]) == 5.0
+    for f in Path(__file__).parents[2].joinpath("engine").glob("*.py"):
+        assert not re.search(r"(max|min)\(set\([^()]*\), *key=|next\(iter\(set\(", f.read_text()), f.name
+
+
+def _root_over_fraction(before, top, bottom, after="", y=640):
+    from .test_adversary_r6 import width
+    x = 72 + width(before)
+    w = max(width(top), width(bottom)) + 4
+    left = x + 0.549 * 12
+    out = t(before, 72, y) + f"BT /S 12 Tf {x} {y} Td (\\326) Tj ET\n" + bar(left, y + 17, w) + bar(left + 1, y + 3.3, w - 2)
+    out += t(top, left + (w - width(top)) / 2, y + 6) + t(bottom, left + (w - width(bottom)) / 2, y - 7.5)
+    return out + (t(after, left + w + 1, y) if after else "")
+
+
+@pytest.mark.parametrize("y", [640, 500.7, 322.9, 99.01])
+@pytest.mark.parametrize("top,bottom", [("1", "4"), ("9", "16"), ("16", "9")])
+def test_words_beside_a_root_over_a_fraction_are_seen(top, bottom, y):
+    """The line's level is the text's, not the top number's: "negative" stood lower than the 1 of 1/4 and was missed."""
+    for before in ("negative ", "opposite ", "minus ", "sqrt "):
+        assert ok(_root_over_fraction(before, top, bottom, y=y)) == []
+    assert ok(_root_over_fraction("", top, bottom, " squared", y=y)) == []
+    assert len(ok(_root_over_fraction("", top, bottom, y=y))) == 1
+
+
+@pytest.mark.parametrize("whole,top,bottom", [("1", "1", "2"), ("2", "1", "12"), ("2", "13", "24"), ("12", "1", "2")])
+def test_words_beside_a_mixed_number_are_seen(whole, top, bottom):
+    for before in ("negative ", "opposite ", "sqrt "):
+        assert ok(line(before + whole, ("frac", top, bottom))) == []
+    assert len(ok(line(whole, ("frac", top, bottom)))) == 1
