@@ -92,6 +92,14 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     return out.getvalue(), report
 
 
+def _view_box(page, page_content) -> tuple:
+    """The part of the page a viewer shows (crop box), used to find where glyphs fall on the pixel grid."""
+    try:
+        return tuple(float(v) for v in page.cropbox)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return page_content.mediabox
+
+
 def _into_tags(writer, page, page_content, readings: list[dict], every: list[dict], editor: StructEditor,
                own_key: bool, report: dict) -> None:
     """Write the math words into a page that already has tags, keeping every tag it has. A formula that cannot be
@@ -108,12 +116,13 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     active = {f: r for f, r in enumerate(readings) if why[r["id"]] is None}
     plan, segments, new_ops = None, {}, ops
+    view = _view_box(page, page_content)
     next_mcid = max(len(parents) if parents is not None else 0, max(marked.mcids, default=-1) + 1)
     while active:
         owners, bars, clash = _owners(page_content, active)
         failed = {f: "glyph_in_two_formulas" for f in clash}
         if not failed:
-            new_ops, segments, failed = split_marked(ops, page_content, marked, owners, bars, next_mcid)
+            new_ops, segments, failed = split_marked(ops, page_content, marked, owners, bars, next_mcid, view)
         if not failed:
             plan, failed = editor.plan_into_tags(page.indirect_reference, parents, segments)
         if not failed:

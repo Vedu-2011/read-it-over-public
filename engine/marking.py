@@ -328,7 +328,8 @@ def _inside_any(p: MarkedPiece, pieces: list) -> bool:
 
 
 def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[int, int],
-                 bars: dict[int, tuple[int, int]], next_mcid: int) -> tuple[list, dict[int, list[Segment]], dict[int, str]]:
+                 bars: dict[int, tuple[int, int]], next_mcid: int,
+                 view_box: tuple | None = None) -> tuple[list, dict[int, list[Segment]], dict[int, str]]:
     """Cut the marked pieces that hold math. owners: glyph -> formula; bars: path start -> (paint op, formula).
     Returns (new operators, {old MCID: its segments in content order}, {formula: why it could not be cut}).
     A formula that failed leaves its pieces as they were; the caller drops it and calls again."""
@@ -346,6 +347,7 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
         if n != -1 and marked.piece_of[start] == n and n not in with_text:
             touched.setdefault(n, set()).add(f)
     owners = _bridge_spaces(page, marked, owners)
+    edge = _on_pixel_edge(page.glyphs, view_box or page.mediabox)
     bar_label = {}
     for start, (paint, f) in bars.items():
         n = marked.piece_of[paint]
@@ -363,7 +365,10 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
                 raise CannotSplit("tag_details_kept_elsewhere")
             if piece.nested or piece.end < 0:
                 raise CannotSplit("tags_not_nested_properly")
-            plans[n] = _cut_piece(ops, piece, marked, by_op, owners, bar_label)
+            cuts: list = []
+            plans[n] = _cut_piece(ops, piece, marked, by_op, owners, bar_label, cuts)
+            if any(_moves_an_edge_glyph(ops, by_op, op_index, moved, edge) for op_index, moved in cuts):
+                raise CannotSplit("cut_on_a_pixel_edge")
         except CannotSplit as e:
             for f in formulas:
                 failed.setdefault(f, e.why)
@@ -465,14 +470,16 @@ def _apply_cuts(ops: list, marked: MarkedPage, plans: dict, next_mcid: int) -> l
 
 # ---- one marked piece: tokens, labels, then where the cuts go
 
-def _cut_piece(ops, piece: MarkedPiece, marked: MarkedPage, by_op, owners, bar_label) -> tuple[list, list]:
+def _cut_piece(ops, piece: MarkedPiece, marked: MarkedPage, by_op, owners, bar_label,
+               cuts: list | None = None) -> tuple[list, list]:
     props = ops[piece.start][0][1]
     if "/ActualText" in props or "/Alt" in props or "/E" in props:
         raise CannotSplit("tag_has_its_own_words")
     in_text = marked.bt_depth[piece.start] == 1
     if marked.bt_depth[piece.end] != marked.bt_depth[piece.start]:
         raise CannotSplit("text_block_crosses_the_tag")
-    tokens = _tokens(ops, piece.start + 1, piece.end, marked, by_op, owners, bar_label, in_block=in_text)
+    tokens = _tokens(ops, piece.start + 1, piece.end, marked, by_op, owners, bar_label, in_block=in_text,
+                     cuts=[] if cuts is None else cuts)
     if not any(t[0] != "glue" for t in tokens):
         raise CannotSplit("nothing_drawn_in_the_tag")
     _fill_neutral(tokens)
@@ -482,9 +489,11 @@ def _cut_piece(ops, piece: MarkedPiece, marked: MarkedPage, by_op, owners, bar_l
     return emitted, labels
 
 
-def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> list:
+def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool, cuts: list | None = None) -> list:
     """("glue", i) draws nothing; ("atom", label|None, [op]) draws; ("group", label|None, [tokens], i, j) is a
-    marked piece inside (kept whole); ("block", label|"mixed"|None, [tokens], i, j) is BT ... ET."""
+    marked piece inside (kept whole); ("block", label|"mixed"|None, [tokens], i, j) is BT ... ET.
+    Every text command cut in two is added to cuts as (operator index, glyph ids of the later pieces)."""
+    cuts = [] if cuts is None else cuts
     out = []
     i = lo
     while i < hi:
@@ -495,7 +504,7 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> li
             j = next((k for k in range(i + 1, hi) if ops[k][1] in (b"ET", b"BT")), None)
             if j is None or ops[j][1] != b"ET":
                 raise CannotSplit("text_block_crosses_the_tag")
-            inner = _tokens(ops, i + 1, j, marked, by_op, owners, bar_label, in_block=True)
+            inner = _tokens(ops, i + 1, j, marked, by_op, owners, bar_label, in_block=True, cuts=cuts)
             out.append(("block", _label_of(inner, allow_mixed=True), inner, i, j))
             i = j + 1
         elif op == b"ET":
@@ -507,7 +516,7 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> li
             if op == b"BDC" and len(operands) > 1 and isinstance(operands[1], DictionaryObject) \
                     and "/MCID" in operands[1]:
                 raise CannotSplit("tags_not_nested_properly")
-            inner = _tokens(ops, i + 1, j, marked, by_op, owners, bar_label, in_block)
+            inner = _tokens(ops, i + 1, j, marked, by_op, owners, bar_label, in_block, cuts=cuts)
             label = _label_of(inner, allow_mixed=False)
             out.append(("group", label, inner, i, j))
             i = j + 1
@@ -532,6 +541,8 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> li
             pieces = _split_show(operands, op, by_op[i], owners, text_owner)
             if len(pieces) > 1 and not in_block:
                 raise CannotSplit("text_outside_a_text_block")
+            if len(pieces) > 1:
+                cuts.append((i, _after_first_cut(by_op[i], owners, text_owner)))
             for owner, piece in pieces:
                 out.append(("atom", owner, [piece]))
             i += 1
@@ -542,6 +553,48 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> li
             out.append(("glue", ops[i]))
             i += 1
     return out
+
+
+# A cut inside one text command makes the viewer add up glyph positions in two runs instead of one. The sums can
+# differ in the last float digits, so a glyph that starts exactly on a pixel edge may land one pixel over. That can
+# hit the rest of the command and every later command on the same text line, in any tag. A cut is refused when one
+# of those glyphs sits on a pixel edge at the 150 dpi the pictures are checked at; other zoom levels were not checked.
+LINE_ENDS = (b"Td", b"TD", b"Tm", b"T*", b"'", b'"', b"BT", b"ET")
+CHECK_DPI = 150
+EDGE_PX = 0.005
+
+
+def _on_pixel_edge(glyphs: list, box: tuple) -> frozenset:
+    """Glyphs whose start, along the way the text runs, sits within EDGE_PX of a pixel edge at CHECK_DPI."""
+    x0, y1 = box[0], box[3]
+    out = set()
+    for g in glyphs:
+        coords = []
+        if abs(g.matrix[0]) > 1e-9:
+            coords.append((g.origin[0] - x0) * CHECK_DPI / 72)
+        if abs(g.matrix[1]) > 1e-9:
+            coords.append((y1 - g.origin[1]) * CHECK_DPI / 72)
+        if any(abs(v - round(v)) < EDGE_PX for v in coords):
+            out.add(g.i)
+    return frozenset(out)
+
+
+def _after_first_cut(glyphs: list, owners, text_owner) -> list[int]:
+    who = _glyph_owners(glyphs, owners, text_owner)
+    order = sorted(glyphs, key=lambda g: (g.op.item, g.op.char))
+    first = next(k for k, g in enumerate(order) if who[g.i] != who[order[0].i])
+    return [g.i for g in order[first:]]
+
+
+def _moves_an_edge_glyph(ops: list, by_op: dict, op_index: int, moved: list[int], edge: frozenset) -> bool:
+    if any(i in edge for i in moved):
+        return True
+    for k in range(op_index + 1, len(ops)):
+        if ops[k][1] in LINE_ENDS:
+            return False
+        if any(g.i in edge for g in by_op.get(k, ())):
+            return True
+    return False
 
 
 def _label_of(tokens: list, allow_mixed: bool):

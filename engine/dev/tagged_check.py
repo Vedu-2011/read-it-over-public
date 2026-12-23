@@ -5,9 +5,10 @@
 Practice files only (the same list as engine/dev/tagged_survey.py: the DEV-3 worksheets and the Massachusetts
 2021-2024 and New York 2023 state tests); any path with "frozen" in it is refused. Each file is read whole, fixed,
 then checked:
-- tag tree: engine/dev/tag_walk.py (pikepdf) compares the tag tree before and after (text and order, each piece
-  reached once, ParentTree, every old tag kept, only Formula tags added)
-- pictures: every page whose content changed is drawn at 150 dpi before and after and must match pixel for pixel;
+- tag tree: engine/dev/tag_walk.py (pikepdf) compares the tag tree of origin/next's fix (which leaves pages that
+  already have tags as they are) with this branch's fix (text and order, each piece reached once, ParentTree,
+  every old tag kept, only Formula tags added); without --next it compares with the original file
+- pictures: every page whose content changed (against origin/next's fix) is drawn at 150 dpi before and after and must match pixel for pixel;
   every other page keeps its content stream byte for byte
 - twice: the fixed file is read and fixed again; the second fix writes nothing and changes no tag
 - untagged: a file with no tags must come out byte-identical to the fixer on origin/next (--next: a folder holding
@@ -93,8 +94,15 @@ def check_file(job) -> dict:
                                    if e["why"] == "page_already_tagged").most_common()),
            "problems": []}
     problems = row["problems"]
-    problems += [f"tags: {p}" for p in compare_tags(walk(path), walk(fixed))]
-    before, after = _contents(path), _contents(fixed)
+    base = path
+    if next_dir:            # origin/next's fixer on the same readings: what changed is only what this job changed
+        base = os.path.join(work, f"{stem}.next.pdf")
+        _old_fix(next_dir, path, readings, base)
+        row["same_as_next"] = Path(base).read_bytes() == out
+        if not row["tagged"] and not row["same_as_next"]:
+            problems.append("untagged file differs from origin/next's fix")
+    problems += [f"tags: {p}" for p in compare_tags(walk(base), walk(fixed))]
+    before, after = _contents(base), _contents(fixed)
     changed = [n for n in range(1, len(before) + 1) if before[n - 1] != after[n - 1]]
     row["pages_changed"] = len(changed)
     expected = {p["page"] for p in rep["pages_tagged"]} | {p["page"] for p in rep["pages_written_into_tags"]
@@ -104,7 +112,7 @@ def check_file(job) -> dict:
             problems.append(f"page {n}: content changed but the report names no write there")
     for k in range(0, len(changed), 8):
         chunk = changed[k:k + 8]
-        a, b = _render(path, chunk), _render(fixed, chunk)
+        a, b = _render(path, chunk), _render(fixed, chunk)    # against the original file
         for n in chunk:
             if a[n].shape != b[n].shape or (np.abs(a[n] - b[n]).max(axis=2) > 0).any():
                 problems.append(f"page {n}: picture changed at 150 dpi")
@@ -119,12 +127,6 @@ def check_file(job) -> dict:
         problems += [f"twice: {p}" for p in compare_tags(walk(fixed), walk(twice))]
         if _contents(fixed) != _contents(twice):
             problems.append("second fix changed a page's content")
-    if not row["tagged"] and next_dir:
-        old = os.path.join(work, f"{stem}.next.pdf")
-        _old_fix(next_dir, path, readings, old)
-        row["same_as_next"] = Path(old).read_bytes() == out
-        if not row["same_as_next"]:
-            problems.append("untagged file differs from origin/next's fix")
     for f in os.listdir(work):
         if f.startswith(stem + "."):
             os.unlink(os.path.join(work, f))
@@ -152,8 +154,10 @@ def main() -> int:
             print("      ", p)
     summary = {"files": len(rows), "files_with_problems": sum(bool(r["problems"]) for r in rows), **total,
                "tag_why": dict(sum((Counter(r["tag_why"]) for r in rows), Counter()).most_common()),
-               "untagged_same_as_next": [r["doc"] for r in rows if r.get("same_as_next")],
-               "untagged_not_same": [r["doc"] for r in rows if r.get("same_as_next") is False]}
+               "untagged_same_as_next": [r["doc"] for r in rows if not r["tagged"] and r.get("same_as_next")],
+               "untagged_not_same": [r["doc"] for r in rows if not r["tagged"] and r.get("same_as_next") is False],
+               "pages_changed": sum(r["pages_changed"] for r in rows),
+               "pages_picture_changed": [(r["doc"], p) for r in rows for p in r["problems"] if "picture" in p]}
     print(json.dumps(summary, indent=1))
     Path(args.out).write_text(json.dumps({"summary": summary, "files": rows}, indent=1) + "\n")
     return 0 if not summary["files_with_problems"] else 1

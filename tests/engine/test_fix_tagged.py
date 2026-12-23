@@ -263,3 +263,23 @@ def test_new_mcids_do_not_reuse_ones_the_page_has(tmp_path):
                  if str(op) == "BDC" and isinstance(o[1], pikepdf.Dictionary) and "/MCID" in o[1]]
         parents = pdf.Root.StructTreeRoot.ParentTree.Nums[1]
         assert len(mcids) == len(set(mcids)) == 4 and max(mcids) == len(parents) - 1
+
+
+def _one_command(x: str) -> bytes:
+    return b"/P <</MCID 0>> BDC BT /F1 12 Tf " + x.encode() + b" 600 Td (Is 3 + 4 = 7 true?) Tj ET EMC\n"
+
+
+def test_one_text_command_is_cut_when_no_glyph_after_the_cut_sits_on_a_pixel_edge(tmp_path):
+    # 72.1 pt is 150.2 px at 150 dpi and every glyph is 6 pt (12.5 px) wide, so no glyph starts on a pixel edge
+    out, report, readings, path = run(tmp_path, _one_command("72.1"), [("P", [0])])
+    assert [r["speech"] for r in readings] == ["three plus four equals seven"]
+    assert report["formulas_written"] == ["p1-e1"]
+    assert ops_of(path).count("Tj") == 3
+
+
+def test_cut_that_could_move_a_glyph_on_a_pixel_edge_is_skipped(tmp_path):
+    # at 72 pt every second glyph starts exactly on a pixel edge: a cut could move one of them a pixel over
+    out, report, _, _ = run(tmp_path, _one_command("72"), [("P", [0])])
+    assert report["formulas_written"] == []
+    assert [e.get("tag_why") for e in report["formulas_skipped"]] == ["cut_on_a_pixel_edge"]
+    assert report["pages_already_tagged"] == [1]
