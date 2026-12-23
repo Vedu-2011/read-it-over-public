@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/env";
 import { fracState, type PartId } from "@/lib/motion/fracState";
 
-const FractionScene = dynamic(() => import("@/components/three/FractionScene"), { ssr: false });
+const FractionScene = dynamic(
+  // if the 3D file does not load, the still image simply stays
+  () => import("@/components/three/FractionScene").then((m) => m.default, () => function NoScene() { return null; }),
+  { ssr: false },
+);
 
 function webglOk() {
   try {

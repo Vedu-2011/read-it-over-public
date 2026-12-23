@@ -27,6 +27,7 @@ export function Motion() {
   const wipe = useRef<HTMLDivElement>(null);
   const light = useRef<HTMLDivElement>(null);
   const firstPath = useRef(pathname);
+  const wentBack = useRef(false);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -34,7 +35,7 @@ export function Motion() {
     let stop: (() => void) | null = null;
     Promise.all([loadMotion(), import("lenis")]).then(([{ gsap, ScrollTrigger }, { default: Lenis }]) => {
       if (gone) return;
-      const lenis = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true });
+      const lenis = new Lenis({ autoRaf: false, lerp: 0.11, anchors: true, stopInertiaOnNavigate: true });
       setLenis(lenis);
       lenis.on("scroll", ScrollTrigger.update);
       const tick = (time: number) => lenis.raf(time * 1000);
@@ -77,11 +78,20 @@ export function Motion() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Back and Forward: the browser puts the reader where they were, so the new page must not jump to its top
+  useEffect(() => {
+    const onPop = () => { wentBack.current = window.location.pathname !== pathname; };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [pathname]);
+
   useLayoutEffect(() => {
     const el = wipe.current;
+    const keepPlace = wentBack.current;
+    wentBack.current = false;
     if (!el || pathname === firstPath.current || prefersReducedMotion()) { firstPath.current = ""; return; }
     firstPath.current = "";
-    window.scrollTo(0, 0);
+    if (!keepPlace) window.scrollTo(0, 0);
     el.style.visibility = "visible";
     const run = el.animate([{ clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)" }], { duration: WIPE_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
     run.onfinish = () => { el.style.visibility = "hidden"; };

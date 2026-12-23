@@ -1,0 +1,10 @@
+{
+  "_source": "Copied from data/HOW-COMMON.md, docs/evidence/dev-table.json (official scorer, overall) and docs/evidence/plain-ai.json. tests/unit/evidence-numbers.test.ts fails when they drift apart.",
+  "common": { "nyFlagged": 133, "nyFound": 133, "nyFiles": 6, "maFlagged": 7, "maFound": 681, "maFiles": 22 },
+  "rulesOrModel": { "total": 108, "rulesRight": 59, "rulesAnswered": 90, "modelRight": 58, "modelAnswered": 79 },
+  "plainClaude": {
+    "total": 108, "picture": 106, "text": 103, "mine": 90,
+    "agreeTotal": 158, "agreePicture": 157, "agreeText": 111,
+    "pictureItems": 341, "onlyPicture": 189, "dollars": 3.95
+  }
+}

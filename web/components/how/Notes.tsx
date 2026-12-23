@@ -27,9 +27,18 @@ export function Notes({ children }: { children: ReactNode }) {
       note.open = true;
       note.scrollIntoView();
     };
+    // pressing a link to a note that is already in the address changes nothing there, so listen for the press too
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a");
+      if (link?.hash && link.hash === window.location.hash && link.pathname === window.location.pathname) openLinked();
+    };
     openLinked();
     window.addEventListener("hashchange", openLinked);
-    return () => window.removeEventListener("hashchange", openLinked);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", openLinked);
+      document.removeEventListener("click", onClick);
+    };
   }, []);
   return (
     <section ref={root} id="notes" className="how-notes" aria-labelledby="notes-h">

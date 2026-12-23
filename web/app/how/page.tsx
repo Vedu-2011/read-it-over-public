@@ -12,6 +12,7 @@ import { Band } from "@/components/how/Band";
 import { Note, Notes } from "@/components/how/Notes";
 import { FixedSheet } from "@/components/home/FixedSheet";
 import { HowEnd } from "@/components/how/HowEnd";
+import numbers from "@/data/evidence-numbers.json";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -24,6 +25,9 @@ const CHECKS = [
   },
   { short: "The words read back to the same math.", rest: "“four fourths” is turned back into a tree, and it has to match the tree it came from." },
 ];
+
+const { common: COMMON, rulesOrModel: RM } = numbers;
+const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
 
 const LIMITS = [
   { short: "Scanned pages.", rest: "If a page is a picture, there are no marks to read, and it says so." },
@@ -105,10 +109,10 @@ export default function HowPage() {
           </ul>
         </Note>
 
-        <Note id="counted" title="How common is this?" short="133 of 133">
+        <Note id="counted" title="How common is this?" short={`${COMMON.nyFlagged} of ${COMMON.nyFound}`}>
           <p>
-            My detector found 133 math expressions in New York&rsquo;s six released 2023 tests (grades 3 to 8), and all 133 were stored out
-            of order with no spoken label. In 22 Massachusetts test PDFs from 2021 to 2024 it flagged 7 of 681.
+            My detector found {COMMON.nyFound} math expressions in New York&rsquo;s six released 2023 tests (grades 3 to 8), and {COMMON.nyFlagged === COMMON.nyFound ? "all " : ""}{COMMON.nyFlagged} were stored out
+            of order with no spoken label. In {COMMON.maFiles} Massachusetts test PDFs from 2021 to 2024 it flagged {COMMON.maFlagged} of {COMMON.maFound}.
           </p>
           <p>
             These are the detector&rsquo;s own counts. I checked 10 page crops by eye in each file to make sure each one really shows that
@@ -116,16 +120,16 @@ export default function HowPage() {
           </p>
         </Note>
 
-        <Note id="reader" title="Rules or a model?" short="59 to 58">
+        <Note id="reader" title="Rules or a model?" short={`${RM.rulesRight} to ${RM.modelRight}`}>
           <p>
             Step three can be done two ways. By default it uses position rules I wrote: is one mark above another with a bar between them,
             is a mark raised and smaller, and so on. I also trained a small model to make the same calls from the marks&rsquo; position,
             size and the lines between them.
           </p>
           <p>
-            On 108 practice expressions from two files I kept for development (Massachusetts 2024 grade 10 and New York 2023 grade 3),
-            the rules got 59 exactly right and the model 58. The model answers fewer (79 against 90) but is right more often when it does
-            answer (73% against 66%). That is too close to call, so the rules stay the default.
+            On {RM.total} practice expressions from two files I kept for development (Massachusetts 2024 grade 10 and New York 2023 grade 3),
+            the rules got {RM.rulesRight} exactly right and the model {RM.modelRight}. The model answers fewer ({RM.modelAnswered} against {RM.rulesAnswered}) but is right more often when it does
+            answer ({percent(RM.modelRight, RM.modelAnswered)} against {percent(RM.rulesRight, RM.rulesAnswered)}). That is too close to call, so the rules stay the default.
           </p>
         </Note>
 

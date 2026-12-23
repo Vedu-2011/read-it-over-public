@@ -1,4 +1,6 @@
 "use client";
+import { clamp01 } from "./env";
+
 type MotionLib = typeof import("./gsap");
 export interface MotionKit {
   gsap: ReturnType<MotionLib["setupGsap"]>;
@@ -30,12 +32,14 @@ function afterFirstPaint(): Promise<void> {
 export function loadMotion(): Promise<MotionKit> {
   kit ??= afterFirstPaint()
     .then(() => import("./gsap"))
-    .then((m) => ({ gsap: m.setupGsap(), ScrollTrigger: m.ScrollTrigger }));
+    .then((m) => ({ gsap: m.setupGsap(), ScrollTrigger: m.ScrollTrigger }))
+    .catch((e) => { kit = null; throw e; }); // the next page may try again
   return kit;
 }
 
-/** Runs `build` when GSAP is ready. Returns the effect cleanup: it stops a build that has not started, and undoes one that has. */
-export function withMotion(scope: Element, build: (k: MotionKit) => void | (() => void)): () => void {
+/** Runs `build` when GSAP is ready. `plain` runs instead when
+ *  GSAP does not load. Returns the effect cleanup: it stops a build that has not started, and undoes one that has. */
+export function withMotion(scope: Element, build: (k: MotionKit) => void | (() => void), plain?: () => () => void): () => void {
   let gone = false;
   let undo: (() => void) | null = null;
   loadMotion().then((k) => {
@@ -43,8 +47,27 @@ export function withMotion(scope: Element, build: (k: MotionKit) => void | (() =
     let extra: void | (() => void);
     const ctx = k.gsap.context(() => { extra = build(k); }, scope);
     undo = () => { extra?.(); ctx.revert(); };
-  }).catch(() => { /* the library did not load: every scene already shows a finished first state */ });
+  }, () => { if (!gone && plain) undo = plain(); });
   return () => { gone = true; undo?.(); };
+}
+
+/** The same progress from plain scroll events, with no easing: a tall scene must never freeze because a file did not load. */
+function plainScrub(section: HTMLElement, onProgress: (p: number) => void): () => void {
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    const box = section.getBoundingClientRect();
+    onProgress(clamp01(-box.top / Math.max(1, box.height - window.innerHeight)));
+  };
+  const ask = () => { frame ||= requestAnimationFrame(paint); };
+  paint();
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", ask);
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", ask);
+    window.removeEventListener("resize", ask);
+  };
 }
 
 /** Calls `onProgress` with 0..1 while a tall section scrolls past its sticky screen, eased a little behind the scroll. */
@@ -58,5 +81,5 @@ export function scrubSection(section: HTMLElement, lag: number, onProgress: (p: 
       onUpdate: () => onProgress(state.p),
       scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: lag },
     });
-  });
+  }, () => plainScrub(section, onProgress));
 }

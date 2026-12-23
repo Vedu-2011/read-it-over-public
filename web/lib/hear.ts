@@ -25,6 +25,8 @@ export interface Line {
 }
 
 const MS_PER_CHAR = 68;
+/** A voice that has not started by now is not coming: play the motion without it. */
+const VOICE_WAIT_MS = 2500;
 
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 
@@ -107,6 +109,7 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
     return u;
   });
   liveUtterances.forEach((u) => synth.speak(u));
+  timers.push(setTimeout(() => { if (!started && !fellBack) onFail(); }, VOICE_WAIT_MS));
   stop = () => { finish(); synth.cancel(); };
   current = stop;
   return stop;

@@ -163,15 +163,14 @@ html.on-cobalt .site-head::before {
   --head-band: var(--cobalt);
 }
 html[data-head="away"] .site-head:not(:focus-within) {
-  transform: translateY(-110%);
-  visibility: hidden;
+  transform: translateY(-110%); /* out of sight only: its links stay in the Tab order and bring it back */
 }
 @media (prefers-reduced-motion: no-preference) {
   .site-head {
-    transition: transform 380ms var(--ease-out), visibility 0s;
+    transition: transform 380ms var(--ease-out);
   }
   html[data-head="away"] .site-head:not(:focus-within) {
-    transition: transform 260ms var(--ease-move), visibility 0s 260ms;
+    transition: transform 260ms var(--ease-move);
   }
 }
 .wordmark {

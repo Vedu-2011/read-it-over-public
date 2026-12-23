@@ -24,7 +24,7 @@ export function MissingLetters() {
   const without = L.files.filter((f) => f.letters === 0).map((f) => grade(f.doc));
   return (
     <>
-      <p className="how-huge" aria-hidden="true">{L.total}</p>
+      <p className="how-huge">{L.total}</p>
       <p className="how-big letters-say">math letters on {L.pages} pages come out of the file as nothing at all.</p>
 
       <dl className="letters-pair">

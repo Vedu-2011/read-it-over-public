@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useRef } from "react";
+import numbers from "@/data/evidence-numbers.json";
 import { PIN_QUERY, useWide } from "@/lib/motion/useWide";
 import { cubicOut, mix, prefersReducedMotion, smooth, span, tween } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { useTone } from "@/lib/motion/useTone";
 
-/** From data/HOW-COMMON.md: "New York had 133 flagged expressions among 133 detected candidates in 6 checked PDFs." */
-const FLAGGED = 133;
-const FOUND = 133;
+/** From data/HOW-COMMON.md, checked by tests/unit/evidence-numbers.test.ts. */
+const { nyFlagged: FLAGGED, nyFound: FOUND } = numbers.common;
 const COUNT_ENDS = 0.4;
 const PHONE_COUNT_S = 1.4;
 /** While it counts, the number alone fills the screen. */

@@ -23,14 +23,14 @@ export function PdfDrop() {
       e.preventDefault();
       depth.current = 0;
       setOver(false);
-      const pdf = [...(e.dataTransfer?.files ?? [])].find(isPdf);
-      if (!pdf) {
-        setNote("That file isn’t a PDF. Drop a worksheet saved as a PDF.");
+      const pdfs = [...(e.dataTransfer?.files ?? [])].filter(isPdf);
+      if (pdfs.length !== 1) {
+        setNote(pdfs.length ? "One worksheet at a time. Drop a single PDF." : "That file isn’t a PDF. Drop a worksheet saved as a PDF.");
         clearTimeout(timer);
         timer = setTimeout(() => setNote(""), NOTE_MS);
         return;
       }
-      leaveFile(pdf);
+      leaveFile(pdfs[0]);
       router.push("/fix/");
     };
     window.addEventListener("dragenter", enter);

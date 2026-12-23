@@ -84,11 +84,10 @@ export function Hero() {
       className="frac-btn"
       onClick={press}
       aria-describedby="hero-caption"
-      aria-pressed={phase !== "idle"}
       data-intro
       data-testid={wide ? "hear-fraction" : "hear-fraction-narrow"}
     >
-      <span className="sr-only">Hear this fraction</span>
+      <span className="sr-only">{phase === "idle" ? "Press to hear this fraction" : "Press to stop"}</span>
       <FractionStage split={phase === "before"} live={wide} />
       <span className="frac-cue" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">

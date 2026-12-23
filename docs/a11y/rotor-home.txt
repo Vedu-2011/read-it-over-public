@@ -8,7 +8,7 @@ link: Fix a worksheet
 main: 
 region: Math you can hear.
 heading 1: Math you can hear.
-button: Hear this fraction
+button: Press to hear this fraction
 region: What the file says, and what it should say
 heading 2: What the file says, and what it should say
 MathMLMath: 

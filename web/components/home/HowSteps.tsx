@@ -73,10 +73,10 @@ function StepScene({ step, lit }: { step: number; lit: number }) {
 
 const CANT = shapes["cant-tell"];
 /** The real formula it would not read: volume of a sphere, with a π it does not know yet. */
-function CantTell({ on }: { on: boolean }) {
+function CantTell({ on, silent }: { on: boolean; silent?: boolean }) {
   const [x0, y0, x1, y1] = CANT.box;
   return (
-    <figure className="hs-cant" data-on={on} aria-hidden={!on}>
+    <figure className="hs-cant" data-on={on} aria-hidden={silent}>
       <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} aria-hidden="true">
         {CANT.marks.map((m) => <path key={m.i} d={m.d} fillRule="evenodd" />)}
         <path d={CANT.rest} fillRule="evenodd" className="is-pi" />
@@ -135,7 +135,9 @@ export function HowSteps() {
             <li key={s} data-on={i === step} data-past={i < step}><h3>{s.split(" ").map((w, k) => <span key={k} className="hs-w"><span style={{ transitionDelay: `${(i === STEPS.length - 1 ? 380 : 0) + k * 28}ms` }}>{w}</span> </span>)}</h3></li>
           ))}
         </ol>
-        <CantTell on={cant} />
+        {/* the sheet slides in late, so its words are here from the start for anyone who is not looking at the screen */}
+        <p className="sr-only">Can&rsquo;t tell: when there&rsquo;s a symbol I don&rsquo;t know yet, like &pi; in this example, I ask you instead of guessing. {reel.cant.label}</p>
+        <CantTell on={cant} silent />
       </div>
       <ol className="hs-stack">
         {STEPS.map((s, i) => <StackedStep key={s} i={i} />)}

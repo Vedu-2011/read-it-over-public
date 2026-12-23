@@ -174,13 +174,14 @@ export function QuestionScene() {
     return () => document.removeEventListener("focusin", onFocusIn);
   }, []);
 
-  // one key flips between the two halves while the scene is on screen
+  // with focus inside the scene, one key flips between the two halves
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "c" || e.metaKey || e.ctrlKey || e.altKey) return;
       if ((e.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
-      const box = root.current?.getBoundingClientRect();
-      if (!film.current || !box || box.top > 50 || box.bottom < window.innerHeight - 50) return;
+      if (!root.current?.contains(document.activeElement)) return;
+      const box = root.current.getBoundingClientRect();
+      if (!film.current || box.top > 50 || box.bottom < window.innerHeight - 50) return;
       jump(showing === "file" ? "fixed" : "file");
     };
     window.addEventListener("keydown", onKey);
