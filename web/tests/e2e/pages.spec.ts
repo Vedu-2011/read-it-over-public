@@ -469,21 +469,32 @@ test("a Can't tell nobody answered is never called fixed: on the page, out loud,
 });
 
 /** SAMPLE: changes one line of the reader's worker, so a test can have a page or a failure no small file here has. */
-async function hookReader(page: Page, find: string, put: string) {
+async function hookReader(page: Page, ...swaps: [find: string, put: string][]) {
   await page.route("**/engine-worker.js", async (route) => {
     const res = await route.fetch();
-    const code = await res.text();
-    expect(code).toContain(find);
-    await route.fulfill({ response: res, body: code.replace(find, put) });
+    let code = await res.text();
+    for (const [find, put] of swaps) {
+      expect(code).toContain(find);
+      code = code.replace(find, put);
+    }
+    await route.fulfill({ response: res, body: code });
   });
 }
 const PAGE_RESULT = "return { ...JSON.parse(out), page: msg.page, engineSha };";
 
 test("a file with its own reading tags: I never claim what it said, and the web copy leads (SAMPLE: every page tagged)", async ({ page }) => {
-  await hookReader(page, PAGE_RESULT, "const was = JSON.parse(out); return { ...was, facts: { ...was.facts, tagged: true }, page: msg.page, engineSha };");
+  // the reader and the writer both say every page has its own tags, the way they do for a real tagged file
+  await hookReader(
+    page,
+    [PAGE_RESULT, "const was = JSON.parse(out); return { ...was, facts: { ...was.facts, tagged: true }, page: msg.page, engineSha };"],
+    ["report: JSON.parse(pair.get(1)), engineSha };", "report: { ...JSON.parse(pair.get(1)), formulas_written: [], pages_already_tagged: [1, 2, 3] }, engineSha }; console.log('SAMPLE written');"],
+  );
+  const written = page.waitForEvent("console", { predicate: (m) => m.text() === "SAMPLE written", timeout: 90_000 });
   await page.goto("/fix/");
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await written; // the finish must stay the same once the writer has reported
+  await page.waitForTimeout(500);
   await expect(page.getByTestId("note-tagged")).toBeVisible();
   await expect(page.getByTestId("pair")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
@@ -491,7 +502,7 @@ test("a file with its own reading tags: I never claim what it said, and the web 
 });
 
 test("the PDF could not be written: the finish says so and leads with the web copy (SAMPLE: writing fails)", async ({ page }) => {
-  await hookReader(page, 'if (cmd === "fixOpen") {', 'if (cmd === "fixOpen") { throw new Error("SAMPLE failure");');
+  await hookReader(page, ['if (cmd === "fixOpen") {', 'if (cmd === "fixOpen") { throw new Error("SAMPLE failure");']);
   await page.goto("/fix/");
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("finish").getByRole("alert")).toContainText("I couldn't write the fixed PDF.", { timeout: 90_000 });
@@ -503,7 +514,7 @@ test("the PDF could not be written: the finish says so and leads with the web co
 });
 
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
-  await hookReader(page, PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };");
+  await hookReader(page, [PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };"]);
   await page.goto("/fix/");
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("headline")).toHaveText("I didn't find any math here.", { timeout: 90_000 });
@@ -530,7 +541,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768]]) {
 }
 
 test("the keyboard is on the first-math button when reading ends: it goes on from the headline (SAMPLE: a slow last page)", async ({ page }) => {
-  await hookReader(page, 'if (cmd === "readPage") {', 'if (cmd === "readPage") { if (msg.page === 5) await new Promise((r) => setTimeout(r, 4000));');
+  await hookReader(page, ['if (cmd === "readPage") {', 'if (cmd === "readPage") { if (msg.page === 5) await new Promise((r) => setTimeout(r, 4000));']);
   await page.goto("/fix/");
   await drop(page, "cover.pdf");
   await page.getByTestId("jump-math").focus({ timeout: 90_000 });
