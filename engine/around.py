@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from fractions import Fraction
 
 from .glyphs import PageContent
 from .tree import OP_CANON, children, glyph_ids, printed_lines
@@ -27,6 +28,8 @@ NEAR_WORD = 1.3       # the next word on the line is at most this far away, em
 EQUAL_ROOM = 0.15     # the room on both sides of a sign is the same, give or take this much, em
 LETTERS_APART = 0.1   # letters of one word stand closer than this, em
 ROW_ON = 4.0          # the second column of a brace ("if x > 0") starts at most this far after the first, em
+OVER_OR_UNDER = 0.95  # a mark over a letter (arrow, bar, dot) stands at most this far above the letter's own level, em
+CHOICES = set("ABCDEFGHJK")
 WORD_ROOM = 0.2       # a space between words is at least this wide, em
 MINUS = set("-\u2010\u2011\u2212\u2013")
 RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
@@ -69,18 +72,25 @@ def around(page: PageContent, tree: dict) -> list[str]:
     printed = printed_lines(tree)
     for part in printed:
         out += _small_marks(page, part, used)
-        out += _bigger_fraction(page, part, used, lines) + _limits(page, part, used)
+        out += _bigger_fraction(page, part, used, lines) + _limits(page, part, used) + _marks_over_letters(page, part, used)
+        items = part["c"] if part["t"] == "row" else [part]
+        out += _choice_letter(page, items) + _numbers_in_a_row(page, items) + _raised_marks(items)
     for node in _walk(tree):
         if node["t"] == "frac" and node["bar"]:
             out += _bigger_fraction(page, node, used, lines) + _long_division(page, node)
-        elif node["t"] == "mixed" and node["f"]["bar"]:
-            out += _high_fraction(page, node)
+        elif node["t"] == "mixed":
+            out += _high_fraction(page, node) if node["f"]["bar"] else []
+            whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
+            if not (whole.replace(",", "").isdigit() and top.isdigit() and bottom.isdigit() and int(top) < int(bottom)):
+                out.append("a number right before this fraction may multiply it, or the fraction is a unit such as miles over hours")
         elif node["t"] == "id" and any(unicodedata.category(c) == "Lm" for c in node["v"]):
             out.append(f"{node['v']!r} is a letter that is drawn small and raised or lowered")
         elif node["t"] == "sup" and node["e"]["t"] == "row" and node["e"]["c"][0].get("v") == "[" and node["e"]["c"][-1].get("v") == "]":
             out.append("a raised number in square brackets is the mark of a footnote")
+        elif node["t"] == "sup" and (reason := _no_power(node)):
+            out.append(reason)
         elif node["t"] == "row":
-            out += _hyphen_fraction(page, node)
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)
@@ -124,6 +134,122 @@ def _small_marks(page: PageContent, part: dict, used: set[int]) -> list[str]:
         gap = max(box.x0 - b.x1, b.x0 - box.x1)
         if -0.1 * size <= gap <= BESIDE * size and OFF_LINE * size <= abs(off) and -0.66 * size <= off <= 0.75 * size and (g.ch.isalnum() or unknown_sign(g.ch) or g.ch in MINUS):
             return [f"a small {g.ch!r} above or below the line touches the math and was left out"]
+    return []
+
+
+def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[str]:
+    """The arrow of a vector, the bar of a mean, the dot of 0.3 repeating, a wavy line under a letter: marks printed right over or
+    under a letter or digit that the reading leaves out."""
+    from .rules import vbox
+    for i in glyph_ids(part):
+        own = page.glyphs[i]
+        if not (own.ch or "").strip() or not own.ch[0].isalnum():
+            continue
+        b = vbox(own)
+        for g in page.marks_near(own.origin[1] - OVER_OR_UNDER * own.size, own.origin[1] + OVER_OR_UNDER * own.size):
+            if g.i in used or not (g.ch or "").strip() or g.ch in ENDS or g.size > SMALLER * own.size:
+                continue
+            off = (g.origin[1] - own.origin[1]) / own.size
+            if g.ch.isalnum() and not (own.ch.isalpha() and -0.6 <= off <= -0.3):
+                continue                                   # a small letter counts only right under a letter: "max" with x below
+            if b.x0 - 0.1 * own.size <= vbox(g).cx <= b.x1 + 0.1 * own.size and OFF_LINE <= abs(off) and -0.6 <= off <= OVER_OR_UNDER:
+                return [f"a small {g.ch!r} is printed over or under {own.ch!r} and was left out"]
+    return []
+
+
+def _room(page: PageContent, a: dict, b: dict) -> float:
+    """The space between two parts that stand beside each other, em."""
+    left, right = _extent(page, a), _extent(page, b)
+    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right else 0.0
+
+
+def _choice_letter(page: PageContent, items: list[dict]) -> list[str]:
+    """"A  1/2", "F  root 16", "B  x = -5" and "D  -x" in a list of answers: the letter is the name of the answer."""
+    if len(items) > 3 and items[0].get("v") == "(" and items[2].get("v") == ")" and str(items[1].get("v")).upper() in CHOICES and \
+            _room(page, items[2], items[3]) >= TIGHT and (items[3]["t"] != "op" or items[3]["v"] in "([|"):
+        return [f"({items[1]['v']}) may be the name of an answer to pick"]
+    if len(items) < 2 or items[0]["t"] != "id" or items[0]["v"] not in CHOICES or (room := _room(page, items[0], items[1])) < TIGHT:
+        return []
+    if items[1]["t"] != "op" or items[1]["v"] in MINUS and len(items) > 2 and room - _room(page, items[1], items[2]) >= 0.7 * TIGHT:
+        return [f"the letter {items[0]['v']!r} may be the name of an answer to pick"]
+    return []
+
+
+def _numbers_in_a_row(page: PageContent, items: list[dict]) -> list[str]:
+    """"-2 -1 +1": numbers with their own signs, room before each sign and none after it. That is a list, no sum."""
+    if not all(n["t"] in ("num", "mixed", "frac") or n["t"] == "op" and n["v"] in MINUS | {"+"} for n in items):
+        return []
+    for a, sign, b in zip(items, items[1:], items[2:]):
+        if a["t"] != "op" and sign["t"] == "op" and b["t"] != "op" and _room(page, a, sign) >= TIGHT and _room(page, sign, b) <= 0.5 * TIGHT:
+            return ["numbers with their own signs stand in a row; this may be a list and no sum"]
+    return []
+
+
+def _no_power(node: dict) -> str | None:
+    """A raised mark that says something else: (n + 1)th, x with a small o for degrees, the c of "not A", the T of a turned matrix."""
+    base, e = node["b"], node["e"]
+    raised = "".join(n.get("v", "") for n in (e["c"] if e["t"] == "row" else [e]))
+    if raised.lower() in ("th", "st", "nd", "rd"):
+        return "the raised letters say which one in a row, no power"
+    if raised in ("o", "O"):
+        return "a raised o may be the sign for degrees"
+    if base["t"] == "id" and base["v"].isupper() and raised in ("c", "C", "T"):
+        return f"a raised {raised!r} on a capital letter may be a name for something else than a power"
+    return None
+
+
+def _raised_marks(items: list[dict]) -> list[str]:
+    """Footnote numbers, degrees typed as a raised zero, cents typed small: "= 12" with a small 1, "30" with a small 0, "$5" with a small 99."""
+    for k, n in enumerate(items):
+        if n["t"] != "sup" or n["b"]["t"] != "num" or n["e"]["t"] != "num":
+            continue
+        base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
+        if before.get("v") == "$":
+            return ["small raised numbers after an amount of money may be cents"]
+        if e == "0" and len(base) > 1 and base not in ("10", "100") and [x.get("v") for x in after] != ["=", "1"] and \
+                [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
+            return ["a raised zero may be the sign for degrees"]
+        if k == len(items) - 1 and k > 1 and before.get("v") in RELATIONS:
+            if e == "1" or before["v"] == "=" and (value := _worth(items[:k - 1])) is not None and value == _number(base):
+                return ["the small raised number at the end may be the mark of a footnote"]
+    return []
+
+
+def _number(text: str) -> Fraction | None:
+    text = text.replace(",", "")
+    return Fraction(text) if re.fullmatch(r"\d+(\.\d+)?|\.\d+", text) else None
+
+
+def _worth(items: list[dict]) -> Fraction | None:
+    """What a plain sum of numbers comes to ("5 x 4"), or None for anything else."""
+    if len(items) % 2 == 0:
+        return None
+    total, term = Fraction(0), None
+    sign = "+"
+    for k in range(0, len(items), 2):
+        value = _number(items[k]["v"]) if items[k]["t"] == "num" else None
+        op = OP_CANON.get(items[k - 1].get("v"), items[k - 1].get("v")) if k else "+"
+        if value is None:
+            return None
+        if op in ("\u00d7", "\u00b7", "\u22c5", "*"):
+            term *= value
+        elif op in ("\u00f7", "/") and value:
+            term /= value
+        elif op == "+" or op in MINUS:
+            total += 0 if term is None else term if sign == "+" else -term
+            term, sign = value, "+" if op == "+" else "-"
+        else:
+            return None
+    return total + (term if sign == "+" else -term)
+
+
+def _arrow_or_slash(row: dict) -> list[str]:
+    """"x = 5 -> y = 3" says "so", never "maps to". "6 / 1 / 2" after a division sign may be a half."""
+    marks = [n.get("v") if n["t"] == "op" else None for n in row["c"]]
+    if any(m in ("\u2192", "\u21d2", "\u27f6") for m in marks) and any(m in RELATIONS for m in marks):
+        return ["an arrow between two sums may mean 'so' or 'then'"]
+    if any(a == "\u00f7" and b in ("/", "\u2044", "\u2215") for a, b in zip(marks, marks[2:])):
+        return ["a slash right after a division sign may be the bar of a fraction"]
     return []
 
 

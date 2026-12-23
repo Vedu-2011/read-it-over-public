@@ -38,7 +38,7 @@ MINUS = set("-\u2212\u2013")
 ELLIPSIS = "\u2026"
 DOTS = set("\u2219\u00b7\u22c5\u2022")
 # Words that do something to the number after them. The first group always does; the second only when the math has an "=".
-ALWAYS = {"negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
+ALWAYS = {"quantity", "negative", "minus", "plus", "times", "sqrt", "squared", "cubed", "divided", "multiplied"}
 WITH_EQUALS = {"by", "than", "over", "from", "per", "less", "more", "of", "root", "half", "twice", "double", "triple", "to", "added",
                "subtracted"}
 # Words that start something new, so what stands on the other side of them is its own sum.
@@ -60,7 +60,8 @@ SAFE_AFTER = NEW | set("""is are was were has had have may might must can cannot
 # Words that do something to what stands before them.
 OPS_AFTER = {"times", "over", "plus", "minus", "divided", "multiplied", "increased", "decreased", "more", "less", "fewer", "greater", "than",
              "squared", "cubed", "doubled", "tripled", "halved", "raised", "percent", "per", "dozen", "off", "each", "apiece", "of", "by"}
-OPS_ALWAYS = {"plus", "minus", "divided", "multiplied", "squared", "cubed", "doubled", "tripled", "halved", "increased", "decreased", "dozen"}
+OPS_ALWAYS = {"quantity", "choose", "factorial", "plus", "minus", "divided", "multiplied", "squared", "cubed", "doubled", "tripled", "halved", "increased",
+              "decreased", "dozen"}
 PLACES = re.compile(r"(ten|hundred|thousand|million|billion|dozen|percent|half|halve|one|two|three|third|four|fourth|quarter|five|fif|six|seven|"
                     r"eight|nine|nin|twel|eleven)(s|es|th|ths|h|hs)?")
 VALUE_WORDS = {"sum", "difference", "product", "quotient", "square", "cube", "number", "value", "root", "same", "quantity", "length", "width"}
@@ -173,10 +174,24 @@ def writing_level(page: PageContent, part: dict, size: float) -> float:
     standing = [page.glyphs[i].origin[1] for i in _standing(part) if (page.glyphs[i].ch or "").strip() and page.glyphs[i].size >= 0.9 * size]
     bar = None if standing else next((n["bar"] for n in _walk(part) if n["t"] == "frac" and n["bar"]), None)
     if bar:
-        level = (bar[1] + bar[3]) / 2 - 0.25 * size           # only a stacked fraction: the text beside it is level with its bar
+        level = _level_beside(page, bar, set(ids), size)       # only a stacked fraction: the text beside it is level with its bar
     else:
         level = _usual(standing or [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size] or [page.glyphs[ids[0]].origin[1]])
     return level
+
+
+def _level_beside(page: PageContent, bar, own: set[int], size: float) -> float:
+    """The level of the writing next to a stacked fraction. The bar stands about a quarter of a letter above it, but the letters beside
+    a fraction are often larger than the ones in it, so the nearest mark at a fitting height settles it."""
+    from .rules import vbox
+    middle = (bar[1] + bar[3]) / 2
+    near = []
+    for g in page.marks_near(middle - 0.45 * 1.6 * size, middle):
+        gap = max(bar[0] - vbox(g).x1, vbox(g).x0 - bar[2])
+        if g.i not in own and g.i not in page.labels and (g.ch or "").strip() and 0.9 * size <= g.size <= 1.6 * size and \
+                0.12 * g.size <= middle - g.origin[1] <= 0.4 * g.size and -0.1 * size <= gap <= NEXT * size:
+            near.append((round(gap, 2), g.i, g.origin[1]))
+    return min(near)[2] if near else middle - 0.25 * size
 
 
 def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] | None:
@@ -292,7 +307,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
         return ["a number stands before a typed fraction, so this may be a mixed number"]
     if left[0].kind == "blank" and left[0].x1 - left[0].x0 <= SHORT_LINE * size and away <= 0.6:
         return ["a short line stands before the math; a digit or a sign may be missing there"]
-    if start["t"] == "op" and start["v"] in JOINING - RELATIONS and left[0].kind in ("word", "num") and away <= NEXT:
+    if start["t"] == "op" and start["v"] in JOINING - RELATIONS and away <= NEXT and (
+            left[0].kind in ("word", "num") or left[0].text == "." and second is not None and second.kind == "word" and len(second.text) <= 3):
         return [f"the math starts with {start['v']!r} but something stands before it"]
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= SIGN_AWAY / 2 and (left[0].kind == "num" or left[0].text in (")", "]")) \
             and (loose := _gap(page, items[0], items[1])) is not None and loose >= 0.4 * size:
@@ -311,6 +327,9 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             and not (left[0].text.isupper() and start.get("v") in MINUS) \
             and (second is None or left[0].x0 - second.x1 > NEXT * size or second.kind != "word"):
         return [f"the letter {left[0].text!r} stands before the math and may belong to it"]
+    if left[0].text == ":" and start["t"] == "frac" and away <= 0.5 and second is not None and second.kind == "num" and not second.text and \
+            left[0].x0 - second.x1 <= 0.5 * size:
+        return ["a colon stands before the math, so this may be only the last part of a ratio"]
     if left[0].text == ":" and away <= 0.4 and second is not None and left[0].x0 - second.x1 <= 0.4 * size and \
             away * size - (left[0].x0 - second.x1) <= 0.12 * size and (second.kind == "num" or len(second.text) == 1 and second.kind == "word"):
         return ["a colon stands before the math, so this may be only the last part of a ratio"]
@@ -325,6 +344,12 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     if len(items) > 1 and left[0].kind == "word" and away <= NEXT and (
             left[0].text.lower() in ACTS_ON or left[0].text.lower() == "of" and second is not None and second.text.lower() in ACTS_WITH_OF):
         return ["the words before the math do something to it"]
+    if len(items) > 1 and left[0].kind == "word" and away <= NEXT and second is not None and second.kind in ("word", "num") and \
+            left[0].x0 - second.x1 <= NEXT * size and (left[0].text.lower() == "of" and does_something(second.text) or
+                                                       left[0].text.lower() in ("over", "choose") and (second.kind == "num" or len(second.text) == 1)):
+        return ["the words before the math do something to it"]                            # "log of x + 5", "x over 2 + 3", "n choose 2 + 1"
+    if left[0].text == "{" and away <= NEXT:
+        return ["a brace stands before the math, so this may be a set"]
     comma = False
     for k, w in enumerate(left[:WALK]):
         if edge - w.x1 > NEXT * size:
@@ -361,6 +386,30 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             break                                          # a capital letter: a sentence starts there
         edge = w.x0
     return []
+
+
+def _sum_goes_on(right: list[Word], size: float) -> bool:
+    """"5/8 in. + 1/8 in.", "3/4 of a pizza + 1/4", "1/2 of 8 = 4": a unit or a few small words, then the sum goes on."""
+    for k, w in enumerate(right[:WALK]):
+        after = right[k + 1] if k + 1 < len(right) else None
+        if k and w.x0 - right[k - 1].x1 > NEXT * size or w.text[:1].isupper() or w.text.lower() in NEW - {"in", "a", "an", "the"}:
+            return False
+        if w.text in JOINING:
+            return after is not None and after.x0 - w.x1 <= SIGN_AWAY * size
+        if w.kind == "other" and not (w.text == "." and k and after is not None and after.text in JOINING | MINUS):
+            return False
+        if w.kind == "num" and right[0].text.lower() != "of":
+            return False
+    return False
+
+
+def _closes_a_set(right: list[Word], size: float) -> bool:
+    for k, w in enumerate(right[:2 * WALK]):
+        if k and w.x0 - right[k - 1].x1 > NEXT * size or w.text == "{":
+            return False
+        if w.text == "}":
+            return True
+    return False
 
 
 def _dots_in_a_row(words: list[Word], size: float) -> int:
@@ -421,13 +470,20 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return ["a minus sign stands after the math, so this may be only its first part"]
     if first.kind == "blank" and first.x1 - first.x0 <= SHORT_LINE * size and away <= 0.6 and end.get("v") not in RELATIONS:
         return ["a short line stands after the math; a digit or a sign may be missing there"]
+    if first.text == ":" and end["t"] in ("frac", "mixed") and away <= 0.5 and second is not None and second.kind == "num" and \
+            second.x0 - first.x1 <= 0.5 * size:
+        return ["a colon stands after the math, so this may be only the first part of a ratio"]
     if first.text == ":" and away <= 0.4 and second is not None and second.x0 - first.x1 - (first.x0 - edge) <= 0.12 * size and \
-            second.kind in ("num", "word") and (end["t"] == "num" or end["t"] == "id"):
+            second.kind in ("num", "word") and end["t"] in ("num", "id"):
         return ["a colon stands after the math, so this may be only the first part of a ratio"]
     if end["t"] == "id" and len(items) > 1 and items[-2].get("v") in RELATIONS and first.text in (".", ")") and away <= 0.2 and \
             second is not None and second.x0 - first.x1 >= WORD_GAP * size and (second.kind != "word" or len(second.text) == 1):
         return ["the last letter may be the name of an answer to pick"]
     low, then = first.text.lower(), [x.text.lower() for x in right[1:4]]
+    if first.text == "}" and away <= NEXT or first.text == "," and end["t"] in ("frac", "mixed") and _closes_a_set(right, size):
+        return ["a brace stands after the math, so this may be part of a set"]
+    if number and first.kind == "word" and away <= NEXT and (not related or low == "of") and _sum_goes_on(right, size):
+        return ["a sign stands a few words after the math, so this may be only the first part of the sum"]
     if related and first.kind == "word" and away <= NEXT:
         if low == "in" and (second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
             return ["the word 'in' may be inches"]
@@ -478,7 +534,7 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
                 break                                      # "= 220 times the normal dose" says how big it is
             if low in OPS_ALWAYS or joined and (low in OPS_AFTER and not (low == "by" and near and after.text.endswith("ing")) or place):
                 return [f"the word {w.text!r} after the math may be part of the sum"]
-            if low == "all" and near and after.text.lower() in OPS_ALWAYS:
+            if low == "all" and near and after.text.lower() in OPS_ALWAYS | {"over", "times", "to"}:
                 return ["the words after the math do something to all of it"]                        # "q + 84 all squared"
             if low == "to" and [x.text.lower() for x in right[1:2]] == ["the"] and any(x.text.lower() == "power" for x in right[2:5]):
                 return ["a power in words stands after the math"]

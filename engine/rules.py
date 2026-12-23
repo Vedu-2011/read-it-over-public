@@ -833,7 +833,8 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))))
+        nodes = _carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))
+        return _typed_fractions(_typed_quantities(nodes), pm.page.glyphs)
 
     def _rates(self, nodes: list[dict]) -> list[dict]:
         """"km/mm" after a number is one unit, said "kilometers per millimeter"."""
@@ -971,10 +972,11 @@ def _typed_quantities(nodes: list[dict]) -> list[dict]:
     return out
 
 
-def _typed_fractions(nodes: list[dict]) -> list[dict]:
+def _typed_fractions(nodes: list[dict], glyphs) -> list[dict]:
     """"3/4" and "88/0.4" typed with a slash are fractions, said "three fourths" and "eighty eight over zero point
     four". Only one number or letter on each side, and only when the marks next to them cannot pull them apart:
-    "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by"."""
+    "2x/3", "1/2/3", "x^2/3" and "6 / 3/4" keep the slash as "divided by". After a division sign with room around it, a tight
+    slash is a fraction too: "6 ÷ 1/2" is six divided by one half."""
     out, k = [], 0
     while k < len(nodes):
         n = nodes[k]
@@ -982,7 +984,9 @@ def _typed_fractions(nodes: list[dict]) -> list[dict]:
                 and nodes[k + 1]["t"] in ("num", "id"):
             before = out[-2] if len(out) > 1 else None
             after = nodes[k + 2] if k + 2 < len(nodes) else None
-            if (before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
+            split = before is not None and before["v"] == "\u00f7" and before["t"] == "op" and _space(nodes, k - 2, glyphs) >= 0.15 and \
+                _space(nodes, k - 1, glyphs) <= 0.1 and _space(nodes, k, glyphs) <= 0.1
+            if (split or before is None or before["t"] == "op" and before["v"] not in SLASHES | set("^\u00f7)]}|%!")) and \
                     (after is None or after["t"] == "op" and after["v"] not in SLASHES | set("^([{|%!")):
                 out.append({"t": "frac", "n": out.pop(), "d": nodes[k + 1], "bar": [], "g": list(n["g"])})
                 k += 2
