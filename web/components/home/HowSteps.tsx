@@ -89,6 +89,7 @@ export function HowSteps() {
   return (
     <section ref={root} className="hs" aria-labelledby="hs-title">
       <div className="hs-pin hs-wide">
+        <span key={step} className="hs-big" aria-hidden="true">{step + 1}</span>
         <div className="hs-text">
           <h2 id="hs-title" className="hs-kicker">How it works</h2>
           <ol className="hs-list">

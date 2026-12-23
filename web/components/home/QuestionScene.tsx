@@ -84,8 +84,8 @@ export function QuestionScene() {
         .fromTo(".qs-kicker-in", { yPercent: 0 }, { yPercent: -120, duration: 0.06 }, 0.06)
         // 0.13 → 0.2: lights go down, the printed page falls away, the marks stay
         .to(".qs-pin", { backgroundColor: "#1d0f0a", duration: 0.07 }, 0.13)
-        .to(".qs-page .q16-full, .qs-page .q16-blank", { opacity: 0, duration: 0.06 }, 0.15)
-        .to(page, { boxShadow: "0 0 0 0 rgba(0,0,0,0)", backgroundColor: "rgba(255,255,255,0)", duration: 0.06 }, 0.15)
+        .to(".qs-page .q16-full, .qs-page .q16-blank", { opacity: 0, duration: 0.04 }, 0.13)
+        .to(page, { boxShadow: "0 0 0 0 rgba(0,0,0,0)", backgroundColor: "rgba(255,255,255,0)", duration: 0.04 }, 0.13)
         .to(marks, { color: "#faf6ef", duration: 0.05 }, 0.14)
         .to(".qs-page [data-mark='q']", { color: "#ff5b2e", duration: 0.05 }, 0.16)
         .to(page, { scale: 1.12, yPercent: -10, duration: 0.12 }, 0.16)
@@ -102,7 +102,6 @@ export function QuestionScene() {
         // 0.5 → 0.66: Read It Over passes over and every mark goes home
         .to(".qs-h-file .qs-h-in", { yPercent: -110, duration: 0.05 }, 0.5)
         .to(".qs-play-file", { yPercent: -160, duration: 0.05 }, 0.5)
-        .fromTo(".qs-scan", { xPercent: -120 }, { xPercent: 1200, duration: 0.12, ease: "power2.inOut" }, 0.5)
         .to(byOrder, { x: 0, y: 0, duration: 0.11, stagger: 0.005, ease: "power3.inOut" }, 0.52)
         .to(".qs-pin", { backgroundColor: "#faf6ef", duration: 0.08 }, 0.55)
         // the fixed page stays bare type on the light page: no card, the marks are the scene
@@ -145,7 +144,6 @@ export function QuestionScene() {
         <div className="qs-center">
           <Q16Page variant="sprites" labels className="qs-page" />
         </div>
-        <div className="qs-scan" aria-hidden="true" />
         <div className="qs-copy">
           <div className="qs-hs">
             <p className="qs-h qs-h-file" aria-hidden="true"><span className="qs-h-in">This is what the file says.</span></p>

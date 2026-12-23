@@ -97,9 +97,14 @@ function Fraction({ only, still }: { only?: PartId[]; still?: boolean }) {
       if (!m) return;
       const a = PART_HOME[id], b = PART_SPLIT[id];
       m.position.x = a.x + (b.x - a.x) * s;
-      m.position.y = a.y + (b.y - a.y) * s + wob * 0.18 * (k % 2 ? 1 : -1);
-      m.rotation.z = wob * (k % 2 ? 0.35 : -0.28);
+      // while the file's order is showing, each part keeps drifting on its own so the moment never freezes
+      const drift = still ? 0 : s;
+      const ph = t * (1.1 + k * 0.23) + k * 1.7;
+      m.position.y = a.y + (b.y - a.y) * s + wob * 0.18 * (k % 2 ? 1 : -1) + Math.sin(ph) * 0.07 * drift;
+      m.position.x += Math.cos(ph * 0.7) * 0.035 * drift;
+      m.rotation.z = wob * (k % 2 ? 0.35 : -0.28) + Math.sin(ph * 0.8) * 0.16 * drift;
       m.rotation.x = wob * 0.4;
+      m.rotation.y = Math.sin(ph * 0.6) * 0.5 * drift;
       const visible = id === "q" ? s : id === "bar" ? 1 - s : 1;
       m.scale.setScalar(Math.max(0.0001, visible));
       if (still && id === "q") { m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
