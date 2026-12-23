@@ -409,11 +409,16 @@ def _touching(part: list[int], pt: PageTokens) -> list[int]:
             end = pt.tokens[part[-1 if right else 0]]
             near = (pt.right if right else pt.left)[part[-1 if right else 0]][:1]
             t = pt.tokens[near[0]] if near else None
-            if t is None or near[0] in part or t.type not in TOUCHING or abs(t.base - end.base) > 0.1 * t.size or \
+            if t is None or near[0] in part or t.type not in TOUCHING and not (right and _capital_after(end, t)) or abs(t.base - end.base) > 0.1 * t.size or \
                     (t.box.x0 - end.box.x1 if right else end.box.x0 - t.box.x1) > 0.12 * t.size:
                 break
             part = part + near if right else near + part
     return part
+
+
+def _capital_after(end: Token, t: Token) -> bool:
+    """The A in "5B + 10A": a capital right against a number, never the word "a"."""
+    return end.type in NUMBERS and t.text.isupper() and len(t.text) == 1 and t.box.x0 - end.box.x1 <= 0.05 * t.size
 
 
 def letters_after(pt: PageTokens, box: Box, size: float) -> list[int]:

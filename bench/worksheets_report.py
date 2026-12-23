@@ -13,6 +13,7 @@ import json
 import random
 import re
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from bench.normalize import normalize_speech
@@ -34,6 +35,8 @@ EVIDENCE = REPO / "docs" / "evidence"
 OUT_MD = EVIDENCE / "WORKSHEETS.md"
 OUT_JSON = EVIDENCE / "worksheets.json"
 OUT_IMAGES = EVIDENCE / "worksheets"
+BEFORE = EVIDENCE / "before-050"                       # the default engine's numbers before job 050, and after each step
+CAUSES = REPO / "bench" / "worksheets-causes.json"     # what is left, sorted by hand
 MODES = ("rules", "model")
 STYLE = "over"          # labels say "3 over 4" or "three fourths"; the scorer's normaliser treats both the same
 RESAMPLES = 2000
@@ -247,22 +250,29 @@ def wrong_ok_rows(results) -> list[dict]:
 
 def main():
     labels, pages = load_inputs()
-    results = [score_mode(labels, pages, mode) for mode in MODES]
+    with ProcessPoolExecutor(4) as pool:                # five parts that don't need each other
+        scored = [pool.submit(score_mode, labels, pages, mode) for mode in MODES]
+        found, tagged, no_character = (pool.submit(detector, labels, pages), pool.submit(tags, labels),
+                                       pool.submit(unmapped, labels, pages))
+        results = [job.result() for job in scored]
+        how_common = {"tags": tagged.result(), "detector": found.result()}
+        no_character = no_character.result()
     default = next(r for r in results if r["mode"] == ENGINE_MODE)
     cases = worst_cases(default)
     images = draw_cases(cases, DEV3, OUT_IMAGES)
-    how_common = {"tags": tags(labels), "detector": detector(labels, pages)}
     meta = file_rows()
     publishers = {row["doc"]: row["publisher"] for row in source_rows()}
     data = {"labels": len(labels), "pages": len(pages), "docs": len({p["doc"] for p in pages}),
             "fraction_style": STYLE, "seed": SEED, "resamples": RESAMPLES, "default_mode": ENGINE_MODE,
             "modes": {r["mode"]: {k: v for k, v in r.items() if k != "rows"} for r in results},
             "wrong_ok": wrong_ok_rows(results), "worst": [str(p.relative_to(REPO)) for p in images],
-            "labels_with_unmapped_glyphs": unmapped(labels, pages),
+            "labels_with_unmapped_glyphs": no_character,
             "boxes_fixed": [f"{lb['doc']} page {lb['page']} {lb['id']}" for lb in labels if lb.get("box_fixed")],
             "how_common": how_common}
+    before = json.loads((BEFORE / "worksheets.json").read_text())["modes"][ENGINE_MODE]
+    extra = {"before": before, "steps": json.loads((BEFORE / "steps.json").read_text()), "causes": json.loads(CAUSES.read_text())}
     OUT_JSON.write_text(json.dumps(data, indent=1, default=str) + "\n")
-    OUT_MD.write_text(render(data, results, cases, images, meta, publishers, pages, REPO))
+    OUT_MD.write_text(render({**data, **extra}, results, cases, images, meta, publishers, pages, REPO))
     print(json.dumps({m: data["modes"][m]["total"] for m in data["modes"]}))
 
 

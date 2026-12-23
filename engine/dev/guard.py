@@ -26,6 +26,9 @@ from .plain_ai import SAVED, UNLABELLED, labels, match, plain
 from .wording import tolerant
 
 MIN_FOUND = 90
+# Readings the saved picture answers do not list, that fh1 looked up on the page picture and found right (job 050).
+# They are still counted as different and printed every run.
+LOOKED_AT = {("ny2023g8", 29, "x equals blank"): 'the page prints "Answer x = ______" under question 43'}
 
 
 def _tolerant_rows(rows: list[dict]) -> list[dict]:
@@ -79,7 +82,8 @@ def main() -> None:
     for d, v in res["dev"].items():
         print(f"  {d}: {v}")
     for row in res["ny"]["different"]:
-        print("  NOT IN PICTURE:", row)
+        why = LOOKED_AT.get((row[0], row[1], row[3]))
+        print("  NOT IN PICTURE:", row, f"looked at, right: {why}" if why else "")
     if a.against:
         old = json.loads(Path(a.against).read_text())
         before = Counter((d, p, s) for d, p, _i, s in old["ny"]["readings"])
@@ -88,7 +92,8 @@ def main() -> None:
             print("  NEW:", k)
         for k in sorted((before - after).elements()):
             print("  GONE:", k)
-    good = res["dev_wrong_ok"] == 0 and res["dev_found"] >= MIN_FOUND and not res["ny"]["different"]
+    good = res["dev_wrong_ok"] == 0 and res["dev_found"] >= MIN_FOUND and \
+        all((d, p, s) in LOOKED_AT for d, p, _i, s in res["ny"]["different"])
     print("GUARD:", "PASS" if good else "FAIL")
 
 
