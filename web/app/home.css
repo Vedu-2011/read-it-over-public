@@ -1026,8 +1026,23 @@
 :is(.hs-pin, .hs-one)[data-step="2"] {
   background: #ffcfb1;
 }
-:is(.hs-pin, .hs-one)[data-step="3"] {
+.hs-one[data-step="3"] {
   background: var(--cobalt);
+}
+/* the last step's blue comes up as a sheet, so peach never fades through purple on its way there */
+.hs-pin[data-step="3"] {
+  background: #ffcfb1;
+}
+.hs-pin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cobalt);
+  transform: translateY(101%);
+  transition: transform 640ms cubic-bezier(0.65, 0, 0.2, 1);
+}
+.hs-pin[data-step="3"]::before {
+  transform: none;
 }
 .hs-say {
   position: absolute;
@@ -1060,7 +1075,7 @@
   font-size: min(7vw, 11.6vh);
   line-height: 1.02;
 }
-:is(.hs-pin, .hs-one)[data-step="3"] h3 {
+:is(.hs-say li:last-child, .hs-one[data-step="3"]) h3 {
   color: #fff;
 }
 .hs-w {

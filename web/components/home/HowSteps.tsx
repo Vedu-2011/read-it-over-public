@@ -131,7 +131,7 @@ export function HowSteps() {
         <StepScene step={step} lit={lit} />
         <ol className="hs-say">
           {STEPS.map((s, i) => (
-            <li key={s} data-on={i === step} data-past={i < step}><h3>{s.split(" ").map((w, k) => <span key={k} className="hs-w"><span style={{ transitionDelay: `${k * 28}ms` }}>{w}</span> </span>)}</h3></li>
+            <li key={s} data-on={i === step} data-past={i < step}><h3>{s.split(" ").map((w, k) => <span key={k} className="hs-w"><span style={{ transitionDelay: `${(i === STEPS.length - 1 ? 380 : 0) + k * 28}ms` }}>{w}</span> </span>)}</h3></li>
           ))}
         </ol>
         <CantTell on={cant} />
