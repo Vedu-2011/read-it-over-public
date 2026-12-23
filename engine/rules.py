@@ -277,43 +277,53 @@ class PageMath:
         got_g: list[int] = []
         got_b: list[int] = []
         anchors = [bb]   # bars whose edges can attach things
-        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow,
-        # so each candidate remembers how far down both lists it already looked and only checks the new ones.
+        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow, so each
+        # pair is looked at once: a candidate remembers how far down the lists it looked, and a taken glyph marks its neighbours.
         open_ids = [i for i in sorted(glyph_pool) if self._stack_side_ok(self.box[i], bb, span, side, size)]
+        open_bars = [(k, self.bar_box(k)) for k in sorted(bar_pool) if self._under_or_over(k, bar, bb, span, side)]
         seen = {i: 0 for i in open_ids}
-        taken: set[int] = set()
-        near_taken = _Grid(size)      # got_g by place, so "beside" only looks at taken glyphs close by
+        fresh = True                  # a bar was added since the last pass, so every candidate has something new to look at
+        seen_bar = {k: (0, 0) for k, _ in open_bars}
+        near_open = _Grid(size)       # the candidates by place, so a taken glyph only looks at the ones close by
+        for i in open_ids:
+            near_open.add(i, self.box[i])
+        beside: set[int] = set()      # candidates that stand beside a taken glyph
         changed = True
         while changed:
             changed = False
+            left = []
             for i in open_ids:
-                if i in taken:
+                if not fresh and i not in beside:
+                    left.append(i)
                     continue
                 b = self.box[i]
-                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
-                               for a in anchors[seen[i]:])
-                seen[i] = len(anchors)
-                beside = not attached and any(_beside(self.box[k], b, size)
-                                              for k in near_taken.near(b, 0.4 * size))
-                if attached or beside:
-                    got_g.append(i)
-                    taken.add(i)
-                    near_taken.add(i, b)
-                    changed = True
-            for k in sorted(bar_pool):
-                if k == bar or k in got_b:
+                if i not in beside and not any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
+                                               for a in anchors[seen[i]:]):
+                    seen[i] = len(anchors)
+                    left.append(i)
                     continue
-                kb = self.bar_box(k)
-                if not (span[0] <= kb.cx <= span[1]) or kb.w > bb.w:
-                    continue
-                if side == "n" and kb.y0 <= bb.y1 or side == "d" and kb.y1 >= bb.y0:
-                    continue
-                if any(_gap_to(a, kb, side if a is bb else None) <= GAP_ATTACH * size for a in anchors) or \
-                        any(_gap_to(self.box[j], kb, None) <= GAP_ATTACH * size for j in got_g):
+                got_g.append(i)
+                beside.update(k for k in near_open.near(b, 0.4 * size) if k not in beside and _beside(b, self.box[k], size))
+                changed = True
+            open_ids = left
+            more, fresh = [], False
+            for k, kb in open_bars:
+                a0, g0 = seen_bar[k]
+                if any(_gap_to(a, kb, side if a is bb else None) <= GAP_ATTACH * size for a in anchors[a0:]) or \
+                        any(_gap_to(self.box[j], kb, None) <= GAP_ATTACH * size for j in got_g[g0:]):
                     got_b.append(k)
                     anchors.append(kb)
-                    changed = True
+                    changed = fresh = True
+                else:
+                    seen_bar[k] = (len(anchors), len(got_g))
+                    more.append((k, kb))
+            open_bars = more
         return got_g, got_b
+
+    def _under_or_over(self, k: int, bar: int, bb: Box, span: tuple[float, float], side: str) -> bool:
+        """Bar k sits inside this bar's columns, is no wider, and is on the asked side of it."""
+        kb = self.bar_box(k)
+        return k != bar and span[0] <= kb.cx <= span[1] and kb.w <= bb.w and (kb.y0 > bb.y1 if side == "n" else kb.y1 < bb.y0)
 
     @staticmethod
     def _stack_side_ok(b: Box, bb: Box, span: tuple[float, float], side: str, size: float) -> bool:
