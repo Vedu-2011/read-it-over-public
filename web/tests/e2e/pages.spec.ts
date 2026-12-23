@@ -212,6 +212,23 @@ test("the page map on a phone: Pages opens it by the thumb, a tap goes there and
   await context.close();
 });
 
+test("the page map on a phone held sideways (844x390): the page I tap is the page it marks", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  const open = page.getByTestId("open-map");
+  await open.tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /^Page 3,/ }).tap();
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  await open.tap();
+  await expect(page.getByTestId("map-dock").locator("[aria-current]")).toHaveAccessibleName(/^Page 3,/);
+  await context.close();
+});
+
 test("a thumb does all of it at 390: land on the math, answer, both sentences, the fraction setting, save (SAMPLE: first reading forced)", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
   const page = await context.newPage();

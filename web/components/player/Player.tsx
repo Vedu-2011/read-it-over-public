@@ -959,7 +959,7 @@ export function Player() {
       now={stands}
       count={count}
       reading={reading}
-      rereading={!reading && engine === "reading"}
+      rereading={!reading && !doc.sample && (engine === "loading" || engine === "reading")}
       writing={engine === "ready"}
       fixReady={fixed?.key === fixKey}
       fixError={failedKey === fixKey ? fixError : null}

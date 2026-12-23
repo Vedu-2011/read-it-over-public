@@ -38,11 +38,13 @@ export function markLabel(m: PageMark): string {
   return `Page ${m.page}, ${say[m.kind]}`;
 }
 
+const JUMP_STOPS_PX = 140; // a jump stops a page 120 px down, so on a very short screen the line must be lower than that
 /** The page the teacher is looking at: the last one that starts in the top third of the screen. */
 export function pageInView(): number {
+  const line = Math.max(window.innerHeight * 0.3, JUMP_STOPS_PX);
   let n = 1;
   for (const el of document.querySelectorAll<HTMLElement>(".pl-leaf")) {
-    if (el.getBoundingClientRect().top > window.innerHeight * 0.3) break;
+    if (el.getBoundingClientRect().top > line) break;
     n = Number(el.dataset.leaf);
   }
   return n;

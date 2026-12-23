@@ -77,7 +77,7 @@ export function Finish(p: FinishProps) {
   const webOnly = s.read > 0 && s.inPdf === 0;
   const none = !p.reading && s.found === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
-  const someWebOnly = s.inPdf > 0 && s.inPdf < s.read;
+  const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
   const say = p.reading ? "I'm still reading this file." : noPdf && s.found > 0 && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
