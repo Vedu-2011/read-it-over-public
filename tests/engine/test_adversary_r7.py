@@ -196,3 +196,9 @@ def test_a_broken_truetype_font_without_a_text_map_is_not_trusted():
 def test_words_on_the_line_below_that_start_a_new_sentence_change_nothing():
     assert ok(t("3x + 7 = 22", 72, 640) + t("Find the value of x.", 72, 626)) == ["three x plus seven equals twenty two"]
     assert ok(t("3x + 7 = 22", 72, 640) + bar(72, 600, 200)) == ["three x plus seven equals twenty two"]
+
+
+def test_letters_of_no_size_do_not_stop_the_reader():
+    # Found by the random pages (engine.dev.fuzz): a word, then math at font size 0.
+    content = b"BT /F1 12 Tf 72 700 Td (x ) Tj /F1 0 Tf (3 + 4 = 7) Tj ET"
+    assert [s for status, s in speeches(make_pdf(content, {"/F1": font(compact(PLAIN), to_unicode=SAYS)})) if status == "ok"] == []
