@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, StreamObject
 
-from .fontfile import other_drawing, own_encoding
+from .fontfile import by_number, other_drawing, own_encoding
 from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING, raised_or_lowered
 
 DEFAULT_ASCENT = 0.75
@@ -114,6 +114,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         ascent=ascent,
         descent=descent,
         has_unicode_map=bool(to_unicode),
+        disputed=by_number(descendant, to_unicode, True, _one_sign),
         # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
         # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.
         no_text=not (isinstance(encoding, NameObject) and str(encoding) == "/Identity-H"),
@@ -210,10 +211,11 @@ def _two_tables(font_obj, table: dict[int, str]) -> frozenset[int]:
 
 def _other_drawing(font_obj, to_unicode: dict[int, str], encoding: dict[int, str]) -> frozenset[int]:
     used = {code: ch for code, name in encoding.items() if (ch := GLYPH_NAMES.get(name)) is not None and ch.strip()}
-    if to_unicode:
-        used = {code: ch for code, ch in used.items() if code in to_unicode}
-    return other_drawing(font_obj, used, _is_symbolic(font_obj), bool(to_unicode),
-                         lambda a, b: _same_sign(a) == _same_sign(b))
+    named = {code: ch for code, ch in used.items() if code in to_unicode}
+    alone = {code: ch for code, ch in used.items() if code not in to_unicode}       # read by its name: nothing else vouches for it
+    symbolic = _is_symbolic(font_obj)
+    return other_drawing(font_obj, named, symbolic, True, _one_sign) | other_drawing(font_obj, alone, symbolic, False, _one_sign) | \
+        by_number(font_obj, {code: ch for code, ch in to_unicode.items() if code not in used}, False, _one_sign)
 
 
 def _turning_matrix(fm: list[float]) -> bool:
@@ -295,6 +297,17 @@ def _no_private_marks(to_unicode: dict[int, str], font_obj, encoding: dict[int, 
         elif len(text) == 1 and "\ue000" <= text <= "\uf8ff" and "MathematicalPi" in name:
             out[code] = _MATH_PI.get(encoding.get(code, ""), text)
     return out
+
+
+def _one_sign(a: str, b: str) -> bool:
+    return _same_sign(_upright(a)) == _same_sign(_upright(b))
+
+
+def _upright(text: str) -> str:
+    """Math fonts have slanted and bold letters with code points of their own; to a reader each is the plain letter."""
+    if len(text) == 1 and ("\U0001d400" <= text <= "\U0001d7ff" or text == "\u210e"):
+        return unicodedata.normalize("NFKC", text)
+    return text
 
 
 def _same_sign(text: str) -> str:

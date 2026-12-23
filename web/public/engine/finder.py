@@ -54,6 +54,7 @@ SHORT_WORDS = set("an as at be by do go he if in is it me my no of oh on or so t
 TOUCHING = {TYPE[t] for t in ("digit", "integer", "decimal", "var", "greek")}
 BEHIND = TOUCHING | {TYPE["capital"], TYPE["capital_choice"], TYPE["article"], TYPE["blank"], TYPE["question"]}
 BEHIND_LEFT = TOUCHING | {TYPE["close"]}      # what can stand on the left side of a minus
+LONE_LETTERS = {TYPE["article"], TYPE["capital"], TYPE["capital_choice"]}
 CARRIES = OPERATOR_IDS | {TYPE["slash"], TYPE["hyphen"]}
 UNITS = set(UNIT_WORDS)
 NUMBERS = {TYPE["integer"], TYPE["digit"], TYPE["decimal"]}
@@ -441,6 +442,13 @@ def _whole(part: list[int], pt: PageTokens) -> list[int]:
             if not chain or chain[0] in part or not _within(toks[edge], toks[chain[0]], right):
                 break
             sign = toks[chain[0]]
+            if not right and sign.type in NUMBERS and toks[edge].text.lower() in UNITS and pt.right[edge] and \
+                    toks[pt.right[edge][0]].type in OPERATOR_IDS:
+                part = [chain[0]] + part            # "100 cm = 1 m" at the start of a line
+                continue
+            if not right and _letter_and_sign(edge, chain[0], pt):
+                part = [chain[0]] + part            # "a - b = 3" at the start of a line: not the word "a"
+                continue
             if not right and toks[edge].type in SIGNS | {TYPE["plus"]} and sign.type in BEHIND_LEFT:
                 part = [chain[0]] + part            # the run began at the minus of "2203.50 - $339": take its left part
                 continue
@@ -476,6 +484,17 @@ def _whole(part: list[int], pt: PageTokens) -> list[int]:
                     break
             part = part + chain[:2] if right else chain[1::-1] + part
     return part
+
+
+def _letter_and_sign(sign: int, letter: int, pt: PageTokens) -> bool:
+    """A lone letter, then a sign with the same space on both of its sides, and nothing before them."""
+    toks = pt.tokens
+    a, s = toks[letter], toks[sign]
+    if s.type not in SIGNS or a.type not in LONE_LETTERS or not pt.right[sign]:
+        return False
+    before, after = s.box.x0 - a.box.x1, toks[pt.right[sign][0]].box.x0 - s.box.x1
+    alone = not pt.left[letter] or a.box.x0 - toks[pt.left[letter][0]].box.x1 > JOIN_GAP * a.size
+    return alone and abs(before - after) <= 0.15 * s.size and before <= 0.5 * s.size
 
 
 def _percent_of(part: list[int], chain: list[int], toks: list[Token], right: bool) -> list[int]:
