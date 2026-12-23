@@ -217,3 +217,32 @@ def test_a_small_table_frame_filled_as_one_path_splits_cells():
     ops = frame + t("2+3", x, y, size) + t("45", round(x + wa + 0.5, 2), y, size)
     assert "two plus three hundred forty five" not in [s for st, s in speeches(make_pdf(ops.encode("latin-1"), _fonts()))
                                                        if st == "ok"]
+
+
+@pytest.mark.parametrize("words,wrong", [
+    ("A. 3 + 4 B. 5 + 3 C. 6 + 2", "three plus four b"),
+    ("a. 3 + 4 b. 5 + 3", "three plus four b"),
+    ("A 3 + 4 B 5 + 3", "three plus four b five plus three"),
+    ("(A) 3 + 4 (B) 5 + 3", "three plus four open parenthesis b close parenthesis five plus three"),
+])
+def test_the_next_answer_choice_letter_is_never_sure_math(words, wrong):
+    assert wrong not in sure(gdocs([words]), 0)
+
+
+def test_the_last_answer_choice_and_a_spaced_product_stay_sure():
+    assert "six plus two" in sure(gdocs(["A. 3 + 4 B. 5 + 3 C. 6 + 2"]), 0)
+    assert sure(gdocs(["5 + 2x = 9"]), 0) == ["five plus two x equals nine"]
+
+
+@pytest.mark.parametrize("words", ["Addition Practice (K-2)", "Grade: K-2", "K-12", "Task Card A-1", "(B-2)"])
+def test_a_capital_letter_code_with_a_hyphen_is_not_sure(words):
+    assert not sure(gdocs([words]), 0)
+
+
+@pytest.mark.parametrize("words", ["4-1: Adding Fractions", "3-1 to 3-4 Review", "6-1 to 6-3 Quiz", "3-1, 3-2 Quiz"])
+def test_lesson_numbers_are_not_sure_subtraction(words):
+    assert not sure(gdocs([words]), 0)
+
+
+def test_a_lowercase_letter_minus_a_number_stays_sure():
+    assert sure(gdocs(["x-2 = 5"]), 0) == ["x minus two equals five"]

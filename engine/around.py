@@ -493,6 +493,8 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
     for k in range(len(items) - 4):
         if _bracket_range(page, items[k:k + 5], size):
             return ["numbers with a hyphen in brackets, like a range of problems or the faces of a number cube"]
+    if _letter_code(page, items, size):
+        return ["a capital letter pressed to a hyphen and a number, like grades K-2 or task card A-1"]
     unit = items[-1]["v"] if len(items) > 3 and items[-1]["t"] == "text" and items[-1]["g"] else None      # "5-10 cm"
     if unit:
         items = items[:-1]
@@ -516,6 +518,8 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
         return ["numbers with hyphens between them, like pages, years or a date"]
     if tight and named:
         return [f"{word.text!r} stands before two numbers with a hyphen, so they may be a name or pages"]
+    if tight and typed and len(values) == 2 and _name_follows(after, safe):
+        return ["a word or a colon right after two numbers pressed to a hyphen makes them a name, like lesson 4-1"]
     if unit and typed and up:
         return ["the unit after these two numbers makes them a range"]
     follow = after[0] if after and after[0].kind == "word" else None
@@ -524,6 +528,31 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
     if named and typed and up:
         return ["the word before these two numbers makes them a range"]
     return []
+
+
+def _name_follows(after: list, safe) -> bool:
+    """"4-1: Adding Fractions", "3-1, 3-2 Quiz", "3-1 to 3-4": a colon, a comma or a word right after."""
+    if not after:
+        return False
+    nxt = after[0]
+    if nxt.text in (":", ","):
+        return True
+    if nxt.kind != "word":
+        return False
+    low = nxt.text.lower()
+    if low in ("to", "through", "thru", "and"):
+        return len(after) > 1 and after[1].kind == "num"
+    return low not in safe
+
+
+def _letter_code(page: PageContent, items: list[dict], size: float) -> bool:
+    """"K-2", "(A-1)", "T-1": the whole reading is one capital letter, a typed hyphen and a whole number, pressed."""
+    core = items[1:-1] if len(items) == 5 and items[0]["t"] == "op" and items[0]["v"] in "([" else items
+    if len(core) != 3 or [n["t"] for n in core] != ["id", "op", "num"]:
+        return False
+    letter, sign, number = core
+    return len(letter["v"]) == 1 and letter["v"].isupper() and sign["v"] in MINUS - {"\u2212"} and \
+        number["v"].isdigit() and _tight(page, core, size)
 
 
 def _bracket_range(page: PageContent, five: list[dict], size: float) -> bool:

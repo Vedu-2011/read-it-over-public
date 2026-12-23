@@ -10,6 +10,9 @@ way Word, Google Docs and LaTeX store them. Each check only lowers a reading to 
   ten and "3\u00b2 means" stay sure.
 - Long division set in a table with no bracket: the divisor stands left of the line, on the dividend's baseline, so
   "21" over a line over "84" is not the fraction 21/84.
+- An answer choice's letter glued onto the math before it: "A. 3 + 4 B. 5 + 3" is not "three plus four b", and
+  "3 + 4 (B) 5 + 3" is not one product. The letter stands a space after a number, then its own "." or ")" or the
+  next choice's number comes.
 - A number left out as a maybe problem number right before a reading that starts with a blank or a sign: in
   "8 ___ 2 = 4" the 8 may be part of the problem ("8 divided by 2"), so "blank two equals four" is not sure.
 """
@@ -28,6 +31,8 @@ DIVISOR_REACH = 2.5   # a divisor stands this close (em) left of a long division
 BASELINE = 0.3        # marks on one baseline sit this close (em) in height
 OPEN, CLOSE = frozenset("(["), frozenset(")]")
 MINUS = frozenset("-\u2212\u2013")
+SPACE = 0.15         # a gap this wide (em) between two marks is a typed space
+LABEL_MARKS = frozenset(".):")
 LABEL_REACH = 4.0     # a maybe problem number this close (em) before the reading may belong to it
 NEEDS_LEFT = frozenset("=+\u00d7\u00f7\u00b7*/<>\u2264\u2265")   # signs that need a number on their left
 
@@ -36,6 +41,7 @@ def lookalikes(page: PageContent, tree: dict, used: set[int]) -> list[str]:
     out: list[str] = []
     for node in _main_rows(tree):
         out += _tight_sign(page, node["c"])
+        out += _choice_letter(page, node["c"], used)
     for node in _walk(tree):
         if node["t"] == "row":
             out += _pair_as_number(page, node["c"])
@@ -185,3 +191,42 @@ def _label_left_out(page: PageContent, tree: dict, used: set[int]) -> list[str]:
         if abs(h.origin[1] - g.origin[1]) <= BASELINE * size and 0 <= x0 - vbox(h).x1 <= LABEL_REACH * size:
             return ["a number that may be a problem number stands right before this, so it may belong to the problem"]
     return []
+
+
+def _spaced(page: PageContent, a: int, b: int) -> bool:
+    size = max(page.glyphs[a].size, page.glyphs[b].size)
+    return size > 0 and _gap(page, a, b) >= SPACE * size
+
+
+def _choice_letter(page: PageContent, kids: list[dict], used: set[int]) -> list[str]:
+    """A single letter a space after a number, then its own "." or ")" outside the reading, or the next number."""
+    why = ["a letter after a space here may be the next answer choice's label, like B. or (B)"]
+    for k, node in enumerate(kids):
+        if node["t"] != "id" or len(node["v"]) != 1 or not node["v"].isalpha() or k == 0 or len(node["g"]) != 1:
+            continue
+        prev, i = kids[k - 1], node["g"][0]
+        if prev["t"] == "op" and prev["v"] in OPEN and k >= 2 and k + 2 < len(kids):
+            before, closing, after = kids[k - 2], kids[k + 1], kids[k + 2]
+            if before["t"] == "num" and closing["t"] == "op" and closing["v"] in CLOSE and after["t"] == "num" \
+                    and _spaced(page, before["g"][-1], prev["g"][0]) and _spaced(page, closing["g"][-1], after["g"][0]):
+                return why
+            continue
+        if not (prev["t"] == "num" or prev["t"] == "op" and prev["v"] in CLOSE) or not _spaced(page, prev["g"][-1], i):
+            continue
+        if k + 1 < len(kids):
+            nxt = kids[k + 1]
+            if nxt["t"] == "num" and _spaced(page, i, nxt["g"][0]):
+                return why
+            continue
+        if _label_mark_after(page, i, used):
+            return why
+    return []
+
+
+def _label_mark_after(page: PageContent, i: int, used: set[int]) -> bool:
+    g = page.glyphs[i]
+    size, y, right = g.size, g.origin[1], vbox(g).x1
+    after = sorted((h for h in page.marks_near(y, y + size) if h.i not in used and h.ch and h.ch.strip()
+                    and abs(h.origin[1] - y) <= BASELINE * size and vbox(h).x0 >= right - 0.05 * size),
+                   key=lambda h: vbox(h).x0)
+    return bool(after) and after[0].ch in LABEL_MARKS and vbox(after[0]).x0 - right <= SPACE * size and len(after) > 1
