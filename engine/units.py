@@ -48,7 +48,7 @@ def tokens(pm, row: list[int]) -> list[Tok]:
     for at, i in enumerate(row):
         ch, b, size = pm.g(i).ch or "\ufffd", pm.box[i], pm.g(i).size
         prev = out[-1] if out else None
-        gap = (b.x0 - prev.x1) / size if prev else 9.0
+        gap = (b.x0 - prev.x1) / size if prev and size > 0 else 9.0        # a letter of size 0 joins nothing
         if ch.isascii() and ch.isdigit():
             if prev and prev.kind == "num" and gap <= WORD_GAP:
                 prev.text, prev.x1 = prev.text + ch, b.x1
@@ -73,7 +73,8 @@ def tokens(pm, row: list[int]) -> list[Tok]:
 
 
 def _gap(pm, a: Tok, b: Tok) -> float:
-    return (b.x0 - a.x1) / pm.g(b.g[0]).size
+    size = pm.g(b.g[0]).size
+    return (b.x0 - a.x1) / size if size > 0 else 9.0
 
 
 def _word(t: Tok | None) -> bool:

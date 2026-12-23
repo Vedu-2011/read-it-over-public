@@ -14,6 +14,7 @@ from .glyphs import PageContent
 from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
+TIMES = {"\u00d7", "\u00b7", "\u22c5", "*"}
 SMALLER = 0.93        # ... when it is at most this large next to the math
 OFF_LINE = 0.12       # ... and stands at least this far off the writing line, em
 FAR_SIDE = 0.7        # the other half of a bigger fraction stands at most this far from its bar, em
@@ -142,7 +143,7 @@ def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[s
     from .rules import vbox
     for i in glyph_ids(part):
         own = page.glyphs[i]
-        if not (own.ch or "").strip() or not own.ch[0].isalnum():
+        if own.size <= 0 or not (own.ch or "").strip() or not own.ch[0].isalnum():
             continue
         b = vbox(own)
         for g in page.marks_near(own.origin[1] - OVER_OR_UNDER * own.size, own.origin[1] + OVER_OR_UNDER * own.size):
@@ -159,7 +160,7 @@ def _marks_over_letters(page: PageContent, part: dict, used: set[int]) -> list[s
 def _room(page: PageContent, a: dict, b: dict) -> float:
     """The space between two parts that stand beside each other, em."""
     left, right = _extent(page, a), _extent(page, b)
-    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right else 0.0
+    return (right[0].x0 - left[0].x1) / max(left[1], right[1]) if left and right and max(left[1], right[1]) > 0 else 0.0
 
 
 def _choice_letter(page: PageContent, items: list[dict]) -> list[str]:
@@ -209,11 +210,13 @@ def _regrouped(node: dict, printed: list[dict]) -> bool:
     whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
     if not (whole.isdigit() and top.isdigit() and bottom.isdigit() and 0 < int(bottom) <= int(top) < 2 * int(bottom)):
         return False
-    if int(whole) * int(top) == int(whole) * int(bottom) + int(top):
-        return False                                       # 3 3/2: three times three halves is four and a half too
     items = [n for part in printed for n in (part["c"] if part["t"] == "row" else [part])]
     values = [_worth(side) for side in _sides(items)]
-    return len(values) > 1 and values[0] is not None and all(v == values[0] for v in values)
+    if len(values) < 2 or values[0] is None or any(v != values[0] for v in values):
+        return False
+    times = [_worth([part for n in side for part in ((n["w"], {"t": "op", "v": "*"}, n["f"]) if n["t"] == "mixed" and not _true_mixed(n) else (n,))])
+             for side in _sides(items)]
+    return any(v != times[0] for v in times)               # "2 3/2 + 4 3/2 = 9" is true with "times" too
 
 
 def _sides(items: list[dict]) -> list[list[dict]]:
@@ -226,30 +229,38 @@ def _sides(items: list[dict]) -> list[list[dict]]:
     return sides
 
 
-def _about_powers(items: list[dict]) -> bool:
-    """"15 to the 0 + 2 to the 3 = 9" is about powers: only plain numbers, and a real power that is not the last thing after "="."""
-    if not all(n["t"] == "num" or n["t"] == "op" and n["v"] not in ("(", ")") or
-               n["t"] == "sup" and n["b"]["t"] == n["e"]["t"] == "num" for n in items):
-        return False
-    last = len(items) - 1 if len(items) > 1 and items[-2].get("v") in RELATIONS else len(items)
-    return any(n["t"] == "sup" and n["e"]["v"] != "0" for n in items[:last])
+def _powers_of_ten(items: list[dict]) -> bool:
+    """10 with a small 0 is the power, and not 10 degrees, when another power of 10 or a "10" with a real power stands with it."""
+    return any(n["t"] == "sup" and n["b"].get("v") == "10" and n["e"].get("v") != "0" for item in items for n in _walk(item))
+
+
+def _degrees_inside(node: dict, tens: bool) -> bool:
+    """90 with a small 0 over 360 with a small 0: the part of a circle, in a fraction or under a root."""
+    return node["t"] in ("frac", "root") and any(
+        n["t"] == "sup" and n["e"].get("v") == "0" and n["b"].get("v", "").isdigit() and len(n["b"]["v"]) > 1 and not (tens and n["b"]["v"] == "10")
+        for n in _walk(node))
 
 
 def _raised_marks(items: list[dict]) -> list[str]:
     """Footnote numbers, degrees typed as a raised zero, cents typed small: "= 12" with a small 1, "30" with a small 0, "$5" with a small 99."""
-    powers = _about_powers(items)
+    tens = _powers_of_ten(items)
+    if any(_degrees_inside(n, tens) for n in items):
+        return ["a raised zero may be the sign for degrees"]
     for k, n in enumerate(items):
         if n["t"] != "sup" or n["b"]["t"] != "num" or n["e"]["t"] != "num":
             continue
         base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
         if before.get("v") == "$":
             return ["small raised numbers after an amount of money may be cents"]
-        if e == "0" and len(base) > 1 and not powers and base != "10" and [x.get("v") for x in after] != ["=", "1"] and \
+        power = base == "10" and (tens or len(items) == 1 or before.get("v") in TIMES | {"\u00f7"} or bool(after) and (       # "10^3 + 10^0"
+            after[0].get("v") in TIMES | {"\u00f7"} or [x.get("v") for x in after] == ["=", BLANK]))                      # "7 x 10^0", "10^0 = __"
+        if e == "0" and len(base) > 1 and not power and [x.get("v") for x in after] != ["=", "1"] and \
                 [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
             return ["a raised zero may be the sign for degrees"]
         if k == len(items) - 1 and k > 1 and before.get("v") in RELATIONS:
             side = _sides(items[:k - 1])[-1]                 # "x = 6 - 5 = 1" with a small 2
-            same = base in ("0", "1") and all(x.get("v") in (base, "\u00d7", "\u00b7", "\u22c5") for x in side)       # "1 x 1 = 1 squared"
+            same = base in ("0", "1") and e in ("2", "3") and all(x.get("v") in {base} | TIMES for x in side) and \
+                sum(x.get("v") == base for x in side) == int(e)                             # "1 x 1 = 1 squared", not "1 x 1 = 1" with a small 3
             if e == "1" or before["v"] == "=" and not same and (value := _worth(side)) is not None and value == _number(base):
                 return ["the small raised number at the end may be the mark of a footnote"]
     return []

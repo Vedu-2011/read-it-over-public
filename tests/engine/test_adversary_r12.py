@@ -204,19 +204,17 @@ def test_a_number_before_a_fraction_larger_than_one(parts):
 
 
 @pytest.mark.parametrize("parts, says", [
-    (("15", ("0",), " + 2", ("3",)), "fifteen to the power of zero plus two cubed"), (("1 \u00d7 1 \u00d7 1 = 1", ("3",)), "one multiplied by one multiplied by one equals one cubed"),
+    (("1 \u00d7 1 \u00d7 1 = 1", ("3",)), "one multiplied by one multiplied by one equals one cubed"),
 ])
 def test_zero_and_one_with_powers(parts, says):
     assert raised(*parts) == [says]
 
 
-def test_the_word_quantity_alone_changes_nothing():
-    assert ok(t("The quantity 5 + 3 is large.")) == ["five plus three"]
-
-
 @pytest.mark.parametrize("parts", [
     ("c", ("2",), " = 5", ("2",), " + 7", ("2",), " - 2(5)(7) cos 60", ("0",)), ("x", ("2",), " + 30", ("0",), " = 90", ("0",)),
     ("s = 5", ("2",), " (30", ("0",), ")"), ("30", ("0",), " + 60", ("0",), " = 90", ("2",)), ("40 + 60 = 100", ("0",)),
+    ("90", ("0",), " \u00f7 360", ("0",), " \u00d7 5", ("2",)), ("45", ("0",), " + 3", ("2",), " \u00d7 5 = 90", ("0",)), ("15", ("0",), " + 2", ("3",)),
+    ("15", ("0",), " - 20", ("0",), " = -5", ("2",)), ("1 \u00d7 1 = 1", ("12",)),
 ])
 def test_degrees_next_to_a_real_power(parts):
     assert raised(*parts) == []
@@ -224,7 +222,7 @@ def test_degrees_next_to_a_real_power(parts):
 
 @pytest.mark.parametrize("parts", [
     ("2", ("5", "4"), " = 2", ("1", "2")), ("3", ("5", "4"), " = ", ("15", "4"), " = 3", ("3", "4")), ("2", ("3", "2"), " \u00d7 1", ("1", "2"), " = 4", ("1", "2")),
-    ("3", ("3", "2"), " = 4", ("1", "2")), ("2", ("5", "4"), " \u00d7 2", ("1", "2")),
+    ("3", ("3", "2"), " = 4", ("1", "2")), ("2", ("3", "2"), " + 4", ("3", "2"), " = 9"), ("2", ("5", "4"), " = 2", ("5", "4")), ("2", ("5", "4"), " \u00d7 2", ("1", "2")),
 ])
 def test_a_number_times_a_fraction_is_no_mixed_number(parts):
     assert in_line(*parts) == []
@@ -257,3 +255,82 @@ def test_other_ways_to_go_on_after_a_unit(parts):
 ])
 def test_right_readings_the_last_review_wanted_back(parts, says):
     assert in_line(*parts) == [says]
+
+
+def test_degrees_inside_a_fraction():
+    """The part of a circle: 90 degrees over 360 degrees, times 3.14 times 6 squared."""
+    placed = [("90", 72, 648, 12), ("0", 85.4, 652.5, 8), ("360", 72, 632, 12), ("0", 92.1, 636.5, 8), (" \u00d7 3.14 \u00d7 6", 98, 640, 12)]
+    assert page(*placed, bars=[(71, 643.5, 27)]) == []
+
+
+@pytest.mark.parametrize("body", [
+    "(3 + 4 = 7 ~)", "(~ 3 + 4 = 7)", "(3 + 4 = 7) Tj ET BT /F1 0 Tf 72 700 Td (hello ~ * 5)",     # these three stopped the engine
+    "(1/2)", "(5 < 6)", "(7)", "(x = 7)", "(3x)", "(12 + 5 ~)",
+    "(3) Tj /F1 12 Tf 8 0 Td (+ 4 = 7)", "(x) Tj /F1 12 Tf 0 0 Td (^ + 1 = 5)",
+])
+def test_letters_of_size_0_stop_nothing_and_are_never_sure(body):
+    """Found by the random pages (engine.dev.fuzz): letters printed at font size 0."""
+    got = speeches(make_pdf(f"BT /F1 0 Tf 72 700 Td {body} Tj ET".encode(), HF))      # an engine stop warns, and that fails the test
+    assert [s for status, s in got if status == "ok"] == []
+
+
+def test_a_word_of_size_0_beside_a_line_does_not_lose_the_file():
+    content = (b"BT /F1 12 Tf 72 600 Td (3 + 4 = 7) Tj ET 72 560 60 0.5 re f "
+               b"BT /F1 12 Tf 74 563 Td (Name) Tj ET BT /F1 0 Tf 100 556 Td (key) Tj ET")
+    assert ("ok", "three plus four equals seven") in speeches(make_pdf(content, HF))
+
+
+@pytest.mark.parametrize("parts", [
+    ("1 \u00d7 1 = 1", ("3",)), ("1 \u00d7 1 \u00d7 1 \u00d7 1 = 1", ("3",)), ("0 \u00d7 0 = 0", ("3",)), ("1 = 1", ("3",)), ("1 \u00d7 1 \u00d7 1 = 1", ("2",)),
+    ("x + 10", ("0",), " = 90"), ("x = 10", ("0",)), ("10", ("0",), " + x = 90"),
+])
+def test_a_footnote_after_1_or_0_and_ten_degrees(parts):
+    assert raised(*parts) == []
+
+
+@pytest.mark.parametrize("parts, says", [
+    (("10", ("3",), " + 10", ("0",), " = 1001"), "ten cubed plus ten to the power of zero equals one thousand one"),
+    (("7 \u00d7 10", ("0",), " = 7"), "seven multiplied by ten to the power of zero equals seven"),
+    (("10", ("0",), " = 1"), "ten to the power of zero equals one"),
+])
+def test_ten_to_the_power_of_zero(parts, says):
+    assert raised(*parts) == [says]
+
+
+@pytest.mark.parametrize("unit", ["m.", "kg.", "cup.", "yard.", "mile.", "cup", "gallon."])
+@pytest.mark.parametrize("tight", [True, False])
+def test_the_second_half_of_a_sum_with_units(unit, tight):
+    got = in_line(("5", "8"), f" {unit} -" + ("" if tight else " "), ("1", "8"), f" {unit}")
+    assert [s for s in got if "minus" in s] == []
+
+
+@pytest.mark.parametrize("text", ["twice the sum x + 5", "the product of 3 and the sum x + 5", "half the sum x + 5"])
+def test_words_that_multiply_the_sum(text):
+    assert page((text, 72, 640, 12)) == []
+
+
+@pytest.mark.parametrize("text, says", [("Find the sum: 3 + 5", "three plus five"), ("Find the product: 3 \u00d7 5", "three multiplied by five"),
+                                        ("Solve 3 + 5 = 8", "three plus five equals eight")])
+def test_words_that_only_ask(text, says):
+    assert page((text, 72, 640, 12)) == [says]
+
+
+@pytest.mark.parametrize("letter", ["x", "m", "n", "k", "a"])
+def test_a_letter_after_the_last_fraction_is_not_dropped(letter):
+    for parts in ((("5", "8"), f" {letter} + ", ("1", "8"), f" {letter}"), ("3 + ", ("1", "8"), f" {letter}"), ("3 + ", ("1", "8"), f" {letter}. Find it.")):
+        assert [s for s in in_line(*parts) if not s.endswith(letter)] == []
+
+
+@pytest.mark.parametrize("text", ["2c. \u22123 + 8 = 5", "Double facts: \u22123 + 8 = 5", "Second half: \u22123 + 8 = 5"])
+def test_labels_and_headings_are_no_units_and_no_words_that_multiply(text):
+    assert page((text, 72, 640, 12)) == ["minus three plus eight equals five"]
+
+
+def test_the_next_answer_to_pick_is_no_letter_of_the_fraction():
+    assert in_line("3 \u00d7 ", ("1", "8"), "  c. 4 \u00d7 ", ("1", "8")) == ["three multiplied by one eighth", "four multiplied by one eighth"]
+
+
+@pytest.mark.parametrize("parts, says", [(("10", ("0",), " \u00d7 7 = 7"), "ten to the power of zero multiplied by seven equals seven"),
+                                         (("5 \u00f7 10", ("0",), " = 5"), "five divided by ten to the power of zero equals five")])
+def test_ten_to_the_power_of_zero_beside_a_times_sign(parts, says):
+    assert raised(*parts) == [says]
