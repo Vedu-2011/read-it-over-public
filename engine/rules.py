@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
+from .answers import answer_lines, answer_seeds, blank_line, ends_at_blank
 from .tree import BLANK, leaf, lines_row, row
 
 DIGITS = set("0123456789")
@@ -21,6 +22,7 @@ HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
 BLANK_MARKS = {"_", "\u25a1"}     # an answer line typed as underscores, or an empty box: said "blank"
 INDEX_SIZE = 0.8       # the small 3 of a cube root is at most this size next to its root sign
+ROOT_TALL = 1.2             # a root's top line is at most this far (em) over its sign's plain box, over a fraction
 INDEX_RISE = 0.25      # ... and sits at least this far above the sign's baseline (em)
 MIXED_LOW = 0.1        # a small fraction whose bottom is at most this far above the line belongs to a mixed number (em)
 MIXED_DEEP = -0.25     # ... and one that hangs this far below the line cannot be a power, whatever its size (em)
@@ -37,6 +39,7 @@ RULE_INK = {"\u2212": 0.27, "-": 0.27, "\u2010": 0.27, "\u2011": 0.27, "\u2013":
             "\u2015": 0.27, "_": -0.1, "\u203e": 0.8, "\u00af": 0.8}
 CAP = 0.70             # cap height of digits, in font sizes
 GAP_ATTACH = 0.6       # numerator/denominator must start within this many sizes of the bar
+GAP_EQUALS = 0.9       # ... and an equals sign may stand a little further off, "= ____" after a few spaces
 GAP_ROW = 0.6          # sideways growth: next mark within this many sizes
 SUP_RATIO = 0.93       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
@@ -113,6 +116,8 @@ class PageMath:
         self.atoms = [i for i in self.atoms if i not in self.rule_glyphs]
         self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
         self.labels: set[int] = set()                # glyphs of list labels ("4)"), never part of the math
+        self.answers: dict[int, int] = answer_lines(self)      # drawn answer line -> the sign it lies beside
+        self.names: list[list[int]] = []             # words that name an answer: "Minimum" in "Minimum = ____"
         self._word_letters: dict[int, bool] = {}     # filled on first ask; atoms and boxes never change after here
 
     # ------------------------------------------------------------ helpers
@@ -221,13 +226,27 @@ class PageMath:
         return out
 
     def _overbar_line(self, i: int) -> int | None:
-        """The drawn line over a root's radicand: it starts where the sign ends, at the sign's top."""
+        """The drawn line over a root's radicand: it starts where the sign ends, at the sign's top. With a stacked
+        fraction under the root there are two such lines, and the root's own is the one over the top number. (Word
+        stretches the sign for a fraction but keeps its plain box, so that line may be up to ROOT_TALL em higher.)"""
         rb, size = Box(*self.g(i).bbox), self.g(i).size
-        for k in (k for k in self.bars if k >= 0):
-            kb = self.bar_box(k)
-            if abs(kb.x0 - rb.x1) < 0.4 * size and kb.y0 >= rb.cy and kb.y0 <= rb.y1 + 0.4 * size:
-                return k
-        return None
+        near = [k for k in self.bars if k >= 0 and abs(self.bar_box(k).x0 - rb.x1) < 0.4 * size
+                and rb.y0 < self.bar_box(k).y0 <= rb.y1 + ROOT_TALL * size]
+        for low in near:
+            lb = self.bar_box(low)
+            for k in near:
+                top = self.bar_box(k)
+                if top.y0 > max(lb.y1, rb.cy) and top.x1 >= lb.x1 - 0.1 * size and any(
+                        lb.x0 <= self.box[j].cx <= lb.x1 and lb.cy < self.box[j].cy < top.cy for j in self.atoms) and \
+                        self.fraction_seed(low) is not None:
+                    return k
+        return next((k for k in near if rb.cy <= self.bar_box(k).y0 <= rb.y1 + 0.4 * size), None)
+
+    def _under_root(self, i: int, bar: int) -> list[int]:
+        """Fraction bars between a root's top line and the bottom of its sign, inside the line's columns."""
+        rb, size, top = Box(*self.g(i).bbox), self.g(i).size, self.bar_box(bar)
+        return [k for k in self.bars if k != bar and top.x0 - 0.1 * size <= self.bar_box(k).x0
+                and self.bar_box(k).x1 <= top.x1 + 0.1 * size and rb.y0 < self.bar_box(k).cy < top.y0]
 
     def _is_times_dot(self, i: int) -> bool:
         """A round dot with a number, letter, bracket or fraction bar close on both sides means times. With nothing
@@ -300,7 +319,7 @@ class PageMath:
         den, db = self.stack(bar, "d", pool, set(self.bars))
         if not num or not den:
             return None
-        if not all(is_math_char(self.g(i).ch) or self.g(i).ch is None for i in num + den):
+        if not all(is_math_char(self.g(i).ch) or self.g(i).ch in (None, RADICAL) for i in num + den):
             return None
         if sum(1 for i in num + den if self.is_word_letter(i)) > 2:
             return None
@@ -365,6 +384,12 @@ class PageMath:
             inside = [j for j in self.atoms if j != i and rb.x1 - 0.1 * size <= self.box[j].cx <= right
                       and self.box[j].y1 <= (rb.y1 + 0.3 * size) and self.box[j].y0 >= rb.y0 - 0.2 * size]
             index = self.root_index(i)
+            if bar is not None:                 # a stacked fraction under the root: both of its numbers belong inside
+                top = self.bar_box(bar)
+                for k in self._under_root(i, bar):
+                    for side in "nd":
+                        inside += [j for j in self.stack(k, side, set(self.atoms) - {i, *index, *inside}, set())[0]
+                                   if self.box[j].y1 <= top.y1 + 0.1 * size and top.x0 - 0.1 * size <= self.box[j].cx <= top.x1]
             inside = [j for j in inside if j not in index]
             if typed and any(self.box[j].y1 > typed[1].cy + 0.1 * size for j in inside):
                 continue                    # something pokes up through the typed line: not a root's top line
@@ -390,7 +415,8 @@ class PageMath:
             region = _span(self.box, list(glyph_ids))
             for k in line_ids:
                 region = region.union(self.bar_box(k))
-            size = statistics.median(self.g(i).size for i in glyph_ids)
+            size = max(statistics.median(self.g(i).size for i in glyph_ids),        # a small fraction under a full-size root
+                       *(self.g(i).size for i in glyph_ids if self.g(i).ch == RADICAL), 0)
             for j in self.atoms:
                 if j in glyph_ids or j in taken or j in self.labels:
                     continue
@@ -405,10 +431,13 @@ class PageMath:
                 gap = min(abs(b.x0 - region.x1), abs(region.x0 - b.x1))
                 if b.x0 >= region.x0 and b.x1 <= region.x1:
                     gap = 0
-                if gap > GAP_ROW * size:
+                if gap > (GAP_EQUALS if g.ch == "=" else GAP_ROW) * size:
                     continue
                 if g.ch in POINT_MARKS and not self._between_digits(j, glyph_ids):
                     continue
+                if g.ch not in OPERATORS and any(k in self.answers and (self.bar_box(k).x1 >= region.x1 - 0.01 and b.x0 >= region.x1 - 0.5
+                                                 or self.bar_box(k).x0 <= region.x0 + 0.01 and b.x1 <= region.x0 + 0.5) for k in line_ids):
+                    continue   # after an answer line only a sign carries on; a letter there starts the next item
                 if g.ch in HYPHENS and self._joins_a_word(j):
                     continue
                 if self._blocked(j, region, glyph_ids, size):
@@ -538,7 +567,10 @@ class RegionParser:
         bar_pool = set(line_ids) | {-i - 1 for i in dashes}
         items: list[tuple[Box, dict, float, float]] = []   # (box, node, baseline, size)
         # roots first (their radicands are claimed), then the longest bars
+        within = self._roots_in_fractions(glyph_pool, bar_pool, roots)
         for rad, inside, overbar in roots:
+            if rad in within:
+                continue                        # read with the top or bottom of the fraction it stands in
             inside = [j for j in inside if j in glyph_pool]
             if rad not in glyph_pool or not inside:
                 continue
@@ -546,17 +578,22 @@ class RegionParser:
             glyph_pool -= set(inside) | {rad} | set(typed)
             used_bars = {overbar} if overbar is not None else set()
             bar_pool -= used_bars
-            child = self.parse(inside, [], [])
+            inner = [k for k in pm._under_root(rad, overbar) if k in bar_pool] if overbar is not None else []
+            bar_pool -= set(inner)
+            child = self.parse(inside, inner, [])
             index = [j for j in pm.root_index(rad) if j in glyph_pool]
             glyph_pool -= set(index)
             box = _span(pm.box, inside + index + [rad])
-            g = pm.g(rad)
             bar_box = list(pm.page.lines[overbar].bbox) if overbar is not None else \
                 [round(v, 3) for v in (rule_box.x0, rule_box.y0, rule_box.x1, rule_box.y1)] if rule_box else None
             items.append((box.union(rule_box) if rule_box else box,
                           {"t": "root", "c": child, "i": self.parse(index, [], []) if index else None, "g": [rad] + list(typed), "bar": bar_box,
                            **({"line": overbar} if overbar is not None else {})},
-                          g.origin[1], g.size))
+                          *self._line_of(inside, inner)))
+        for k in sorted(bar_pool & set(pm.answers)):
+            sign = pm.g(pm.answers[k])
+            items.append((pm.bar_box(k), blank_line(k), sign.origin[1], sign.size))
+            bar_pool.discard(k)
         for bar in sorted(bar_pool, key=lambda k: -pm.bar_box(k).w):
             if bar not in bar_pool:
                 continue
@@ -567,7 +604,8 @@ class RegionParser:
             glyph_pool -= set(num) | set(den)
             bar_pool -= {bar} | set(nb) | set(db)
             bb = pm.bar_box(bar)
-            node = {"t": "frac", "n": self.parse(num, nb, []), "d": self.parse(den, db, []),
+            in_num, in_den = ([r for r in roots if r[0] in within and r[0] in side] for side in (num, den))
+            node = {"t": "frac", "n": self.parse(num, nb, in_num), "d": self.parse(den, db, in_den),
                     "bar": pm.bar_box(bar).as_list(), **({"line": bar} if bar >= 0 else {"g": [-bar - 1]})}
             box = _span(pm.box, num + den).union(bb)
             size = statistics.median(pm.g(i).size for i in num + den)
@@ -577,6 +615,33 @@ class RegionParser:
             items.append((pm.box[i], {"t": "_glyph", "i": i}, g.origin[1], g.size))
         items.sort(key=lambda it: (it[0].x0, it[0].y0))
         return self.row_of(items)
+
+    def _roots_in_fractions(self, glyph_pool: set[int], bar_pool: set[int], roots) -> set[int]:
+        """The root signs that stand in the top or bottom of a fraction, with everything under them: the whole root
+        is on one side of a bar that is wider than the root."""
+        pm, out = self.pm, set()
+        for rad, inside, overbar in roots:
+            if overbar is None or rad not in glyph_pool:
+                continue
+            under = set(pm._under_root(rad, overbar))
+            for bar in bar_pool - under - {overbar} - set(pm.answers):
+                bb = pm.bar_box(bar)
+                if bb.x0 > pm.box[rad].x0 + 0.1 * pm.g(rad).size or bb.x1 < pm.bar_box(overbar).x1 - 0.1 * pm.g(rad).size:
+                    continue
+                for side, other in ("nd", "dn"):
+                    got, bars = pm.stack(bar, side, glyph_pool, bar_pool)
+                    if {rad, *inside} <= set(got) and overbar in bars and pm.stack(bar, other, glyph_pool, bar_pool)[0]:
+                        out.add(rad)
+        return out
+
+    def _line_of(self, inside: list[int], bars: list[int]) -> tuple[float, float]:
+        """Baseline and size of what stands under a root. The sign itself may be bigger and hang lower, so it says
+        nothing about whether the next mark is raised."""
+        pm = self.pm
+        size = max(pm.g(i).size for i in inside)
+        if bars:
+            return pm.bar_box(max(bars, key=lambda k: pm.bar_box(k).w)).cy - 0.3 * size, size
+        return statistics.median(pm.g(i).origin[1] for i in inside if pm.g(i).size >= SUP_RATIO * size), size
 
     def row_of(self, items) -> dict:
         pm = self.pm
@@ -717,11 +782,11 @@ class RegionParser:
         return _typed_fractions(_carets(_typed_times([part for _, n in out for part in self._apart(n)])))
 
     def _typed_line(self, node: dict) -> bool:
-        return node["t"] == "text" and node["v"] == BLANK and self.pm.g(node["g"][0]).ch == "_"
+        return node["t"] == "text" and node["v"] == BLANK and bool(node["g"]) and self.pm.g(node["g"][0]).ch == "_"
 
     def _apart(self, node: dict) -> list[dict]:
         """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
-        if node["t"] != "text":
+        if node["t"] != "text" or node["g"] in self.pm.names:
             return [node]
         v = node["v"]
         name = next((f for f in FUNCTION_NAMES if v.lower().startswith(f) and len(f) < len(v) <= len(f) + 2), None)
@@ -842,9 +907,10 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
         typed = pm.typed_rules.get(rad, ([], None))[0]
         seeds.append(({rad, *inside, *typed, *pm.root_index(rad)}, {overbar} if overbar is not None else set(), {rad}, "root"))
 
+    answers = [(gl, ln, set(), "line") for gl, ln in answer_seeds(pm)]
     if agree is not None:
         seeds = [s for s in seeds if 2 * len(s[0] & agree) >= len(s[0])]
-    seeds += [(set(run), set(), set(), "line") for run in extra]
+    seeds += answers + [(set(run), set(), set(), "line") for run in extra]
     if extra:
         seeds += [(run, set(), set(), "line") for run in short_lines(pm)]
 
@@ -854,6 +920,7 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
         taken: set[int] = set()
         grown = []
         for gl, ln, rt, kinds in groups:
+            ln = ln | {k for k, sign in pm.answers.items() if sign in gl}
             others = set().union(*(o[0] for o in groups if o[0] is not gl)) if len(groups) > 1 else set()
             if kinds == {"line"}:          # the trained finder already drew this region's edges
                 grown.append((gl, ln, rt, kinds))
@@ -920,6 +987,8 @@ def _join_lines(pm: PageMath, groups):
                 axis = pm.bar_box(max(lb, key=lambda k: pm.bar_box(k).w)).cy if lb and not rb else other.cy
                 if ka == kb == {"line"} and _mark_between(pm, line, other, ga | gb):
                     continue                                  # "r = 12, s = 2": the comma keeps them apart
+                if (la | lb) & set(pm.answers) and ends_at_blank(pm, (ga, la), (gb, lb)):
+                    continue                                  # "Minimum = ____  Median = ____" are two items
                 if line.y0 - 0.1 * size <= axis <= line.y1 + 0.1 * size and \
                         max(other.x0 - line.x1, line.x0 - other.x1) <= 0.6 * size:
                     rest = [g for k, g in enumerate(groups) if k not in (a, b)]

@@ -35,7 +35,8 @@ OPEN, CLOSE = "([{", ")]}"
 def find_labels(pt) -> tuple[set[int], dict[int, str]]:
     """(token numbers that are surely list labels, token number -> why it may be one)."""
     toks = pt.tokens
-    starts = [k for k in range(len(toks)) if _starts_line(pt, k)]
+    on_roots = {i for r in pt.pm.atoms if pt.pm.g(r).ch == "\u221a" for i in pt.pm.root_index(r)}
+    starts = [k for k in range(len(toks)) if _starts_line(pt, k) and toks[k].glyphs[0] not in on_roots]     # the 3 of a cube root
     seen = {k: v for k in starts if (v := _value(toks[k].text)) is not None}
     seen.update({pt.right[k][0]: v for k in starts if toks[k].text == "(" and pt.right[k]
                  and (v := _value(toks[pt.right[k][0]].text)) is not None})
@@ -236,6 +237,9 @@ def _word_label(pt, k: int, sure: set[int], maybe: dict[int, str]) -> None:
     if not chain or not re.fullmatch(r"\d{1,3}[a-z]?|[A-Za-z]", toks[chain[0]].text) or \
             _gap(toks[k], toks[chain[0]]) > 1.0:
         return
+    word, small = toks[k], toks[chain[0]]
+    if len(word.text) == 1 and small.size <= 0.8 * word.size and small.base < word.base - 0.05 * word.size:
+        return                                                    # a small lowered number: the first quartile, not question 1
     number, rest = chain[0], chain[1:]
     if not rest:
         sure.add(number)

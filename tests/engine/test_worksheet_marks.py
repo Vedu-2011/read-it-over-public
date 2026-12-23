@@ -73,3 +73,96 @@ def test_a_number_on_top_is_a_column_sum_but_a_sentence_or_a_point_is_not():
     assert said(t(72, 614, 12, "with a denominator of 100"), t(188, 600, 12, "35 + 2 = 37")) == \
         [("ok", "thirty five plus two equals thirty seven")]
     assert ("ok", "x plus fifteen equals sixty two") in said(t(100, 614, 12, "(0, 30)"), t(94, 600, 12, "x + 15 = 62"))
+
+
+# ---------------------------------------------------------------- roots and fractions
+def sign(x: float, y: float, size: float = 24) -> str:
+    return t(x, y, size, "!", "F2")
+
+
+def fraction(x: float) -> list[str]:
+    return [t(x + 2, 607, 12, "5"), bar(x, 604, 10), t(x + 2, 593, 12, "7")]
+
+
+OVER_ALL = [sign(84, 592), bar(97.2, 619, 12), *fraction(98)]             # one root over the whole fraction
+ROOT_FIVE = [sign(100, 607, 12), bar(106.6, 617, 7), t(107, 607, 12, "5")]
+
+
+@pytest.mark.parametrize("parts, spoken", [
+    (OVER_ALL, "square root of five sevenths end root"),
+    ([t(84, 606, 6, "3"), *OVER_ALL, t(114, 600, 12, "= 2")], "cube root of five sevenths end root equals two"),
+    ([*OVER_ALL, t(113, 600, 12, "+ 2")], "square root of five sevenths end root plus two"),
+    ([*ROOT_FIVE, bar(98, 604, 18), t(104, 593, 12, "7")], "begin fraction square root of five over seven end fraction"),
+    ([t(74, 607, 12, "2 +"), *ROOT_FIVE, bar(72, 604, 44), t(90, 593, 12, "7")],
+     "begin fraction two plus square root of five over seven end fraction"),
+    ([t(104, 607, 12, "7"), bar(98, 604, 18), sign(100, 591, 12), bar(106.6, 601, 7), t(107, 591, 12, "5")],
+     "begin fraction seven over square root of five end fraction"),
+    ([sign(72, 595, 16), bar(80.8, 611, 8), t(81.5, 599, 12, "3"), t(91, 600, 12, "+"), *fraction(100)],
+     "square root of three plus five sevenths"),
+], ids=["over a fraction", "cube root over a fraction", "then a sum", "only the top", "a sum on top", "only the bottom",
+        "a big low sign is not the base of a power"])
+def test_roots_and_fractions(parts, spoken):
+    assert said(*parts) == [("ok", spoken)]
+
+
+@pytest.mark.parametrize("parts", [
+    [sign(84, 592), *fraction(98)],
+    [sign(84, 592), *fraction(98), bar(97.2, 640, 12)],
+    [sign(84, 592), bar(97.2, 619, 5), *fraction(98)],
+    [sign(84, 592), bar(97.2, 619, 30), *fraction(98), t(113, 600, 12, "+ 2")],
+], ids=["no line", "a line far above", "a line too short", "a line that ends inside the sum"])
+def test_a_root_whose_reach_is_not_clear_is_never_ok(parts):
+    assert [s for s in said(*parts) if s[0] == "ok"] == []
+
+
+# ---------------------------------------------------------------- answer lines that are drawn
+def answer(x: float, w: float = 44, y: float = 598.5) -> str:
+    return bar(x, y, w)
+
+
+@pytest.mark.parametrize("parts, spoken", [
+    ([t(72, 600, 12, "3 + 4 ="), answer(118)], ["three plus four equals blank"]),
+    ([t(72, 600, 12, "3 +"), answer(95, 30), t(130, 600, 12, "= 8")], ["three plus blank equals eight"]),
+    ([answer(72, 30), t(106, 600, 12, "+"), answer(116, 30), t(150, 600, 12, "= 8")], ["blank plus blank equals eight"]),
+    ([t(72, 600, 12, "Median ="), answer(130), t(180, 600, 12, "Range ="), answer(230)],
+     ["median equals blank", "range equals blank"]),
+    ([t(72, 600, 12, "Q"), t(78, 597, 7, "1"), t(84, 600, 12, "="), answer(94), t(140, 600, 12, "Median ="), answer(190)],
+     ["q sub one equals blank", "median equals blank"]),
+    ([*ROOT, t(124, 600, 12, "="), answer(134)], ["square root of twenty seven equals blank"]),
+    ([*FIVE_SEVENTHS, t(112, 600, 12, "="), answer(122)], ["five sevenths equals blank"]),
+    ([t(72, 600, 12, "3 + 4 ="), answer(118), t(125, 600, 12, "7")], ["three plus four equals seven"]),
+    ([t(72, 600, 12, "x = 3"), bar(72, 598, 26)], ["x equals three"]),
+], ids=["sum", "middle", "two in one sum", "names", "lowered number", "after a root", "after a fraction", "written on",
+        "underlined answer"])
+def test_a_drawn_answer_line_is_said_blank(parts, spoken):
+    assert said(*parts) == [("ok", s) for s in spoken]
+
+
+@pytest.mark.parametrize("parts", [
+    [t(72, 600, 12, "6 +"), answer(94, 30), t(126, 600, 12, "x = 9")],
+    [t(72, 600, 12, "6 ="), answer(94, 30), t(125, 605, 7, "2")],
+    [t(72, 600, 12, "3 + 4 = $"), answer(127, 30)],
+    [t(72, 600, 12, "3 + 4 ="), answer(118), t(162.5, 600, 12, "5")],
+    [t(72, 600, 12, "3 + 4 ="), answer(118), t(164, 600, 12, "/ 7")],
+    [t(72, 600, 12, "3 + 4 ="), answer(118, 14, 603)],
+    [t(72, 600, 12, "3 + 4 ="), answer(118, 350)],
+    [t(72, 600, 12, "3 + 4 ="), answer(118), answer(118, 44, 604)],
+    [t(72, 600, 12, "3 ="), bar(100, 603.5, 14), t(104, 590, 12, "4")],
+    [t(100, 614, 12, "47"), t(93, 600, 12, "+15"), bar(92, 596, 24)],
+    [t(72, 600, 12, "so the area ="), answer(150)],
+    [t(72, 600, 12, "Name:"), answer(110, 100)],
+], ids=["blank times x", "a power on the blank", "an amount", "a digit touches it", "a slash after it", "a dash",
+        "a table rule", "two rules", "a fraction with no top", "a column sum", "a sentence", "a form"])
+def test_a_line_that_may_be_something_else_is_never_ok(parts):
+    assert [s for s in said(*parts) if s[0] == "ok"] == []
+
+
+def test_the_model_reader_does_not_break_on_a_drawn_answer_line():
+    page = make_pdf("\n".join([t(72, 600, 12, "3 + 4 ="), answer(118)]).encode("cp1252"), MARKS)
+    assert all(r["speech"] in (None, "three plus four equals blank") for r in read(page, mode="model") if r["status"] == "ok")
+
+
+def test_half_of_a_fraction_is_never_ok():
+    """The words under the line are not math, so no fraction is found; the top alone must not be read as the whole."""
+    got = said(t(100, 607, 12, "x + 1"), bar(98, 604, 34), t(101, 593, 12, "total"))
+    assert [s for s in got if s[0] == "ok"] == []

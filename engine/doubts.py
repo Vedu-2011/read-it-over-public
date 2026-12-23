@@ -15,6 +15,7 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 """
 from __future__ import annotations
 
+from .answers import blank_lines
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
 from .tree import BLANK, children, glyph_ids, printed_lines
@@ -115,11 +116,11 @@ def _blank_touches(page: PageContent, node: dict) -> list[str]:
     for a, b in zip(node["c"], node["c"][1:]):
         if (a["t"], b["t"]).count("text") == 0 or BLANK not in (a.get("v"), b.get("v")) or "op" in (a["t"], b["t"]):
             continue
-        left, right = glyph_ids(a), glyph_ids(b)
-        if left and right:
-            ga = max((page.glyphs[i] for i in left), key=lambda g: vbox(g).x1)
-            gb = min((page.glyphs[i] for i in right), key=lambda g: vbox(g).x0)
-            if vbox(gb).x0 - vbox(ga).x1 <= BLANK_TOUCH * max(ga.size, gb.size):
+        ends = [Box(*page.lines[k].bbox).x1 for k in blank_lines(a)] + [vbox(page.glyphs[i]).x1 for i in glyph_ids(a)]
+        starts = [Box(*page.lines[k].bbox).x0 for k in blank_lines(b)] + [vbox(page.glyphs[i]).x0 for i in glyph_ids(b)]
+        size = max((page.glyphs[i].size for i in glyph_ids(a) + glyph_ids(b)), default=0)
+        if ends and starts:
+            if min(starts) - max(ends) <= BLANK_TOUCH * size:
                 return ["a blank touches the mark beside it, so it may be a missing digit or an index"]
     return []
 
