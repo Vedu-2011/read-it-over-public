@@ -6,13 +6,22 @@ link: How it works
 link: Home
 link: Fix a worksheet
 main: 
-heading 1: How it works
-region: Four steps, all inside your browser
-heading 2: Four steps, all inside your browser
-heading 3: Every mark lights up.
-heading 3: The math is found.
-heading 3: Each one is rebuilt, or it says “Can’t tell”.
+heading 1: How one line of math gets read.
+region: One line from a real test
+heading 2: One line from a real test
+heading 3: The file stores marks, not math.
+heading 3: A small finder scores every mark.
+heading 3: Rules join them by where they sit.
+heading 3: The checker refuses a wrong one.
 heading 3: The words go into the same PDF.
+region: Next to plain Claude, on practice pages
+heading 2: Next to plain Claude, on practice pages
+heading 3: Pages with an answer key: found and read right, out of 108
+heading 3: New York 2023, grades 4 to 8 (no answer key)
+heading 3: Where Claude does better
+region: New York’s missing letters
+heading 2: New York’s missing letters
+region: The printed line, scrolls sideways on small screens
 region: Rules or a model
 heading 2: Rules or a model
 region: Why it says “four fourths”

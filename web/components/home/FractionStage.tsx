@@ -59,13 +59,13 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     <span ref={box} className="frac-stage" data-split={split ? "true" : "false"} data-live={ready ? "true" : "false"}>
       <span className="frac-still" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="part part-q" src="/hero/part-q.png" alt="" width={720} height={720} decoding="async" />
+        <img className="part part-q" src="/hero/part-q.webp" alt="" width={720} height={720} decoding="async" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="part part-top" src="/hero/part-top.png" alt="" width={720} height={720} decoding="async" fetchPriority="high" />
+        <img className="part part-top" src="/hero/part-top.webp" alt="" width={720} height={720} decoding="async" fetchPriority="high" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="part part-bar" src="/hero/part-bar.png" alt="" width={720} height={720} decoding="async" />
+        <img className="part part-bar" src="/hero/part-bar.webp" alt="" width={720} height={720} decoding="async" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="part part-bot" src="/hero/part-bot.png" alt="" width={720} height={720} decoding="async" />
+        <img className="part part-bot" src="/hero/part-bot.webp" alt="" width={720} height={720} decoding="async" />
       </span>
       {live && (
         <span className="frac-live" aria-hidden="true">

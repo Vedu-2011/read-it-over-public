@@ -2,6 +2,7 @@
 # Writes public/q16/page.png (the crop as printed), public/q16/blank.png (same crop with the moving marks painted white),
 # one PNG per mark in public/q16/, and lib/q16-marks.json (each mark's box in crop pixels and its order in the file).
 # usage (from the ForgeHacks home folder, so `engine` imports): .venv/bin/python <site>/web/scripts/q16-sprites.py <site>/web
+# The site loads WebP copies of page.png and bars.png: afterwards run `cwebp public/q16/page.png -o public/q16/page.webp` (and bars).
 import json, sys
 from pathlib import Path
 import pypdfium2 as pdfium

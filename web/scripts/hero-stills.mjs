@@ -1,5 +1,6 @@
 // Renders each part of the clay fraction alone (transparent PNG) from the live scene, for phones / no-WebGL / reduced motion.
 // usage: (dev or prod server running) node scripts/hero-stills.mjs http://localhost:3120
+// The site loads WebP copies (much smaller): afterwards run `cwebp public/hero/part-X.png -o public/hero/part-X.webp` for each part.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const base = process.argv[2] || "http://localhost:3120";

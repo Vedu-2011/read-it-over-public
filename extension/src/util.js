@@ -61,17 +61,57 @@ export function pagesText(pages) {
   return `pages ${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
+// Plain words for the two page-level reasons in engine/fix.py (BROKEN_WHY, FORM_WHY).
+function notFixedText(p) {
+  const n = p.formulas.length;
+  const math = count(n);
+  if (/^some drawing commands/i.test(p.why || "")) {
+    return `I read ${math} but left the page as it was: some of its drawing commands are broken, and rewriting them could change how it looks.`;
+  }
+  if (/drawn group|form xobject/i.test(p.why || "")) {
+    return `I read ${math} but left ${n === 1 ? "it" : "them"} untagged: ${n === 1 ? "it sits" : "they sit"} in a drawing the page reuses, so a tag could land in the wrong places too.`;
+  }
+  return `I read ${math} but could not tag ${n === 1 ? "it" : "them"}.`;
+}
+
+// Reasons already covered by a page-level line above, so they are not repeated per expression.
+const COVERED = new Set(["page_commands_broken", "page_already_tagged", "inside_form_xobject"]);
+
+function pageOf(id) {
+  const m = /^p(\d+)-/.exec(id || "");
+  return m ? Number(m[1]) : null;
+}
+
+function skippedNotes(skipped) {
+  const shared = [];
+  const unsure = [];
+  for (const s of skipped) {
+    if (COVERED.has(s.why)) continue;
+    const page = pageOf(s.id);
+    if (page === null) continue;
+    (s.why === "glyph_in_two_formulas" ? shared : unsure).push(page);
+  }
+  const notes = [];
+  if (unsure.length) notes.push(`${cap(pagesText(unsure))}: ${count(unsure.length)} I wasn't sure about and had no answer for, so I left ${unsure.length === 1 ? "it" : "them"} untagged.`);
+  if (shared.length) notes.push(`${cap(pagesText(shared))}: ${count(shared.length)} shared marks with an earlier one, so I left ${shared.length === 1 ? "it" : "them"} out.`);
+  return notes;
+}
+
+function count(n) {
+  return n === 1 ? "1 expression" : `${n} expressions`;
+}
+
 export function reportNotes(report) {
   const notes = [];
   const pictures = report.pages_picture_only || [];
   if (pictures.length) notes.push(`${cap(pagesText(pictures))}: the page is one picture with no text, so I could not read it.`);
-  const notFixed = report.pages_not_fixed || [];
-  for (const p of notFixed) notes.push(`${cap(pagesText([p.page]))}: I read the math but could not tag it. ${p.why || ""}`.trim());
+  const notFixed = (report.pages_not_fixed || []).filter((p) => Array.isArray(p.formulas) && p.formulas.length > 0);
+  for (const p of notFixed) notes.push(`${cap(pagesText([p.page]))}: ${notFixedText(p)}`);
   const drawings = (report.pages_with_unread_drawings || []).map((p) => p.page);
   if (drawings.length) notes.push(`${cap(pagesText(drawings))}: a table, graph or picture that nothing reads aloud. A person needs to describe it.`);
   const tagged = report.pages_already_tagged || [];
-  if (tagged.length) notes.push(`${cap(pagesText(tagged))}: the file already has its own tags here, so I left ${tagged.length === 1 ? "it" : "them"} as they were.`);
-  return notes;
+  if (tagged.length) notes.push(`${cap(pagesText(tagged))}: the file already has its own tags here, so I left ${tagged.length === 1 ? "it as it was" : "them as they were"}.`);
+  return [...notes, ...skippedNotes(report.formulas_skipped || [])];
 }
 
 function cap(s) {

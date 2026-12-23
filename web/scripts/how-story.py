@@ -149,9 +149,22 @@ def _no_swap(token: bytes) -> str:
         return ""
 
 
+def _pdfium_empty(data: bytes, changed: list) -> int:
+    """How many of these letters PDFium (the PDF engine inside Chrome) copies out as nothing, asked at each letter's own box.
+    The same query finds every ordinary letter on a page (checked on NY 2023 grade 8: 4475 of 4475)."""
+    pdf = pdfium.PdfDocument(data)
+    pages: dict = {}
+    empty = 0
+    for page_no, g in changed:
+        tp = pages.setdefault(page_no, pdf[page_no - 1].get_textpage())
+        x0, y0, x1, y1 = g.bbox
+        empty += not tp.get_text_bounded(left=x0 + 0.2, bottom=y0 + 0.2, right=x1 - 0.2, top=y1 - 0.2).strip()
+    return empty
+
+
 def letters() -> dict:
     fixed_fn = fonts._utf16
-    per_file, total, pages = [], 0, 0
+    per_file, total, pages, pi, pdfium_empty = [], 0, 0, 0, 0
     for name in NY_2023:
         data = (DATA / f"{name}.pdf").read_bytes()
         after = read_pages(data)
@@ -160,7 +173,9 @@ def letters() -> dict:
             before = read_pages(data)
         finally:
             fonts._utf16 = fixed_fn
-        changed = [(pa.page, ga.i) for pa, pb in zip(after, before) for ga, gb in zip(pa.glyphs, pb.glyphs) if ga.ch != gb.ch]
+        changed = [(pa.page, ga) for pa, pb in zip(after, before) for ga, gb in zip(pa.glyphs, pb.glyphs) if ga.ch != gb.ch]
+        pi += sum(ga.ch == "\u03c0" for _, ga in changed)
+        pdfium_empty += _pdfium_empty(data, changed)
         n_pages = len({p for p, _ in changed})
         per_file.append({"doc": name, "letters": len(changed), "pages": n_pages})
         total += len(changed)
@@ -193,7 +208,7 @@ def letters() -> dict:
     pdfium_text = pdf[LETTER_PAGE - 1].get_textpage().get_text_bounded(left=band[0], bottom=lo, right=band[2], top=hi)
     x_max = max(g.bbox[2] for g in marks) + 8
     return {
-        "total": total, "pages": pages, "files": per_file,
+        "total": total, "pages": pages, "pi": pi, "pdfiumEmpty": pdfium_empty, "files": per_file,
         "line": {
             "source": "New York State Education Department, 2023 Grade 6 Mathematics Test, released questions, page 14",
             "image": crop(pdf, LETTER_PAGE, (min(g.bbox[0] for g in marks) - 8, lo, x_max, hi), "letters-line"),

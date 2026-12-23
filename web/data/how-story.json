@@ -827,6 +827,8 @@
  "letters": {
   "total": 127,
   "pages": 24,
+  "pi": 5,
+  "pdfiumEmpty": 127,
   "files": [
    {
     "doc": "ny2023g3",

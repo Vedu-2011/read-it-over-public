@@ -5,6 +5,8 @@ import { MathFrac } from "@/components/MathFrac";
 import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
 import { ExpertNotes, type ExpertData } from "@/components/ExpertNotes";
 import { HowStory, STORY_SOURCE } from "@/components/how/HowStory";
+import { PlainClaude } from "@/components/how/PlainClaude";
+import { MissingLetters } from "@/components/how/MissingLetters";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -40,7 +42,15 @@ export default function HowPage() {
         <p className="how-quiet">The whole thing runs in Python inside your browser tab. Your PDF is never uploaded.</p>
       </Part>
 
-      <Part id="reader" label="02" title="Rules or a model">
+      <Part id="claude" label="02" title="Next to plain Claude, on practice pages" testId="vs-claude">
+        <PlainClaude />
+      </Part>
+
+      <Part id="letters" label="03" title="New York’s missing letters" testId="missing-letters">
+        <MissingLetters />
+      </Part>
+
+      <Part id="reader" label="04" title="Rules or a model">
         <p>
           Step three can be done two ways. By default it uses position rules I wrote: is one mark above another with a bar between them,
           is a mark raised and smaller, and so on. I also trained a small model to make the same calls from the marks&rsquo; position,
@@ -53,7 +63,7 @@ export default function HowPage() {
         </p>
       </Part>
 
-      <Part id="say" label="03" title="Why it says “four fourths”" testId="why-fourths">
+      <Part id="say" label="05" title="Why it says “four fourths”" testId="why-fourths">
         <p>
           Massachusetts writes its test fractions with &ldquo;over&rdquo;, so I first had it say &ldquo;four over four&rdquo;. An expert
           told me to say fractions the way a teacher does, so I changed it to &ldquo;four fourths&rdquo;.
@@ -64,7 +74,7 @@ export default function HowPage() {
         </p>
       </Part>
 
-      <Part id="checker" label="04" title="The checker">
+      <Part id="checker" label="06" title="The checker">
         <ul className="how-list">
           {CHECKS.map((c) => (
             <li key={c}>{c}</li>
@@ -72,7 +82,7 @@ export default function HowPage() {
         </ul>
       </Part>
 
-      <Part id="cant" label="05" title="“Can’t tell”">
+      <Part id="cant" label="07" title="“Can’t tell”">
         <p>
           A wrong answer read out loud is worse than no answer. So when a check fails, Read It Over doesn&rsquo;t guess. It shows the
           teacher a picture of that spot and asks: type what it says, or leave it out. Nothing it isn&rsquo;t sure of goes into the file
@@ -84,7 +94,7 @@ export default function HowPage() {
         </p>
       </Part>
 
-      <Part id="counted" label="06" title="How common this is">
+      <Part id="counted" label="08" title="How common this is">
         <p className="how-count" aria-hidden="true">
           133 <span>of 133</span>
         </p>
@@ -98,7 +108,7 @@ export default function HowPage() {
         </p>
       </Part>
 
-      <Part id="results" label="07" title="Test results">
+      <Part id="results" label="09" title="Test results">
         <ResultsTable data={results as ResultsData} />
       </Part>
 
@@ -106,11 +116,11 @@ export default function HowPage() {
         <ExpertNotes data={experts as ExpertData} />
       </div>
 
-      <Part id="sources" label="08" title="Sources">
+      <Part id="sources" label="10" title="Sources">
         <ul className="how-list">
           <li>
-            New York State&rsquo;s released 2023 Grade 3 math test, Question 16. The file has no alt text for its math, and its stored
-            text is in the order shown at the top of this page.
+            New York State&rsquo;s released 2023 Grade 3 math test, Question 16, the worksheet on the home page. The file has no alt
+            text for its math.
           </li>
           <li>
             Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math has descriptions written by people, such as
@@ -129,7 +139,7 @@ export default function HowPage() {
         </ul>
       </Part>
 
-      <Part id="limits" label="09" title="What it can’t do yet">
+      <Part id="limits" label="11" title="What it can’t do yet">
         <ul className="how-list">
           <li>Scanned pages. If a page is a picture, there are no marks to read, and it says so.</li>
           <li>Pages that already have tags are left alone, so it won&rsquo;t undo work someone already did.</li>
