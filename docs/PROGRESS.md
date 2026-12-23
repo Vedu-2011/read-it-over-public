@@ -36,3 +36,31 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Ordinals only for whole/whole with bottom 2–20 or 100, and only when the words can't be heard two ways:
   20/4 → "twenty over four" (not "twenty fourths" = 1/24?), 100/4 → "one hundred over four", 21/100 → "twenty one
   over one hundred", 20/100 → "twenty hundredths". Tested for every top 0–120 × bottom 0–120, plain and as mixed numbers.
+
+### Relation model, confidence cut, DEV table, browser run (fh1 job 020 steps 3–7, Dec 22)
+- `engine.read(pdf, doc, mode="model")` or CLI `--mode model` builds trees with the trained relation model
+  (`engine/relations.py`, weights `engine/model/relations.json`). Default stays `mode="rules"`.
+- Readings gain an extension field `"mode": "rules" | "model"`. In model mode `confidence` is the calibrated chance
+  the tree is right; below the cut 0.9285 the reading is `cant_tell` with `why: "low_confidence"`. If the checker
+  fails a model reading, its confidence is capped at 0.2 (same as rules mode).
+- DEV table, one command: `python -m engine.dev.dev_table` → `docs/evidence/DEV-TABLE.md` + `dev-table.json`.
+  Rules and model TIE on DEV (80/108 wording-tolerant, 59/108 official). Model + checker: 86 answered, 7 wrong;
+  rules + checker: 95 answered, 15 wrong (cut picked on DEV, so optimistic).
+- Whole engine runs in Pyodide: `node engine/browser_check/engine_run.mjs in.pdf outdir info.json`
+  (`docs/BROWSER-CHECK.md`). NY file: about 3.6 s per mode, byte-identical to the Mac.
+- Retrain: `python -m engine.dev.train_relations` (about 35 s, fixed seed), then `python -m engine.dev.dev_table --pick-cut`.
+
+### Trained finder and reading fixes (planner, cloud container, Dec 22)
+- `engine.read(pdf, doc, finder="both")` is the default. `engine/finder.py` + `engine/model/finder.json` (146 KB).
+  **The site and extension bundles must include `finder.json` and load numpy.**
+- Finds 90 of 108 DEV labels (was 39). `python -m engine.dev.finder_table` writes `docs/evidence/FINDER.md`.
+- New York 2023 grades 4, 6, 7 and 8 store 127 algebra letters with the two halves of the character swapped, so text
+  extraction gives nothing for them. `engine/fonts.py` puts them back. All math-style letters now read as plain letters.
+- Wrong readings fixed: "(2, 1)" was read as one number, "12 squared" gave the power to the 2 only, "1/2-pound" was read
+  with a minus, a minus in front could be lost, a dash used as a fraction bar was ignored. The checker now also refuses
+  a region that a number, letter or sign touches from outside.
+- A fresh reviewer broke the checker about ten ways. All are closed and tested (`tests/engine/test_check_whole.py`).
+- The held-out 2023 count changed from 1,511 of 1,565 to 1,295 of 1,322 because three formula sheets turned out to be
+  hidden text at zero opacity, which the engine no longer reads.
+- Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
+- Next: roots with a typed top line.

@@ -1,0 +1,70 @@
+{
+ "renderer": "pdftoppm version 24.02.0",
+ "dpi": 60,
+ "pages": 198,
+ "different": 0,
+ "docs": [
+  {
+   "doc": "ny2023g3",
+   "pages": 29,
+   "different": 0,
+   "readings": {
+    "ok": 31
+   },
+   "original_sha256": "d90d6192bedda76e20dcd26ab71e47d0b7573951750506d0efeaa530ea527fbd",
+   "fixed_sha256": "a0b29f9c0104d58ae33f489e3165394155a58b6fc50fb2a89fee5a7e6e78db7f"
+  },
+  {
+   "doc": "ny2023g4",
+   "pages": 32,
+   "different": 0,
+   "readings": {
+    "ok": 20,
+    "cant_tell": 1
+   },
+   "original_sha256": "e6d65d875393824633b4eabecde7d287e9970ee884cb96ab27e526f1bef3eaf9",
+   "fixed_sha256": "e3d0001c17fefe1c5845f169b968a67de4947a8b1baca67c94ca86010c101f6d"
+  },
+  {
+   "doc": "ny2023g5",
+   "pages": 32,
+   "different": 0,
+   "readings": {
+    "ok": 34
+   },
+   "original_sha256": "42c3d1a92cb0bb25adea703d5c7ba5f4d166bc37f7b224fb10a52af8e50874ba",
+   "fixed_sha256": "11cf4fb82750e2138e4a84f98032ce42d67ab4e9409aa42c634fb07ccd547184"
+  },
+  {
+   "doc": "ny2023g6",
+   "pages": 34,
+   "different": 0,
+   "readings": {
+    "ok": 34
+   },
+   "original_sha256": "ef605c9fcefcfd9fcf9f4320fc72ea9921fe04e7f6303e800791f017fb5560d4",
+   "fixed_sha256": "900a0aafea2e01fc1fd4b291fc203bafb360efc8e9a7ad95fc9032ca02419dd0"
+  },
+  {
+   "doc": "ny2023g7",
+   "pages": 35,
+   "different": 0,
+   "readings": {
+    "ok": 32
+   },
+   "original_sha256": "eaa121ccdb02fa0dfe2ef9cac0f2564b036e5cbc6ee706474e9e5fb2e89ffb32",
+   "fixed_sha256": "1116fbfa2bc447d09926d7ed7f55c2c1db6ac54ac89dea06b3eedaca3de70fa8"
+  },
+  {
+   "doc": "ny2023g8",
+   "pages": 36,
+   "different": 0,
+   "readings": {
+    "ok": 30,
+    "cant_tell": 3
+   },
+   "original_sha256": "81f80d3561f525988c0e454f8ccde3cba20789d837c050c9af756fc2a388be90",
+   "fixed_sha256": "6c8d652a276bc759ca8584c6c41f470f391cd7cc1aa466537ea74f0db8957ce3"
+  }
+ ]
+}

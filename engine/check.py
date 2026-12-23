@@ -9,17 +9,26 @@
 """
 from __future__ import annotations
 
+import re
 import statistics
 from dataclasses import dataclass, field
 
 from .glyphs import PageContent
-from .rules import SUP_RAISE, SUP_RATIO, Box, vbox
-from .speech import SpeechError, parse_speech, to_speech
+from .rules import FUNCTION_NAMES, ORDINALS, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
+from .speech import UNIT_WORDS, SpeechError, parse_speech, to_speech
 from .tree import LEAF_TYPES, canonical, children, glyph_ids
 
 TOL_V = 0.35       # vertical tolerance, em
+TOL_ROW = 0.15      # a number, letter or sign on a line may sit this far off its baseline, em
 TOL_H = 0.5        # horizontal tolerance, em
 TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
+EDGE_GAP = 0.12     # an outside number, letter or sign closer than this to the region touches it, em
+OVER_GAP = 0.3      # a line or odd mark this close above the region changes what it means ("3.3" repeating), em
+REACH = 0.65        # how far to look for the next mark on the row, em
+JOINERS = set("\u00d7\u00f7=<>\u2264\u2265\u2260\u2248\u00b7\u22c5*/^")      # nothing starts or ends with one of these
+RELATIONS = set("=<>\u2264\u2265\u2260\u2248")
+CARRY_ON = JOINERS | set("+-\u2212\u00b1~|%\u00b0\u221a\u2220!\u2032'$\u00a2")   # next to the region, the expression goes on
+EDGE_SIGNS = set("+-\u2212\u2013\u2014\u00d7\u00f7=<>\u2264\u2265\u221a()")
 INSIDE_MARGIN = 0.5  # a mark counts as inside the expression box if its centre is this far inside, points
 
 
@@ -36,6 +45,10 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     problems: list[tuple[str, str]] = []
     problems += _check_symbols(page, glyph_list, tree)
     problems += _check_glyph_use(page, glyph_list, line_list, tree, bbox)
+    rules = _typed_root_rules(tree)          # a root's top line typed as dashes is not a minus sign
+    problems += _check_whole(page, [i for i in glyph_list if i not in rules], bbox)
+    problems += _check_shapes(page, set(line_list) | _root_bars(page, tree), bbox)
+    problems += _check_edges(page, glyph_list, set(line_list) | _root_bars(page, tree), bbox)
     if not any(kind == "glyph_unused" for kind, _ in problems):
         problems += [("layout_mismatch", msg) for msg in Layout(page).problems(tree)]
     speech = None
@@ -45,6 +58,10 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
             problems.append(("low_confidence", f"the words {speech!r} read back as a different expression"))
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
+    problems += _check_signs(page, tree)
+    problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
+    if speech and re.search(r"\b(s i n|c o s|t a n|l o g)\b", speech):
+        problems.append(("low_confidence", "a function name was split into letters"))
     if not problems:
         return CheckResult("ok", None, [], speech)
     order = ["unknown_symbol", "glyph_unused", "layout_mismatch", "low_confidence"]
@@ -103,6 +120,141 @@ def _check_glyph_use(page: PageContent, glyph_list: list[int], line_list: list[i
     return out
 
 
+def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
+                 bbox: Box) -> list[tuple[str, str]]:
+    """A number, letter or sign touching the region from outside means part of the expression was left behind:
+    "2(3x + 1)" must not be read when the page says "-2(3x + 1)"."""
+    inside, out = set(glyph_list), []
+    size = max((page.glyphs[i].size for i in glyph_list), default=12.0)
+    first = min(glyph_list, key=lambda i: vbox(page.glyphs[i]).x0, default=0)
+    for g in page.glyphs:
+        if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
+            continue
+        b = vbox(g)
+        if b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= b.y0 - bbox.y1 <= OVER_GAP * size and \
+                (g.ch is None or not g.ch.isalnum() and g.ch not in ".,;:?!'\"()"):
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right over the expression, like a repeating bar"))
+            continue
+        if not g.ch or not (g.ch.isalnum() or g.ch in EDGE_SIGNS):
+            continue
+        if g.ch.isupper() and glyph_list and page.glyphs[first].ch == "(" and b.cx < bbox.x0:
+            continue                       # the name of a point: the A in A(-4, 8) is read before it
+        side = max(b.x0 - bbox.x1, bbox.x0 - b.x1)
+        stacked = max(b.y0 - bbox.y1, bbox.y0 - b.y1)
+        if g.ch.isdigit() and b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and 0 <= b.y0 - bbox.y1 <= 0.45 * size:
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right on top, like a column of numbers"))
+        elif bbox.y0 <= b.cy <= bbox.y1 and -0.1 * size <= side <= EDGE_GAP * size or \
+                b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= stacked <= EDGE_GAP * g.size:
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) touches the expression but is not part of it"))
+    for k, ln in enumerate(page.lines):
+        x0, y0, x1, _ = ln.bbox
+        if ln.visible and ln.kind == "hbar" and k not in used_lines and x0 >= bbox.x0 - 1 and x1 <= bbox.x1 + 1 \
+                and 0 <= y0 - bbox.y1 + 0.1 * size <= OVER_GAP * size:
+            out.append(("glyph_unused", f"line {k} sits right over the expression, like a repeating bar"))
+    return out
+
+
+def _row_neighbours(page: PageContent, inside: set[int], bbox: Box, size: float) -> tuple[list, list]:
+    """Visible marks on the region's row within reach, nearest first: (left side, right side)."""
+    left, right = [], []
+    mid = (bbox.y0 + bbox.y1) / 2
+    for g in page.glyphs:
+        if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
+            continue
+        b = vbox(g)
+        if min(b.y1, bbox.y1) - max(b.y0, bbox.y0) < 0.1 * size and not b.y0 <= mid <= b.y1:
+            continue
+        if -0.2 * size <= bbox.x0 - b.x1 <= REACH * size:
+            left.append((bbox.x0 - b.x1, g))
+        elif -0.2 * size <= b.x0 - bbox.x1 <= REACH * size:
+            right.append((b.x0 - bbox.x1, g))
+    return [g for _, g in sorted(left, key=lambda t: t[0])], [g for _, g in sorted(right, key=lambda t: t[0])]
+
+
+def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box) -> list[tuple[str, str]]:
+    """The region is a whole expression: brackets pair up, no sign is left hanging at an end, and the next mark on
+    the row is not a sign that would carry the expression on."""
+    if not glyph_list:
+        return []
+    marks = sorted((page.glyphs[i] for i in glyph_list), key=lambda g: vbox(g).x0)
+    text = [g.ch or "" for g in marks]
+    size = max(g.size for g in marks)
+    one_line = max(g.origin[1] for g in marks) - min(g.origin[1] for g in marks) < 0.1 * size
+    out = []
+    if sum(c in "([{" for c in text) != sum(c in ")]}" for c in text):
+        out.append(("glyph_unused", "a bracket has no partner in the region"))
+    if text[0] in JOINERS:
+        out.append(("glyph_unused", f"the region starts with {text[0]!r}, so something before it is missing"))
+    if text[-1] in JOINERS | {"+", "-", "\u2212", "/"}:
+        out.append(("glyph_unused", f"the region ends with {text[-1]!r}, so something after it is missing"))
+    if any(a.ch in RELATIONS and b.ch in RELATIONS and vbox(b).x0 - vbox(a).x1 > 0.2 * size
+           for a, b in zip(marks, marks[1:]) if a.ch and b.ch):
+        out.append(("glyph_unused", "two signs in a row with nothing between them"))
+    if any(a in JOINERS and b in JOINERS and a + b not in ("<=", ">=") for a, b in zip(text, text[1:])
+           if one_line):
+        out.append(("glyph_unused", "two signs in a row with nothing between them"))
+    left, right = _row_neighbours(page, set(glyph_list), bbox, size)
+    for side, near in (("before", left), ("after", right)):
+        if not near:
+            continue
+        g, then = near[0], near[1] if len(near) > 1 else None
+        ch = g.ch or "\ufffd"
+        carries = ch in CARRY_ON or ch in "?_" and side == "before" or "\ue000" <= ch <= "\uf8ff" or ch == "\ufffd"
+        if ch in "-\u2013" and side == "after" and then is not None and (then.ch or "").isalpha():
+            carries = False                                   # "1/2-pound"
+        if ch in "([{" and side == "after" or ch in ")]}" and side == "before":
+            carries = vbox(g).x0 - bbox.x1 < 0.12 * size if side == "after" else bbox.x0 - vbox(g).x1 < 0.12 * size
+        if ch == ":" and then is not None:
+            carries = (then.ch or "").isdigit()               # a ratio, not "Solve: 3x"
+        elif ch == ":":
+            carries = True
+        if side == "before" and "".join(h.ch or " " for h in reversed(near[:3])).strip().lower() in FUNCTION_NAMES:
+            carries = True
+        if side == "after" and ch.isalpha() and vbox(g).x0 - bbox.x1 < 0.3 * size:
+            word = _word_from(page, g, +1)                    # the bh in "1/2 bh"
+            carries = len(word) < 3 and word.lower() not in WHOLE_WORDS | ORDINALS and word not in "aAI"
+        if side == "before" and ch.isalpha() and text[0].isdigit() and any(c in RELATIONS for c in text):
+            carries = _word_from(page, g, -1).lower() == "of"      # "3/4 of 12 = 9" is not "12 = 9"
+        if ch.isdigit() and side == "before":
+            base = page.glyphs[marks[0].i]
+            carries = abs(g.origin[1] - base.origin[1]) > TOL_ROW * size and g.size < 0.93 * size      # log base 2
+        if carries:
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) right {side} the expression would carry it on"))
+    return out
+
+
+def _word_from(page: PageContent, g, step: int) -> str:
+    """The word that starts (step 1) or ends (step -1) with this letter, following the file's own order."""
+    word, i = g.ch, page.glyphs.index(g)
+    while 0 <= i + step < len(page.glyphs):
+        a, b = page.glyphs[i], page.glyphs[i + step]
+        first, last = (a, b) if step > 0 else (b, a)
+        if not (b.ch or "").isalpha() or abs(a.origin[1] - b.origin[1]) > 0.1 * a.size or \
+                not -0.3 * a.size < vbox(last).x0 - vbox(first).x1 < 0.2 * a.size:
+            break
+        word = word + b.ch if step > 0 else b.ch + word
+        i += step
+    return word
+
+
+def _check_shapes(page: PageContent, used_lines: set[int], bbox: Box) -> list[tuple[str, str]]:
+    """A picture or drawn shape in or right beside the expression may be a letter, a blank or a strike-through that
+    nothing can read, so the words would leave it out."""
+    out = []
+    size = max(bbox.y1 - bbox.y0, 6.0)
+    shapes = [(f"{ln.kind} {k}", Box(*ln.bbox)) for k, ln in enumerate(page.lines)
+              if ln.visible and ln.kind != "hbar" and k not in used_lines]
+    shapes += [(f"picture {k}", Box(*im.bbox)) for k, im in enumerate(page.images)]
+    reach = 0.5 * min(size, 14.0)
+    for name, b in shapes:
+        around = b.x0 <= bbox.x0 and b.x1 >= bbox.x1 and b.y0 <= bbox.y0 + 1 and b.y1 >= bbox.y1 - 1
+        if around or b.y1 - b.y0 > 4 * size or b.w > 8 * size:
+            continue                                          # a box drawn around it, or a border or a graph
+        if b.x1 >= bbox.x0 - reach and b.x0 <= bbox.x1 + reach and bbox.y0 - 0.5 <= b.cy <= bbox.y1 + 0.5:
+            out.append(("unknown_symbol", f"{name} is drawn in or beside the expression and cannot be read"))
+    return out
+
+
 def _root_bars(page: PageContent, tree: dict) -> set[int]:
     out = set()
     for n in _walk(tree):
@@ -111,6 +263,85 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
                 if [round(v, 2) for v in ln.bbox] == [round(v, 2) for v in n["bar"]]:
                     out.add(k)
     return out
+
+
+UNITS = set(UNIT_WORDS)
+NEXT_TO_FACTORIAL = set("=+-\u2212\u00d7\u00f7<>\u2264\u2265\u2260)]}")
+
+
+def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """Marks that mean one thing in math and another in a sentence. "5!" is a factorial only with a sign after it
+    ("5! = 120"); "x!=3" is a typed "not equal". "1:2" is a ratio; "3:45" could be a time. "12 cm" must keep the cm
+    together so it is said "twelve centimeters", not "twelve c m"."""
+    out = []
+    for kids in _sequences(tree):
+        for k, c in enumerate(kids):
+            prev = kids[k - 1] if k else None
+            after = kids[k + 1] if k + 1 < len(kids) else None
+            if c["t"] == "id" and prev is not None and prev["t"] == "num" and after is not None and \
+                    after["t"] == "id" and (c["v"] + after["v"]).lower() in UNITS:
+                out.append(("low_confidence", f"{c['v']}{after['v']} after a number is a unit said as two letters"))
+            if c["t"] != "op" or c["v"] not in "!:" or len(c["v"]) != 1:
+                continue
+            if c["v"] == "!":
+                if prev is None or not (prev["t"] in ("num", "id", "sup") or _is_op(prev, ")")) or \
+                        _gap(page, prev, c) > 0.15 * _size(page, c):
+                    out.append(("low_confidence", "a ! that does not sit right after a number"))
+                elif after is None or after["t"] != "op" or after["v"] not in NEXT_TO_FACTORIAL:
+                    out.append(("low_confidence", "a ! at the end could be an exclamation mark, not a factorial"))
+                elif after["v"] == "=" and _gap(page, c, after) < 0.15 * _size(page, c):
+                    out.append(("low_confidence", "!= could be a typed 'is not equal to'"))
+                continue
+            if prev is None or after is None or prev["t"] not in ("num", "id") or after["t"] not in ("num", "id"):
+                out.append(("low_confidence", "a colon that is not between two numbers is not a ratio"))
+            elif after["t"] == "num" and len(after["v"]) == 2 and after["v"].isdigit() and int(after["v"]) < 60 \
+                    and prev["t"] == "num" and len(prev["v"]) <= 2:
+                out.append(("low_confidence", f"{prev['v']}:{after['v']} could be a time of day, not a ratio"))
+    return out
+
+
+def _sequences(tree: dict):
+    """Every run of side-by-side parts: each row's items, and each part that stands alone (a numerator "5!")."""
+    if tree["t"] != "row":
+        yield [tree]
+    for n in _walk(tree):
+        if n["t"] == "row":
+            yield n["c"]
+        else:
+            yield from ([c] for c in children(n) if c["t"] != "row")
+
+
+def _is_op(node: dict, v: str) -> bool:
+    return node["t"] == "op" and node["v"] == v
+
+
+def _gap(page: PageContent, a: dict, b: dict) -> float:
+    ga, gb = glyph_ids(a), glyph_ids(b)
+    if not ga or not gb:
+        return 0.0
+    return min(vbox(page.glyphs[i]).x0 for i in gb) - max(vbox(page.glyphs[i]).x1 for i in ga)
+
+
+def _size(page: PageContent, node: dict) -> float:
+    return max((page.glyphs[i].size for i in glyph_ids(node)), default=12.0)
+
+
+def _check_after_roots(tree: dict) -> list[str]:
+    """A number right after a root ("square root of sixteen" then "4") is almost never real math: more likely the
+    top line is just too short. A typed top line (dashes) is never exact, so nothing may follow it but a sign."""
+    out = []
+    for n in _walk(tree):
+        kids = n.get("c") if n["t"] == "row" else None
+        for a, b in zip(kids or [], (kids or [])[1:]):
+            if a["t"] != "root" or (b["t"] == "op" and b["v"] not in "([{|"):
+                continue
+            if b["t"] == "num" or len(a["g"]) > 1:
+                out.append("something sits right after a root; its top line may be too short")
+    return out
+
+
+def _typed_root_rules(tree: dict) -> set[int]:
+    return {i for n in _walk(tree) if n["t"] == "root" for i in n["g"][1:]}
 
 
 def _walk(node: dict):
@@ -213,8 +444,27 @@ class Layout:
                 out.append(f"fraction {side} is not centred on its bar")
         return out
 
+    def _caret(self, node: dict) -> list[str]:
+        """A power typed with a caret, "x^2": base, caret and power side by side on one line."""
+        parts = [self.box(node["b"]), vbox(self.page.glyphs[node["g"][0]]), self.box(node["e"])]
+        size = self.size(node["b"])
+        out = []
+        for a, b in zip(parts, parts[1:]):
+            if not -TOL_OVERLAP * size <= b.x0 - a.x1 <= 0.3 * size:
+                out.append("a typed power is not written as base, caret and power side by side")
+        if abs(self.baseline(node["e"]) - self.baseline(node["b"])) > TOL_ROW * size:
+            out.append("a typed power is not on its base's line")
+        return out
+
     def _script(self, node: dict, script: dict, up: bool) -> list[str]:
+        if up and node.get("g"):
+            return self._caret(node)
         base = node["b"]
+        raised = "".join(self.page.glyphs[i].ch or "" for i in glyph_ids(script)).lower()
+        if up and base["t"] == "num" and raised in ("o", "th", "st", "nd", "rd"):
+            return ["a small raised letter after a number is a degree sign or an ending like 5th, not a power"]
+        if base["t"] == "op":
+            return [f"a power or subscript hangs on the sign {base['v']!r}"]
         bsize, ssize = self.size(base), self.size(script)
         out = []
         if ssize > SUP_RATIO * bsize + 0.01:
@@ -272,6 +522,6 @@ class Layout:
                 cb = self.box(c)
                 if not cb.y0 - TOL_V * size <= base + 0.3 * size <= cb.y1 + TOL_V * size:
                     out.append("fraction is not level with the rest of its line")
-            elif abs(self.baseline(c) - base) > TOL_V * size:
+            elif abs(self.baseline(c) - base) > (TOL_ROW if c["t"] in LEAF_TYPES else TOL_V) * size:
                 out.append(f"row item not on the line's baseline (off by {self.baseline(c) - base:.1f} pt)")
         return out

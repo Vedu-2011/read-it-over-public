@@ -14,6 +14,8 @@ fraction_style="over" gives the Massachusetts answer-key wording ("seven over fo
 """
 from __future__ import annotations
 
+import re
+
 from .tree import OP_CANON, canonical, children, leaf, row
 
 ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
@@ -25,12 +27,21 @@ OP_WORDS = {
     "+": "plus", "\u2212": "minus", "\u00d7": "multiplied by", "\u00f7": "divided by", "=": "equals",
     "<": "is less than", ">": "is greater than", "\u2264": "is less than or equal to",
     "\u2265": "is greater than or equal to", "\u2260": "is not equal to", "(": "open parenthesis",
-    ")": "close parenthesis", "[": "open bracket", "]": "close bracket", ".": "point", "%": "percent",
-    "$": "dollars", "\u00b0": "degrees", ",": "comma",
+    ")": "close parenthesis", "[": "open bracket", "]": "close bracket", "{": "open brace", "}": "close brace", ".": "point", "%": "percent",
+    "$": "dollars", "\u00b0": "degrees", ",": "comma", "\u2192": "maps to", "!": "factorial", ":": "to",
 }
+# Absolute value bars: the same mark opens and closes, so the words say which one it is.
+BAR_OPEN, BAR_CLOSE = "absolute value of", "end absolute value"
 # reading back: longest phrases first; "times" is an accepted synonym of "multiplied by"
-PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op not in ".,"] +
-                    [(["times"], "\u00d7")], key=lambda p: -len(p[0]))
+PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op != "."] +
+                    [(["times"], "\u00d7"), (BAR_OPEN.split(), "|"), (BAR_CLOSE.split(), "|")],
+                    key=lambda p: -len(p[0]))
+# A unit right after a number is said the way a teacher says it: "12 cm" is "twelve centimeters".
+UNIT_WORDS = {"cm": ("centimeter", "centimeters"), "mm": ("millimeter", "millimeters"),
+              "km": ("kilometer", "kilometers"), "kg": ("kilogram", "kilograms"), "mg": ("milligram", "milligrams"),
+              "ml": ("milliliter", "milliliters"), "ft": ("foot", "feet"), "yd": ("yard", "yards"),
+              "mi": ("mile", "miles"), "lb": ("pound", "pounds"), "oz": ("ounce", "ounces")}
+UNIT_BY_WORD = {w: unit for unit, pair in UNIT_WORDS.items() for w in pair}
 
 
 FRACTION_STYLES = ("teacher", "over")
@@ -88,8 +99,13 @@ def _ordinal_parts(node: dict) -> tuple[int, int] | None:
 
 # ------------------------------------------------------------------ numbers
 
+_GROUPED = re.compile(r"\d{1,3}(,\d{3})+(\.\d+)?")
+
+
 def number_words(text: str) -> str:
     """'48' -> 'forty eight', '2.5' -> 'two point five', '1,200' -> 'one thousand two hundred'."""
+    if "," in text and not _GROUPED.fullmatch(text):
+        raise SpeechError(f"not a number: {text!r}")          # "2,1" is two numbers, never "twenty one"
     text = text.replace(",", "")
     if not text or not all(c.isdigit() or c == "." for c in text) or text.count(".") > 1 or text == ".":
         raise SpeechError(f"not a number: {text!r}")
@@ -223,10 +239,7 @@ def _words(node: dict, fo: set[int] | None = None) -> list[str]:
             raise SpeechError(f"no words for symbol {node['v']!r}")
         return OP_WORDS[op].split()
     if t == "row":
-        out: list[str] = []
-        for child in node["c"]:
-            out.extend(_words(child, fo))
-        return out
+        return _row_words(node["c"], fo)
     if t == "frac":
         parts = _ordinal_parts(node) if fo is not None and id(node) not in fo else None
         if parts is not None:
@@ -262,6 +275,53 @@ def _words(node: dict, fo: set[int] | None = None) -> list[str]:
     raise SpeechError(f"unknown node type {t!r}")
 
 
+def _row_words(kids: list[dict], fo: set[int] | None) -> list[str]:
+    out: list[str] = []
+    opened = None                         # index of the absolute value bar that is open
+    for k, child in enumerate(kids):
+        if child["t"] == "op" and child["v"] == "|":
+            if opened is None:
+                if k + 1 >= len(kids) or _is_bar(kids[k + 1]):
+                    raise SpeechError("an absolute value bar with nothing inside")
+                opened = k
+                out += BAR_OPEN.split()
+            else:
+                after = kids[k + 1] if k + 1 < len(kids) else None
+                if after is not None and (after["t"] != "op" or after["v"] in "([{|"):
+                    raise SpeechError("after an absolute value, the next part could be heard as inside it")
+                opened = None
+                out += BAR_CLOSE.split()
+            continue
+        unit = child["v"].lower() if child["t"] == "text" else None
+        if unit in UNIT_WORDS and k and kids[k - 1]["t"] == "num":
+            out.append(UNIT_WORDS[unit][0 if kids[k - 1]["v"] == "1" else 1])
+            continue
+        out.extend(_words(child, fo))
+        after = kids[k + 1] if k + 1 < len(kids) else None
+        if after is not None and (after["t"] != "op" or after["v"] in "([{|"):
+            out.extend(_open_tail(child))
+    if opened is not None:
+        raise SpeechError("an absolute value bar has no partner")
+    return out
+
+
+def _open_tail(node: dict) -> list[str]:
+    """End words for a part that is said with none, when the next part of the row would sound like it is still
+    inside: "square root of sixteen" + "x" needs "end root" so it is not heard as the root of 16x."""
+    t = node["t"]
+    if t == "root" and _plain(node["c"]):
+        return ["end", "root"]
+    if t == "sup" and _plain(node["e"]) and not (node["e"]["t"] == "num" and node["e"]["v"] in ("2", "3")):
+        return ["end", "power"]
+    if t == "sub" and _plain(node["s"]):
+        return ["end", "sub"]
+    return []
+
+
+def _is_bar(node: dict) -> bool:
+    return node["t"] == "op" and node["v"] == "|"
+
+
 def _plain(node: dict) -> bool:
     return node["t"] in ("num", "id")
 
@@ -288,6 +348,7 @@ class _Parser:
     def __init__(self, words: list[str]):
         self.w = words
         self.k = 0
+        self.waiting: list[tuple[str, ...]] = []
 
     def peek(self, n: int = 1) -> list[str]:
         return self.w[self.k:self.k + n]
@@ -346,8 +407,12 @@ class _Parser:
         """A longer run closed by an end marker if there is one, else a single atom."""
         save = self.k
         if self._find(end, save) is not None:
+            self.waiting.append(end)
             inner = self.row(stop={end})
-            if self.take(*end) and not _plain(inner):
+            self.waiting.pop()
+            # a plain part closed right away ("to the power of twelve end power") is fine, unless an outer part
+            # is waiting for the same end words: then which one closes is not clear, so read it the old way
+            if self.take(*end) and (not _plain(inner) or end not in self.waiting):
                 return inner
             self.k = save
         return self.atom()
@@ -422,4 +487,6 @@ class _Parser:
                 return leaf("op", op, [])
         word = self.w[self.k]
         self.k += 1
+        if word in UNIT_BY_WORD:
+            return leaf("text", UNIT_BY_WORD[word], [])
         return leaf("id" if len(word) == 1 else "text", word, [])

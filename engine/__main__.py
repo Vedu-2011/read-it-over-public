@@ -23,6 +23,10 @@ def main(argv: list[str] | None = None) -> int:
     for cmd in (f, r):
         cmd.add_argument("--fraction-style", choices=["teacher", "over"], default="teacher",
                          help='"teacher" says 3/4 as "three fourths" (default); "over" says "three over four"')
+        cmd.add_argument("--finder", choices=["rules", "trained", "both"], default="both",
+                         help='how to find the math: position rules, the trained finder, or both (default)')
+        cmd.add_argument("--mode", choices=["rules", "model"], default="rules",
+                         help='"rules" builds trees by hand-written rules (default); "model" uses the trained model')
     args = ap.parse_args(argv)
 
     src = Path(args.pdf)
@@ -32,7 +36,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Could not open {src}: {err.strerror}", file=sys.stderr)
         return 2
     try:
-        readings = read(data, doc=src.name, fraction_style=args.fraction_style)
+        readings = read(data, doc=src.name, fraction_style=args.fraction_style, mode=args.mode,
+                        finder=args.finder)
     except Exception as err:   # a broken or unusual PDF: say so plainly instead of a stack trace
         print(f"Could not read the PDF {src.name}: {err}", file=sys.stderr)
         return 2

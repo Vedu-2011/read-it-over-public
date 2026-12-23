@@ -1,0 +1,44 @@
+{
+ "pyodide": "314.0.8, numpy 2.4.6, pypdf 7.4.2",
+ "where": "headless Chrome in a Linux cloud container, files served from the same machine",
+ "same_output_as_desktop_python": true,
+ "load_s": 1.855,
+ "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "import": 1.1369000000000002,
+ "ny2023g3": {
+  "read": 4.05,
+  "fix": 0.99,
+  "n": 31,
+  "ok": 31,
+  "one_page": [
+   0.06,
+   0.01,
+   0.19,
+   0.09,
+   0.07,
+   0.05,
+   0.06,
+   0.04
+  ],
+  "sha_read": "eee623ca99b49862",
+  "sha_fixed": "a0b29f9c0104d58a"
+ },
+ "ny2023g8": {
+  "read": 6.05,
+  "fix": 1.9,
+  "n": 33,
+  "ok": 30,
+  "one_page": [
+   0.1,
+   0.15,
+   0.09,
+   0.4,
+   0.08,
+   0.11,
+   0.39,
+   0.07
+  ],
+  "sha_read": "8ed4cc5484fae7c8",
+  "sha_fixed": "6c8d652a276bc759"
+ }
+}

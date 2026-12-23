@@ -7,6 +7,7 @@ the engine never guesses a character.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, DictionaryObject, StreamObject
@@ -211,10 +212,20 @@ def _hex_to_int(token: bytes) -> int:
 
 def _utf16(token: bytes) -> str:
     raw = bytes.fromhex(re.sub(rb"\s", b"", token).decode("ascii"))
+    if len(raw) == 4 and 0xDC <= raw[0] <= 0xDF and 0xD8 <= raw[2] <= 0xDB:
+        # Some real files (New York's 2023 tests) store the two halves of a math letter the wrong way round, so every
+        # x and y reads as nothing. The halves say which one goes first, so the letter can be put back safely.
+        raw = raw[2:] + raw[:2]
     try:
-        return raw.decode("utf-16-be")
+        return _plain_letter(raw.decode("utf-16-be"))
     except UnicodeDecodeError:
         return ""
+
+
+def _plain_letter(text: str) -> str:
+    """Math italic, bold or script letters and digits as ordinary ones: the letter is what gets said, not its style."""
+    return "".join(unicodedata.normalize("NFKC", c) if "\U0001d400" <= c <= "\U0001d7ff" or c in "\u210e\u2113" else c
+                   for c in text)
 
 
 def _parse_to_unicode(stream_ref) -> dict[int, str]:

@@ -44,3 +44,39 @@ pypdf's writer saves files as `%PDF-1.3` unless told otherwise. The original is 
 - Memory use in the browser.
 - Running the site offline: Pyodide currently comes from a CDN. To promise "your file stays on this computer",
   the site should host Pyodide + wheels itself, and the network tab should show only those files and no PDF upload.
+
+## Whole engine in the browser (fh1, job 020, Tue Dec 22 2026)
+**Answer: yes, the whole engine runs.** Not just pypdf now: `engine.reader.read` + `engine.fix.fix` run in Pyodide
+in headless Chromium on the New York 2023 Grade 3 file, in rules mode and in model mode. The model weights
+(`engine/model/relations.json`, 59 KB) load there.
+
+- Page: `engine/browser_check/engine.html`. Driver: `node engine/browser_check/engine_run.mjs <in.pdf> <out-dir> <info.json>`.
+  It copies the run-time package only (16 files, 206 KB: `engine/*.py` + `engine/model/*.json`) into Pyodide's file
+  system, then reads and fixes the file once per mode.
+- Raw numbers: `docs/evidence/browser-engine-run1.json`, `-run2.json` (both runs below).
+
+| | run 1 | run 2 |
+|---|---|---|
+| Pyodide core load | 1.35 s | 1.45 s |
+| numpy + micropip + pypdf | 0.98 s | 0.78 s |
+| Import engine | 0.16 s | 0.16 s |
+| Load model weights | 0.002 s | 0.002 s |
+| Rules mode: read / fix | 2.95 s / 0.63 s | 2.93 s / 0.62 s |
+| Model mode: read / fix | 2.97 s / 0.65 s | 3.01 s / 0.65 s |
+| Total, page open → both fixed files ready | 10.22 s | 10.14 s |
+| Downloaded (Pyodide + wheels, CDN) | 9.77 MB in 10 files | 9.77 MB |
+
+The Pyodide load is much faster than in job 010's runs because the CDN files were already warm; a cold first visit
+took 8–11 s for the core in job 010. On the Mac (CPython 3.12) the same `engine fix` takes about 1.4 s, so Pyodide is
+roughly 2.5× slower for the engine itself.
+
+Checks:
+- Both browser outputs are **byte-identical** to the Mac's `python -m engine fix` output (`cmp`), in both modes.
+- 22 readings, 22 ok, 22 formulas tagged, 0 skipped, in both modes. The spoken words match the Mac's `engine read` for every
+  reading (e.g. "one fourth", "two eighths", "two fourths").
+- On this file the model and the rules build the same trees, so the two fixed files are the same bytes too.
+- Pixels: 29 of 29 pages identical to the original at 150 dpi (`engine.dev.compare_pixels`). `qpdf --check`: no errors.
+- The Mac rules-mode report is the same as the step-1 evidence (`docs/evidence/fix-ny2023g3-report.json`), so the reader
+  change for model mode did not change the default output.
+
+Still not checked: Firefox and Safari, memory use, a cold-cache phone, and self-hosting Pyodide (it still comes from the CDN).

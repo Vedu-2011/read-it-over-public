@@ -21,6 +21,7 @@ IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 THIN_MAX = 2.0          # a bar is at most this thick (points)
 BAR_MIN_LENGTH = 3.0    # and at least this long
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
+FAINT = 0.05            # paint fainter than this cannot be seen (hidden machine-read text uses 0)
 MAX_FORM_DEPTH = 8
 
 
@@ -79,7 +80,8 @@ class Glyph:
 
 @dataclass(frozen=True)
 class Line:
-    kind: str          # "hbar" (thin, horizontal), "vbar", "bar" (thin, slanted), "path" (small stroked polyline)
+    kind: str          # "hbar" (thin, horizontal), "vbar", "bar" (thin, slanted), "path" (small stroked polyline),
+                       # "shape" (any other small painted area, such as a \u03c0 drawn as an outline)
     bbox: tuple[float, float, float, float]
     thickness: float
     points: tuple[tuple[float, float], ...]
@@ -132,6 +134,8 @@ class _GState:
     stroke_white: bool = False
     fill_cs: str = "DeviceGray"
     stroke_cs: str = "DeviceGray"
+    fill_alpha: float = 1.0
+    stroke_alpha: float = 1.0
 
     def copy(self) -> "_GState":
         return _GState(**self.__dict__)
@@ -249,6 +253,8 @@ class _Walker:
                     gs = stack.pop()
             elif op == b"cm":
                 gs.ctm = mul(tuple(_num(v) for v in operands), gs.ctm)
+            elif op == b"gs":
+                self._ext_gstate(operands[0], resources, gs)
             elif op == b"w":
                 gs.line_width = _num(operands[0])
             elif op == b"cs":
@@ -343,6 +349,18 @@ class _Walker:
                 self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
 
     # ------------------------------------------------------------ helpers
+    @staticmethod
+    def _ext_gstate(name, resources, gs: _GState) -> None:
+        states = resources.get("/ExtGState") if resources is not None else None
+        state = states.get_object().get(name) if states is not None else None
+        if state is None:
+            return
+        state = state.get_object()
+        if "/ca" in state:
+            gs.fill_alpha = _num(state["/ca"])
+        if "/CA" in state:
+            gs.stroke_alpha = _num(state["/CA"])
+
     def _mcid(self, operands, resources) -> int | None:
         if len(operands) < 2:
             return None
@@ -360,7 +378,7 @@ class _Walker:
             return tm
         data = _string_bytes(string)
         size, th = gs.font_size, gs.h_scale
-        visible = gs.render_mode not in (3, 7) and not gs.fill_white
+        visible = gs.render_mode not in (3, 7) and not gs.fill_white and gs.fill_alpha > FAINT
         for char_no, gc in enumerate(font.decode(data)):
             trm = mul(mul((size * th, 0, 0, size, 0, gs.rise), tm), gs.ctm)
             if gc.box is not None:
@@ -414,7 +432,8 @@ class _Walker:
         if stroked:
             x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2
         w, h = x1 - x0, y1 - y0
-        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white))
+        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white)) and \
+            (gs.fill_alpha if filled else gs.stroke_alpha) > FAINT
         kind = None
         if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
             kind, thickness = "hbar", h
@@ -425,6 +444,8 @@ class _Walker:
                 kind, thickness = "bar", pen
             else:
                 kind, thickness = "path", pen
+        if kind is None and max(w, h) <= SMALL_PATH_MAX and min(w, h) > 0:
+            kind, thickness = "shape", min(w, h)     # a letter or sign drawn as a shape: nothing can read it, but it is there
         if kind is None:
             return
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
