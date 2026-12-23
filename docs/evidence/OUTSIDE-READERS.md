@@ -20,10 +20,11 @@ veraPDF rules count a little higher in three files (see Warnings). The drawing c
 all 2,335 pages.
 
 **Second engine (`tagged` at 4d91bfd, which also writes into pages the publisher tagged):** 13,743 readings written
-in 35 files; pdf.js finds 13,606 (12,963 + 643), PDFium and Apple 13,548. The extra nos are the same 84 "fix moved
-it" readings, and 18 on publisher-tagged pages where the fixed tag tree reads the same words in the same order as the
-publisher's on all 352 pages it wrote into (the page-position test cannot judge those). One real finding: on
-ma2022g7 p6 a Formula took the page header "Session 1" in with the equation, so its Alt hides it (Table 2).
+in 35 files; pdf.js finds 13,606 (12,963 + 643), PDFium and Apple 13,548. The nos have the same causes as Table 1
+(the same 84 "fix moved it" readings among them), plus 18 on publisher-tagged pages where the fixed tag tree reads
+the same words in the same order as the publisher's on all 352 pages it wrote into (the page-position test cannot
+judge those). One real finding: on ma2022g7 p6 a Formula took the page header "Session 1" in with the equation, so
+its Alt hides it (Table 2).
 
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
@@ -189,7 +190,8 @@ Compared before and after for all 51 files:
   fix wrote no formula into these files, but it sets /MarkInfo /Marked from false to true, and Chromium uses a file's
   tags only when that is true. The publisher's Figure tags and their Alt are the same before and after (pdf.js); the
   fix only adds tags for pages 1 and 2. Setting the flag on a file whose pages are now all tagged is right (veraPDF
-  rule 6.2-1 goes away), but it is a change that reaches the accessibility tree, so it is listed here. Those 16 pages are the only Chromium text changes outside the 8 files.
+  rule 6.2-1 goes away), but it is a change that reaches the accessibility tree, so it is listed here. The tool checks every page in full: these 16 Chromium pages are the only PDFium or Chromium page text that
+  changed on a page where no text array was cut.
 - **Drawing commands: no glyph moved, added or lost on any of the 2,335 pages.** With the tag marks left out, 2,053
   pages are exactly the same. On the other 282 (all in the 8 files the fix wrote into) the fix cut a text-drawing
   array (`TJ`) into two or three pieces at a formula's edge so each piece can sit in its own mark: wallace p51
@@ -333,6 +335,11 @@ The NY, orcca and wallace rows are the same as Table 1 (orcca one reading fewer)
   piece that held the equation also held the page header "Session 1" (at x 476 to 549, y 743 to 759), and the
   Formula took the whole piece, so its Alt hides "Session 1". For the engine: cut the publisher's piece to the
   formula's own glyphs.
+- **Four Formulas pdf.js shows one page early.** pdf.js lists four new Formulas on a page where the engine wrote no
+  reading: ma2023g7 p12 (the three Alts of p13's formulas) and umsmp-6ch6 p120 ("six s squared", from p121). In the
+  file each of them points to the right page (`/Pg` is p13 and p121) and its marked content is drawn on that page.
+  Their parent list item runs across two pages, and pdf.js lists every kid of such a parent on both pages. The
+  reader is at fault, not the file; on their own pages all four are found once and in place.
 - Also seen, harmless: in the 27 publisher-tagged files, 1,415 of the 2,581 Formulas pdf.js lists are followed by
   an empty text item, the empty leftover of the cut piece.
 
@@ -376,5 +383,6 @@ own tags, and veraPDF finds no Alt-language failure in them, so the Formulas pro
   and it exits with an error, comparing nothing, if any reader fails.
 - Table 2's word-order check on publisher-tagged pages uses pdf.js only, counts each page as a whole, and leaves
   out spaces; it says the same words come in the same order, not that each word sits in the same tag as before.
-- Table 1 is for engine/ as in `next` at e54176a, Table 2 for `tagged` at 4d91bfd. `next` has moved on since; rerun the command on it to
-  update them.
+- Table 1 is for engine/ as in `next` at e54176a, Table 2 for `tagged` at 4d91bfd (the commit its handoff names).
+  Both branches have moved on since (`tagged` has 76550cb and 2844870, which change engine/); rerun the command with
+  `--engine <commit>` to update them.

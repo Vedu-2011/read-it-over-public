@@ -1,4 +1,4 @@
-Engine 9e8353734fe8407947e464383d873e374327f3f8 (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
+Engine 8d20e982a94269e4e0fef47b7422160e51c7b71d (worktree; engine/ git tree 2003ebb4e6d268ad7239872cddf3ce29da7b0f19), 51 practice files.
 
 Sure readings: 15197. Written into the fixed files: 11466. Not written on purpose: 3731 (page_already_tagged).
 
@@ -77,6 +77,10 @@ Why each no (place failures):
 Pages the publisher had already tagged that the fix wrote a formula on: 0; the fixed tag tree holds the same words in the same order (pdf.js): 0.
 
 Formulas holding more letters than the engine read (other words hidden behind the Alt): 0.
+
+New Formulas pdf.js lists on a page with no written reading for their words: 0.
+
+PDFium or Chromium page text that changed on a page where no text array was cut: umsmp-8ch1 Chrome accessibility tree [26, 29, 34, 39, 40, 41, 42, 43, 45, 47, 49, 62, 63, 65, 66]; umsmp-8ch7 Chrome accessibility tree [30]
 
 Every no and cannot tell (tag readers):
 
