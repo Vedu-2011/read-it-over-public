@@ -1,0 +1,30 @@
+"""A wording-tolerant comparison on top of bench.normalize (benchmark and training only, never the product).
+
+bench.normalize is the official scorer (fh3's). It treats a few pairs of phrases that mean the same thing as
+different. This layer adds ONLY these equivalences, applied the same way to labels and to every method:
+  "left/right parenthesis" = "open/close parenthesis"
+  "seven and one over two" = "seven one over two"        (the word "and" is dropped; it only joins mixed numbers)
+  any ordinal fraction ("three twelfths", "one hundredth") = "<top> over <bottom>"
+It never drops "end root", "end power" or similar words, since those change which marks belong together.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+from engine.speech import ORDINAL_WORDS, number_words
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from bench.normalize import normalize_speech  # noqa: E402
+
+_ORD = re.compile(r"\b(" + "|".join(sorted(ORDINAL_WORDS, key=len, reverse=True)) + r")\b")
+
+
+def tolerant(speech: str) -> str:
+    text = normalize_speech(speech)
+    text = re.sub(r"\bleft parenthesis\b", "open parenthesis", text)
+    text = re.sub(r"\bright parenthesis\b", "close parenthesis", text)
+    text = re.sub(r"\band\b", " ", text)
+    text = _ORD.sub(lambda m: "over " + number_words(str(ORDINAL_WORDS[m[1]][0])), text)
+    return " ".join(text.split())
