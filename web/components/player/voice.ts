@@ -13,6 +13,8 @@ export interface Cursor extends Spot {
 export interface ReaderEvents {
   onWord: (c: Cursor) => void;
   onEnd: () => void;
+  /** the voice never started: the words keep lighting up on a timer, without sound */
+  onSilent?: () => void;
 }
 
 const MS_PER_CHAR = 58;
@@ -22,10 +24,11 @@ const START_WAIT_MS = 1100; // voice never started by then: use the timer for th
 const BOUNDARY_WAIT_MS = 650; // voice started but sends no word events: step words on a timer until it ends
 const RATE = 0.95;
 
-let deadVoice = false; // once the voice fails to start, later lines go straight to the timer
+const MAX_MISSED_STARTS = 2; // a voice that fails to start this many plays in a row is treated as missing
+let missedStarts = 0;
 
 function canSpeak(): boolean {
-  return !deadVoice && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  return missedStarts < MAX_MISSED_STARTS && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 }
 
 function pickVoice(): SpeechSynthesisVoice | null {
@@ -59,6 +62,7 @@ let alive: SpeechSynthesisUtterance[] = []; // kept so the browser cannot collec
 /** Plays from `spot` to the end. Returns stop(). */
 export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => void {
   let stopped = false;
+  let silentPlay = false; // the voice missed its start in this play: the rest of this play runs on the timer
   let timers: ReturnType<typeof setTimeout>[] = [];
   const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => !stopped && fn(), ms));
   const clearTimers = () => {
@@ -108,7 +112,7 @@ export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => voi
     };
 
     show(0);
-    if (!canSpeak()) return onTimer();
+    if (silentPlay || !canSpeak()) return onTimer();
 
     const synth = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
@@ -120,6 +124,7 @@ export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => voi
     let sawBoundary = false;
     u.onstart = () => {
       started = true;
+      missedStarts = 0;
       later(() => {
         if (!sawBoundary) stepWords(1);
       }, BOUNDARY_WAIT_MS);
@@ -140,8 +145,12 @@ export function readFrom(lines: Line[], spot: Spot, ev: ReaderEvents): () => voi
     synth.speak(u);
     later(() => {
       if (started || done) return;
-      deadVoice = true;
+      missedStarts++;
+      silentPlay = true;
+      // detach first: some browsers fire the old line's end on cancel, which would skip ahead
+      u.onstart = u.onboundary = u.onend = u.onerror = null;
       synth.cancel();
+      ev.onSilent?.();
       onTimer();
     }, START_WAIT_MS);
   };

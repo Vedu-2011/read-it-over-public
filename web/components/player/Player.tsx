@@ -51,6 +51,7 @@ const EXPLORE_KEYS: Key[] = [
 ];
 const FIX_DEBOUNCE_MS = 350;
 const SCROLL_MARGIN_PX = 120;
+const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
   return name.replace(/\.pdf$/i, "") || "worksheet";
@@ -109,6 +110,7 @@ export function Player() {
   } | null>(null);
   const [touched, setTouched] = useState(false);
   const [live, setLive] = useState("");
+  const [noVoice, setNoVoice] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [fixed, setFixed] = useState<{
     key: string;
@@ -166,6 +168,10 @@ export function Player() {
     setPlaying(true);
     stopVoice.current = readFrom(lines.current[m], spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
+      onSilent: () => {
+        setNoVoice(true);
+        setLive(NO_VOICE);
+      },
       onEnd: () => {
         stopVoice.current = null;
         setPlaying(false);
@@ -773,6 +779,11 @@ export function Player() {
                 onMode={onMode}
                 caption={caption}
               />
+              {noVoice && (
+                <p className="pl-novoice" data-testid="no-voice">
+                  {NO_VOICE}
+                </p>
+              )}
             </div>
           </aside>
 

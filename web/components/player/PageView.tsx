@@ -78,6 +78,7 @@ function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], draw
   const top = Math.max(0, Math.min(...boxes.map((b) => b.top)));
   const right = Math.min(100, Math.max(...boxes.map((b) => b.left + b.width)));
   const bottom = Math.min(100, Math.max(...boxes.map((b) => b.top + b.height)));
+  if (right - left < 1 || bottom - top < 1) return null;
   if ((right - left) / 100 > CROP_MIN_GAIN && (bottom - top) / 100 > CROP_MIN_GAIN) return null;
   return { left, top, width: right - left, height: bottom - top };
 }
@@ -122,6 +123,8 @@ export function PageView(p: PageViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawnWidth, setDrawnWidth] = useState(0);
   const [crops, setCrops] = useState<Record<string, string>>({});
+  // bumps each time a draw of this page lands on the canvas, so math pictures are cut from real pixels
+  const [drawnVersion, setDrawnVersion] = useState(0);
   const { pdf, info, onDrawn, reduced } = p;
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const itemCount = p.items.length;
@@ -152,7 +155,11 @@ export function PageView(p: PageViewProps) {
     if (!c || !drawnWidth) return;
     let live = true;
     drawPage(pdf, info.n, c, drawnWidth, reduced ? 1 : phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE)
-      .then(() => live && onDrawn?.(info.n))
+      .then(() => {
+        if (!live) return;
+        setDrawnVersion((v) => v + 1);
+        onDrawn?.(info.n);
+      })
       .catch((err) => console.error("Could not draw page", info.n, err));
     return () => {
       live = false;
@@ -162,7 +169,7 @@ export function PageView(p: PageViewProps) {
   // pictures of each expression's marks, so they can lift off the page while they are read
   useEffect(() => {
     const c = canvas.current;
-    if (!c || !drawnWidth) return;
+    if (!c || !drawnVersion) return;
     let live = true;
     const run = () => {
       if (!live || !c.width) return;
@@ -173,13 +180,13 @@ export function PageView(p: PageViewProps) {
       }
       setCrops(out);
     };
-    const t = setTimeout(run, 250);
+    const t = setTimeout(run, 0);
     return () => {
       live = false;
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readingIds, drawnWidth, info]);
+  }, [readingIds, drawnVersion, info]);
 
   const marks = p.items.filter((it) => it.str.trim());
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;

@@ -1281,3 +1281,12 @@ body:has(.pl-open) .site-head {
     line-height: 1.12;
   }
 }
+
+/* the voice never started on this device: say so plainly beside the controls */
+.pl-novoice {
+  margin: 12px 0 0;
+  max-width: 34ch;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--cobalt-ink);
+}

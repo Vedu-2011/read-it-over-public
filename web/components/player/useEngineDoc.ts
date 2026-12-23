@@ -127,6 +127,7 @@ export function useEngineDoc() {
       setCheck(null);
       setReadings(null);
       setBakedReport(null);
+      setStyleBusy(false);
       baked.current = null;
       if (bytes.length > MAX_BYTES) {
         fail({ message: "That file is bigger than 25 MB.", hint: "Try a smaller worksheet, or split the PDF.", offerSample: false });
@@ -140,6 +141,7 @@ export function useEngineDoc() {
       try {
         pdf = await openPdf(bytes);
       } catch (err) {
+        if (id !== run.current) return false;
         const msg = String((err as Error)?.name || err);
         fail(
           msg.includes("Password")
@@ -149,7 +151,16 @@ export function useEngineDoc() {
         return false;
       }
       if (id !== run.current) return false;
-      const [texts, infos] = await Promise.all([pageTexts(pdf), pageInfos(pdf)]);
+      let texts: Awaited<ReturnType<typeof pageTexts>>;
+      let infos: Awaited<ReturnType<typeof pageInfos>>;
+      try {
+        [texts, infos] = await Promise.all([pageTexts(pdf), pageInfos(pdf)]);
+      } catch (err) {
+        if (id !== run.current) return false;
+        console.error("Could not read the PDF's pages", err);
+        fail({ message: "Something in this PDF tripped me up.", hint: "Try saving it again from the program that made it.", offerSample: true });
+        return false;
+      }
       if (id !== run.current) return false;
       const textCount = texts.reduce((n, p) => n + p.items.filter((i) => i.str.trim()).length, 0);
       if (textCount === 0) {
@@ -206,6 +217,7 @@ export function useEngineDoc() {
 
   const reset = useCallback(() => {
     run.current++;
+    setStyleBusy(false);
     setDoc(null);
     setReadings(null);
     setProblem(null);
