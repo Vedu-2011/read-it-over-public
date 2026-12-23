@@ -59,4 +59,7 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Wrong readings fixed: "(2, 1)" was read as one number, "12 squared" gave the power to the 2 only, "1/2-pound" was read
   with a minus, a minus in front could be lost, a dash used as a fraction bar was ignored. The checker now also refuses
   a region that a number, letter or sign touches from outside.
+- A fresh reviewer broke the checker about ten ways. All are closed and tested (`tests/engine/test_check_whole.py`).
+- The held-out 2023 count changed from 1,511 of 1,565 to 1,295 of 1,322 because three formula sheets turned out to be
+  hidden text at zero opacity, which the engine no longer reads.
 - Next: Pyodide run with the finder, roots with a typed top line, a separate one-page timing.

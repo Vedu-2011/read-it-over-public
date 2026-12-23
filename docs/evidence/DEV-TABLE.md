@@ -18,9 +18,9 @@ Read me first:
 | Stored text (the PDF's own text order) | 108/108 = 100.0% [100%–100%] | 32/108 = 29.6% [0%–31%] | 32/108 | 76 |
 | Layout text (pdfminer reading order) | 108/108 = 100.0% [100%–100%] | 32/108 = 29.6% [0%–31%] | 32/108 | 76 |
 | Rules only (no checker, answers everything) | 108/108 = 100.0% [100%–100%] | 60/108 = 55.6% [53%–100%] | 60/108 | 48 |
-| Rules + checker | 103/108 = 95.4% [95%–100%] | 60/103 = 58.3% [56%–100%] | 60/108 | 43 |
+| Rules + checker | 90/108 = 83.3% [83%–100%] | 59/90 = 65.6% [64%–100%] | 59/108 | 31 |
 | Model only (no checker, answers everything) | 104/108 = 96.3% [96%–100%] | 60/104 = 57.7% [56%–100%] | 60/108 | 44 |
-| Model + checker + confidence cut | 86/108 = 79.6% [79%–100%] | 58/86 = 67.4% [65%–100%] | 58/108 | 28 |
+| Model + checker + confidence cut | 79/108 = 73.1% [72%–100%] | 58/79 = 73.4% [72%–100%] | 58/108 | 21 |
 | Engine end to end, rules (finds the math itself) | 90/108 = 83.3% [83%–100%] | 59/90 = 65.6% [64%–100%] | 59/108 | 31 |
 | Engine end to end, model (finds the math itself) | 79/108 = 73.1% [72%–100%] | 58/79 = 73.4% [72%–100%] | 58/108 | 21 |
 
@@ -83,9 +83,9 @@ Read me first:
 | Stored text (the PDF's own text order) | 66/66 = 100.0% [100%–100%] | 27/66 = 40.9% [41%–41%] | 27/66 | 39 |
 | Layout text (pdfminer reading order) | 66/66 = 100.0% [100%–100%] | 27/66 = 40.9% [41%–41%] | 27/66 | 39 |
 | Rules only (no checker, answers everything) | 66/66 = 100.0% [100%–100%] | 34/66 = 51.5% [52%–52%] | 34/66 | 32 |
-| Rules + checker | 61/66 = 92.4% [92%–92%] | 34/61 = 55.7% [56%–56%] | 34/66 | 27 |
+| Rules + checker | 48/66 = 72.7% [73%–73%] | 33/48 = 68.8% [69%–69%] | 33/66 | 15 |
 | Model only (no checker, answers everything) | 65/66 = 98.5% [98%–98%] | 34/65 = 52.3% [52%–52%] | 34/66 | 31 |
-| Model + checker + confidence cut | 52/66 = 78.8% [79%–79%] | 33/52 = 63.5% [63%–63%] | 33/66 | 19 |
+| Model + checker + confidence cut | 45/66 = 68.2% [68%–68%] | 33/45 = 73.3% [73%–73%] | 33/66 | 12 |
 | Engine end to end, rules (finds the math itself) | 48/66 = 72.7% [73%–73%] | 33/48 = 68.8% [69%–69%] | 33/66 | 15 |
 | Engine end to end, model (finds the math itself) | 45/66 = 68.2% [68%–68%] | 33/45 = 73.3% [73%–73%] | 33/66 | 12 |
 
@@ -98,9 +98,9 @@ Read me first:
 | Stored text (the PDF's own text order) | 108/108 = 100.0% [100%–100%] | 36/108 = 33.3% [0%–35%] | 36/108 | 72 |
 | Layout text (pdfminer reading order) | 108/108 = 100.0% [100%–100%] | 36/108 = 33.3% [0%–35%] | 36/108 | 72 |
 | Rules only (no checker, answers everything) | 108/108 = 100.0% [100%–100%] | 91/108 = 84.3% [83%–100%] | 91/108 | 17 |
-| Rules + checker | 103/108 = 95.4% [95%–100%] | 91/103 = 88.3% [88%–100%] | 91/108 | 12 |
+| Rules + checker | 90/108 = 83.3% [83%–100%] | 90/90 = 100.0% [100%–100%] | 90/108 | 0 |
 | Model only (no checker, answers everything) | 104/108 = 96.3% [96%–100%] | 81/104 = 77.9% [77%–100%] | 81/108 | 23 |
-| Model + checker + confidence cut | 86/108 = 79.6% [79%–100%] | 79/86 = 91.9% [91%–100%] | 79/108 | 7 |
+| Model + checker + confidence cut | 79/108 = 73.1% [72%–100%] | 79/79 = 100.0% [100%–100%] | 79/108 | 0 |
 | Engine end to end, rules (finds the math itself) | 90/108 = 83.3% [83%–100%] | 90/90 = 100.0% [100%–100%] | 90/108 | 0 |
 | Engine end to end, model (finds the math itself) | 79/108 = 73.1% [72%–100%] | 79/79 = 100.0% [100%–100%] | 79/108 | 0 |
 
@@ -163,16 +163,16 @@ Read me first:
 | Stored text (the PDF's own text order) | 66/66 = 100.0% [100%–100%] | 31/66 = 47.0% [47%–47%] | 31/66 | 35 |
 | Layout text (pdfminer reading order) | 66/66 = 100.0% [100%–100%] | 31/66 = 47.0% [47%–47%] | 31/66 | 35 |
 | Rules only (no checker, answers everything) | 66/66 = 100.0% [100%–100%] | 49/66 = 74.2% [74%–74%] | 49/66 | 17 |
-| Rules + checker | 61/66 = 92.4% [92%–92%] | 49/61 = 80.3% [80%–80%] | 49/66 | 12 |
+| Rules + checker | 48/66 = 72.7% [73%–73%] | 48/48 = 100.0% [100%–100%] | 48/66 | 0 |
 | Model only (no checker, answers everything) | 65/66 = 98.5% [98%–98%] | 46/65 = 70.8% [71%–71%] | 46/66 | 19 |
-| Model + checker + confidence cut | 52/66 = 78.8% [79%–79%] | 45/52 = 86.5% [87%–87%] | 45/66 | 7 |
+| Model + checker + confidence cut | 45/66 = 68.2% [68%–68%] | 45/45 = 100.0% [100%–100%] | 45/66 | 0 |
 | Engine end to end, rules (finds the math itself) | 48/66 = 72.7% [73%–73%] | 48/48 = 100.0% [100%–100%] | 48/66 | 0 |
 | Engine end to end, model (finds the math itself) | 45/66 = 68.2% [68%–68%] | 45/45 = 100.0% [100%–100%] | 45/66 | 0 |
 
 ## Rules vs model, plainly
 
-- Official scorer, answering everything: rules and model TIE (60 exact each of 108). With the checker: rules 60 exact of 103 answered (43 wrong), model 58 exact of 86 answered (28 wrong).
-- Wording-tolerant, answering everything: the rules WIN (91 vs 81 exact of 108). With the checker: rules 91 exact of 103 answered (12 wrong), model 79 exact of 86 answered (7 wrong).
+- Official scorer, answering everything: rules and model TIE (60 exact each of 108). With the checker: rules 59 exact of 90 answered (31 wrong), model 58 exact of 79 answered (21 wrong).
+- Wording-tolerant, answering everything: the rules WIN (91 vs 81 exact of 108). With the checker: rules 90 exact of 90 answered (0 wrong), model 79 exact of 79 answered (0 wrong).
 
 - These pages were used to find and fix mistakes, so the engine rows are a practice score, not a test score. Only the single frozen run is a test.
 - The labels nobody answers sit on one page (48), the reference sheet: its letters are drawn as shapes with hidden, machine-read text behind them. The engine does not read hidden text.
@@ -185,13 +185,13 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 
 | Cut | Answered | Exact | Wrong |
 |---|---|---|---|
-| 0.0 | 94/108 | 81 | 13 |
-| 0.5 | 89/108 | 81 | 8 |
-| 0.7 | 89/108 | 81 | 8 |
-| 0.8 | 89/108 | 81 | 8 |
-| 0.9 | 89/108 | 81 | 8 |
-| 0.9285 | 86/108 | 79 | 7 |
-| 0.95 | 86/108 | 79 | 7 |
+| 0.0 | 84/108 | 80 | 4 |
+| 0.5 | 80/108 | 80 | 0 |
+| 0.7 | 80/108 | 80 | 0 |
+| 0.8 | 80/108 | 80 | 0 |
+| 0.9 | 80/108 | 80 | 0 |
+| 0.9285 | 79/108 | 79 | 0 |
+| 0.95 | 79/108 | 79 | 0 |
 
 ## Made-up TEST pages (NOT a real-world result)
 
@@ -199,7 +199,7 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 
 | Method | Exact trees | 95% interval (by page) |
 |---|---|---|
-| Rules | 1156/1223 = 94.5% | 93.2%–95.8% |
+| Rules | 1157/1223 = 94.6% | 93.2%–95.9% |
 | Model | 1193/1223 = 97.5% | 96.5%–98.4% |
-| Model + checker: answered | 1147/1223 = 93.8% | 92.4%–95.1% |
-| Model + checker: exact of answered | 1147/1147 = 100.0% | 100.0%–100.0% |
+| Model + checker: answered | 1145/1223 = 93.6% | 92.2%–94.9% |
+| Model + checker: exact of answered | 1145/1145 = 100.0% | 100.0%–100.0% |

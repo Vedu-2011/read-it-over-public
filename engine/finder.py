@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .glyphs import PageContent
-from .rules import DIGITS, RADICAL, Box, Expression, PageMath, find_expressions
+from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
 
 WEIGHTS = Path(__file__).resolve().parent / "model" / "finder.json"
 FINDERS = ("rules", "trained", "both")
@@ -50,6 +50,8 @@ OPERATOR_IDS = {TYPE[t] for t in OPERATOR_TYPES}
 WORD_IDS = {TYPE["word"], TYPE["word2"], TYPE["article"]}
 SHORT_WORDS = set("an as at be by do go he if in is it me my no of oh on or so to up us we".split())
 TOUCHING = {TYPE[t] for t in ("digit", "integer", "decimal", "var", "greek")}
+BEHIND = TOUCHING | {TYPE["capital"], TYPE["capital_choice"], TYPE["article"], TYPE["blank"], TYPE["question"]}
+CARRIES = OPERATOR_IDS | {TYPE["slash"], TYPE["hyphen"]}
 _DECIMAL = re.compile(r"\d{1,3}(,\d{3})+(\.\d+)?|\d*\.\d+")
 
 N_EXTRA = 9
@@ -289,7 +291,7 @@ def math_runs(pt: PageTokens, probs: np.ndarray, cut: float) -> list[set[int]]:
         for part in _split(members, toks):
             part = _trim(part, toks)
             if part:
-                part = _leading_sign(_touching(part, pt), pt)
+                part = _leading_sign(_whole(_touching(part, pt), pt), pt)
                 out.append({i for k in part for i in toks[k].glyphs})
     return out
 
@@ -379,6 +381,46 @@ def _touching(part: list[int], pt: PageTokens) -> list[int]:
     return part
 
 
+def letters_after(pt: PageTokens, box: Box, size: float) -> list[int]:
+    """Glyphs of the letters right behind a region: the bh in A = 1/2 bh. English words do not count."""
+    for t in pt.tokens:
+        if 0 <= t.box.x0 - box.x1 + 0.05 * size <= 0.3 * size and box.y0 <= t.box.cy <= box.y1 and \
+                (t.type == TYPE["var"] or t.type == TYPE["word2"] and t.text.lower() not in SHORT_WORDS | WHOLE_WORDS):
+            return t.glyphs
+    return []
+
+
+def _whole(part: list[int], pt: PageTokens) -> list[int]:
+    """Carry on across a sign: when the next mark is an operator with a number, letter, bracket or blank behind it,
+    both belong to the expression ("6x + 3" next to "= 4")."""
+    toks = pt.tokens
+    for right in (False, True):
+        for _ in range(6):
+            edge = part[-1 if right else 0]
+            chain = (pt.right if right else pt.left)[edge]
+            if not chain or chain[0] in part or not _within(toks[edge], toks[chain[0]], right):
+                break
+            sign = toks[chain[0]]
+            if sign.type == TYPE["function"] and not right:
+                part = [chain[0]] + part
+                continue
+            if sign.type not in CARRIES or len(chain) < 2 or not _within(sign, toks[chain[1]], right) or \
+                    toks[chain[1]].type not in BEHIND | ({TYPE["close"]} if not right else {TYPE["open"]}):
+                break
+            a, b = (toks[edge], toks[chain[1]]) if right else (toks[chain[1]], toks[edge])
+            if sign.type == TYPE["hyphen"]:
+                before, after = sign.box.x0 - a.box.x1, b.box.x0 - sign.box.x1
+                if sign.text not in "-\u2013" or abs(before - after) > 0.25 * sign.size:
+                    break
+            part = part + chain[:2] if right else chain[1::-1] + part
+    return part
+
+
+def _within(a: Token, b: Token, right: bool) -> bool:
+    gap = b.box.x0 - a.box.x1 if right else a.box.x0 - b.box.x1
+    return gap <= 0.65 * a.size and abs(a.base - b.base) <= 0.2 * a.size
+
+
 def _leading_sign(part: list[int], pt: PageTokens) -> list[int]:
     """Never lose a minus in front: "-2(3x + 1)". A dash with something close on its other side is not a sign."""
     first = pt.tokens[part[0]]
@@ -415,4 +457,5 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     agree = None
     if finder == "trained":
         agree = {i for t, p in zip(pt.tokens, probs) if p >= model.cut for i in t.glyphs}
-    return find_expressions(page, pm=pt.pm, extra=runs, agree=agree)
+    return find_expressions(page, pm=pt.pm, extra=runs, agree=agree,
+                            letters=lambda box, size: letters_after(pt, box, size))

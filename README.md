@@ -61,29 +61,37 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 - Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-The current build was checked again with a different renderer (poppler): NY 2023 grades 3, 6, 7 and 8, 134 pages,
-0 pages look different.
+The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
+NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (159 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (173 pass, 1 known edge case marked xfail).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
-and all 90 readings match the label's meaning (59 match its exact words). The other 18 are on one reference sheet
+and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
+with the rules in `engine/dev/wording.py`). It also marked 47 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
 result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
 with a fraction, power or root.
 
-A finder that never saw any 2023 test still marked 1,511 of the 1,565 math pieces in the seven 2023 tests (96.5%),
-and 96.4% of what it marked was math.
+A finder that never saw any 2023 test still marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
+and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
+earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
 The whole engine (both modes, with the model weights) runs in the browser through Pyodide: NY file read + fixed in
-about 3.6 s per mode, output byte-identical to the Mac (`docs/BROWSER-CHECK.md`).
+about 3.6 s per mode, output byte-identical to the Mac (`docs/BROWSER-CHECK.md`). That run was
+before the trained finder was added; the browser run with it is still to do.
 
 ## Limits (read these)
 
 - Rules build the expressions by default. The relation model did not beat them on real DEV files, so it is opt-in.
   Fractions and mixed numbers are checked on real files most; powers and roots have few real examples.
 - Pages whose letters are drawn as shapes, with hidden machine-read text behind them, are not read.
+- A symbol drawn as a shape (some files draw π, θ or √ that way) cannot be read. The expression comes out as
+  "can't tell".
+- "Can't tell" is also the answer for absolute values, ratios like 1:2, factorials, units inside an equation (12 cm)
+  and powers typed with ^.
+- Columns of numbers to add or subtract are not marked as math.
 - Roots whose top line is typed as a row of minus signs come out as "can't tell" (3 in the NY 2023 grade 8 test).
 - Pages that already have tags are left alone, so already-tagged files (like the MA 2022 test) get no
   formulas yet.

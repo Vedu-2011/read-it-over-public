@@ -22,9 +22,10 @@ BULLETS = {"\u2022", "\u25cf", "\u2219"}
 CAP = 0.70             # cap height of digits, in font sizes
 GAP_ATTACH = 0.6       # numerator/denominator must start within this many sizes of the bar
 GAP_ROW = 0.6          # sideways growth: next mark within this many sizes
-SUP_RATIO = 0.85       # a power is at most this size relative to its base
+SUP_RATIO = 0.93       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
 WHOLE_WORDS = set("sin cos tan log ln sec csc cot min max cm mm km ft in lb oz kg mg ml hr mi yd is of to or if at".split())
+FUNCTION_NAMES = ("sin", "cos", "tan", "log", "ln")
 ORDINALS = {"st", "nd", "rd", "th"}
 
 
@@ -197,6 +198,9 @@ class PageMath:
             return None
         if sum(1 for i in num + den if self.is_word_letter(i)) > 2:
             return None
+        first = min(num, key=lambda i: self.box[i].x0)
+        if self.g(first).ch in {"+", "\u00d7"} and len(num) > 1:
+            return None                      # "+ 13" over a rule is a column sum, not a fraction
         bb = self.bar_box(bar)
         size = self.size_near(bb)
         content_w = max(_span(self.box, num).w, _span(self.box, den).w)
@@ -424,7 +428,7 @@ class RegionParser:
         while k < len(items):
             box, node, baseline, size = items[k]
             raised = baseline - base_line
-            if out and size <= SUP_RATIO * out[-1][3] and SUP_RAISE[0] * out[-1][3] <= raised <= SUP_RAISE[1] * out[-1][3] + 2:
+            if out and not self._is_sign(out[-1][1]) and size <= SUP_RATIO * out[-1][3] and SUP_RAISE[0] * out[-1][3] <= raised <= SUP_RAISE[1] * out[-1][3] + 2:
                 # consecutive raised small items form the exponent of the previous item
                 group = [items[k]]
                 k += 1
@@ -458,6 +462,10 @@ class RegionParser:
             k += 1
         nodes = self.tokens([(b, n) for b, n, _, _ in out])
         return row(nodes)
+
+    def _is_sign(self, node: dict) -> bool:
+        """An operator cannot carry a power: the small raised fraction after "=" just starts the next part."""
+        return node["t"] == "_glyph" and self.pm.g(node["i"]).ch in OPERATORS and self.pm.g(node["i"]).ch not in ")]"
 
     def _number_before(self, out, box: Box, node: dict) -> int:
         """How many items at the end of out are earlier digits of the same number as this digit."""
@@ -525,13 +533,17 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return [part for _, n in out for part in self._apart(n)]
+        return _typed_times([part for _, n in out for part in self._apart(n)])
 
     def _apart(self, node: dict) -> list[dict]:
         """"xy" is x times y, so its letters are said one by one. Function names, units and words stay whole."""
         if node["t"] != "text":
             return [node]
         v = node["v"]
+        name = next((f for f in FUNCTION_NAMES if v.lower().startswith(f) and len(f) < len(v) <= len(f) + 2), None)
+        if name and len(v) == len(node["g"]):         # "sin x" with a narrow space
+            k = len(name)
+            return [leaf("text", v[:k], node["g"][:k])] + [leaf("id", c, [i]) for c, i in zip(v[k:], node["g"][k:])]
         if len(v) > 4 or "\ufffd" in v or v.lower() in WHOLE_WORDS or \
                 len(v) > 2 and any(c in "aeiou" for c in v):
             return [node]
@@ -555,6 +567,15 @@ class RegionParser:
         return node
 
 
+def _typed_times(nodes: list[dict]) -> list[dict]:
+    """"4 x 5" typed with the letter x means times: nobody writes a letter between two numbers any other way."""
+    out = list(nodes)
+    for k in range(1, len(out) - 1):
+        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and out[k - 1]["t"] == out[k + 1]["t"] == "num":
+            out[k] = leaf("op", "\u00d7", out[k]["g"])
+    return out
+
+
 def _same_line(a: Box, b: Box) -> bool:
     overlap = min(a.y1, b.y1) - max(a.y0, b.y0)
     return overlap > 0.4 * min(a.y1 - a.y0, b.y1 - b.y0)
@@ -570,8 +591,9 @@ def _union_boxes(items) -> Box:
 # ================================================================ page level
 
 def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[set[int]] = (),
-                     agree: set[int] | None = None) -> list[Expression]:
+                     agree: set[int] | None = None, letters=None) -> list[Expression]:
     """extra: regions from the trained finder (engine/finder.py), added to the bar, power and root seeds.
+    letters: finds the letters right behind a region ("1/2 bh"), which join it.
     agree: when given, a bar, power or root seed counts only if most of its marks are in this set."""
     pm = pm or PageMath(page)
     seeds: list[tuple[set[int], set[int], set[int], str]] = []   # glyphs, lines, root glyphs, kind
@@ -605,6 +627,15 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
             groups = merged
             break
         groups = merged
+
+    if letters is not None:
+        done = set().union(*(g[0] for g in groups)) if groups else set()
+        for gl, ln, _rt, kinds in groups:
+            if "fraction" in kinds:
+                box = _span(pm.box, list(gl))
+                more = set(letters(box, max(pm.g(i).size for i in gl))) - done
+                gl |= more
+                done |= more
 
     parser = RegionParser(pm)
     expressions = []

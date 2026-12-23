@@ -62,6 +62,21 @@ def interval(rows: list[dict], n: int = 2000) -> list[float]:
     return [round(vals[int(0.025 * n)], 3), round(vals[int(0.975 * n) - 1], 3)]
 
 
+def holdout_lines() -> list[str]:
+    """What `train_finder --hold-out` measured, read from its saved result."""
+    saved = json.loads((EVIDENCE / "finder-holdout.json").read_text())
+    year = saved["held_out_year"]
+    s = saved["token_scores"][f"HELD OUT {year}"]
+    return [f"Shortcut check (`engine.dev.train_finder --hold-out {year}`, saved in `finder-holdout.json`): a finder that "
+            f"never saw any {year} test marked {s['found']:,} of the {s['math_tokens']:,} math pieces in the seven {year} "
+            f"tests ({s['recall']:.1%}), and {s['precision']:.1%} of what it marked was math. What this does not show:", "",
+            "- It measures finding, not reading, and it counts pieces (numbers, letters, signs), not whole expressions.",
+            "- Pieces nobody labelled either way are left out. So are formula sheets whose text is hidden behind shapes.",
+            "- Massachusetts reuses its formula sheets, so part of 2023 looks like earlier years. A review counted 99 of "
+            "308 labels in 2023 with the same wording as a label from an earlier year.",
+            "- The shipped finder was trained on 2021 to 2023 together. This run is a separate one, made for the check."]
+
+
 def main() -> None:
     result = {}
     loaded = {doc: load_dev(doc) for doc in DEV_DOCS}
@@ -101,9 +116,7 @@ def main() -> None:
               "They are listed in `finder-table.json`.", "",
               f"The missed ones are on: {', '.join(f'{d} {p}' for d, p in sorted(missed_on))}. That page is the reference sheet, whose letters are drawn as shapes with hidden "
               "machine-read text behind them. The engine does not read hidden text.", "",
-              "Shortcut check (`engine.dev.train_finder --hold-out 2023`): a finder that never saw any 2023 test marked "
-              "1,511 of the 1,565 math pieces in the seven 2023 tests (96.5%), and 96.4% of what it marked was math. "
-              "Pieces nobody labelled either way are left out of that count. It never sees tags or font names.", ""]
+              *holdout_lines(), ""]
     (EVIDENCE / "FINDER.md").write_text("\n".join(lines))
     print("\n".join(lines))
 

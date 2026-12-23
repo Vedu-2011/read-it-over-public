@@ -24,4 +24,9 @@ Still missed by "both": {'equation': 18}.
 
 The missed ones are on: ma2024g10 p48. That page is the reference sheet, whose letters are drawn as shapes with hidden machine-read text behind them. The engine does not read hidden text.
 
-Shortcut check (`engine.dev.train_finder --hold-out 2023`): a finder that never saw any 2023 test marked 1,511 of the 1,565 math pieces in the seven 2023 tests (96.5%), and 96.4% of what it marked was math. Pieces nobody labelled either way are left out of that count. It never sees tags or font names.
+Shortcut check (`engine.dev.train_finder --hold-out 2023`, saved in `finder-holdout.json`): a finder that never saw any 2023 test marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%), and 99.0% of what it marked was math. What this does not show:
+
+- It measures finding, not reading, and it counts pieces (numbers, letters, signs), not whole expressions.
+- Pieces nobody labelled either way are left out. So are formula sheets whose text is hidden behind shapes.
+- Massachusetts reuses its formula sheets, so part of 2023 looks like earlier years. A review counted 99 of 308 labels in 2023 with the same wording as a label from an earlier year.
+- The shipped finder was trained on 2021 to 2023 together. This run is a separate one, made for the check.
