@@ -31,8 +31,15 @@ _NAMED = {
 }
 
 
+# Name endings that move or shrink the glyph: "two.sups" is a small raised 2, so reading it as a plain 2 is wrong.
+RAISED_OR_LOWERED = frozenset({"sups", "sup", "superior", "sinf", "subs", "sub", "inferior", "numr", "numerator",
+                               "numer", "dnom", "denominator", "denom", "ordn"})
+
+
 def glyph_unicode(name: str) -> str | None:
-    """Unicode for a glyph name, or None if the name is not a standard one."""
+    """Unicode for a glyph name, or None if the name is not a standard one (or names a raised or lowered form)."""
+    if name not in _NAMED and any(part.lower() in RAISED_OR_LOWERED for part in name.split(".")[1:]):
+        return None
     base = name if name in _NAMED else name.split(".")[0]
     if base in _NAMED:
         return _NAMED[base]

@@ -64,3 +64,6 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
   hidden text at zero opacity, which the engine no longer reads.
 - Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
 - Next: roots with a typed top line.
+
+### Data lane notes (fh4)
+- (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).

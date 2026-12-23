@@ -1,0 +1,282 @@
+[
+{
+"doc": "umsmp-8ch1",
+"page": 60,
+"labels": 6,
+"more": false,
+"note": "six equations in a grid"
+},
+{
+"doc": "sm35-4p50",
+"page": 2,
+"labels": 3,
+"more": false,
+"note": "answer key with unit equations"
+},
+{
+"doc": "orcca-p1",
+"page": 169,
+"labels": 3,
+"more": false,
+"note": "percents in text only"
+},
+{
+"doc": "amsi-lineq",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "cover page, no math"
+},
+{
+"doc": "sis-em7",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "word questions, no math"
+},
+{
+"doc": "sis-hm4",
+"page": 5,
+"labels": 0,
+"more": false,
+"note": "data table only"
+},
+{
+"doc": "sm35-5p23",
+"page": 2,
+"labels": 7,
+"more": false,
+"note": "answer key arithmetic with units"
+},
+{
+"doc": "amsi-percent",
+"page": 6,
+"labels": 15,
+"more": false,
+"note": "percent and fraction work, exactly 15"
+},
+{
+"doc": "amsi-fractions",
+"page": 4,
+"labels": 6,
+"more": false,
+"note": "inline arithmetic statements"
+},
+{
+"doc": "umsmp-6ch6",
+"page": 136,
+"labels": 0,
+"more": false,
+"note": "self-assessment table, no math"
+},
+{
+"doc": "sm35-p9",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "crossword grid, no math"
+},
+{
+"doc": "sm67-7p76",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "word problems, units only"
+},
+{
+"doc": "sis-mm5",
+"page": 3,
+"labels": 5,
+"more": false,
+"note": "fill-in five number summary; table formulas skipped"
+},
+{
+"doc": "umsmp-8ch7",
+"page": 31,
+"labels": 15,
+"more": false,
+"note": "cube roots fill-in; cube figure labels skipped; exactly 15"
+},
+{
+"doc": "wallace-algebra",
+"page": 391,
+"labels": 13,
+"more": false,
+"note": "function notation equations; graph pictures skipped"
+},
+{
+"doc": "amsi-decimals",
+"page": 8,
+"labels": 10,
+"more": false,
+"note": "fractions, division; long division layout labeled once"
+},
+{
+"doc": "sis-em1",
+"page": 2,
+"labels": 0,
+"more": false,
+"note": "table with years, no math"
+},
+{
+"doc": "umsmp-8ch1",
+"page": 45,
+"labels": 1,
+"more": false,
+"note": "one partial expression; rest fill-in words"
+},
+{
+"doc": "sm35-4p50",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "photo and word steps, no math"
+},
+{
+"doc": "orcca-p1",
+"page": 219,
+"labels": 15,
+"more": true,
+"note": "point-slope equations, points; first 15 taken"
+},
+{
+"doc": "amsi-lineq",
+"page": 12,
+"labels": 13,
+"more": false,
+"note": "identity steps and worked word problem"
+},
+{
+"doc": "sis-em7",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "data table, no math"
+},
+{
+"doc": "sis-hm4",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "box plot, axis labels only"
+},
+{
+"doc": "sm35-5p23",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "word problems, no math"
+},
+{
+"doc": "amsi-percent",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "cover page, no math"
+},
+{
+"doc": "amsi-fractions",
+"page": 2,
+"labels": 0,
+"more": false,
+"note": "credits page, no math"
+},
+{
+"doc": "umsmp-6ch6",
+"page": 124,
+"labels": 15,
+"more": true,
+"note": "evaluate expressions grid; first 15 taken"
+},
+{
+"doc": "sm35-p9",
+"page": 2,
+"labels": 15,
+"more": true,
+"note": "integer clues in two columns; word bank table skipped; first 15 taken"
+},
+{
+"doc": "sm67-7p76",
+"page": 2,
+"labels": 11,
+"more": false,
+"note": "answer key unit arithmetic"
+},
+{
+"doc": "sis-mm5",
+"page": 2,
+"labels": 5,
+"more": false,
+"note": "fill-in five number summary"
+},
+{
+"doc": "umsmp-8ch7",
+"page": 64,
+"labels": 4,
+"more": false,
+"note": "square root of five; number line labels skipped"
+},
+{
+"doc": "wallace-algebra",
+"page": 450,
+"labels": 15,
+"more": true,
+"note": "answer key, three columns, first 15 of left column"
+},
+{
+"doc": "amsi-decimals",
+"page": 24,
+"labels": 0,
+"more": false,
+"note": "back cover, no math"
+},
+{
+"doc": "sis-em1",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "word questions only, years not labeled"
+},
+{
+"doc": "umsmp-8ch1",
+"page": 35,
+"labels": 1,
+"more": false,
+"note": "one averaging equation; numbers in text not labeled"
+},
+{
+"doc": "orcca-p1",
+"page": 74,
+"labels": 11,
+"more": false,
+"note": "property questions then worked chains"
+},
+{
+"doc": "amsi-lineq",
+"page": 19,
+"labels": 0,
+"more": false,
+"note": "blank page, header only"
+},
+{
+"doc": "sis-em7",
+"page": 3,
+"labels": 3,
+"more": false,
+"note": "three blank over fifty fractions"
+},
+{
+"doc": "sis-hm4",
+"page": 8,
+"labels": 0,
+"more": false,
+"note": "data table only"
+},
+{
+"doc": "amsi-percent",
+"page": 5,
+"labels": 9,
+"more": false,
+"note": "percent and fraction chains; hundred-square figures skipped"
+}
+]

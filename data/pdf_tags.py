@@ -184,12 +184,15 @@ class MarkedInterpreter(PDFPageInterpreter):
             device.set_ctm(self.ctm)
 
 
-def marked_glyphs(pdf_bytes: bytes) -> MarkedGlyphs:
+def marked_glyphs(pdf_bytes: bytes, pages: set[int] | None = None) -> MarkedGlyphs:
+    """Glyphs and marked-content ids for every page, or only the given 1-based pages (much faster on big books)."""
     manager = PDFResourceManager()
     device = MarkedGlyphs(manager)
     interpreter = MarkedInterpreter(manager, device)
-    for page in PDFPage.get_pages(BytesIO(pdf_bytes)):
-        interpreter.process_page(page)
+    for number, page in enumerate(PDFPage.get_pages(BytesIO(pdf_bytes)), 1):
+        if pages is None or number in pages:
+            device.page_number = number - 1  # begin_page adds one
+            interpreter.process_page(page)
     return device
 
 

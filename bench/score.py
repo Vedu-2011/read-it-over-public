@@ -21,8 +21,22 @@ RUNS = Path(__file__).with_name("RUNS.md")
 FROZEN_NAME = re.compile(r"(?<![a-z0-9])(?:ma2025|ny202[45])g(?:[3-8]|10)(?![a-z0-9])", re.I)
 
 
+def _frozen_c_docs() -> frozenset:
+    """FROZEN C document names (data/worksheets-files.csv, split == frozen_c). Their names carry no marker."""
+    table = Path(__file__).resolve().parent.parent / "data" / "worksheets-files.csv"
+    if not table.exists():
+        return frozenset()
+    import csv
+    with table.open(newline="", encoding="utf-8") as stream:
+        return frozenset(r["doc"].lower() for r in csv.DictReader(stream) if r.get("split") == "frozen_c")
+
+
+FROZEN_C_DOCS = _frozen_c_docs()
+
+
 def frozen_marker(value: str) -> bool:
-    return bool(re.search(r"(?<![a-z])frozen(?![a-z])", value, re.I) or FROZEN_NAME.search(value))
+    return bool(re.search(r"(?<![a-z])frozen(?![a-z])", value, re.I) or FROZEN_NAME.search(value)
+                or value.strip().lower() in FROZEN_C_DOCS)
 
 
 def frozen_path(path: Path) -> bool:
@@ -188,7 +202,7 @@ def score(labels, predictions, *, confidence_threshold=0.9, resamples=2000):
 
 def log_run(run_id, event, mode):
     commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=RUNS.parent.parent, text=True
+        ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent.parent, text=True
     ).strip()
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
     needs_break = RUNS.exists() and not any(

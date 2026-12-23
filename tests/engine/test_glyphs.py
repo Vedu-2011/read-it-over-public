@@ -79,10 +79,26 @@ def test_no_unicode_map_and_made_up_names_give_none():
     assert page.glyphs[0].ch is None
 
 
+def _embedded(writer, ref):
+    """The same font with a (dummy) font program in the file, so its glyph shapes are its own."""
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    descriptor = DictionaryObject({NameObject("/Type"): NameObject("/FontDescriptor"),
+                                   NameObject("/FontFile2"): writer._add_object(DecodedStreamObject())})
+    ref.get_object()[NameObject("/FontDescriptor")] = writer._add_object(descriptor)
+    return ref
+
+
 def test_tounicode_wins_over_encoding():
-    fonts = {"/F3": lambda w: simple_font(w, to_unicode={65: "\u03c0"})}
+    fonts = {"/F3": lambda w: _embedded(w, simple_font(w, to_unicode={65: "\u03c0"}))}
     page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
     assert page.glyphs[0].ch == "\u03c0"
+
+
+def test_a_font_the_viewer_supplies_draws_by_its_code_so_a_different_text_map_gives_none():
+    # Helvetica is not in the file: the viewer draws its own A, whatever the text map says.
+    fonts = {"/F3": lambda w: simple_font(w, to_unicode={65: "\u03c0"})}
+    page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
+    assert page.glyphs[0].ch is None
 
 
 def test_tounicode_and_encoding_disagreeing_on_a_sign_give_none():
