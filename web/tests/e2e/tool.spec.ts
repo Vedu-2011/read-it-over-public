@@ -79,6 +79,31 @@ test("another file after the sample does not start talking by itself", async ({ 
   expect((await spoken(page)).length).toBe(heard);
 });
 
+test("a file picked while the sample opens behind the file window still arrives", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByTestId("choose").click();
+  const picked = await chooser; // the file window is up
+  await page.getByTestId("sample").dispatchEvent("click");
+  await expect(page.getByTestId("headline")).toHaveText("I found 5 pieces of math.", { timeout: 30_000 });
+  await picked.setFiles(path.join(__dirname, "..", "fixtures", "crowded.pdf"));
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 90_000 });
+});
+
+test("home B: opening the sample in a new tab leaves nothing behind in this one", async ({ page, context }) => {
+  await stubSpeech(page);
+  await page.goto("/?first=b");
+  const tab = context.waitForEvent("page");
+  await page.getByTestId("hear-worksheet").click({ modifiers: ["ControlOrMeta"] });
+  await (await tab).close();
+  await page.getByRole("link", { name: "Fix a worksheet" }).first().click();
+  await expect(page.getByTestId("choose")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId("choose")).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
+});
+
 test("the frame on a can't tell card is orange while it waits and blue once I answer (SAMPLE: first reading forced)", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);
@@ -128,7 +153,7 @@ test("on a phone the pause button stays while the voice is still going, down to 
 });
 
 for (const [width, height] of SIZES) {
-  test(`while the sample plays, its words sit over the fraction in the question, never on the question or past the paper (${width}x${height})`, async ({ page }) => {
+  test(`while the sample plays, its words sit over the fraction in the question and never past the edge of the paper (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await stubSpeech(page);
     await page.goto("/fix/");

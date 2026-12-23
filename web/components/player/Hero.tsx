@@ -7,7 +7,8 @@ import { Preview } from "./Preview";
 import { Steps } from "./Steps";
 
 export interface HeroProps {
-  onFile: (file: File) => void;
+  /** open the computer's own file window */
+  onChoose: () => void;
   onSample: () => void;
   /** the visitor moved toward the tool: start loading the reader */
   onIntent: () => void;
@@ -15,8 +16,7 @@ export interface HeroProps {
 }
 
 /** The first screen is the tool itself: a place for the PDF, a sample that plays at once, and one real result. */
-export function Hero({ onFile, onSample, onIntent, dragging }: HeroProps) {
-  const input = useRef<HTMLInputElement>(null);
+export function Hero({ onChoose, onSample, onIntent, dragging }: HeroProps) {
   const root = useRef<HTMLElement>(null);
 
   // the load: the heading rises word by word, the drop area opens, the result slides up beside it (transform and clip only, never opacity)
@@ -55,7 +55,7 @@ export function Hero({ onFile, onSample, onIntent, dragging }: HeroProps) {
         <h1 id="pl-title" data-intro>
           Fix the math in a worksheet PDF
         </h1>
-        <p>For teachers whose students use screen readers: it writes each fraction, power and root into the PDF as words.</p>
+        <p>For teachers whose students use screen readers: it writes the fractions, powers and roots it can read into the PDF as words.</p>
       </div>
       <Steps at={1} />
       <div className="pl-tool">
@@ -67,7 +67,7 @@ export function Hero({ onFile, onSample, onIntent, dragging }: HeroProps) {
               className="pl-go"
               onClick={() => {
                 onIntent();
-                input.current?.click();
+                onChoose();
               }}
               onFocus={onIntent}
               data-testid="choose"
@@ -92,20 +92,6 @@ export function Hero({ onFile, onSample, onIntent, dragging }: HeroProps) {
           {STAYS} {CANT_YET}
         </p>
       </div>
-      <input
-        ref={input}
-        type="file"
-        accept="application/pdf,.pdf"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        data-testid="file-input"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onFile(f);
-          e.target.value = "";
-        }}
-      />
     </section>
   );
 }

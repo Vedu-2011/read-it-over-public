@@ -68,6 +68,9 @@ export function besideMath(math: Box, width: number, view: View, gap: number, he
 /** Only this much of the words' height may brush a row above or below, so type set close together is not called covered. */
 const BRUSH = 0.12;
 
+/** The math's own marks may stick out of its box by this much, in % of the sheet width. */
+const OWN_MARK_PCT = 0.5;
+
 /** Words hung over or under the math leave this share of their height free between the two (0.3em in player.css). */
 const HANG = 0.25;
 
@@ -78,15 +81,24 @@ export function clearBeside(math: Box, sizes: { width: number; height: number }[
   const end = math.left + math.width;
   const bottom = math.top + math.height;
   const middle = math.top + math.height / 2;
-  const others = print.filter((b) => {
-    const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
-    return x < math.left || x > end || y < math.top || y > bottom;
+  // print on the math's own line counts only where it runs past the math: a PDF often stores a whole line as one piece
+  const others = print.flatMap((b) => {
+    const y = b.top + b.height / 2;
+    const right = b.left + b.width;
+    if (y < math.top || y > bottom || right <= math.left || b.left >= end) return [b];
+    return [
+      { ...b, width: math.left - b.left },
+      { ...b, left: end, width: right - end },
+    ].filter((part) => part.width > OWN_MARK_PCT);
   });
+  // words for math in view stay whole in it from top to bottom too; math outside it is measured again when the camera gets there
+  const inView = math.top >= (view.top ?? 0) && bottom <= (view.bottom ?? 100);
   const free = (left: number, top: number, width: number, height: number) => {
     const brush = height * BRUSH;
     return (
       left >= view.left &&
       left + width <= view.right &&
+      (!inView || (top >= (view.top ?? 0) && top + height <= (view.bottom ?? 100))) &&
       !others.some((b) => b.left < left + width && b.left + b.width > left && b.top < top + height - brush && b.top + b.height > top + brush)
     );
   };

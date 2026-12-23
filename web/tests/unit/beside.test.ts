@@ -122,6 +122,22 @@ describe("words on the paper never cover print", () => {
     expect(clearBeside(math, [big], [box(41, 40.2, 4, 1.8), box(41, 42, 4, 1.8)], FULL_VIEW, 2)?.place.side).toBe("right");
   });
 
+  it("keep off a line the PDF stores as one piece with the math in the middle of it", () => {
+    for (const whole of [box(5, 40.5, 90, 3), box(5, 40.5, 41, 3), box(40, 40.5, 40, 3)]) {
+      const at = clearBeside(math, [big, slim], [whole], FULL_VIEW, 2)!;
+      const [left, right] = at.place.side === "left" ? [at.place.x - 20, at.place.x] : [at.place.x, at.place.x + 20];
+      const beside = at.place.side === "left" || at.place.side === "right";
+      expect(beside && left < whole.left + whole.width && right > whole.left, `${at.place.side} of a line at ${whole.left}`).toBe(false);
+    }
+    expect(clearBeside(math, [slim], [box(5, 40.5, 90, 3)], FULL_VIEW, 2)?.place.side).toBe("above");
+  });
+
+  it("stay whole at the top and bottom of the frame, smaller when they have to be", () => {
+    const view = { left: 0, right: 100, top: 1, bottom: 100 };
+    expect(clearBeside(box(40, 1.5, 6, 4), [big, slim], [], view, 2)?.size).toBe(1);
+    expect(clearBeside(box(40, 95, 6, 4), [big, slim], [], view, 2)?.size).toBe(1);
+  });
+
   it("stay off the paper when nothing is clear or nothing fits the frame", () => {
     const rows = [box(0, 36, 100, 3), box(0, 45, 100, 3)];
     expect(clearBeside(math, [big], rows, FULL_VIEW, 2)).toBeNull();

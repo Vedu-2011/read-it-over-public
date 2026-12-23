@@ -126,8 +126,8 @@ export function Hero() {
       </div>
       {more && (
         <div className="hero-more" data-testid="hero-more">
-          <p>For teachers whose students use screen readers: Read It Over writes the math in a worksheet PDF as words.</p>
-          <Link href="/fix/" onClick={leaveSample} data-testid="hear-worksheet">
+          <p>For teachers whose students use screen readers: Read It Over writes the math it can read in a worksheet PDF as words.</p>
+          <Link href="/fix/" onNavigate={leaveSample} data-testid="hear-worksheet">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />
             </svg>

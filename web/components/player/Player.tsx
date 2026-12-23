@@ -149,7 +149,40 @@ function measureText(s: string): number {
   return measureCtx ? measureCtx.measureText(s).width : s.length;
 }
 
+/** The fixer and its file picker. The picker lives out here, in every state of the page: a file chosen while the sample
+ *  opens behind the file window still arrives. */
 export function Player() {
+  const input = useRef<HTMLInputElement>(null);
+  const takeRef = useRef<(file: File) => void>(() => {});
+  const choose = useCallback(() => input.current?.click(), []);
+  return (
+    <>
+      <Fixer takeRef={takeRef} onChoose={choose} />
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-testid="file-input"
+        onChange={(ev) => {
+          const f = ev.target.files?.[0];
+          if (f) takeRef.current(f);
+          ev.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
+interface FixerProps {
+  /** where the file picker leaves a chosen file */
+  takeRef: React.RefObject<(file: File) => void>;
+  onChoose: () => void;
+}
+
+function Fixer({ takeRef, onChoose }: FixerProps) {
   const e = useEngineDoc();
   const { doc, pages, engine } = e;
   const [style, setStyle] = useState<FractionStyle>("teacher");
@@ -469,6 +502,10 @@ export function Player() {
     },
     [e, clean],
   );
+
+  useLayoutEffect(() => {
+    takeRef.current = (file) => void startFile(file);
+  }, [takeRef, startFile]);
 
   const startSample = useCallback(async () => {
     clean();
@@ -962,7 +999,7 @@ export function Player() {
       <div className="pl-root" data-dragging={dragging || undefined}>
         {liveRegion}
         <Hero
-          onFile={(f) => void startFile(f)}
+          onChoose={onChoose}
           onSample={() => void startSample()}
           onIntent={e.warm}
           dragging={dragging}

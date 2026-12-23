@@ -207,7 +207,8 @@ async function cutOff(page: Page, sel: string, within: string | null) {
         if (!r.width || getComputedStyle(el).visibility === "hidden") continue;
         const box = within ? el.closest(within)?.getBoundingClientRect() : null;
         const [left, right] = box ? [box.left, box.right] : [0, vw];
-        if (r.right > right + 1 || r.left < left - 1) out.push(`${el.className.split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+        const tall = box && el.matches(".pl-bubble") && (r.top < box.top - 1 || r.bottom > box.bottom + 1); // the lit words: whole from top to bottom too
+        if (r.right > right + 1 || r.left < left - 1 || tall) out.push(`${el.className.split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
       }
       return out;
     },
