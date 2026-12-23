@@ -16,6 +16,8 @@ MathMLMath:
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
+button: Hear what the file says
+button: Hear what it should say
 button: Show the fix
 region: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
 heading 2: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
