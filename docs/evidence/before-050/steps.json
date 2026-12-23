@@ -1,0 +1,65 @@
+[
+ {
+  "step": "Before (engine of job 040)",
+  "right_wording": 58,
+  "cant_tell": 48,
+  "missed": 90,
+  "wrong_real": 5
+ },
+ {
+  "step": "1. List labels, small mixed numbers, cut expressions",
+  "right_wording": 85,
+  "cant_tell": 28,
+  "missed": 88,
+  "wrong_real": 0
+ },
+ {
+  "step": "2. LaTeX fonts that carry their own code table",
+  "right_wording": 99,
+  "cant_tell": 29,
+  "missed": 73,
+  "wrong_real": 0
+ },
+ {
+  "step": "3a. Units, quantities, answers",
+  "right_wording": 119,
+  "cant_tell": 12,
+  "missed": 70,
+  "wrong_real": 0
+ },
+ {
+  "step": "3b. Working shown over several lines",
+  "right_wording": 127,
+  "cant_tell": 12,
+  "missed": 62,
+  "wrong_real": 0
+ },
+ {
+  "step": "3c. Drawn answer lines, roots over and inside fractions",
+  "right_wording": 137,
+  "cant_tell": 12,
+  "missed": 49,
+  "wrong_real": 3
+ },
+ {
+  "step": "3d. Numbers with units read as one sum",
+  "right_wording": 146,
+  "cant_tell": 12,
+  "missed": 40,
+  "wrong_real": 3
+ },
+ {
+  "step": "3e. Root signs that hang below the line",
+  "right_wording": 147,
+  "cant_tell": 11,
+  "missed": 39,
+  "wrong_real": 4
+ },
+ {
+  "step": "4. Can't tells that can be proven",
+  "right_wording": 152,
+  "cant_tell": 6,
+  "missed": 39,
+  "wrong_real": 4
+ }
+]

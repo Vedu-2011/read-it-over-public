@@ -7,8 +7,8 @@ DEV = ma2024g10, ny2023g3: 108 labelled expressions on 79 pages. Found = one reg
 | Finder | Found | 95% interval | Same marks exactly | Regions with no label |
 |---|---|---|---|---|
 | rules | 46/108 = 43% | 23% to 69% | 46 | 23 |
-| trained | 90/108 = 83% | 56% to 100% | 90 | 47 |
-| both | 90/108 = 83% | 56% to 100% | 90 | 47 |
+| trained | 90/108 = 83% | 56% to 100% | 90 | 60 |
+| both | 90/108 = 83% | 56% to 100% | 90 | 60 |
 
 | Kind | rules | trained | both |
 |---|---|---|---|
@@ -30,3 +30,18 @@ Shortcut check (`engine.dev.train_finder --hold-out 2023`, saved in `finder-hold
 - Pieces nobody labelled either way are left out. So are formula sheets whose text is hidden behind shapes.
 - Massachusetts reuses its formula sheets, so part of 2023 looks like earlier years. A review counted 99 of 308 labels in 2023 with the same wording as a label from an earlier year.
 - The shipped finder was trained on 2021 to 2023 together. This run is a separate one, made for the check.
+
+## Which one reads: rules or the trained model? (job 050)
+
+Finding and reading are two steps. The trained finder stays on (finder "both"). For reading, once the math is found:
+
+| Reads with | DEV right | DEV wrong ok | DEV-3 right (95% interval, by document) | DEV-3 can't tell | DEV-3 wrong ok |
+|---|---:|---:|---:|---:|---:|
+| Rules | 90 of 108 | 0 | 152 of 201 (68% to 83%) | 6 | 4 |
+| Trained model | 79 of 108 | 0 | 95 of 201 (28% to 64%) | 65 | 2 |
+
+Both count wording differences as right (engine/dev/wording.py) and both use the checker. DEV is state tests, DEV-3 is real worksheets with AI labels. Both are practice files I tuned on.
+
+**Decision: the rules stay the app's default.** They are ahead on both sets. The model was trained on made-up pages before this job, so it has never seen units, answer lines or working over several lines, and it answers "can't tell" there. The rules were extended for those by hand, on these same pages, so part of their lead comes from that. The wrong ok on DEV-3 are looked at one by one in `WORKSHEETS.md`.
+
+What would change this: training the model on the new layouts, then a lead on both sets with no more wrong ok.

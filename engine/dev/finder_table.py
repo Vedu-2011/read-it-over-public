@@ -77,6 +77,35 @@ def holdout_lines() -> list[str]:
             "- The shipped finder was trained on 2021 to 2023 together. This run is a separate one, made for the check."]
 
 
+def decision_lines() -> list[str]:
+    """Why the app's default is the rules and not the trained reading model, from the saved DEV and DEV-3 numbers.
+
+    Rebuild those two first: `python -m engine.dev.dev_table` and `python -m bench.worksheets_report`."""
+    dev = json.loads((EVIDENCE / "dev-table.json").read_text())["tolerant"]
+    sheets = json.loads((EVIDENCE / "worksheets.json").read_text())["modes"]
+    rows = []
+    for name, checked, mode in (("Rules", "rules_checker", "rules"), ("Trained model", "model_checker", "model")):
+        d, w = dev[checked]["strata"]["overall"], sheets[mode]
+        t, ci = w["total"], w["intervals"]["right_wording"]["ci95"]
+        rows.append((name, d, t, f"| {name} | {d['exact']} of {d['eligible']} | {d['answered'] - d['exact']} | "
+                                 f"{t['right_wording']} of {t['labels']} ({ci[0]:.0%} to {ci[1]:.0%}) | {t['cant_tell']} | "
+                                 f"{t['wrong_real']} |"))
+    (_, rules_dev, rules, _), (_, model_dev, model, _) = rows
+    ahead = rules_dev["exact"] >= model_dev["exact"] and rules["right_wording"] >= model["right_wording"]
+    return ["## Which one reads: rules or the trained model? (job 050)", "",
+            "Finding and reading are two steps. The trained finder stays on (finder \"both\"). For reading, once the math is found:", "",
+            "| Reads with | DEV right | DEV wrong ok | DEV-3 right (95% interval, by document) | DEV-3 can't tell | "
+            "DEV-3 wrong ok |", "|---|---:|---:|---:|---:|---:|", *(r[3] for r in rows), "",
+            "Both count wording differences as right (engine/dev/wording.py) and both use the checker. DEV is state tests, DEV-3 is "
+            "real worksheets with AI labels. Both are practice files I tuned on.", "",
+            ("**Decision: the rules stay the app's default.** They are ahead on both sets." if ahead else
+             "**The rules are NOT ahead on both sets any more. Decide again before shipping.**")
+            + " The model was trained on made-up pages before this job, so it has never seen units, answer lines or working over "
+            "several lines, and it answers \"can't tell\" there. The rules were extended for those by hand, on these same pages, so part "
+            "of their lead comes from that. The wrong ok on DEV-3 are looked at one by one in `WORKSHEETS.md`.", "",
+            "What would change this: training the model on the new layouts, then a lead on both sets with no more wrong ok.", ""]
+
+
 def main() -> None:
     result = {}
     loaded = {doc: load_dev(doc) for doc in DEV_DOCS}
@@ -116,7 +145,7 @@ def main() -> None:
               "They are listed in `finder-table.json`.", "",
               f"The missed ones are on: {', '.join(f'{d} {p}' for d, p in sorted(missed_on))}. That page is the reference sheet, whose letters are drawn as shapes with hidden "
               "machine-read text behind them. The engine does not read hidden text.", "",
-              *holdout_lines(), ""]
+              *holdout_lines(), "", *decision_lines()]
     (EVIDENCE / "FINDER.md").write_text("\n".join(lines))
     print("\n".join(lines))
 

@@ -1,0 +1,24 @@
+{
+ "about": "Every DEV-3 label the default engine still misses or can't tell, sorted by hand from the page pictures (fh1 job 050, Dec 23, 2026). The report counts them; a label that is read later drops out by itself, a new one shows up as not sorted.",
+ "missed": [
+  {"cause": "The label's box sits above or beside the math, or is much wider than it. The app reads the same math on that page with status ok, but the boxes overlap by less than half", "plan": "not an engine problem; labels left as they are", "labels": ["wallace-algebra p391-e1", "wallace-algebra p391-e2", "wallace-algebra p391-e5", "wallace-algebra p391-e6", "wallace-algebra p391-e8", "wallace-algebra p391-e10", "wallace-algebra p450-e6", "wallace-algebra p450-e8", "wallace-algebra p450-e9", "wallace-algebra p450-e10", "orcca-p1 p219-e14", "sm35-4p50 p2-e2", "sm35-5p23 p2-e4", "amsi-percent p5-e3"]},
+  {"cause": "Short pieces inside a sentence, a table or a note (\"st\", \"0.5r\", \"53m\", \"× 2\")", "plan": "could be found with more finder training; left out so plain words are not taken for math", "labels": ["umsmp-8ch1 p45-e1", "orcca-p1 p219-e15", "orcca-p1 p74-e1", "orcca-p1 p74-e2", "orcca-p1 p74-e3", "amsi-lineq p12-e5", "amsi-lineq p12-e9", "umsmp-6ch6 p124-e5", "umsmp-6ch6 p124-e6"]},
+  {"cause": "A lone percent (\"98%\")", "plan": "left as text on purpose; a screen reader already says it", "labels": ["orcca-p1 p169-e1", "orcca-p1 p169-e2", "orcca-p1 p169-e3", "amsi-percent p6-e5", "amsi-percent p6-e11", "sm67-7p76 p2-e11"]},
+  {"cause": "Math that starts on one line of a sentence and ends on the next", "plan": "can't be proven whole, so it is never said", "labels": ["sm35-5p23 p2-e3", "sm35-5p23 p2-e7", "sm67-7p76 p2-e1", "sm67-7p76 p2-e2"]},
+  {"cause": "A drawn line with 50 under it and nothing on top", "plan": "can't be fixed: nothing in the file says the line is a fraction bar", "labels": ["sis-em7 p3-e1", "sis-em7 p3-e2", "sis-em7 p3-e3"]},
+  {"cause": "One of a kind: a formula written only in words, a value inside an open bracket, a decimal that ends in dots", "plan": "left", "labels": ["sm67-7p76 p2-e6", "sm35-5p23 p2-e6", "amsi-decimals p8-e5"]}
+ ],
+ "cant_tell": [
+  {"cause": "Long division set out by hand, with small carried digits between the big ones", "plan": "the app has no words for this layout yet", "labels": ["amsi-decimals p8-e4"]},
+  {"cause": "Drawn arrows touch the math, and a drawn shape could also be a missing sign", "plan": "the app is right to doubt it", "labels": ["umsmp-8ch1 p35-e1"]},
+  {"cause": "Tall brackets put together from drawn lines", "plan": "could be read later", "labels": ["amsi-lineq p12-e7"]},
+  {"cause": "Printed in a place that could mean two things (a small 45½ on top of a fraction bar, a sum whose parts sit at two heights)", "plan": "the app is right to doubt it", "labels": ["amsi-percent p5-e8", "amsi-lineq p12-e8"]},
+  {"cause": "The next word is short enough to be algebra (\"743 ÷ 8 as shown\")", "plan": "the app is right to doubt it", "labels": ["amsi-decimals p8-e3"]}
+ ],
+ "wrong_looked_at": {
+  "umsmp-8ch7 p31-e9": "the picture shows the root over the whole fraction and nothing else. The app says \"end root\", the label does not",
+  "umsmp-8ch7 p31-e10": "same as p31-e9",
+  "umsmp-8ch7 p31-e11": "same as p31-e9",
+  "wallace-algebra p391-e12": "the picture shows the root over 3x − 12 only. The app says \"end root\" there, the label does not say where the root ends"
+ }
+}
