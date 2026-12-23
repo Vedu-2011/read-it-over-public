@@ -11,7 +11,7 @@ import io
 import logging
 import re
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from pypdf import PdfReader
 from pypdf.generic import ContentStream, DictionaryObject, NameObject
@@ -92,6 +92,9 @@ class Glyph:
     def to_contract(self) -> dict:
         return {"i": self.i, "ch": self.ch, "bbox": [round(v, 3) for v in self.bbox],
                 "size": round(self.size, 3), "font": self.font}
+
+
+HANG = (0.5, 1.0)      # the marks under a hanging root sign have their baseline this far under the sign's, em
 
 
 @dataclass(frozen=True)
@@ -911,7 +914,28 @@ def read_page(doc, page, page_number: int) -> PageContent:
             cx, cy = (g.bbox[0] + g.bbox[2]) / 2, (g.bbox[1] + g.bbox[3]) / 2
             if g.visible and x0 <= cx <= x1 and y0 <= cy <= y1:
                 walker.out.unsure.setdefault(g.i, "note")
-    return walker.out
+    _hang_roots(out)
+    return out
+
+
+def _hang_roots(page: PageContent) -> None:
+    """TeX's root sign hangs down from its own baseline, so its box has to be moved from above the line of math to
+    where the sign is drawn. It is one when the root's top line starts at the sign's right edge at the height of the
+    sign's baseline, the marks under that line are tucked close to it, and nothing else stands on that baseline."""
+    seen = [g for g in page.glyphs if g.visible and (g.ch or "\ufffd").strip()]
+    for i, g in enumerate(page.glyphs):
+        if g.ch != "\u221a" or g.tight or not g.visible:
+            continue
+        (x, y), s = g.origin, g.size
+        tops = [ln.bbox for ln in page.lines if ln.visible and ln.kind == "hbar" and abs(ln.bbox[0] - g.bbox[2]) <= 0.15 * s
+                and abs(ln.bbox[1] - y) <= 0.06 * s and ln.bbox[3] - ln.bbox[1] <= 0.1 * s]
+        if len(tops) != 1:
+            continue
+        x1, near = tops[0][2], [h for h in seen if h.i != g.i and h.size > 0.6 * s]
+        under = [h for h in near if tops[0][0] - 0.1 * s <= h.bbox[0] <= x1 and HANG[0] * s <= y - h.origin[1] <= HANG[1] * s]
+        level = [h for h in near if h.ch != "\u221a" and abs(h.origin[1] - y) <= 0.1 * s and x - 2 * s <= h.bbox[2] and h.bbox[0] <= x1 + 2 * s]
+        if under and not level:
+            page.glyphs[i] = replace(g, bbox=(g.bbox[0], y - 0.96 * s, g.bbox[2], y + 0.04 * s), tight=True)
 
 
 def _centre(b) -> tuple[float, float]:

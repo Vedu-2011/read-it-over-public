@@ -218,3 +218,18 @@ def test_a_stacked_fraction_with_units():
 def test_part_of_a_sum_with_units_is_never_ok(lines):
     got = said(*[t(72, 600 - 14 * k, 12, text) for k, text in enumerate(lines)])
     assert [s for s in got if s[0] == "ok"] == []
+
+
+def test_a_root_sign_that_hangs_from_its_baseline():
+    """TeX's root sign: its baseline is the top line of the root, so its plain box lies above the numbers."""
+    parts = [t(80, 600, 12, "x +"), t(100, 607.6, 12, "!", "F2"), bar(106.6, 607.6, 14), t(107.5, 600, 12, "27"), t(124, 600, 12, "= 9")]
+    assert said(*parts) == [("ok", "x plus square root of twenty seven end root equals nine")] or \
+        said(*parts) == [("ok", "x plus square root of twenty seven equals nine")]
+
+
+@pytest.mark.parametrize("parts", [
+    [t(80, 600, 12, "3 +"), t(100, 600, 12, "!", "F2"), bar(106.6, 599.8, 30), t(80, 592, 12, "4 + 5 27")],
+    [t(100, 607.6, 12, "!", "F2"), bar(106.6, 607.6, 14), t(107.5, 609, 12, "3"), t(107.5, 598, 12, "27")],
+], ids=["a line to write on with text under it", "a fraction bar after a root sign"])
+def test_a_line_at_the_foot_of_a_root_sign_is_not_its_top(parts):
+    assert [s for s in said(*parts) if s[0] == "ok" and "root" in s[1]] == []
