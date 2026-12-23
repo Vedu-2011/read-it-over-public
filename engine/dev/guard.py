@@ -26,6 +26,7 @@ from .plain_ai import SAVED, UNLABELLED, labels, match, plain
 from .wording import tolerant
 
 MIN_FOUND = 90
+DEMO, DEMO_READINGS = "ny2023g3", 31         # the page file every demo shows: all of its readings must stay sure
 # Readings the saved picture answers do not list, that fh1 looked up on the page picture and found right (job 050).
 # They are still counted as different and printed every run.
 LOOKED_AT = {("ny2023g8", 29, "x equals blank"): 'the page prints "Answer x = ______" under question 43'}
@@ -54,6 +55,7 @@ def run() -> dict:
         mine = [r["speech"] for r in readings[doc] if r["page"] == page and r["status"] == "ok"]
         found += sum(match([lb["speech"] for lb in here], mine))
     out["dev_found"] = found
+    out["demo_ok"] = sum(r["status"] == "ok" for r in readings[DEMO])
     answers = json.loads(SAVED.read_text())["answers"]
     differ, oks = [], []
     for doc in UNLABELLED:
@@ -79,6 +81,7 @@ def main() -> None:
         Path(a.save).write_text(json.dumps(res, indent=1) + "\n")
     print(f"DEV wrong ok: {res['dev_wrong_ok']}   DEV found: {res['dev_found']}/108   "
           f"NY ok: {res['ny']['ok']}, same as picture: {res['ny']['same']}")
+    print(f"  demo file {DEMO}: {res['demo_ok']} of {DEMO_READINGS} readings sure")
     for d, v in res["dev"].items():
         print(f"  {d}: {v}")
     for row in res["ny"]["different"]:
@@ -92,7 +95,7 @@ def main() -> None:
             print("  NEW:", k)
         for k in sorted((before - after).elements()):
             print("  GONE:", k)
-    good = res["dev_wrong_ok"] == 0 and res["dev_found"] >= MIN_FOUND and \
+    good = res["demo_ok"] >= DEMO_READINGS and res["dev_wrong_ok"] == 0 and res["dev_found"] >= MIN_FOUND and \
         all((d, p, s) in LOOKED_AT for d, p, _i, s in res["ny"]["different"])
     print("GUARD:", "PASS" if good else "FAIL")
 

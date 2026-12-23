@@ -46,11 +46,11 @@ Each cell is a share of all labelled expressions, with the document-grouped 95% 
 | Found (a reading sits on the label) | 81% (72% to 89%) | 81% (72% to 89%) |
 | Right, exact words after the scorer's normaliser | 53% (36% to 70%) | 25% (14% to 39%) |
 | Right, also allowing wording-only differences (see below) | 76% (68% to 83%) | 47% (28% to 64%) |
-| Wrong but status ok, all | 25% (10% to 40%) | 23% (6% to 39%) |
-| Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 1% (0% to 3%) |
-| Can't tell | 3% (1% to 6%) | 32% (13% to 55%) |
-| Right, share of the ones it answered | 68% (49% to 87%) | 53% (32% to 82%) |
-| Counts: found / right / wrong ok / can't tell / missed | 162 / 106 / 50 / 6 / 39 | 162 / 51 / 46 / 65 / 39 |
+| Wrong but status ok, all | 25% (10% to 40%) | 22% (6% to 39%) |
+| Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 0% (0% to 1%) |
+| Can't tell | 3% (1% to 6%) | 33% (14% to 56%) |
+| Right, share of the ones it answered | 68% (49% to 87%) | 53% (32% to 83%) |
+| Counts: found / right / wrong ok / can't tell / missed | 162 / 106 / 50 / 6 / 39 | 162 / 51 / 45 / 66 / 39 |
 | Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 95 / 18 | 0 / 95 / 18 |
 
 The official scorer (`bench.score.score`, same seed) on the same readings:
@@ -58,7 +58,7 @@ The official scorer (`bench.score.score`, same seed) on the same readings:
 | | accuracy on answered | coverage | wrong with confidence at least 0.9 |
 |---|---:|---:|---:|
 | Engine, rules (the app's default) | 68% (49% to 87%) | 78% (69% to 86%) | 50 |
-| Engine, trained model | 53% (32% to 82%) | 48% (29% to 65%) | 46 |
+| Engine, trained model | 53% (32% to 83%) | 48% (29% to 65%) | 45 |
 
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
 "Elsewhere" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) or real false alarms; I did not sort all of them by eye.
@@ -225,7 +225,6 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | model | umsmp-8ch1 | 60 | p60-e4 | equation | three x plus ten plus two x equals two times open parenthesis x plus eight close parenthesis | three x plus ten plus two x equals two open parenthesis x plus eight close parenthesis | 0.9907 | yes |
 | model | umsmp-8ch1 | 60 | p60-e5 | equation | two times open parenthesis x plus eight close parenthesis equals two times open parenthesis two x plus one close parenthesis | two open parenthesis x plus eight close parenthesis equals two open parenthesis two x plus one close parenthesis | 0.9899 | yes |
 | model | umsmp-8ch1 | 60 | p60-e6 | equation | four times open parenthesis x plus three close parenthesis equals x plus twenty six plus x | four open parenthesis x plus three close parenthesis equals x plus twenty six plus x | 0.9888 | yes |
-| model | sm35-4p50 | 2 | p2-e3 | other | six point zero meters times three point four meters | six point zero m x three point four m | 0.9509 | no |
 | model | wallace-algebra | 391 | p391-e11 | equation | f open parenthesis x close parenthesis equals negative two over x squared minus three x minus four | f open parenthesis x close parenthesis equals begin fraction minus two over x squared minus three x minus four end fraction | 0.9965 | yes |
 | model | wallace-algebra | 391 | p391-e12 | equation | h open parenthesis x close parenthesis equals square root of three x minus twelve over x squared minus twenty five | h open parenthesis x close parenthesis equals begin fraction square root of three x minus twelve end root over x squared minus twenty five end fraction | 0.997 | no |
 | model | orcca-p1 | 219 | p219-e2 | equation | y equals negative twelve fifths times open parenthesis x minus zero close parenthesis plus thirty | y equals minus twelve over five open parenthesis x minus zero close parenthesis plus thirty | 0.9937 | yes |
