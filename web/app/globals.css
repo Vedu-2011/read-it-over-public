@@ -67,8 +67,13 @@ body::after {
   box-shadow: inset 0 0 clamp(60px, 9vw, 160px) clamp(10px, 2vw, 34px) color-mix(in oklab, var(--peach) 78%, transparent);
   transition: box-shadow 500ms var(--ease-out);
 }
-html.on-dark body::after {
+html:is(.on-dark, .on-flat) body::after {
   box-shadow: inset 0 0 120px 0 transparent;
+}
+
+/* past the first screen the glow tints the page but never washes out the type that runs through it */
+html:is([data-head="away"], [data-head="back"]) body::after {
+  mix-blend-mode: multiply;
 }
 
 .tnum {
@@ -131,8 +136,42 @@ math {
   padding: 18px clamp(16px, 3.5vw, 56px);
   pointer-events: none;
 }
+/* a plain page that opens with its title: the title starts below the header, never under it */
+main > h1:first-child {
+  margin-top: 4.25rem;
+}
 .site-head > * {
   pointer-events: auto;
+}
+/* reading down, the header leaves; scrolling up, it comes back on a soft band, so page text never runs under the links */
+.site-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -34px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--head-band, var(--paper)) 62%, transparent);
+  visibility: hidden;
+}
+html[data-head="back"] .site-head::before {
+  visibility: visible;
+}
+html.on-dark .site-head::before {
+  --head-band: var(--night);
+}
+html.on-cobalt .site-head::before {
+  --head-band: var(--cobalt);
+}
+html[data-head="away"] .site-head:not(:focus-within) {
+  transform: translateY(-110%); /* out of sight only: its links stay in the Tab order and bring it back */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-head {
+    transition: transform 380ms var(--ease-out);
+  }
+  html[data-head="away"] .site-head:not(:focus-within) {
+    transition: transform 260ms var(--ease-move);
+  }
 }
 .wordmark {
   position: absolute;
@@ -258,7 +297,7 @@ html.on-dark .cursor-light {
   visibility: hidden;
   pointer-events: none;
 }
-/* the load intro: hidden until GSAP shows it (html.mw is set by the head script, removed after 2.6 s at most) */
+/* the load intro: hidden until its script shows it (html.mw is set by the head script, removed after 2.6 s at most). The home page plays its intro in CSS instead */
 html.mw [data-intro] {
   visibility: hidden;
 }

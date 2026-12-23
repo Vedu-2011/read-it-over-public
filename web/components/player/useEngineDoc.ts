@@ -2,7 +2,7 @@
 // Opening a worksheet: the first page shows at once, then the reader works through the file one page at a time behind it.
 // The New York page shows the result the same engine made ahead of time, then the live reader checks it again here and
 // says whether it matches.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { EngineStopped, hurryOldWork, loadEngine, openInEngine, readPage, type Progress } from "@/lib/engine-client";
 import { openPdf, pageText } from "@/lib/pdf";
 import type { FractionStyle } from "@/lib/types";
@@ -16,7 +16,7 @@ import { sameReadings, type Baked } from "./report";
 
 export const SAMPLE_URL = "/samples/ny2023-grade3-page9.pdf";
 export const SAMPLE_BAKED_URL = "/samples/baked/ny2023-grade3-page9.json";
-export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 9.pdf";
+export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 8.pdf";
 
 /** One page may take this long before I give up on it and move to the next. */
 const PAGE_TIMEOUT_MS = 90_000;
@@ -69,6 +69,9 @@ const mark = (name: string) => performance.mark(`rio:${name}`);
 let warmed = false;
 /** The file on the screen. A new fraction style starts a new reading run but keeps the same file. */
 let openId = 0;
+/** Every reading run on this site gets its own number, also after leaving /fix and coming back: the reader keeps running
+ *  between pages, so two files must never share one. */
+let lastRun = 0;
 export const stillOpen = (id: number) => openId === id;
 
 export function useEngineDoc() {
@@ -86,6 +89,13 @@ export function useEngineDoc() {
   const [coming, setComing] = useState(false); // a new file is on its way in: the old one is done with
   const baked = useRef<Baked | null>(null);
 
+  // leaving /fix stops the reading, so an old file never slows down or mixes with the next one
+  useEffect(() => () => {
+    run.current = ++lastRun;
+    asks.current++;
+    openId = 0;
+  }, []);
+
   /** The visitor moved toward the tool: start the reader and the page library now, so the drop feels instant. */
   const warm = useCallback(() => {
     if (warmed) return;
@@ -99,7 +109,7 @@ export function useEngineDoc() {
   }, []);
 
   const fail = useCallback((p: Problem) => {
-    run.current++;
+    run.current = ++lastRun;
     openId = 0;
     setComing(false);
     setProblem(p);
@@ -244,7 +254,7 @@ export function useEngineDoc() {
   const open = useCallback(
     async (name: string, bytes: Uint8Array, sample = false): Promise<boolean> => {
       asks.current++;
-      const id = ++run.current;
+      const id = (run.current = ++lastRun);
       opening.current = id;
       const live = () => id === run.current;
       baked.current = null;
@@ -328,7 +338,7 @@ export function useEngineDoc() {
     async (style: FractionStyle) => {
       spoken.current = style;
       if (!doc || (opening.current && opening.current === run.current)) return; // a file on its way in is read in this style anyway
-      const id = ++run.current;
+      const id = (run.current = ++lastRun);
       if (doc.sample && baked.current) setPages([bakedPage(baked.current, style)]);
       await readAll(id, doc, style);
     },
@@ -342,7 +352,7 @@ export function useEngineDoc() {
 
   const reset = useCallback(() => {
     asks.current++;
-    run.current++;
+    run.current = ++lastRun;
     openId = 0;
     setComing(false);
     setDoc((old) => {

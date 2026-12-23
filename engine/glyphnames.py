@@ -4,6 +4,7 @@ Only standard names are mapped. Made-up names such as /g12 return None: the engi
 """
 from __future__ import annotations
 
+import re
 import string
 
 _DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
@@ -43,12 +44,18 @@ _NAMED = {
 
 # Name endings that move or shrink the glyph: "two.sups" is a small raised 2, so reading it as a plain 2 is wrong.
 RAISED_OR_LOWERED = frozenset({"sups", "sup", "superior", "sinf", "subs", "sub", "inferior", "numr", "numerator",
-                               "numer", "dnom", "denominator", "denom", "ordn"})
+                               "numer", "dnom", "denominator", "denom", "ordn", "superscript", "subscript",
+                               "superiors", "inferiors", "inf", "supr", "subr", "sup2", "raised", "lowered", "small",
+                               "smcp", "smallcap", "frac"})
+
+
+def raised_or_lowered(name: str) -> bool:
+    return name not in _NAMED and any(part.lower() in RAISED_OR_LOWERED for part in re.split(r"[._]", name)[1:])
 
 
 def glyph_unicode(name: str) -> str | None:
     """Unicode for a glyph name, or None if the name is not a standard one (or names a raised or lowered form)."""
-    if name not in _NAMED and any(part.lower() in RAISED_OR_LOWERED for part in name.split(".")[1:]):
+    if raised_or_lowered(name):
         return None
     base = name if name in _NAMED else name.split(".")[0]
     if base in _NAMED:

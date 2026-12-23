@@ -12,20 +12,20 @@ export function ExpertNotes({ data }: { data: ExpertData }) {
   const items = data.items.filter((i) => i.who.trim() && i.said.trim());
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="experts-h" className="mt-16 max-w-[66ch]" data-testid="experts">
-      <h2 id="experts-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">
-        What experts told me, and what I changed
-      </h2>
-      <p className="mt-3 text-[var(--ink-2)]">One person’s advice, shared without their name. It is not an endorsement.</p>
-      <ul className="mt-6 space-y-6">
+    <section aria-labelledby="experts-h" className="note experts" data-testid="experts">
+      <h3 id="experts-h">What experts told me, and what I changed</h3>
+      <div className="note-body">
+      <ul>
         {items.map((item) => (
-          <li key={item.who + item.said} className="surface">
-            <p className="font-medium">{item.who}</p>
-            <p className="mt-2">{item.said}</p>
-            {item.changed && <p className="mt-2 text-[var(--ink-2)]">What I changed: {item.changed}</p>}
+          <li key={item.who + item.said}>
+            <p className="experts-said">{item.said}</p>
+            <p className="experts-who">{item.who}</p>
+            {item.changed && <p>What I changed: {item.changed}</p>}
           </li>
         ))}
       </ul>
+      <p>One person’s advice, shared without their name. It is not an endorsement.</p>
+      </div>
     </section>
   );
 }

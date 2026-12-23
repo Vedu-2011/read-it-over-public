@@ -1,15 +1,28 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/gsap";
+import { INTRO_DONE_EVENT, prefersReducedMotion } from "@/lib/motion/env";
 import { fracState, type PartId } from "@/lib/motion/fracState";
 
-const FractionScene = dynamic(() => import("@/components/three/FractionScene"), { ssr: false });
+const FractionScene = dynamic(
+  // if the 3D file does not load, the still image simply stays
+  () => import("@/components/three/FractionScene").then((m) => m.default, () => function NoScene() { return null; }),
+  { ssr: false },
+);
 
+const SOFTWARE_3D = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+/** Only with a real graphics chip. A browser that draws 3D in software piles up frames, and leaving the page then waits
+ *  for all of them (7 seconds or more), so there the still picture stays. */
 function webglOk() {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const fast = { failIfMajorPerformanceCaveat: true };
+    const gl = (c.getContext("webgl2", fast) || c.getContext("webgl", fast)) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    // some browsers do not admit to it when asked, but the name of the renderer does
+    const name = gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+    return !SOFTWARE_3D.test(String(name));
   } catch {
     return false;
   }
@@ -20,6 +33,7 @@ function webglOk() {
 export function FractionStage({ split, live: allowLive }: { split: boolean; live: boolean }) {
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
+  const [seen, setSeen] = useState(true); // off the screen the scene rests
   const [shot, setShot] = useState<PartId | null>(null);
   const box = useRef<HTMLSpanElement>(null);
 
@@ -29,7 +43,7 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     if (params.has("still")) return;
     // ?shot=top|bar|bot|q renders one part alone, for scripts/hero-stills.mjs (makes the still images)
     const part = params.get("shot") as PartId | null;
-    if (part && ["top", "bar", "bot", "q"].includes(part)) { setShot(part); setLive(true); return; }
+    if (part && ["top", "bar", "bot", "q"].includes(part)) { queueMicrotask(() => { setShot(part); setLive(true); }); return; }
     let idle = 0;
     let usedIdle = false;
     const start = () => {
@@ -41,6 +55,13 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
     else window.addEventListener(INTRO_DONE_EVENT, start, { once: true });
     return () => { window.removeEventListener(INTRO_DONE_EVENT, start); if (usedIdle) window.cancelIdleCallback?.(idle); else window.clearTimeout(idle); };
   }, [allowLive]);
+
+  useEffect(() => {
+    if (!live || !box.current) return;
+    const io = new IntersectionObserver((es) => setSeen(es[es.length - 1].isIntersecting));
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [live]);
 
   // lean toward the pointer (mouse only)
   useEffect(() => {
@@ -69,7 +90,7 @@ export function FractionStage({ split, live: allowLive }: { split: boolean; live
       </span>
       {live && (
         <span className="frac-live" aria-hidden="true">
-          <FractionScene onReady={() => setReady(true)} only={shot ? [shot] : undefined} shot={!!shot} />
+          <FractionScene onReady={() => setReady(true)} only={shot ? [shot] : undefined} shot={!!shot} moving={seen} />
         </span>
       )}
     </span>

@@ -16,7 +16,7 @@ from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
 from .answers import answer_lines, answer_seeds, blank_line, ends_at_blank, name_before
 from .units import Quantities, add_units, find_quantities, quantity_side
-from .tree import BLANK, leaf, lines_row, row
+from .tree import BLANK, children, glyph_ids, leaf, lines_row, row
 
 DIGITS = set("0123456789")
 OPERATORS = set("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260\u00b7\u22c5*()[]")
@@ -277,43 +277,53 @@ class PageMath:
         got_g: list[int] = []
         got_b: list[int] = []
         anchors = [bb]   # bars whose edges can attach things
-        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow,
-        # so each candidate remembers how far down both lists it already looked and only checks the new ones.
+        # Glyphs on the right side of the bar, in pool order. Boxes never move and got_g and anchors only grow, so each
+        # pair is looked at once: a candidate remembers how far down the lists it looked, and a taken glyph marks its neighbours.
         open_ids = [i for i in sorted(glyph_pool) if self._stack_side_ok(self.box[i], bb, span, side, size)]
+        open_bars = [(k, self.bar_box(k)) for k in sorted(bar_pool) if self._under_or_over(k, bar, bb, span, side)]
         seen = {i: 0 for i in open_ids}
-        taken: set[int] = set()
-        near_taken = _Grid(size)      # got_g by place, so "beside" only looks at taken glyphs close by
+        fresh = True                  # a bar was added since the last pass, so every candidate has something new to look at
+        seen_bar = {k: (0, 0) for k, _ in open_bars}
+        near_open = _Grid(size)       # the candidates by place, so a taken glyph only looks at the ones close by
+        for i in open_ids:
+            near_open.add(i, self.box[i])
+        beside: set[int] = set()      # candidates that stand beside a taken glyph
         changed = True
         while changed:
             changed = False
+            left = []
             for i in open_ids:
-                if i in taken:
+                if not fresh and i not in beside:
+                    left.append(i)
                     continue
                 b = self.box[i]
-                attached = any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
-                               for a in anchors[seen[i]:])
-                seen[i] = len(anchors)
-                beside = not attached and any(_beside(self.box[k], b, size)
-                                              for k in near_taken.near(b, 0.4 * size))
-                if attached or beside:
-                    got_g.append(i)
-                    taken.add(i)
-                    near_taken.add(i, b)
-                    changed = True
-            for k in sorted(bar_pool):
-                if k == bar or k in got_b:
+                if i not in beside and not any(_gap_to(a, b, side if a is bb else None) <= GAP_ATTACH * size
+                                               for a in anchors[seen[i]:]):
+                    seen[i] = len(anchors)
+                    left.append(i)
                     continue
-                kb = self.bar_box(k)
-                if not (span[0] <= kb.cx <= span[1]) or kb.w > bb.w:
-                    continue
-                if side == "n" and kb.y0 <= bb.y1 or side == "d" and kb.y1 >= bb.y0:
-                    continue
-                if any(_gap_to(a, kb, side if a is bb else None) <= GAP_ATTACH * size for a in anchors) or \
-                        any(_gap_to(self.box[j], kb, None) <= GAP_ATTACH * size for j in got_g):
+                got_g.append(i)
+                beside.update(k for k in near_open.near(b, 0.4 * size) if k not in beside and _beside(b, self.box[k], size))
+                changed = True
+            open_ids = left
+            more, fresh = [], False
+            for k, kb in open_bars:
+                a0, g0 = seen_bar[k]
+                if any(_gap_to(a, kb, side if a is bb else None) <= GAP_ATTACH * size for a in anchors[a0:]) or \
+                        any(_gap_to(self.box[j], kb, None) <= GAP_ATTACH * size for j in got_g[g0:]):
                     got_b.append(k)
                     anchors.append(kb)
-                    changed = True
+                    changed = fresh = True
+                else:
+                    seen_bar[k] = (len(anchors), len(got_g))
+                    more.append((k, kb))
+            open_bars = more
         return got_g, got_b
+
+    def _under_or_over(self, k: int, bar: int, bb: Box, span: tuple[float, float], side: str) -> bool:
+        """Bar k sits inside this bar's columns, is no wider, and is on the asked side of it."""
+        kb = self.bar_box(k)
+        return k != bar and span[0] <= kb.cx <= span[1] and kb.w <= bb.w and (kb.y0 > bb.y1 if side == "n" else kb.y1 < bb.y0)
 
     @staticmethod
     def _stack_side_ok(b: Box, bb: Box, span: tuple[float, float], side: str, size: float) -> bool:
@@ -396,6 +406,8 @@ class PageMath:
             right = self.bar_box(bar).x1 if bar is not None else typed[1].x1 if typed else rb.x1 + 1.2 * size
             inside = [j for j in self.atoms if j != i and rb.x1 - 0.1 * size <= self.box[j].cx <= right
                       and self.box[j].y1 <= (rb.y1 + 0.3 * size) and self.box[j].y0 >= rb.y0 - 0.2 * size]
+            if bar is None and not typed:
+                inside = self._bracket_after(i, inside)
             index = self.root_index(i)
             if bar is not None:                 # a stacked fraction under the root: both of its numbers belong inside
                 top = self.bar_box(bar)
@@ -409,6 +421,24 @@ class PageMath:
             if inside:
                 out.append((i, inside, bar))
         return out
+
+    def _bracket_after(self, i: int, inside: list[int]) -> list[int]:
+        """A root sign with no top line, typed right before a bracket: everything up to the bracket's other half is under it."""
+        size, x = self.g(i).size, self.box[i].x1
+        first = min((j for j in inside if self.box[j].cx > x), key=lambda j: self.box[j].x0, default=None)
+        if first is None or self.g(first).ch not in ("(", "["):
+            return inside
+        g, depth, out, edge = self.g(first), 0, [], self.box[first].x0
+        for j in sorted((j for j in self.atoms if j != i and self.box[j].cx > x and abs(self.g(j).origin[1] - g.origin[1]) <= 0.6 * size
+                         and self.box[j].y0 < self.box[first].y1 and self.box[j].y1 > self.box[first].y0), key=lambda j: self.box[j].x0):
+            if self.box[j].x0 - edge > GAP_ROW * size:
+                break
+            out.append(j)
+            edge = max(edge, self.box[j].x1)
+            depth += (self.g(j).ch in ("(", "[")) - (self.g(j).ch in (")", "]"))
+            if depth == 0:
+                return out
+        return inside
 
     def root_index(self, i: int) -> list[int]:
         """The small number tucked over the left arm of root sign i: the 3 of a cube root. It starts over the sign
@@ -755,7 +785,7 @@ class RegionParser:
                 ch = g.ch
                 prev = out[-1] if out else None
                 close = prev is not None and box.x0 - prev[0].x1 <= 0.3 * g.size
-                if close and prev[1]["t"] in ("id", "text") and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
+                if close and prev[1]["t"] in ("id", "text") and prev[1]["g"] and pm.unit_of.get(node["i"]) != pm.unit_of.get(prev[1]["g"][-1]):
                     close = False                                      # "mm x": the sign does not join the unit
                 if ch is None:
                     out.append((box, leaf("text", "\ufffd", [node["i"]])))
@@ -793,7 +823,7 @@ class RegionParser:
                     out[-1] = (pbox.union(box), {"t": "mixed", "w": pnode, "f": node})
                     continue
             out.append((box, node))
-        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times))))
+        return _typed_fractions(_typed_quantities(_carets(_typed_times(self._rates([part for _, n in out for part in self._apart(n)]), pm.unit_times, pm.page.glyphs))))
 
     def _rates(self, nodes: list[dict]) -> list[dict]:
         """"km/mm" after a number is one unit, said "kilometers per millimeter"."""
@@ -848,14 +878,47 @@ SLASHES = {"/", "\u2044"}
 TYPED_COMPARE = {"<": "\u2264", ">": "\u2265"}
 
 
-def _typed_times(nodes: list[dict], sure: set[int] = frozenset()) -> list[dict]:
+def _typed_times(nodes: list[dict], sure: set[int], glyphs) -> list[dict]:
     """"4 x 5" typed with the letter x means times: nobody writes a letter between two numbers any other way.
+    So does "(4 + 2) x 3" with a space on both sides, unless the same line also has an x that is a letter.
     sure: letters that engine/units.py found between two numbers with units, "6 m x 3 m"."""
     out = list(nodes)
+    signs = {k for k in range(1, len(out) - 1) if between_operands(out, k, glyphs)}
+    letters = sum(n["t"] == "id" and n["v"] in ("x", "X") for top in out for n in _all_nodes(top))
     for k in range(1, len(out) - 1):
-        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and (out[k - 1]["t"] == out[k + 1]["t"] == "num" or out[k]["g"][0] in sure):
+        if out[k]["t"] == "id" and out[k]["v"] in ("x", "X") and (
+                out[k - 1]["t"] == out[k + 1]["t"] == "num" or out[k]["g"][0] in sure or k in signs and letters == len(signs)):
             out[k] = leaf("op", "\u00d7", out[k]["g"])
     return out
+
+
+def _all_nodes(node: dict):
+    yield node
+    for c in children(node):
+        yield from _all_nodes(c)
+
+
+def between_operands(nodes: list[dict], k: int, glyphs, letters: bool = False) -> bool:
+    """nodes[k] is a letter x with a space on both sides, between two things to multiply.
+    letters: "6 x n" and "2x x 3" count too; nobody can say for sure what that x is."""
+    x, a, b = nodes[k], nodes[k - 1], nodes[k + 1]
+    if x["t"] != "id" or x["v"] not in ("x", "X"):
+        return False
+    ends = a["t"] in ("num", "frac", "mixed", "root") or a["t"] == "sup" or a.get("v") in (")", "]", "%")
+    starts = b["t"] in ("num", "frac", "mixed", "root") or b["t"] == "sup" and b["b"]["t"] == "num" or b.get("v") in ("(", "[", "$") or \
+        b.get("v") in ("-", "\u2212") and k + 2 < len(nodes) and nodes[k + 2]["t"] == "num" and _space(nodes, k + 1, glyphs) <= 0.1
+    ends, starts = ends or letters and a["t"] == "id", starts or letters and (b["t"] == "id" or b["t"] == "sup")
+    return ends and starts and _space(nodes, k, glyphs) >= 0.12 and _space(nodes, k - 1, glyphs) >= 0.12
+
+
+def _space(nodes: list[dict], k: int, glyphs) -> float:
+    """The space between nodes[k] and nodes[k + 1], em."""
+    left, right = ([vbox(glyphs[i]) for i in glyph_ids(n)] + ([Box(*n["bar"])] if n["t"] == "frac" and n["bar"] else [])
+                   for n in (nodes[k], nodes[k + 1]))
+    if not left or not right:
+        return 0.0
+    size = max(glyphs[i].size for n in (nodes[k], nodes[k + 1]) for i in glyph_ids(n))
+    return (min(b.x0 for b in right) - max(b.x1 for b in left)) / size
 
 
 def _carets(nodes: list[dict]) -> list[dict]:

@@ -6,12 +6,14 @@ interface Props {
   variant?: "page" | "sprites";
   /** Show the words the engine wrote beside each fraction. */
   labels?: boolean;
+  /** Which fraction is being spoken right now (0 = four fourths, 1 to 4 = choices), or -1. */
+  lit?: number;
   className?: string;
   children?: ReactNode;
 }
 
 /** The real Question 16, cut from the released PDF. Everything inside is placed in % of the crop, so it scales. */
-export function Q16Page({ variant = "page", labels = false, className = "", children }: Props) {
+export function Q16Page({ variant = "page", labels = false, lit = -1, className = "", children }: Props) {
   return (
     <div className={`q16 ${className}`} style={{ aspectRatio: `${CROP_W} / ${CROP_H}` }} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -38,11 +40,12 @@ export function Q16Page({ variant = "page", labels = false, className = "", chil
         </>
       )}
       {labels &&
-        FOUND.map((f) => (
+        FOUND.map((f, i) => (
           <span
             key={f.words + f.box[1]}
             className={`q16-label q16-label-${f.label.align}`}
             data-label
+            data-on={lit === i}
             style={{ left: pct(f.label.x, CROP_W), top: pct(f.label.y, CROP_H) }}
           >
             {f.words}

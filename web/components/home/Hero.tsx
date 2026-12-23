@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { EASE, INTRO_DONE_EVENT, introAllowed, setupGsap, prefersReducedMotion } from "@/lib/motion/gsap";
+import { backOut, cubicOut, mix, prefersReducedMotion, quartInOut, tween } from "@/lib/motion/env";
 import { fracState } from "@/lib/motion/fracState";
 import { HERO_AFTER, HERO_BEFORE, sayLines } from "@/lib/hear";
 import { FractionStage } from "./FractionStage";
@@ -30,43 +30,30 @@ export function Hero() {
   const [phase, setPhase] = useState<Phase>("idle");
   const stopRef = useRef<(() => void) | null>(null);
 
-  const root = useRef<HTMLElement>(null);
   useEffect(() => () => stopRef.current?.(), []);
+  // the load intro (words rise out of a blur, then the warm tile opens inside the line) is plain CSS: see "intro" in home.css
 
-  // intro: the words rise out of a blur, then the warm tile opens inside the line (never animates text opacity)
-  useEffect(() => {
-    const el = root.current;
-    const html = document.documentElement;
-    const done = () => { html.classList.remove("mw"); window.dispatchEvent(new Event(INTRO_DONE_EVENT)); };
-    if (!el || !introAllowed()) { done(); return; }
-    const gsap = setupGsap();
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ onComplete: done, delay: 0.15 });
-      tl.from(".hero-wide .hw", { yPercent: 70, filter: "blur(18px)", duration: 1.15, ease: EASE.rise, stagger: 0.14, clearProps: "transform,filter,translate,rotate,scale" }, 0)
-        .from(".hero-wide .frac-btn", { clipPath: "inset(48% 48% 48% 48% round 0.17em)", duration: 1, ease: EASE.rise, clearProps: "clipPath" }, 0.35)
-        .from(".hero-wide .frac-cue", { yPercent: 160, duration: 0.6, ease: EASE.out }, 1.05);
-      html.classList.remove("mw"); // from() has already set the start state, so it is safe to show the pieces now
-    }, el);
-    return () => ctx.revert();
+  const stopSplit = useRef<(() => void) | null>(null);
+  const tweenSplit = useCallback((to: number, duration: number, ease = to ? quartInOut : backOut(1.6)) => {
+    stopSplit.current?.();
+    const from = fracState.split;
+    stopSplit.current = tween(prefersReducedMotion() ? 0 : duration, ease, (v) => { fracState.split = mix(from, to, v); });
   }, []);
 
   // while nobody has pressed yet, the fraction nudges apart a little every few seconds (no sound) to invite a press
-  const hintRef = useRef<{ kill: () => void } | null>(null);
   useEffect(() => {
     if (phase !== "idle" || prefersReducedMotion()) return;
-    const gsap = setupGsap();
-    const tl = gsap.timeline({ repeat: -1, repeatDelay: HINT_GAP_S, delay: HINT_FIRST_S });
-    tl.to(fracState, { split: HINT_SPLIT, duration: 0.5, ease: "power2.out" })
-      .to(fracState, { split: 0, duration: 0.7, ease: "back.out(2.2)" });
-    hintRef.current = tl;
-    return () => { tl.kill(); hintRef.current = null; };
-  }, [phase]);
-
-  const tweenSplit = useCallback((to: number, duration: number) => {
-    const gsap = setupGsap();
-    hintRef.current?.kill();
-    gsap.to(fracState, { split: to, duration: prefersReducedMotion() ? 0 : duration, ease: to ? "power3.inOut" : "back.out(1.6)", overwrite: true });
-  }, []);
+    let timer: ReturnType<typeof setTimeout>;
+    const nudge = () => {
+      tweenSplit(HINT_SPLIT, 0.5, cubicOut);
+      timer = setTimeout(() => {
+        tweenSplit(0, 0.7, backOut(2.2));
+        timer = setTimeout(nudge, (0.7 + HINT_GAP_S) * 1000);
+      }, 500);
+    };
+    timer = setTimeout(nudge, HINT_FIRST_S * 1000);
+    return () => clearTimeout(timer);
+  }, [phase, tweenSplit]);
 
   const press = useCallback(() => {
     stopRef.current?.();
@@ -97,11 +84,10 @@ export function Hero() {
       className="frac-btn"
       onClick={press}
       aria-describedby="hero-caption"
-      aria-pressed={phase !== "idle"}
       data-intro
       data-testid={wide ? "hear-fraction" : "hear-fraction-narrow"}
     >
-      <span className="sr-only">Hear this fraction</span>
+      <span className="sr-only">{phase === "idle" ? "Press to hear this fraction" : "Press to stop"}</span>
       <FractionStage split={phase === "before"} live={wide} />
       <span className="frac-cue" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -114,7 +100,7 @@ export function Hero() {
   );
 
   return (
-    <section ref={root} className="hero" data-phase={phase} aria-labelledby="hero-title">
+    <section className="hero" data-phase={phase} aria-labelledby="hero-title">
       <span className="hero-glow" aria-hidden="true" />
       <h1 id="hero-title" className="sr-only">Math you can hear.</h1>
       {/* wide screens: "Math [fraction] you" / "can hear."   phones: "Math you" / [fraction] / "can hear." */}
@@ -134,7 +120,7 @@ export function Hero() {
       <p id="hero-caption" className="hero-caption" aria-live="polite" data-phase={phase}>
         {phase === "before" && (
           <>
-            <span className="cap-label">Your computer&rsquo;s voice reads the file:</span> <Words text={HERO_BEFORE} />
+            <span className="cap-label">Before Read It Over:</span> <Words text={HERO_BEFORE} />
           </>
         )}
         {phase === "after" && (

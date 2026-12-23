@@ -9,10 +9,12 @@ interface Props {
   className?: string;
   onFocus?: () => void;
   testId?: string;
+  /** Character offset of each word as it is spoken, then null when the voice stops. */
+  onWord?: (char: number | null) => void;
 }
 
 /** A round play button that reads `text` with the computer's own synthetic voice. Press again to stop. */
-export function PlayButton({ text, label, tone = "light", className = "", onFocus, testId }: Props) {
+export function PlayButton({ text, label, tone = "light", className = "", onFocus, testId, onWord }: Props) {
   const [playing, setPlaying] = useState(false);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
@@ -23,9 +25,10 @@ export function PlayButton({ text, label, tone = "light", className = "", onFocu
       return;
     }
     setPlaying(true);
-    stop.current = sayLines([{ text }], () => {
+    stop.current = sayLines([{ text, onWord }], () => {
       stop.current = null;
       setPlaying(false);
+      onWord?.(null);
     });
   };
 

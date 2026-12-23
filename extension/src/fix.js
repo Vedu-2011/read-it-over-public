@@ -283,16 +283,19 @@ function firstSpoken() {
   return "";
 }
 
+speechSynthesis.getVoices(); // the list arrives a moment after it is first asked for
 $("hear").addEventListener("click", () => {
   const words = firstSpoken();
   if (!words) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(words);
-  // Prefer a voice that runs on this computer, so the words aren't sent to a speech service.
-  const local = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith("en"));
-  if (local) u.voice = local;
-  speechSynthesis.speak(u);
-  $("heard").textContent = `Saying: “${words}”`;
+  // Only a voice that runs on this computer: some voices send the words to a server, and the worksheet stays here.
+  const local = speechSynthesis.getVoices().find((v) => v.localService && v.lang.toLowerCase().startsWith("en"));
+  if (local) {
+    const u = new SpeechSynthesisUtterance(words);
+    u.voice = local;
+    speechSynthesis.speak(u);
+  }
+  $("heard").textContent = local ? `Saying: “${words}”` : `I found no English voice on this computer to say it. The words are: “${words}”`;
   show("heard");
 });
 

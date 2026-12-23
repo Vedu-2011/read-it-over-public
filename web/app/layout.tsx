@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
 import { INTRO_WAIT_SCRIPT, Motion } from "@/components/Motion";
+import { PdfCarrier } from "@/components/PdfCarrier";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import "./globals.css";
 
@@ -48,13 +49,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
         </header>
         <Motion />
+        <PdfCarrier />
         {children}
         <footer className="site-foot">
           <p>
             Made by Vedhanth, December 2026. Your PDF is read inside your own browser and never uploaded.{" "}
-            <Link className="link" href="/how/#limits">
+            <a className="link" href="/how/#limits">
               What it can’t do yet
-            </Link>
+            </a>
           </p>
         </footer>
       </body>

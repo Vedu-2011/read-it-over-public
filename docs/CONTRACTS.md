@@ -50,8 +50,20 @@ Job 050, steps 3 to 6 (fh1, Dec 23). No field was renamed; these are the same no
 - **Roots.** A root can sit in the top or bottom of a fraction, and a fraction can sit under a root. `"i"` holds the small index of a root ("cube root of").
 - **Dollars.** The tree keeps the printed order ("$" then the number). The speech puts the word after the amount: "$339" is "three hundred
   thirty nine dollars", "$1" is "one dollar". "$5x" stays "dollars five x".
-- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`. Copying all of
+- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`,
+  `beside.py`. Copying all of
   `engine/*.py` and `engine/model/*.json` is safest.
+
+Job 050, reviewer rounds (fh1, Dec 23). No new field and no new `why`. More `low_confidence` problems come from what stands beside the math on its
+printed line (`engine/beside.py`): a word next to it that can belong to the sum ("half of 3 + 4", "7 R 2"), parts that stand far apart, a sign with
+a line under it ("<" underlined is how some people type "less than or equal to"), a letter x that may be a times sign, "3rd" or a typed degree
+sign, a word cut in two, a word the engine does not know straight after or before a sum with "=" ("60 = 6 tens"), a list of answers ("x = 3 or -3"),
+a remainder, a very short drawn line inside a sum, and a sentence that goes on from the line above. In fonts, a character whose glyph name, text map
+and TrueType tables do not agree is now `unknown_symbol`, letters and signs included (it was digits and common signs only). Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
+Round 8 adds, also as `low_confidence`: the letter of the first choice after "=", "in" and capital units after a number, a lone letter or a letter ratio
+cut off before the math, a word and a dash before a number, "or less", "add 3", "half of" before a sum, a name typed against a bracket (GCF(12, 18)),
+fractions added in a column, a tall brace, and the letter O between numbers. Fonts of the kind Word and Chrome write are checked against their own file
+now (`unknown_symbol`).
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.

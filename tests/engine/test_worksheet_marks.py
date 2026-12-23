@@ -264,3 +264,10 @@ def test_marks_beside_a_sum_that_can_be_placed(parts, spoken):
         "a column", "a column with words", "a column beside a sign"])
 def test_marks_beside_a_sum_that_carry_it_on_are_never_ok(parts):
     assert [s for s in said(*parts) if s[0] == "ok"] == []
+
+
+def test_a_small_number_just_before_a_root_sign_is_no_power():
+    """"2" and then a cube root whose small 3 stands in front of the sign: not "two cubed square root of 27"."""
+    parts = [t(92, 600, 12, "2"), t(98.6, 605.2, 6, "3"), t(102, 600, 12, "!", "F2"), bar(108.6, 609.6, 14), t(109.5, 600, 12, "27"),
+             t(126, 600, 12, "= 6")]
+    assert [s for status, s in said(*parts) if status == "ok" and "cubed" in s] == []

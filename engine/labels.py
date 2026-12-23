@@ -17,6 +17,7 @@ TOUCH = 0.15        # a bracket or point this close to the number belongs to it 
 NEAR_LINE = 0.35    # how far above and below its own box a number is looked at for a fraction bar or a neighbour (em)
 NEAR_BAR = 0.7      # the same for a fraction bar over or under it, when the bar is at most LONG_BAR long (em)
 LONG_BAR = 10.0
+ROW_GAP = 0.5       # space before the second and later labels along one line (em)
 WIDE = 0.25         # a gap wider than a normal word space before a letter or bracket (em)
 UNEVEN = 0.2        # space before a dash and after it differ by more than this (em): not a minus between two numbers
 SAME_LEFT = 0.6     # labels of one list start or end within this of each other (em)
@@ -49,6 +50,7 @@ def find_labels(pt) -> tuple[set[int], dict[int, str]]:
         _dash_bullet(pt, k, maybe)
     for k in starts:
         _before_a_plus(pt, k, seen, sure)
+    sure |= _labels_in_a_row(pt)
     for k, t in enumerate(toks):
         if t.text.lower() in LABEL_WORDS and t.text[0].isupper():
             _word_label(pt, k, sure, maybe)
@@ -221,6 +223,40 @@ def _fraction_beside(pt, k: int) -> float | None:
     if first is None or chain and pt.tokens[chain[0]].box.x1 <= first:
         return None
     return (first - t.box.x1) / max(t.size, 0.1)
+
+
+def _labels_in_a_row(pt) -> set[int]:
+    """"1. 5 + 3 =    2. 6 - 2 =    3. 7 + 1 =" and "(a) x = 3   (b) x = 4": labels that count up along one line.
+    The first one starts the line, the others have a space of ROW_GAP before them, and each has something after it."""
+    toks, sure = pt.tokens, set()
+    found: dict[int, tuple[str, str, int, list[int], int]] = {}       # first token -> mark, kind, value, tokens, next token
+    for k, t in enumerate(toks):
+        chain = pt.right[k]
+        if t.text == "(" and len(chain) > 2 and toks[chain[1]].text == ")" and _gap(t, toks[chain[0]]) <= TOUCH:
+            number, close, then, mark = chain[0], chain[1], chain[2], "()"
+        elif len(chain) > 1 and toks[chain[0]].text in (")", "."):
+            number, close, then, mark = k, chain[0], chain[1], toks[chain[0]].text
+        else:
+            continue
+        value = _value(toks[number].text)
+        if value is None or value[0] in "aA" and value[1] > LAST_LETTER or _gap(toks[number], toks[close]) > TOUCH or \
+                _gap(toks[close], toks[then]) < DOT_GAP or toks[then].text in JOINS or mark == ")" and _bracket_left_open(pt, k):
+            continue
+        if pt.left[k] and _gap(toks[pt.left[k][0]], t) < ROW_GAP:
+            continue
+        found[k] = (mark, *value, [k, number, close] if mark == "()" else [k, close], then)
+    for k, (mark, kind, n, own, then) in found.items():
+        if not _starts_line(pt, k):
+            continue
+        row, last = list(own), then
+        for j in sorted((j for j in found if toks[j].box.x0 > toks[k].box.x1 and _level(toks[j], toks[k])), key=lambda j: toks[j].box.x0):
+            if found[j][:3] != (mark, kind, n + 1) or j == last:
+                break
+            n, last = n + 1, found[j][4]
+            row += found[j][3]
+        if len(row) > len(own):
+            sure.update(row)
+    return sure
 
 
 def _dash_bullet(pt, k: int, maybe: dict[int, str]) -> None:

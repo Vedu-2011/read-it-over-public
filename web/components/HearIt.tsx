@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CHOICES, FIXED_GROUPS, TODAY_GROUPS } from "@/lib/q16";
-import { speak, speechSupported } from "@/lib/speak";
+import { speak } from "@/lib/speak";
+import { speechSupported } from "@/lib/voice";
 import { phraseIndex, toWords, type Word } from "@/lib/words";
 import { FractionSnap, type SnapState, type SnapTone } from "./FractionSnap";
 import { MathFrac } from "./MathFrac";

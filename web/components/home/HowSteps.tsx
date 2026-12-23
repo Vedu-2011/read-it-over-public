@@ -1,128 +1,147 @@
 "use client";
-import { useWide } from "@/lib/motion/useWide";
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
-import { CROP_H, CROP_W, FOUND, MARKS, pct } from "@/lib/q16-scene";
+import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
+import { scrubSection } from "@/lib/motion/load";
+import { setTone } from "@/lib/motion/tone";
+import { useTone } from "@/lib/motion/useTone";
+import { CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import { ONE_WORDS, PIECES, QUESTION_MARKS, sceneAt } from "@/lib/steps-scene";
+import shapes from "@/lib/reel-shapes.json";
 import reel from "@/lib/reel.json";
-import { Q16Page } from "./Q16Page";
 
-interface Step {
-  title: string;
-  body: string;
-}
+/** One sentence a step. The longer story, with every number, is on /how. */
+const STEPS = [
+  "It reads every mark and its exact spot.",
+  "It finds the math. Here: five fractions.",
+  "It rebuilds each one, or says “Can’t\u00a0tell”.",
+  "The words go into the same PDF.",
+] as const;
+const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
-/** Rules vs model numbers: docs/evidence/DEV-TABLE.md, "Engine end to end" rows (108 practice expressions). */
-const STEPS: Step[] = [
-  {
-    title: "Every mark lights up.",
-    body: "Inside your browser, I read every letter, digit and line the PDF draws, with its exact spot on the page.",
-  },
-  {
-    title: "The math is found.",
-    body: "Position rules and a small trained finder pick out the math. On this page: five fractions.",
-  },
-  {
-    title: "It rebuilds each one, or says “Can’t tell”.",
-    body: "Hand-written rules rebuild each expression, and a checker holds it up against the page. If a piece doesn’t fit, it says “Can’t tell” and asks you. I also trained a model for this step; on my 108 practice expressions the two came out close (59 and 58 exactly right), so rules are the default.",
-  },
-  {
-    title: "The words go into the same PDF.",
-    body: "Each expression gets a Formula tag holding its words, in reading order. The page looks exactly the same.",
-  },
-];
+/** Where each step starts, as a share of the scroll. Step three does two things, so it stays longest. */
+const STARTS = [0, 0.19, 0.43, 0.79, 1];
+/** Share of step three after which the one it could not read slides in. */
+const CANT_ENTERS = 0.4;
+/** The still picture of step one (reduced motion) has read this many marks. */
+const STILL_LIT = 5;
 
-const box = (b: readonly number[]) => ({
-  left: pct(b[0], CROP_W),
-  top: pct(b[1], CROP_H),
-  width: pct(b[2] - b[0], CROP_W),
-  height: pct(b[3] - b[1], CROP_H),
-});
-
-/** What the page shows at each step. Every box comes from the engine's own output for this page. */
-function StepPage({ step, className = "" }: { step: number; className?: string }) {
+/** One step of the story, drawn from Question 16's own printed marks. Every word, letter and fraction is one piece that
+ *  travels from step to step, measured from the space it is given. `lit` = how many marks have been read so far. */
+function StepScene({ step, lit }: { step: number; lit: number }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ W: 1440, H: 900 });
+  useEffect(() => {
+    const el = root.current!;
+    const ro = new ResizeObserver(() => setSize({ W: el.clientWidth, H: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { W, H } = size;
+  const { at, page, words, tag } = sceneAt(step, lit, W, H);
+  const mark = ORDER[Math.max(1, Math.min(lit, QUESTION_MARKS)) - 1];
   return (
-    <div className={`hs-stage ${className}`} data-step={step}>
-      <Q16Page labels={step >= 2} className={`hs-page ${step === 3 ? "is-tagged" : ""}`}>
-        {MARKS.map((m) => (
-          <span key={m.id} className="hs-glow" style={box(m.box)} data-on={step === 0 || undefined} />
-        ))}
-        {FOUND.map((f) => (
-          <span key={f.words + f.box[1]} className="hs-found" style={box(f.box)} data-on={step >= 1 || undefined} />
-        ))}
-      </Q16Page>
-      <figure className="hs-cant" data-on={step === 2 || undefined} aria-hidden={step !== 2}>
+    <div ref={root} className="hs-scene" data-step={step} aria-hidden="true">
+      <div className="hs-sheet" style={{ width: PAGE_W * page.k, transform: `translate(${page.x.toFixed(1)}px, ${page.y.toFixed(1)}px) rotate(${page.r}deg)` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/reel/${reel.cant.id}.png`} alt="" width={reel.cant.size[0]} height={reel.cant.size[1]} loading="lazy" />
-        <figcaption>
-          <strong>Can&rsquo;t tell</strong>
-          There&rsquo;s a symbol here I don&rsquo;t know yet (the π). So I ask you instead of guessing.
-          <span className="hs-cant-src">{reel.cant.label}</span>
-        </figcaption>
-      </figure>
+        <img src="/q16/page9.webp" alt="" width={2448} height={3168} loading="lazy" decoding="async" />
+      </div>
+      <svg className="hs-marks" width={W} height={H}>
+        {PIECES.map((p, i) => (
+          <g key={p.id} className={p.group >= 0 ? "is-math" : ""} style={{ transform: at[i], transitionDelay: step === 3 ? "0ms" : `${i * 22}ms` }}>
+            <g transform={`scale(${1 / UNIT})`}>
+              {p.marks.map((m) => <path key={m.id} d={m.d} fillRule="evenodd" className={ORDER.indexOf(m) < lit ? "is-read" : ""} />)}
+              {p.bar && <rect x={p.bar[0] * UNIT} y={p.bar[1] * UNIT} width={(p.bar[2] - p.bar[0]) * UNIT} height={(p.bar[3] - p.bar[1]) * UNIT} className={lit >= QUESTION_MARKS ? "is-read" : ""} />}
+            </g>
+          </g>
+        ))}
+      </svg>
+      <div className="hs-sheet hs-tags" style={{ width: PAGE_W * page.k, transform: `translate(${page.x.toFixed(1)}px, ${page.y.toFixed(1)}px) rotate(${page.r}deg)` }}>
+        <span className="hs-word" style={{ left: pc(273, PAGE_W), top: pc(306.4, PAGE_H) }}>four fourths</span>
+        {CHOICES.map((c, i) => (
+          <span key={c.words} className="hs-word" style={{ left: pc(c.x, PAGE_W), top: pc(c.y, PAGE_H), transitionDelay: `${step === 3 ? 700 + (i + 1) * 90 : 0}ms` }}>{c.words}</span>
+        ))}
+      </div>
+      <span className="hs-at tnum" style={{ transform: `translate(${tag.x.toFixed(1)}px, ${tag.y.toFixed(1)}px)` }}>
+        x {Math.round(mark.box[0])}, y {Math.round(mark.box[1])}
+      </span>
+      <p className="hs-one-words" style={{ left: words.x, top: words.y, fontSize: words.size }}>
+        {ONE_WORDS.split(" ").map((w) => <span key={w} className="hs-w"><span>{w}</span> </span>)}
+      </p>
     </div>
   );
 }
 
-/** Scroll four: how it works, on the real page. Pinned on wide screens, stacked on phones. */
+const CANT = shapes["cant-tell"];
+/** The real formula it would not read: volume of a sphere, with a π it does not know yet. */
+function CantTell({ on, silent }: { on: boolean; silent?: boolean }) {
+  const [x0, y0, x1, y1] = CANT.box;
+  return (
+    <figure className="hs-cant" data-on={on} aria-hidden={silent}>
+      <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} aria-hidden="true">
+        {CANT.marks.map((m) => <path key={m.i} d={m.d} fillRule="evenodd" />)}
+        <path d={CANT.rest} fillRule="evenodd" className="is-pi" />
+      </svg>
+      <figcaption>
+        <strong>Can&rsquo;t tell</strong>
+        There&rsquo;s a symbol here I don&rsquo;t know yet (the π). So I ask you instead of guessing.
+        <span className="hs-cant-src">{reel.cant.label}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Reduced motion: the same step standing still. */
+function StackedStep({ i }: { i: number }) {
+  const li = useRef<HTMLLIElement>(null);
+  useTone(li, i === STEPS.length - 1 ? "cobalt" : "flat");
+  return (
+    <li ref={li} className="hs-one" data-step={i}>
+      <h3>{STEPS[i]}</h3>
+      <StepScene step={i} lit={i ? ORDER.length : STILL_LIT} />
+      {i === 2 && <CantTell on />}
+    </li>
+  );
+}
+
+/** Scroll four: how it works, one step a screen. The question's own marks rearrange themselves for each step. */
 export function HowSteps() {
   const root = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
+  const [lit, setLit] = useState(1);
+  const [cant, setCant] = useState(false);
 
-  const wide = useWide();
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !wide) return;
-    const gsap = setupGsap();
-    const ctx = gsap.context(() => {
-      gsap.timeline({
-        scrollTrigger: {
-          trigger: el,
-          start: "top top",
-          end: "+=320%",
-          pin: ".hs-pin",
-          scrub: true,
-          onUpdate: (self) => setStep(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length * 0.999))),
-        },
-      }).fromTo(".hs-bar-fill", { scaleY: 0 }, { scaleY: 1, ease: "none" });
-    }, el);
-    return () => ctx.revert();
-  }, [wide]);
+    if (!el || prefersReducedMotion()) return;
+    const owner = {};
+    const unscrub = scrubSection(el, 0.3, (p) => {
+      const s = Math.max(0, Math.min(STEPS.length - 1, STARTS.findLastIndex((from) => p >= from)));
+      const q = (p - STARTS[s]) / (STARTS[s + 1] - STARTS[s]);
+      setStep(s);
+      setLit(s > 0 ? ORDER.length : Math.max(1, Math.round(clamp01(q * 1.3) * QUESTION_MARKS)));
+      setCant(s === 2 && q > CANT_ENTERS);
+      setTone(owner, p <= 0 || p > 0.9999 ? null : s === STEPS.length - 1 ? "cobalt" : "flat");
+    });
+    return () => { unscrub(); setTone(owner, null); };
+  }, []);
 
   return (
     <section ref={root} className="hs" aria-labelledby="hs-title">
-      <div className="hs-pin hs-wide">
-        <span key={step} className="hs-big" aria-hidden="true">{step + 1}</span>
-        <div className="hs-text">
-          <h2 id="hs-title" className="hs-kicker">How it works</h2>
-          <ol className="hs-list">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="hs-item" data-on={i === step || undefined}>
-                <span className="hs-n" aria-hidden="true">{i + 1}</span>
-                <div>
-                  <h3 className="hs-t">{s.title}</h3>
-                  <p className="hs-b">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <span className="hs-bar" aria-hidden="true"><span className="hs-bar-fill" /></span>
-        </div>
-        <StepPage step={step} />
-      </div>
-
-      <div className="hs-stack">
-        <h2 className="hs-kicker">How it works</h2>
-        <ol className="hs-list-s">
+      <h2 id="hs-title" className="sr-only">How it works</h2>
+      <div className="hs-pin" data-step={step} data-cant={cant}>
+        <StepScene step={step} lit={lit} />
+        <ol className="hs-say">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="hs-item-s">
-              <span className="hs-n" aria-hidden="true">{i + 1}</span>
-              <h3 className="hs-t">{s.title}</h3>
-              <p className="hs-b">{s.body}</p>
-              <StepPage step={i} className="hs-stage-s" />
-            </li>
+            <li key={s} data-on={i === step} data-past={i < step}><h3>{s.split(" ").map((w, k) => <span key={k} className="hs-w"><span style={{ transitionDelay: `${(i === STEPS.length - 1 ? 380 : 0) + k * 28}ms` }}>{w}</span> </span>)}</h3></li>
           ))}
         </ol>
+        {/* the sheet slides in late, so its words are here from the start for anyone who is not looking at the screen */}
+        <p className="sr-only">Can&rsquo;t tell: when there&rsquo;s a symbol I don&rsquo;t know yet, like &pi; in this example, I ask you instead of guessing. {reel.cant.label}</p>
+        <CantTell on={cant} silent />
       </div>
+      <ol className="hs-stack">
+        {STEPS.map((s, i) => <StackedStep key={s} i={i} />)}
+      </ol>
     </section>
   );
 }

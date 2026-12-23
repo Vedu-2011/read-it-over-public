@@ -29,7 +29,7 @@ await page.waitForTimeout(INTRO_MS / 2);
 await page.mouse.move(W * 0.72, H * 0.7, { steps: 30 }); // the fraction leans toward the cursor
 await page.waitForTimeout(INTRO_MS / 2 - 500);
 const btn = page.locator(W >= 1024 ? "[data-testid=hear-fraction]" : "[data-testid=hear-fraction-narrow]");
-const box = await btn.boundingBox();
+const box = (await btn.count()) ? await btn.boundingBox() : null; // /how has no button to press
 if (box) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
   await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up();
@@ -37,7 +37,7 @@ if (box) {
 }
 
 const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-const scrollMs = Math.max(1000, SECONDS * 1000 - INTRO_MS - PRESS_MS - 600); // never zero, or the loop below never ends
+const scrollMs = Math.max(1000, SECONDS * 1000 - INTRO_MS - (box ? PRESS_MS : 0) - 600); // never zero, or the loop below never ends
 // time-based: each wheel call takes a different time, so send whatever distance is due by now
 const start = Date.now();
 let sent = 0;

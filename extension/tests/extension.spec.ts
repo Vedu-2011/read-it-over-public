@@ -4,6 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
+import { launchSilentContext } from "../../web/tests/silent-browser.mjs";
 
 const DIST = path.join(import.meta.dirname, "..", "dist");
 const NY_PDF = path.join(import.meta.dirname, "..", "..", "web", "public", "samples", "ny2023-grade3-page9.pdf");
@@ -28,7 +29,7 @@ test.beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  context = await chromium.launchPersistentContext("", {
+  context = await launchSilentContext(chromium, "", {
     channel: "chromium",
     headless: true,
     acceptDownloads: true,
@@ -49,15 +50,7 @@ async function axe(page: Page) {
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
-async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
-    const spoken: string[] = [];
-    (window as unknown as { __spoken: string[] }).__spoken = spoken;
-    Object.defineProperty(window, "speechSynthesis", {
-      value: { speak: (u: SpeechSynthesisUtterance) => spoken.push(u.text), cancel: () => {}, getVoices: () => [] },
-    });
-  });
-}
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken?: string[] }).__spoken ?? null);
 
 async function tabTo(page: Page, selector: string, max = 40) {
   for (let i = 0; i < max; i++) {
@@ -82,7 +75,6 @@ test("manifest asks for the smallest permissions and loads no remote code", asyn
 
 test("PDF link → fix page by keyboard: 5 readings, hear the first math, download the fixed NY file, network check", async () => {
   const page = await context.newPage();
-  await stubSpeech(page);
   const requests: { method: string; url: string; body: number }[] = [];
   context.on("request", (r) => requests.push({ method: r.method(), url: r.url(), body: (r.postDataBuffer() ?? Buffer.alloc(0)).length }));
   context.on("weberror", (e) => console.log("page error", e.error().message));
@@ -108,7 +100,7 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   await tabTo(page, "#hear");
   await expect(page.locator("#hear")).toHaveAccessibleName("Hear the first math");
   await page.keyboard.press("Enter");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual(["four fourths"]);
+  await expect.poll(() => spoken(page)).toEqual(["four fourths"]);
 
   await tabTo(page, "#download");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
@@ -175,6 +167,24 @@ test("the four over four setting changes the downloaded PDF; Can't tell items ar
   expect(bytes.includes(Buffer.from("two halves"))).toBe(false);
   await page.close();
 });
+
+for (const robot of [true, false]) {
+  test(robot ? "a robot opens the fix page: the page itself puts the silent voice in" : "a visitor opens the fix page: nothing is swapped", async () => {
+    const page = await context.newPage();
+    // takes the launcher's silent voice away to see what the page does by itself; this counter makes no sound either
+    await page.addInitScript((isRobot) => {
+      const w = window as unknown as { __spoken?: string[]; __counter: object };
+      delete w.__spoken;
+      w.__counter = { speak() {}, cancel() {}, getVoices: () => [] };
+      Object.defineProperty(window, "speechSynthesis", { value: w.__counter, configurable: true });
+      if (!isRobot) Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true });
+    }, robot);
+    await page.goto(`chrome-extension://${extId}/fix.html`);
+    expect(await spoken(page)).toEqual(robot ? [] : null);
+    expect(await page.evaluate(() => window.speechSynthesis === (window as unknown as { __counter: object }).__counter)).toBe(!robot);
+    await page.close();
+  });
+}
 
 test("popup: clear names, axe 0, and a friendly note when the tab isn't a PDF", async () => {
   const page = await context.newPage();

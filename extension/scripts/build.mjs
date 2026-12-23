@@ -2,6 +2,7 @@
 // no code from the internet (Chrome's Manifest V3 rule): Pyodide, pypdf, pdf.js and the Read It Over engine.
 // The engine files come from web/public/engine, which `cd web && npm run sync-engine` copies from branch `next`.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
@@ -29,6 +30,11 @@ cpSync(join(web, "public", "py"), join(dist, "py"), { recursive: true });
 cpSync(join(web, "public", "engine"), join(dist, "engine"), { recursive: true });
 const manifest = JSON.parse(readFileSync(join(dist, "engine", "manifest.json"), "utf8"));
 for (const f of manifest.files) if (!existsSync(join(dist, "engine", f))) throw new Error("missing engine file " + f);
+
+// The website's own silent voice, first on the fix page: it only acts when a robot drives the browser (tests, recordings),
+// because even a headless browser speaks through the computer's real speakers.
+const silent = stripTypeScriptTypes(readFileSync(join(web, "lib", "silent-voice.ts"), "utf8")).replace(/^export /gm, "");
+writeFileSync(join(dist, "silent-voice.js"), `${silent}\nif (navigator.webdriver === true && !window.__spoken) silentVoice();\n`);
 
 // Icons: a cobalt square with a white fraction bar, drawn here so no image tool is needed.
 function png(size) {

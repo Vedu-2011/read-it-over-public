@@ -2,6 +2,7 @@
 // Reads lines one after another with the browser's own synthetic voice and reports the word being said.
 // If the device has no voice, or the voice sends no word events, the highlight steps on a timer, so play is never dead.
 // Nothing here runs without a press.
+import { pickVoice, speechSupported, VOICES_CHECK_MS, VOICES_WAIT_MS, voicesPending } from "@/lib/voice";
 import type { Line, Spot } from "./script";
 
 export interface Cursor extends Spot {
@@ -30,21 +31,7 @@ const MAX_MISSED_STARTS = 2; // a voice that fails to start this many plays in a
 let missedStarts = 0;
 
 function canSpeak(): boolean {
-  return missedStarts < MAX_MISSED_STARTS && typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-}
-
-/** Only a voice that lives on this device. Some browsers also list voices that send the words to a server, and a
- *  worksheet never leaves this computer, so those are never used: with no local voice the words light up in silence. */
-function pickVoice(): SpeechSynthesisVoice | null {
-  const local = window.speechSynthesis.getVoices().filter((v) => v.localService && v.lang?.toLowerCase().startsWith("en"));
-  return local.find((v) => v.lang === "en-US") || local[0] || null;
-}
-
-const VOICES_WAIT_MS = 1000;
-const VOICES_CHECK_MS = 50;
-/** Browsers hand over the list of voices a moment after they are first asked, so ask as soon as the page opens. */
-export function askForVoices() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.getVoices();
+  return missedStarts < MAX_MISSED_STARTS && speechSupported();
 }
 
 interface WordSpan {
@@ -133,10 +120,11 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
       const len = words[wi].to - words[wi].from;
       later(() => stepWords(wi + 1), (len * MS_PER_CHAR + MS_PER_WORD) / RATE);
     };
-    const onTimer = () => {
+    const onTimer = (first = 0) => {
       // timer only: step every word, then move on
       let t = 0;
       words.forEach((w, wi) => {
+        if (wi < first) return;
         later(() => show(wi), t);
         t += ((w.to - w.from) * MS_PER_CHAR + MS_PER_WORD) / RATE;
       });
@@ -144,8 +132,8 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
     };
 
     show(0);
-    if (silentPlay || !canSpeak()) return onTimer();
-    const voice = pickVoice();
+    if (silentPlay) return onTimer();
+    const voice = canSpeak() ? pickVoice() : null;
     if (!voice) {
       goSilent();
       return onTimer();
@@ -174,8 +162,12 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
     };
     u.onend = next;
     u.onerror = (e) => {
-      if (stopped || (e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
-      next();
+      if (stopped || done || (e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
+      // the voice broke: the words go on lighting up, from the one it stopped at
+      u.onstart = u.onboundary = u.onend = u.onerror = null;
+      clearTimers();
+      goSilent();
+      onTimer(Math.max(0, lastWord));
     };
     alive = [...alive.slice(-6), u];
     synth.speak(u);
@@ -191,7 +183,7 @@ export function readFrom(from: Line[] | LineSource, spot: Spot, ev: ReaderEvents
   };
 
   const begin = (waited: number) => {
-    if (waited < VOICES_WAIT_MS && canSpeak() && !window.speechSynthesis.getVoices().length) later(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS);
+    if (waited < VOICES_WAIT_MS && canSpeak() && voicesPending()) later(() => begin(waited + VOICES_CHECK_MS), VOICES_CHECK_MS);
     else sayLine(spot.line, spot.piece);
   };
   begin(0);

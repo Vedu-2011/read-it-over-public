@@ -8,7 +8,7 @@ link: Fix a worksheet
 main: 
 region: Math you can hear.
 heading 1: Math you can hear.
-button: Hear this fraction
+button: Press to hear this fraction
 region: What the file says, and what it should say
 heading 2: What the file says, and what it should say
 MathMLMath: 
@@ -24,20 +24,17 @@ heading 2: 133 of 133 math expressions my detector found in New York’s six rel
 link: How I counted
 region: How it works
 heading 2: How it works
-heading 3: Every mark lights up.
-heading 3: The math is found.
+heading 3: It reads every mark and its exact spot.
+heading 3: It finds the math. Here: five fractions.
 heading 3: It rebuilds each one, or says “Can’t tell”.
 heading 3: The words go into the same PDF.
 region: More from real tests.
 heading 2: More from real tests.
-button: Hear: two and three fourths The file stores: 2 3 4 New York 2023, grade 5
-button: Hear: square root of one hundred forty five The file stores: 145 − − − √ New York 2023, grade 8
-button: Hear: begin fraction five to the power of seven over five cubed end fraction The file stores: 5 7 5 3 New York 2023, grade 8
-button: Hear: x cubed equals twenty seven The file stores: x 3 = 27 Massachusetts 2021, grade 8
-button: Hear: y equals minus nine fifths x minus five The file stores: y = − x − 5 9 5 New York 2023, grade 8
-button: Hear: one and thirteen over twenty four The file stores: 1 13 24 New York 2023, grade 5
-button: Hear: begin fraction three open parenthesis seven minus two close parenthesis plus five cubed over two end fraction The file stores: 3 ( 7 − 2) + 5 3 2 New York 2023, grade 6
-button: Hear: open parenthesis two to the power of minus four end power close parenthesis to the power of minus one end power The file stores: ( ) 2 − 4 − 1 New York 2023, grade 8
+button: Hear: twoandthreefourths The file stores: 2 3 4 New York 2023, grade 5
+button: Hear: yequalsminusninefifthsxminusfive The file stores: y = − x − 5 9 5 New York 2023, grade 8
+button: Hear: squarerootofonehundredfortyfive The file stores: 145 − − − √ New York 2023, grade 8
+button: Hear: xcubedequalstwentyseven The file stores: x 3 = 27 Massachusetts 2021, grade 8
+button: Hear: beginfractionthreeopenparenthesissevenminustwocloseparenthesisplusfivecubedovertwoendfraction The file stores: 3 ( 7 − 2) + 5 3 2 New York 2023, grade 6
 region: Your worksheet is next.
 heading 2: Your worksheet is next.
 link: Bring your own worksheet

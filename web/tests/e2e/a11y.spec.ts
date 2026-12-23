@@ -50,6 +50,7 @@ test("reduced motion: the hero headline shows at once and no section is pinned",
 
 test("the results table shows no numbers until the frozen run", async ({ page }) => {
   await page.goto("/how/");
+  await page.getByRole("heading", { name: "The final test" }).click();
   const empty = page.getByTestId("results-empty");
   await expect(empty).toBeVisible();
   expect(await empty.textContent()).not.toMatch(/\d/);

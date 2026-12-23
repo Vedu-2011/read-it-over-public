@@ -1,4 +1,5 @@
 "use client";
+import { pickVoice } from "./voice";
 import { wordAt, type Word } from "./words";
 
 export interface SpeakHandlers {
@@ -10,30 +11,19 @@ const FALLBACK_DELAY_MS = 700; // if the voice sends no word events by then, ste
 const MS_PER_CHAR = 62;
 const MS_PER_WORD = 140;
 
-export function speechSupported(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-}
-
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  return (
-    english.find((v) => v.localService && v.lang === "en-US") ||
-    english.find((v) => v.localService) ||
-    english[0] ||
-    null
-  );
-}
-
 // Speaks `text` with the browser's built-in synthetic voice and reports which word is being said.
 // Returns a stop function. Nothing here ever runs without a button press.
 export function speak(text: string, words: Word[], handlers: SpeakHandlers): () => void {
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
   const voice = pickVoice();
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang || "en-US";
+  if (!voice) {
+    handlers.onEnd(); // only a voice on this device is used
+    return () => {};
+  }
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice;
+  u.lang = voice.lang;
   u.rate = 0.9;
 
   let sawBoundary = false;

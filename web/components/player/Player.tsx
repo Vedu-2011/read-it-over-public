@@ -36,7 +36,7 @@ import {
   type Spot,
 } from "./script";
 import { partRect, step, type Key, type MathNode } from "./explore";
-import { askForVoices, readFrom, sayOnce, type Cursor } from "./voice";
+import { readFrom, sayOnce, type Cursor } from "./voice";
 import { stillOpen, useEngineDoc } from "./useEngineDoc";
 import "./player.css";
 
@@ -185,10 +185,7 @@ export function Player() {
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    askForVoices();
-    return () => stopVoice.current?.();
-  }, []);
+  useEffect(() => () => stopVoice.current?.(), []);
 
   // ---- the two scripts ----
   const all = useMemo(() => pages.flatMap((p) => p?.readings ?? NO_READINGS), [pages]);
@@ -231,6 +228,7 @@ export function Player() {
     setExplore(null);
     setTouched(true);
     setPlaying(true);
+    setNoVoice(false); // said again if there is still no voice this time
     stopVoice.current = readFrom({ at: (i) => lines.current[m][i], done: () => lines.current.done }, spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
       onWait: () => setLive("Reading the next page. The voice goes on when it is ready."),
@@ -400,6 +398,7 @@ export function Player() {
 
   // ---- open a file ----
   const ticket = useRef(0); // the newest file asked for wins, even when an older one is slower to come off the disk
+  useEffect(() => () => void ticket.current++, []); // left /fix while the file was still coming off the disk: let it go
   const clean = useCallback(() => {
     ticket.current++;
     following.current = true;
@@ -717,6 +716,7 @@ export function Player() {
       setCursor(null);
       setPressed(null);
       setLive(text);
+      setNoVoice(false);
       stopVoice.current = sayOnce(text, undefined, onSilent);
     },
     [stop, onSilent],
@@ -759,6 +759,7 @@ export function Player() {
       setCursor(null);
       setExplore(null);
       setTouched(true);
+      setNoVoice(false);
       const own = ownText(r.id) || "nothing";
       const w = mode === "today" ? { text: own, unsure: false } : fixedWords(r, answers, own);
       const spoken = w.unsure ? `I can't tell yet. The file says: ${w.text}.` : w.text;
@@ -797,6 +798,7 @@ export function Player() {
       setCursor(null);
       setPressed(null);
       setTouched(true);
+      setNoVoice(false);
       const res = step(
         r.tree as MathNode,
         inside ? explore.path : null,

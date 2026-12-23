@@ -47,16 +47,17 @@ function grainTexture() {
   return t;
 }
 
+/** Lights the clay from a small studio room. Attached to the scene as an object, so React owns it, not an effect. */
 function Environment() {
-  const { gl, scene } = useThree();
-  useEffect(() => {
+  const gl = useThree((s) => s.gl);
+  const env = useMemo(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
-    scene.environmentIntensity = 0.32;
-    return () => { env.dispose(); pmrem.dispose(); scene.environment = null; };
-  }, [gl, scene]);
-  return null;
+    const target = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+    return target;
+  }, [gl]);
+  useEffect(() => () => env.dispose(), [env]);
+  return <primitive object={env.texture} attach="environment" />;
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -145,10 +146,12 @@ function FirstFrame({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-export default function FractionScene({ onReady, only, shot }: { onReady?: () => void; only?: PartId[]; shot?: boolean }) {
+export default function FractionScene({ onReady, only, shot, moving = true }: { onReady?: () => void; only?: PartId[]; shot?: boolean; moving?: boolean }) {
   return (
     <Canvas
+      frameloop={moving ? "always" : "never"}
       dpr={[1, 2]}
+      scene={{ environmentIntensity: 0.32 }}
       camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV }}
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: !!shot, powerPreference: "high-performance" }}
       style={{ width: "100%", height: "100%" }}

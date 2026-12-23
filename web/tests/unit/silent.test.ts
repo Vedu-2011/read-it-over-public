@@ -16,9 +16,6 @@ const COUNTS_THE_REAL_VOICE = "web/tests/e2e/silent.spec.ts";
 /** Files that belong to other lanes and still open a browser themselves. Take a file off once it uses the launcher
  *  (the last test fails until you do). Never add one. */
 const NOT_YET = [
-  // the extension: fh2 job 060 moves these to launchSilentContext
-  "extension/tests/extension.spec.ts",
-  "extension/tests/real-files.spec.ts",
   // the engine (fh1): these open a bare test page or a PDF, with nothing on it that speaks
   "engine/browser_check/engine_run.mjs",
   "engine/browser_check/run.mjs",
@@ -38,9 +35,14 @@ const OPENS_A_BROWSER: [RegExp, string][] = [
 /** `import { test } from "@playwright/test"`: its pages do not get the silent voice. The one in helpers.ts does. */
 const PLAIN_TEST = /import\s+(?!type\b)(\w+\s*,\s*)?(\{[^}]*(?<!type )\btest\b[^}]*\}|\*\s*as\s+\w+)\s*from\s*["'](@playwright\/test|playwright\/test)["']/;
 
+/** `async ({ page }) =>`: a page from Playwright's own browser. */
+const TAKES_A_PLAIN_PAGE = /\(\s*\{[^}]*\b(page|context|browser)\b[^}]*\}\s*(,\s*\w+\s*)?\)\s*=>/;
+
 function whyLoud(source: string): string[] {
   const why = OPENS_A_BROWSER.filter(([re]) => re.test(source)).map(([, says]) => says);
-  if (PLAIN_TEST.test(source)) why.push("uses Playwright's own test");
+  // an extension needs its own profile, so its tests use Playwright's test, but only with pages from launchSilentContext
+  const onlySilentPages = /\blaunchSilentContext\(/.test(source) && !TAKES_A_PLAIN_PAGE.test(source);
+  if (PLAIN_TEST.test(source) && !onlySilentPages) why.push("uses Playwright's own test");
   return why;
 }
 
@@ -90,10 +92,12 @@ describe("no test or script can make a sound", () => {
       'execFileSync("npx", ["playwright", "screenshot", url])',
       'import { expect, test } from "@playwright/test";',
       'import {\n  test as base,\n} from "@playwright/test";',
+      'import { test } from "@playwright/test"; launchSilentContext(chromium, ""); test("x", async ({ page }) => {});',
     ]) expect(whyLoud(loud), loud).not.toEqual([]);
     for (const fine of [
       "const b = await launchSilent(chromium);",
       'await launchSilentContext(chromium, "");',
+      'import { test } from "@playwright/test"; launchSilentContext(chromium, ""); test("x", async () => {});',
       'import { expect, type Page } from "@playwright/test";',
       'import type { Page } from "@playwright/test";',
       'import { test } from "./helpers";',
