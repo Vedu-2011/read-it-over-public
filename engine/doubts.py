@@ -24,6 +24,7 @@ from .answers import blank_lines
 from .around import around
 from .beside import beside
 from .glyphs import PageContent
+from .lookalikes import lookalikes
 from .rules import DIGITS, Box, vbox
 from .tree import BLANK, children, glyph_ids, printed_lines
 
@@ -74,6 +75,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += sorted({why for i, why in page.maybe_labels.items() if i in used})
     out += beside(page, tree)
     out += around(page, tree)
+    out += lookalikes(page, tree, used)
     in_a_sum = _in_a_sum(tree)
     for node in _walk(tree):
         if node["t"] == "num":
