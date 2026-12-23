@@ -112,10 +112,12 @@ test("the C key flips Question 16 only when the focus is inside it", async ({ pa
   let start = -1;
   await expect.poll(async () => { const was = start; start = await y(); return start === was; }, { timeout: 15_000, intervals: [500] }).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect(page.locator(".qs-compare kbd")).toBeHidden();
   await page.keyboard.press("c");
   await page.waitForTimeout(800);
   expect(Math.abs((await y()) - start)).toBeLessThan(5);
   await page.locator(".qs-wide [data-testid=hear-file]").focus();
+  await expect(page.locator(".qs-compare kbd")).toBeVisible();
   await page.keyboard.press("c");
   await expect.poll(async () => Math.abs((await y()) - start), { timeout: 5000 }).toBeGreaterThan(300);
 });

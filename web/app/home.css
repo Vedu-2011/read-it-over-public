@@ -627,6 +627,14 @@
   background: #4a2a1f;
   color: var(--paper);
 }
+/* the key works only with the focus inside the scene, so it is only shown then */
+.qs-pin:not(:focus-within) .qs-compare {
+  min-height: 48px;
+  padding-right: 16px;
+}
+.qs-pin:not(:focus-within) .qs-compare kbd {
+  display: none;
+}
 .qs-pin[data-night="true"] .qs-compare kbd {
   background: var(--paper);
   color: var(--night);
