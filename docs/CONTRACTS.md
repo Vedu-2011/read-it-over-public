@@ -60,6 +60,11 @@ missed, so read it as "this page has at least these".
 - FROZEN A: MCAS 2025, grades 3–8 and 10, English (doe.mass.edu/mcas/2025/release/gN-math.pdf). Same publisher, unseen year.
 - FROZEN B: other publishers with no labels: New York 2024 + 2025 grades 3–8 released math, plus at least 2 other sources (another state, or openly licensed worksheets made in Word / Google Docs).
   Labels: two separate AI labelers read page IMAGES without seeing our output; disagreements go to a third pass; keep the raw labels. Call it what it is: AI-labeled, not human-labeled.
+- FROZEN C (fh4 job 030, Dec 23): 16 openly licensed worksheet and lesson PDFs (not state tests), split BY DOCUMENT from 33 with seed 20261231
+  (`python3 -m data.worksheets split`); the other 17 are DEV-3 (practice). Which document is on which side: `split` column of data/worksheets-files.csv.
+  Files and labels: ~/Hackathons/_data/forge/frozen/C. 40 pages by seed 20261232. Two separate AI labelers from page images, a third settles. Never run
+  the engine, the finder or plain_ai on FROZEN C, and never hand its cases to fh1; the planner orders one scored run after the engine freezes.
+  It is the unseen test for AI for Humanity. bench/score.py treats every FROZEN C document name as frozen.
 - NY 2023 grade 3 (the demo page) is DEV, never reported as a test result.
 - Alt text is only used as a label when it describes math (numbers, operators, "over"), not pictures or charts. Log how many were kept and dropped, and why.
 

@@ -145,3 +145,23 @@ Run with the rule in `bench/sample_pages.py`, committed before any Frozen B labe
 
 ## Frozen B pass 1 (Dec 23, 2026)
 Pass 1 was done by Claude (an AI), from rendered page images only, never from PDF text or engine output. All 40 sampled pages were labeled, in sample order, so the 200-expression stop rule never triggered. It gave 74 expressions, labeled with the same rule as DEV-2 (decimals alone, bare whole numbers, single variables, table cells and figure labels are not labeled). Boxes are by eye and good to a few points. The file is `labels/frozen_b/pass1.jsonl` outside git, labeler `claude-pass1-ai`. Pass 2 must be done by a different tool, not Claude, working from the same page images, then a third pass settles disagreements. These are AI labels, not human labels. Frozen content is not quoted anywhere in git.
+
+## DEV-3 and FROZEN C: real worksheets (Dec 23, 2026, lane fh4, job 030). Written BEFORE any page was looked at.
+Sources: 33 openly licensed worksheet and lesson PDFs from 6 publishers (data/worksheets.csv, data/worksheets-files.csv;
+`python3 -m data.worksheets fetch|check|split|sample|render`). Split by document with seed 20261231: 17 DEV-3, 16 FROZEN C.
+40 pages from each half with seed 20261232, pages with no math kept.
+
+THESE ARE AI LABELS, NOT HUMAN LABELS. Labelers read rendered page pictures with a point grid only, never PDF text, PDF tags or
+engine output.
+- What to label: every fraction, mixed number, equation, inequality, expression with an operator, power, root, percent, ratio and
+  coordinate pair. Not labeled: bare whole numbers, bare decimals, single letters, table cells, figure and axis labels, page numbers.
+- At most 15 expressions per page, in reading order (top to bottom; left column before right). A page with more gets
+  `"more": true` in the page list. This keeps dense textbook pages from swamping the sample; scores only count labeled expressions.
+- Speech in the app's spoken style (docs/CONTRACTS.md), lowercase words. `kind` is one of the scorer's kinds (fraction, mixed number,
+  exponent, root, equation, other); `detail` says more (inequality, expression, point, percent, ratio).
+- Box: drawn by eye on the grid (PDF points, origin bottom left), then tightened by `bench/snap_boxes.py` to the union of the glyph
+  boxes whose centres fall inside the drawn box (positions only; it never reads which characters they are). If no glyph is inside,
+  the drawn box stays.
+- FROZEN C: labeler 1 is this Claude session; labeler 2 is a fresh Claude session that has not seen labeler 1's file; a third fresh
+  session looks only at the expressions where the two differ and settles them. Agreement between 1 and 2 is written down.
+  Raw labels from all three are kept in ~/Hackathons/_data/forge/frozen/C/labels/.
