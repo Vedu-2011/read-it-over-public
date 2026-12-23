@@ -45,7 +45,8 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     problems: list[tuple[str, str]] = []
     problems += _check_symbols(page, glyph_list, tree)
     problems += _check_glyph_use(page, glyph_list, line_list, tree, bbox)
-    problems += _check_whole(page, glyph_list, bbox)
+    rules = _typed_root_rules(tree)          # a root's top line typed as dashes is not a minus sign
+    problems += _check_whole(page, [i for i in glyph_list if i not in rules], bbox)
     problems += _check_shapes(page, set(line_list) | _root_bars(page, tree), bbox)
     problems += _check_edges(page, glyph_list, set(line_list) | _root_bars(page, tree), bbox)
     if not any(kind == "glyph_unused" for kind, _ in problems):
@@ -57,6 +58,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
             problems.append(("low_confidence", f"the words {speech!r} read back as a different expression"))
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
+    problems += [("low_confidence", msg) for msg in _check_spoken_ends(tree)]
     if speech and re.search(r"\b(s i n|c o s|t a n|l o g)\b", speech):
         problems.append(("low_confidence", "a function name was split into letters"))
     if not problems:
@@ -262,6 +264,35 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
                 if [round(v, 2) for v in ln.bbox] == [round(v, 2) for v in n["bar"]]:
                     out.add(k)
     return out
+
+
+def _open_end(node: dict) -> str | None:
+    """The name of a part whose spoken words stop with no end marker, so whatever is said next sounds like it is
+    still inside: "square root of sixteen" + "four" sounds like the root of 164."""
+    t = node["t"]
+    if t == "root" and node["c"]["t"] in ("num", "id"):
+        return "root"
+    e = node.get("e")
+    if t == "sup" and e["t"] in ("num", "id") and not (e["t"] == "num" and e["v"] in ("2", "3")):
+        return "power"
+    if t == "sub" and node["s"]["t"] in ("num", "id"):
+        return "small number below"
+    return None     # "five over nine x" stays: a plain fraction binds tight, as the test-makers read it
+
+
+def _check_spoken_ends(tree: dict) -> list[str]:
+    out = []
+    for n in _walk(tree):
+        kids = n.get("c") if n["t"] == "row" else None
+        for a, b in zip(kids or [], (kids or [])[1:]):
+            name = _open_end(a)
+            if name and (b["t"] != "op" or b["v"] in "([{"):
+                out.append(f"said aloud, what comes after the {name} would sound like part of it")
+    return out
+
+
+def _typed_root_rules(tree: dict) -> set[int]:
+    return {i for n in _walk(tree) if n["t"] == "root" for i in n["g"][1:]}
 
 
 def _walk(node: dict):

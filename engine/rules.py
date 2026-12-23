@@ -19,6 +19,10 @@ HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}
 RADICAL = "\u221a"
 LONG_DASHES = {"\u2014", "\u2013", "\u2015", "\u2212"}
 BULLETS = {"\u2022", "\u25cf", "\u2219"}
+# A root's top line typed as a row of dashes (New York 2023 grade 8). Where each one's ink sits, in font sizes above
+# its baseline, when the font does not give the real ink box.
+RULE_INK = {"\u2212": 0.27, "-": 0.27, "\u2010": 0.27, "\u2011": 0.27, "\u2013": 0.27, "\u2014": 0.27,
+            "\u2015": 0.27, "_": -0.1, "\u203e": 0.8, "\u00af": 0.8}
 CAP = 0.70             # cap height of digits, in font sizes
 GAP_ATTACH = 0.6       # numerator/denominator must start within this many sizes of the bar
 GAP_ROW = 0.6          # sideways growth: next mark within this many sizes
@@ -90,6 +94,9 @@ class PageMath:
         self.dash_bars = self._dash_bars()            # bars typed as a long dash; their key is -(glyph id) - 1
         self.bars += [-i - 1 for i in self.dash_bars]
         self.atoms = [i for i in self.atoms if i not in self.dash_bars]
+        self.typed_rules = self._typed_root_rules()   # radical glyph -> (dash glyphs that draw its top line, box)
+        self.rule_glyphs = {i for ids, _box in self.typed_rules.values() for i in ids}
+        self.atoms = [i for i in self.atoms if i not in self.rule_glyphs]
         self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
 
     # ------------------------------------------------------------ helpers
@@ -136,6 +143,54 @@ class PageMath:
                     any(-0.1 * s <= bar.y0 - b.y1 <= 0.35 * s for b in near):
                 out[i] = bar
         return out
+
+    def _rule_ink(self, i: int) -> Box | None:
+        g = self.g(i)
+        if g.ch not in RULE_INK:
+            return None
+        if g.tight:
+            return Box(*g.bbox)
+        y = g.origin[1] + RULE_INK[g.ch] * g.size
+        return Box(g.origin[0], y - 0.03 * g.size, g.origin[0] + g.advance, y + 0.03 * g.size)
+
+    def _typed_root_rules(self) -> dict[int, tuple[list[int], Box]]:
+        """A root whose top line is typed as dashes: thin dashes that start where the sign ends, at its top, and
+        follow each other with no gap. Every radicand mark must sit under them."""
+        out = {}
+        for i in self.atoms:
+            g = self.g(i)
+            if g.ch != RADICAL or self._overbar_line(i) is not None:
+                continue
+            rb, size = Box(*g.bbox), g.size
+            dashes = []
+            for j in self.atoms:
+                ink = self._rule_ink(j)
+                if j == i or ink is None or ink.y1 - ink.y0 > 0.15 * size or not 0.7 * size <= self.g(j).size <= 1.3 * size:
+                    continue
+                if abs(ink.cy - rb.y1) <= 0.3 * size and ink.x1 > rb.x1 - 0.1 * size:
+                    dashes.append((ink, j))
+            dashes.sort(key=lambda t: t[0].x0)
+            if not dashes or not rb.x1 - 0.4 * size <= dashes[0][0].x0 <= rb.x1 + 0.3 * size:
+                continue
+            chain, box = [dashes[0][1]], dashes[0][0]
+            for ink, j in dashes[1:]:
+                if ink.x0 > box.x1 + 0.15 * size:
+                    break
+                chain.append(j)
+                box = box.union(ink)
+            if box.w < 0.5 * size:
+                continue
+            out[i] = (sorted(chain), box)
+        return out
+
+    def _overbar_line(self, i: int) -> int | None:
+        """The drawn line over a root's radicand: it starts where the sign ends, at the sign's top."""
+        rb, size = Box(*self.g(i).bbox), self.g(i).size
+        for k in (k for k in self.bars if k >= 0):
+            kb = self.bar_box(k)
+            if abs(kb.x0 - rb.x1) < 0.4 * size and kb.y0 >= rb.cy and kb.y0 <= rb.y1 + 0.4 * size:
+                return k
+        return None
 
     def _is_times_dot(self, i: int) -> bool:
         """A round dot with a number, letter, bracket or fraction bar close on both sides means times. With nothing
@@ -252,15 +307,13 @@ class PageMath:
                 continue
             rb = Box(*self.g(i).bbox)
             size = self.g(i).size
-            bar = None
-            for k in (k for k in self.bars if k >= 0):
-                kb = self.bar_box(k)
-                if abs(kb.x0 - rb.x1) < 0.4 * size and kb.y0 >= rb.cy and kb.y0 <= rb.y1 + 0.4 * size:
-                    bar = k
-                    break
-            right = self.bar_box(bar).x1 if bar is not None else rb.x1 + 1.2 * size
+            bar = self._overbar_line(i)
+            typed = self.typed_rules.get(i)
+            right = self.bar_box(bar).x1 if bar is not None else typed[1].x1 if typed else rb.x1 + 1.2 * size
             inside = [j for j in self.atoms if j != i and rb.x1 - 0.1 * size <= self.box[j].cx <= right
                       and self.box[j].y1 <= (rb.y1 + 0.3 * size) and self.box[j].y0 >= rb.y0 - 0.2 * size]
+            if typed and any(self.box[j].y1 > typed[1].cy + 0.1 * size for j in inside):
+                continue                    # something pokes up through the typed line: not a root's top line
             if inside:
                 out.append((i, inside, bar))
         return out
@@ -386,15 +439,18 @@ class RegionParser:
             inside = [j for j in inside if j in glyph_pool]
             if rad not in glyph_pool or not inside:
                 continue
-            glyph_pool -= set(inside) | {rad}
+            typed, rule_box = pm.typed_rules.get(rad, ([], None))
+            glyph_pool -= set(inside) | {rad} | set(typed)
             used_bars = {overbar} if overbar is not None else set()
             bar_pool -= used_bars
             child = self.parse(inside, [], [])
             box = _span(pm.box, inside + [rad])
             g = pm.g(rad)
-            items.append((box, {"t": "root", "c": child, "i": None, "g": [rad],
-                                "bar": list(pm.page.lines[overbar].bbox) if overbar is not None else None,
-                                **({"line": overbar} if overbar is not None else {})},
+            bar_box = list(pm.page.lines[overbar].bbox) if overbar is not None else \
+                [round(v, 3) for v in (rule_box.x0, rule_box.y0, rule_box.x1, rule_box.y1)] if rule_box else None
+            items.append((box.union(rule_box) if rule_box else box,
+                          {"t": "root", "c": child, "i": None, "g": [rad] + list(typed), "bar": bar_box,
+                           **({"line": overbar} if overbar is not None else {})},
                           g.origin[1], g.size))
         for bar in sorted(bar_pool, key=lambda k: -pm.bar_box(k).w):
             if bar not in bar_pool:
@@ -605,7 +661,8 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
         seeds.append((set(pair), set(), set(), "power"))
     roots = pm.root_seeds()
     for rad, inside, overbar in roots:
-        seeds.append(({rad, *inside}, {overbar} if overbar is not None else set(), {rad}, "root"))
+        typed = pm.typed_rules.get(rad, ([], None))[0]
+        seeds.append(({rad, *inside, *typed}, {overbar} if overbar is not None else set(), {rad}, "root"))
 
     if agree is not None:
         seeds = [s for s in seeds if 2 * len(s[0] & agree) >= len(s[0])]
