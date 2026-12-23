@@ -1,0 +1,104 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+
+// "Your file never leaves this computer." This records every request the page and its workers make while a file is
+// opened, read, answered, fixed and saved, and fails if any of them could carry the file.
+const NAME = "zebra-homework-7391.pdf";
+const BYTES = fs.readFileSync(path.resolve(__dirname, "../fixtures/mixed.pdf"));
+
+interface Sent {
+  method: string;
+  url: string;
+  headers: string;
+  body: Buffer;
+}
+
+function record(context: BrowserContext, page: Page) {
+  const sent: Sent[] = [];
+  const sockets: string[] = [];
+  context.on("request", (r) => sent.push({ method: r.method(), url: r.url(), headers: JSON.stringify(r.headers()), body: r.postDataBuffer() ?? Buffer.alloc(0) }));
+  page.on("websocket", (w) => sockets.push(w.url()));
+  return { sent, sockets };
+}
+
+/** Pieces of the file as they would look inside a request: plain, base64 at each of its three offsets, and hex. */
+function fingerprints(bytes: Buffer): string[] {
+  const out: string[] = [];
+  for (let at = 0; at + 48 <= bytes.length; at += Math.max(48, Math.floor(bytes.length / 40))) {
+    const cut = bytes.subarray(at, at + 48);
+    if (new Set(cut).size < 12) continue; // runs of zeros or spaces are in every file
+    out.push(cut.toString("latin1"), cut.toString("hex"));
+    for (const o of [0, 1, 2]) out.push(cut.subarray(o, o + 36).toString("base64"));
+  }
+  return out;
+}
+const PRINTS = fingerprints(BYTES);
+
+/** Every reason to think a request carries the file. Empty = clean. */
+function leaks(sent: Sent[], origin: string): string[] {
+  const why: string[] = [];
+  for (const r of sent) {
+    if (/^(blob|data):/.test(r.url)) continue; // stays inside the browser: this is how a download is made
+    const u = new URL(r.url);
+    const say = (w: string) => why.push(`${w}: ${r.method} ${r.url.slice(0, 120)}`);
+    if (!["GET", "HEAD"].includes(r.method)) say("sends data");
+    if (r.body.length) say(`has a body of ${r.body.length} bytes`);
+    if (![new URL(origin).host, "cdn.jsdelivr.net"].includes(u.host)) say("goes to an unknown place");
+    const text = `${r.url}\n${decodeURIComponent(r.url.replace(/%(?![0-9a-f]{2})/gi, "%25"))}\n${r.headers}\n${r.body.toString("latin1")}`;
+    if (/zebra|7391/i.test(text)) say("names the file or the typed words");
+    if (PRINTS.some((p) => text.includes(p))) say("holds part of the file");
+  }
+  return why;
+}
+
+test("no request carries the file while it is opened, read, fixed and saved", async ({ page, context, baseURL }) => {
+  const net = record(context, page);
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: NAME, mimeType: "application/pdf", buffer: BYTES });
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  for (const id of ["download-pdf", "download-web"]) {
+    await Promise.all([page.waitForEvent("download"), page.getByTestId(id).click()]);
+  }
+  await page.getByTestId("play").first().click();
+  await page.waitForTimeout(1500);
+
+  // the recorder really sees the worker: the reader's own files came through it
+  expect(net.sent.some((r) => r.url.endsWith("/py/session.py"))).toBe(true);
+  expect(net.sent.some((r) => r.url.includes("cdn.jsdelivr.net"))).toBe(true);
+  expect(net.sockets).toEqual([]);
+  expect(leaks(net.sent, baseURL!)).toEqual([]);
+  console.log(`privacy: ${net.sent.length} requests recorded, 0 carried the file`);
+});
+
+test("the check itself works: a page or worker that did send the file is caught", async ({ page, context, baseURL }) => {
+  const net = record(context, page);
+  // this test plays the leaky website, and nothing leaves the test
+  await context.route("**/leak*", (r) => r.fulfill({ status: 204 }));
+  await page.goto("/fix/");
+  await page.evaluate(async (b64) => {
+    await fetch("/leak?name=zebra-homework-7391.pdf");
+    await fetch(`/leak?part=${encodeURIComponent(b64.slice(0, 3000))}`);
+    await fetch("/leak", { method: "POST", body: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) });
+    const src = `fetch("${location.origin}/leak-worker",{method:"POST",body:"x"}).finally(()=>postMessage(1))`;
+    await new Promise((done) => (new Worker(URL.createObjectURL(new Blob([src]))).onmessage = done));
+  }, BYTES.toString("base64"));
+  const found = leaks(net.sent, baseURL!).join("\n");
+  expect(found).toContain("names the file");
+  expect(found).toContain("holds part of the file");
+  expect(found).toMatch(/sends data: POST \S+\/leak\b/);
+  expect(found).toMatch(/sends data: POST \S+\/leak-worker/);
+});
+
+test("with the internet cut off after the reader has loaded, a new file is still read and fixed", async ({ page, context }) => {
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect(page.getByTestId("check")).toHaveText(/Checked again in your browser: the same 5 readings/, { timeout: 90_000 });
+  await context.setOffline(true);
+  await page.getByTestId("again").click();
+  await page.getByTestId("file-input").setInputFiles({ name: NAME, mimeType: "application/pdf", buffer: BYTES });
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+});

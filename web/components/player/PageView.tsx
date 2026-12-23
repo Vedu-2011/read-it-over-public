@@ -223,7 +223,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   return (
     <div className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
     {p.numbered && (
-      <p className="pl-leaf-label" data-testid="page-label">
+      <p id={`pl-page-${info.n}`} tabIndex={-1} className="pl-leaf-label" data-testid="page-label">
         Page {info.n}
         {LABEL_NOTE[p.state]}
       </p>

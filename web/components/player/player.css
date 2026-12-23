@@ -621,7 +621,7 @@
   min-width: 0;
 }
 .pl-leaf-label {
-  margin: 0 0 8px;
+  margin-block: 0 8px;
   font-size: 0.98rem;
   font-weight: 500;
   color: var(--ink-2);
@@ -1332,6 +1332,7 @@ body:has(.pl-open) .site-head {
 
 /* headings a jump button lands on: focus is for the screen reader and the next Tab, the scroll shows the eye */
 .pl-h2:focus,
+.pl-leaf-label:focus,
 .pl-band-say:focus {
   outline: none;
 }

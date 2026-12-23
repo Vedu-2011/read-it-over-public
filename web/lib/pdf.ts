@@ -5,12 +5,17 @@ import type { PageText } from "./webcopy";
 type PdfJs = typeof import("pdfjs-dist");
 type PdfDoc = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
 
+const WORKER_URL = "/pdf.worker.min.mjs";
 let lib: Promise<PdfJs> | null = null;
+let worker: InstanceType<PdfJs["PDFWorker"]> | null = null;
 function pdfjs(): Promise<PdfJs> {
   if (!lib) {
     lib = import("pdfjs-dist").then((m) => {
-      m.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      m.GlobalWorkerOptions.workerSrc = WORKER_URL;
       return m;
+    });
+    lib.catch(() => {
+      lib = null; // no internet just now: the next file tries again
     });
   }
   return lib;
@@ -23,7 +28,15 @@ export function looksLikePdf(bytes: Uint8Array): boolean {
 
 export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
   const m = await pdfjs();
-  return m.getDocument({ data: bytes.slice() }).promise;
+  // one worker for every file: a second worksheet opens faster, and still opens if the internet has gone away
+  if (!worker || worker.destroyed) {
+    // pdf.js never asks for its worker again after one failed try, so make sure the file can be had before it asks
+    const res = await fetch(WORKER_URL);
+    if (!res.ok) throw new Error(`Failed to fetch the page library: ${res.status}`);
+    await res.arrayBuffer();
+    worker = new m.PDFWorker();
+  }
+  return m.getDocument({ data: bytes.slice(), worker }).promise;
 }
 
 // Text of one page in PDF points (bottom-left origin).

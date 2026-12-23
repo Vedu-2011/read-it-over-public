@@ -476,6 +476,7 @@ export function Player() {
   const report = fixed?.report ?? null;
   const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
   const left = stands.left;
+  const firstMath = all[0]?.page ?? 0;
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
@@ -852,16 +853,23 @@ export function Player() {
                 </div>
               </div>
             )}
-            {many && !reading && (
+            {many && (firstMath > 1 || !reading) && (
               <div className="pl-jumps">
-                {left > 0 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
-                    Answer the {left} I can&apos;t tell
+                {firstMath > 1 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} data-testid="jump-math">
+                    See the first math, on page {firstMath}
                   </button>
                 )}
-                <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
-                  Go to the downloads
-                </button>
+                {!reading && left > 0 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
+                    Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                  </button>
+                )}
+                {!reading && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
+                    Go to the downloads
+                  </button>
+                )}
               </div>
             )}
             {e.check && (

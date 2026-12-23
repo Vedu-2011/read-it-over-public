@@ -1,0 +1,119 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { forceFirstCantTell, spoken, stubSpeech, tabTo } from "./helpers";
+
+// A worksheet with more than one page, and the files a teacher drops by mistake. The PDFs come from tests/fixtures/make.py.
+const fixture = (name: string) => path.resolve(__dirname, "../fixtures", name);
+const drop = (page: Page, name: string) => page.getByTestId("file-input").setInputFiles(fixture(name));
+
+async function axe(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length), { timeout: 10_000 }).toBe(0);
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+for (const width of [375, 1440]) {
+  test(`three pages, the middle one a picture: counted, said, never skipped quietly (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stubSpeech(page);
+    await page.goto("/fix/");
+    await drop(page, "mixed.pdf");
+
+    await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+    await expect(page.getByRole("progressbar", { name: "Pages read" })).toHaveAttribute("aria-valuenow", "3");
+    await expect(page.getByTestId("headline")).toHaveText("I found 10 pieces of math.");
+    const card = page.getByTestId("picture-only");
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText("This page is a picture.");
+    await expect(card).toContainText("I could not read it.");
+    await expect(page.locator('.pl-leaf[data-leaf="2"]')).toHaveAttribute("data-state", "picture");
+    await expect(page.getByTestId("note-picture")).toContainText("Page 2 is a picture. I could not read it.");
+    expect(await axe(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+    // the voice says it too, between page 1 and page 3: start from the picture page
+    await page.locator('.pl-leaf[data-leaf="2"]').evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 150));
+    await page.waitForTimeout(600);
+    await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
+    await expect.poll(async () => (await spoken(page))[0]).toBe("Page 2 is a picture. I could not read it.");
+    await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(1);
+
+    // and so does the web copy
+    const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+    expect(fs.readFileSync((await web.path())!, "utf8")).toContain("Page 2 is a picture. I could not read it.");
+  });
+}
+
+test("keyboard only on a longer file: jump to what I can't tell, type the words, hear them, and they are in the PDF (SAMPLE: first reading forced)", async ({ page }) => {
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("headline")).toBeFocused();
+
+  const left = await page.getByTestId("need").count();
+  expect(left).toBeGreaterThan(0);
+  await tabTo(page, "jump-needs", 6);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pl-needs-title")).toBeFocused();
+  await expect(page.getByTestId("need").first().locator("img")).toBeVisible(); // the marks, cut from the page
+
+  for (let i = 0; i < left; i++) {
+    await tabTo(page, "type-answer", 8);
+    await page.keyboard.type(`zebra words ${i + 1}`);
+    await tabTo(page, "hear-typed", 1);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await spoken(page)).at(-1)).toBe(`zebra words ${i + 1}`);
+    await tabTo(page, "done-typed", 1);
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("need").nth(i)).toContainText(`It will say: zebra words ${i + 1}`);
+  }
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await tabTo(page, "download-pdf", 30);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  const bytes = fs.readFileSync((await pdf.path())!);
+  for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
+});
+
+const BAD: [file: string, says: RegExp, todo: RegExp][] = [
+  ["scan.pdf", /can't find any text/, /save that as a PDF and drop it here/],
+  ["password.pdf", /locked with a password/, /save a copy without one/],
+  ["protected.pdf", /protected against changes/, /print it to a new PDF/],
+  ["empty.pdf", /That file is empty/, /save the worksheet again/],
+  ["word-renamed.pdf", /Word or Office file, not a PDF/, /choose Save as PDF/],
+  ["cut-off.pdf", /couldn't open this PDF/, /Save it again/],
+];
+for (const [file, says, todo] of BAD) {
+  test(`bad file, ${file}: one plain sentence and what to do`, async ({ page }) => {
+    await page.goto("/fix/");
+    await drop(page, file);
+    const problem = page.getByTestId("problem");
+    await expect(problem).toBeVisible({ timeout: 60_000 });
+    await expect(problem.getByRole("heading", { level: 1 })).toHaveText(says);
+    await expect(problem).toContainText(todo);
+    await expect(problem).not.toContainText(/Error:|Traceback|undefined|null/);
+    await expect(problem).toBeFocused();
+    expect(await axe(page)).toEqual([]);
+    // nobody is stuck: another file still works
+    await page.getByTestId("problem-again").click();
+    await expect(page.getByTestId("sample")).toBeVisible();
+  });
+}
+
+for (const [what, url] of [["the math reader", "**/cdn.jsdelivr.net/**"], ["the page library", "**/pdf.worker.min.mjs"]]) {
+  test(`the internet drops before ${what} is here: I blame the connection, not the file, and trying again works`, async ({ page }) => {
+    await page.route(url, (r) => r.abort());
+    await page.goto("/fix/");
+    await drop(page, "mixed.pdf");
+    const problem = page.getByTestId("problem");
+    await expect(problem).toContainText("Check your internet connection and try again.", { timeout: 60_000 });
+    await expect(problem).not.toContainText(/damaged/);
+    await page.unroute(url);
+    await page.getByTestId("problem-again").click();
+    await drop(page, "mixed.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  });
+}

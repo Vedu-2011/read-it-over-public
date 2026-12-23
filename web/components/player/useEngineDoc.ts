@@ -160,6 +160,8 @@ export function useEngineDoc() {
         } catch (err) {
           if (!live()) return;
           console.error(`Read It Over: page ${n} stopped the reader`, err);
+          const why = engineProblem(String((err as Error)?.message || err));
+          if (why !== TRIPPED && why !== NO_READER) return fail(why); // the file itself is locked, so no page will open
           put(n, FAILED_PAGE);
           if (err instanceof EngineStopped) {
             skip.push(n);
@@ -249,7 +251,10 @@ export function useEngineDoc() {
         void pdf?.loadingTask.destroy();
         if (!live()) return false;
         console.error("Could not open the PDF", err);
-        fail(String((err as Error)?.name || err).includes("Password") ? LOCKED : DAMAGED);
+        const why = String(err);
+        // the page library itself did not come down: the file is fine, the connection is not
+        const offline = /ChunkLoad|fake worker|dynamically imported|Failed to fetch|Load failed/i.test(why);
+        fail(/Password/.test(why) ? LOCKED : offline ? NO_READER : DAMAGED);
         return false;
       }
       const b = sample ? ((await fetchSample().catch(() => null))?.baked ?? null) : null;
