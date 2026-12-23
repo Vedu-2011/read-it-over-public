@@ -1,0 +1,183 @@
+import AxeBuilder from "@axe-core/playwright";
+import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+
+const DIST = path.join(import.meta.dirname, "..", "dist");
+const NY_PDF = path.join(import.meta.dirname, "..", "..", "web", "public", "samples", "ny2023-grade3-page9.pdf");
+const SHOTS = process.env.SHOTS_DIR;
+
+let context: BrowserContext;
+let extId: string;
+let server: http.Server;
+let base: string;
+
+// A stand-in for a school website: serves the New York page with CORS (so no extra permission is needed in the test).
+test.beforeAll(async () => {
+  server = http.createServer((req, res) => {
+    if (req.url?.startsWith("/ny2023-grade3-page9.pdf")) {
+      res.writeHead(200, { "content-type": "application/pdf", "access-control-allow-origin": "*" });
+      fs.createReadStream(NY_PDF).pipe(res);
+    } else {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end('<!doctype html><title>Worksheets</title><a href="/ny2023-grade3-page9.pdf">Question 16 worksheet</a>');
+    }
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    headless: true,
+    acceptDownloads: true,
+    args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+  });
+  let [sw] = context.serviceWorkers();
+  if (!sw) sw = await context.waitForEvent("serviceworker");
+  extId = new URL(sw.url()).host;
+});
+
+test.afterAll(async () => {
+  await context?.close();
+  server?.close();
+});
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+async function stubSpeech(page: Page) {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    (window as unknown as { __spoken: string[] }).__spoken = spoken;
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { speak: (u: SpeechSynthesisUtterance) => spoken.push(u.text), cancel: () => {}, getVoices: () => [] },
+    });
+  });
+}
+
+async function tabTo(page: Page, selector: string, max = 40) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press("Tab");
+    if (await page.locator(selector).evaluate((el) => el === document.activeElement).catch(() => false)) return;
+  }
+  throw new Error("could not reach " + selector + " by Tab");
+}
+
+test("manifest asks for the smallest permissions and loads no remote code", async () => {
+  const m = JSON.parse(fs.readFileSync(path.join(DIST, "manifest.json"), "utf8"));
+  expect(m.manifest_version).toBe(3);
+  expect(m.permissions.sort()).toEqual(["activeTab", "contextMenus"]);
+  expect(m.host_permissions).toBeUndefined();
+  expect(m.content_security_policy.extension_pages).toBe("script-src 'self' 'wasm-unsafe-eval'; object-src 'self'");
+  for (const f of ["vendor/pyodide/pyodide.mjs", "vendor/pyodide/pyodide.asm.wasm", "vendor/pyodide/python_stdlib.zip", "py/pypdf-7.4.2-py3-none-any.whl", "engine/reader.py", "engine/speech.py"]) {
+    expect(fs.existsSync(path.join(DIST, f)), f).toBe(true);
+  }
+  const code = ["fix.js", "engine-worker.js", "popup.js", "background.js", "util.js"].map((f) => fs.readFileSync(path.join(DIST, f), "utf8")).join("\n");
+  expect(code).not.toMatch(/jsdelivr|unpkg|cdnjs|https:\/\//);
+});
+
+test("PDF link → fix page by keyboard: 5 readings, hear the first math, download the fixed NY file, network check", async () => {
+  const page = await context.newPage();
+  await stubSpeech(page);
+  const requests: { method: string; url: string; body: number }[] = [];
+  context.on("request", (r) => requests.push({ method: r.method(), url: r.url(), body: (r.postDataBuffer() ?? Buffer.alloc(0)).length }));
+  context.on("weberror", (e) => console.log("page error", e.error().message));
+
+  const pdfUrl = `${base}/ny2023-grade3-page9.pdf`;
+  // what the right-click menu item opens for a PDF link
+  await page.goto(`chrome-extension://${extId}/fix.html?src=${encodeURIComponent(pdfUrl)}`);
+
+  const heading = page.getByRole("heading", { name: "I found 5 math expressions." });
+  await expect(heading).toBeVisible({ timeout: 150_000 });
+  await expect(heading).toBeFocused();
+  await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
+  await expect(page.locator("#net-summary")).toContainText("None went anywhere else");
+  await expect(page.locator("#net-summary")).toContainText("1 downloaded the PDF from 127.0.0.1");
+  expect(await axe(page)).toEqual([]);
+  if (SHOTS) for (const w of [375, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.screenshot({ path: path.join(SHOTS, `read-it-over-extension-fix-${w}.jpg`), fullPage: true, quality: 85 });
+  }
+
+  await page.locator("#results-h").focus();
+  await tabTo(page, "#hear");
+  await expect(page.locator("#hear")).toHaveAccessibleName("Hear the first math");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken)).toEqual(["four fourths"]);
+
+  await tabTo(page, "#download");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+  expect(dl.suggestedFilename()).toBe("ny2023-grade3-page9 - read it over.pdf");
+  const bytes = fs.readFileSync((await dl.path())!);
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(bytes.includes(Buffer.from("four fourths"))).toBe(true);
+  expect(bytes.includes(Buffer.from("four over four"))).toBe(false);
+
+  // the same promise as the website: every request is a GET with no body, to the extension or the PDF's own site
+  const bad = requests.filter((r) => !["GET", "HEAD"].includes(r.method) || r.body > 0);
+  expect(bad).toEqual([]);
+  const hosts = new Set(requests.filter((r) => /^(https?|chrome-extension):/.test(r.url)).map((r) => new URL(r.url).host));
+  for (const h of hosts) expect([extId, new URL(base).host]).toContain(h);
+  await page.close();
+});
+
+test("the four over four setting changes the downloaded PDF; Can't tell items are listed (SAMPLE: one forced)", async () => {
+  const page = await context.newPage();
+  // SAMPLE for the test only: the NY page has no Can't tell items, so mark the first reading Can't tell.
+  await page.addInitScript(() => {
+    const W = window.Worker;
+    window.Worker = class extends W {
+      constructor(url: string | URL, opts?: WorkerOptions) {
+        super(url, opts);
+        this.addEventListener("message", (e: MessageEvent) => {
+          const r = e.data?.result?.readings;
+          if (Array.isArray(r) && r[0]) Object.assign(r[0], { status: "cant_tell", why: "low_confidence" });
+        });
+      }
+    } as typeof Worker;
+  });
+  await page.goto(`chrome-extension://${extId}/fix.html`);
+  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
+  await page.locator("#file").setInputFiles(NY_PDF);
+  await expect(page.getByRole("heading", { name: "I found 5 math expressions." })).toBeVisible({ timeout: 150_000 });
+  const unsure = page.getByTestId("row-unsure");
+  await expect(unsure).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: /Can’t tell: 1 needs you/ })).toBeVisible();
+  await expect(unsure.getByRole("radio", { name: "Leave it out" })).toBeChecked();
+  await expect(page.getByTestId("row-ok")).toHaveCount(4);
+  await expect(page.getByTestId("row-ok").first()).toHaveText(/two over two|two over one/);
+  expect(await axe(page)).toEqual([]);
+
+  await unsure.getByRole("radio", { name: "Type what it says" }).check();
+  await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
+  const bytes = fs.readFileSync((await dl.path())!);
+  expect(bytes.includes(Buffer.from("four out of four"))).toBe(true);
+  expect(bytes.includes(Buffer.from("two over two"))).toBe(true);
+  expect(bytes.includes(Buffer.from("two halves"))).toBe(false);
+  await page.close();
+});
+
+test("popup: clear names, axe 0, and a friendly note when the tab isn't a PDF", async () => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extId}/popup.html`);
+  await expect(page.getByRole("button", { name: "Choose a PDF from this computer" })).toBeVisible();
+  await expect(page.locator("#where")).not.toHaveText("Checking this tab…");
+  expect(await axe(page)).toEqual([]);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "read-it-over-extension-popup.jpg"), quality: 85 });
+  await page.close();
+});
+
+test("a file that isn't a PDF gets a friendly message", async () => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extId}/fix.html`);
+  await page.locator("#file").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("hello, not a pdf") });
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page.locator("#error-msg")).toHaveText("That file isn't a PDF.");
+  expect(await axe(page)).toEqual([]);
+  await page.close();
+});
