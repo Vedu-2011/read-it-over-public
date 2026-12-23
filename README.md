@@ -7,9 +7,10 @@ It runs on your computer or in your browser. The PDF is never uploaded.
 
 ![Question 16 of the New York 2023 grade 3 test on the Read It Over site: each fraction now has words beside it, like "four fourths" and "two halves"](docs/evidence/paint/readme-q16.jpg)
 
-**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **Use the New York page**, then
-**Download fixed PDF**. Look at the fixed PDF's tags (or open it with a screen reader): question 16 now has a Formula tag that
-says "four fourths", where the original file only stores "4", "4". The reports behind every number below are in
+**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **or try New York's 2023 Grade 3 test page**,
+listen, then press **Download the fixed PDF** at the end. To see the tags without a screen reader:
+`python -m engine.dev.reading_order "<the downloaded file>.pdf" --page 1` (after the install below) prints
+`Formula Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
 [`docs/evidence/`](docs/evidence/).
 
 ## What it does
@@ -86,16 +87,19 @@ Both run this same engine inside the browser. The PDF is never uploaded.
 
 ## What I checked (on the DEV file, so these are dev checks, not test results)
 
-On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker.
+DEV files are the ones I used to find and fix mistakes. The frozen files are held back for one single test run.
+
+On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
+labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
 An earlier build, with 22 of those expressions, was checked in five ways:
 - PDFium (Chrome's PDF renderer) shows the same pixels at 150 dpi on all 29 pages.
 - No text was lost: pdfminer reads the same 14,640 characters.
 - `qpdf --check` is clean.
 - veraPDF (PDF/UA-1) shows no new failure types, and one old type (missing MarkInfo) is gone.
-- Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
+- Chrome 160 opens it with no errors. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-A build from December 23 was checked with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
+A build from December 23 was checked with a different renderer (poppler at 60 dpi, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
@@ -106,11 +110,11 @@ own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
-On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
+On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90 (the position rules alone find 46, `docs/evidence/FINDER.md`),
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
 with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
-result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
+result. The test files stay closed until one single run. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
@@ -120,19 +124,22 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 | | Before | Now |
 |---|---:|---:|
 | Found | 55% (34% to 74%) | 83% (74% to 90%) |
+| Right, exact words | 22% (10% to 37%) | 54% (38% to 71%) |
 | Right, other wording allowed | 29% (16% to 44%) | 78% (70% to 85%) |
 | Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
-| Said ok, but not what the label says | 2% (0% to 5%) | 2% (0% to 5%) |
+| Said ok, but means something else | 2% (0% to 5%) | 2% (0% to 5%) |
 
-The last row is 4 readings. I looked at all 4 on the page: my app says where the root ends and the label does not, so the
+"Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
+"minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
+The last row is 4 readings. An AI agent looked at all 4 on the page: my app says where the root ends and the label does not, so the
 readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
 
-A finder that never saw any 2023 test still marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
+A separate finder, trained the same way but with every 2023 test held out (it is not the one the app ships), marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
 earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
 The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chromium the 29-page NY grade 3
-file takes 5.1 processor seconds to read and fix, and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
+file takes 5.1 processor seconds to read and fix (the first time, loading Pyodide took another 8.3 seconds by the clock), and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
 fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. The slowest algebra book pages take 0.49
 processor seconds a page. On all six files I timed, the fixed file is byte-identical to the one desktop Python makes
 (`docs/evidence/browser-speed.json`). Phones and school laptops will be slower; I have not timed one.
@@ -145,6 +152,8 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
   stored text Claude still finds 103 of them.
 - **Where the file stores letters broken or marks out of order, the stored text is not enough for Claude.** On five New York
   tests (grades 4 to 8), 114 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
+- **Claude also lists more:** from the pictures of those five tests it listed 341 items, and 188 are not in my app's list. Many
+  are single letters or point names, which I leave out on purpose; the real misses are mostly fractions and inequalities.
 - **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
   "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
@@ -199,3 +208,4 @@ a link to the license page.
 
 Claude helped me plan, and Claude Code and Codex wrote the code. [docs/AGENTS-LOG.md](docs/AGENTS-LOG.md) says which one did what,
 mistakes included. The page checks described here ("I looked at") were done by those AI agents too, not by a person. No AI service is called when you use the app.
+Commit ids written in the docs come from the private repo I built in; `docs/COMMIT-MAP.txt` in the public repo maps each one to its commit here.

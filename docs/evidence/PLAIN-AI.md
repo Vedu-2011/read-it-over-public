@@ -34,7 +34,7 @@ My app gives 159 confident readings there. Compared with Claude:
 - This is counted on the readings my app gives. An earlier build gave 150 of them, so the bottom number
   moved because the app reads more now. Claude's answers are the same ones; nothing was asked again.
 - The one that is not in Claude's picture answers is "x equals blank" (grade 8, page 29, question 43). The page prints
-  "Answer x = ______". I looked at the page: my app's reading is right.
+  "Answer x = ______". An AI agent looked at the page: my app's reading is right.
 - Most of the other 45 are "can't tell" from Claude, because the file stores the letters broken. A few are wrong readings, such
   as a power put on the wrong part.
 - Until December 23 I counted 112. The scorer marked two right answers from Claude (grade 8, page 11) as misses because my
