@@ -45,6 +45,15 @@ report["pages_not_fixed"] (fh1, job 040): `[{"page": n, "formulas": [ids], "why"
 could not be tagged (today: math drawn inside a Form XObject, which the page may reuse). The app should tell the teacher these pages still
 have untagged math.
 
+report["pages_with_unread_drawings"] (fh1, job 040): `[{"page": n, "drawings": [{"bbox": [x0, y0, x1, y1], "kind": "table" | "diagram" |
+"picture", "marks": k}]}]` for pages that hold a drawing no reading covers: a coordinate plane, a shape, a number line, a table of
+values, a fraction model, a labelled picture (`engine/drawings.py`). bbox is in PDF points, origin bottom left. "table" means drawn with
+only straight rules (a table or a grid), "diagram" means it has bends or slants, "picture" means an embedded image with text on it. The
+app should tell the teacher a person needs to describe these. Left out to keep false alarms few: page rules, frames, one box around
+words, tables of plain words, answer-bubble grids, logos and pictures with no text, cover pictures that fill half the page. Checked by
+eye on 80 TRAIN/DEV pages (numbers in docs/PROGRESS.md). Known gap: a second drawing beside a flagged one on the same page can be
+missed, so read it as "this page has at least these".
+
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).
 - DEV: MCAS 2024 Grade 10 (the grades 3–8 files that year are information sheets) + the five Q16 fractions in NY 2023 Grade 3. Tune only here.

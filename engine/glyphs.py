@@ -104,6 +104,7 @@ class PageContent:
     lines: list[Line] = field(default_factory=list)
     images: list[Image] = field(default_factory=list)
     forms: dict[tuple[str, ...], object] = field(default_factory=dict)  # stream path -> indirect ref of the form
+    drawn: list[Line] = field(default_factory=list)  # bigger painted paths (kind "big"): grids, boxes, graph axes
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -447,6 +448,8 @@ class _Walker:
         if kind is None and max(w, h) <= SMALL_PATH_MAX and min(w, h) > 0:
             kind, thickness = "shape", min(w, h)     # a letter or sign drawn as a shape: nothing can read it, but it is there
         if kind is None:
+            self.out.drawn.append(Line(kind="big", bbox=(x0, y0, x1, y1), thickness=pen, points=tuple(points), op=ref,
+                                       start=start, visible=visible))
             return
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
                                    points=tuple(points), op=ref, start=start, visible=visible))

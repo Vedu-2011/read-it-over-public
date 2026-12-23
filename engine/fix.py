@@ -6,6 +6,7 @@ import io
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DictionaryObject, NameObject, BooleanObject
 
+from .drawings import unread_drawings
 from .glyphs import read_pages
 from .marking import PagePlan, mark_page
 from .structure import StructEditor
@@ -22,11 +23,13 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     writer.pdf_header = reader.pdf_header        # pypdf would write %PDF-1.3 otherwise
     pages = read_pages(pdf_bytes)
     report = {"version": FIX_VERSION, "formulas_written": [], "formulas_skipped": [], "pages_tagged": [],
-              "pages_already_tagged": [], "pages_picture_only": [], "pages_not_fixed": [], "struct_tree_created": False,
-              "marked_set": False}
+              "pages_already_tagged": [], "pages_picture_only": [], "pages_not_fixed": [], "pages_with_unread_drawings": [],
+              "struct_tree_created": False, "marked_set": False}
 
     by_page: dict[int, list[dict]] = {}
+    all_by_page: dict[int, list[dict]] = {}
     for r in readings:
+        all_by_page.setdefault(r["page"], []).append(r)
         words = answers.get(r["id"]) or (r["speech"] if r["status"] == "ok" else None)
         if not words:
             report["formulas_skipped"].append({"id": r["id"], "why": r.get("why") or "no words"})
@@ -47,6 +50,9 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
                 for r in by_page[n]:
                     report["formulas_skipped"].append({"id": r["id"], "why": "page_already_tagged"})
             continue
+        drawings = unread_drawings(page_content, all_by_page.get(n, []))
+        if drawings:
+            report["pages_with_unread_drawings"].append({"page": n, "drawings": drawings})
         if not page_content.glyphs:
             continue
         plan, alts, ids = _plan(page_content, by_page.get(n, []), report)
