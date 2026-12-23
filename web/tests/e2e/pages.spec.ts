@@ -256,8 +256,12 @@ test("a thumb does all of it at 390: land on the math, answer, both sentences, t
 
   await page.getByTestId("open-map").tap();
   await page.getByTestId("map-dock").getByRole("button", { name: /can't tell/ }).first().tap();
-  await page.getByTestId("jump-needs").tap();
+  // landed on the math, the top of the page is out of sight: what I found, and the way to the open ones, sit over the play button
+  await expect(page.getByTestId("dock-found")).toHaveText("10 found. Answer the 2 I can't tell");
+  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 8 read out loud, 2 can't tell/); // the same numbers as the finish
+  await page.getByTestId("dock-needs").tap();
   const need = page.getByTestId("need").first();
+  await expect(need).toBeInViewport();
   await need.getByTestId("type-answer").tap();
   await need.getByTestId("type-answer").fill("three out of four");
   expect(await small()).toEqual([]);
@@ -519,7 +523,7 @@ test("the PDF could not be written: the finish says so and leads with the web co
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("finish").getByRole("alert")).toContainText("I couldn't write the fixed PDF.", { timeout: 90_000 });
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
-  await expect(page.locator("#pl-finish-title")).not.toContainText("loud now");
+  await expect(page.locator("#pl-finish-title")).not.toContainText("in the fixed PDF");
   await expect(page.getByTestId("finish")).not.toContainText("It says now");
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
   expect(web.suggestedFilename()).toContain("web copy");

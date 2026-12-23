@@ -35,7 +35,7 @@ export function pagesToCheck(s: Pick<Standing, "picture" | "failed" | "drawings"
 }
 
 /** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at. */
-export function statement(found: number, left: number, pages = 1, check = 0, where = "now"): string {
+export function statement(found: number, left: number, pages = 1, check = 0, where = "in the fixed PDF"): string {
   const people = `Check ${check === 1 ? "one page" : `${check} pages`} by hand.`;
   if (found === 0) {
     if (check > 0) return `I found no math I could read. ${people}`;
@@ -45,7 +45,7 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
     const math = left === 1 ? "one piece of math" : `${left} pieces of math`;
     return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
-  const done = where === "now" ? "reads out loud now" : `reads out loud ${where}`;
+  const done = `reads out loud ${where}`; // not "now": the page may be playing what the file says today
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
   if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("reads", "read")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
@@ -112,7 +112,7 @@ export function Finish(p: FinishProps) {
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
   const check = p.reading ? [] : pagesToCheck(s);
-  const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
+  const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
   const [lead, rest] = splitSay(say);
   // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
   const showLeft = s.left > 0 || check.length === 0;

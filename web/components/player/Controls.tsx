@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Mode } from "./script";
 
 /** Room kept under the caption, so its last line never touches the bottom of the window. */
@@ -56,10 +56,12 @@ export interface ControlsProps {
   dock?: boolean;
   /** says nothing until the voice reads (a long file has its map in that place) */
   quiet?: boolean;
+  /** phone, a long file: what I found, in the place of the words until the voice reads */
+  found?: ReactNode;
 }
 
 /** One big play control and the one switch. The switch can flip mid-play and carries on from the same spot. */
-export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, quiet }: ControlsProps) {
+export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, quiet, found }: ControlsProps) {
   const id = dock ? "dock" : "side";
   const says = caption?.note ? "My note" : mode === "today" ? "The file says" : caption?.unsure ? "Can't tell yet" : "Fixed";
   const fitRef = useFitCaption(caption ? `${says}|${caption.before}${caption.word}${caption.after}|${playing}` : `${mode}|${playing}`);
@@ -117,6 +119,12 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, 
           {caption.before}
           <mark className="pl-caption-word">{caption.word}</mark>
           {caption.after}
+        </p>
+      )}
+
+      {dock && !caption && !playing && found && (
+        <p className="pl-dock-found" data-testid="dock-found">
+          {found}
         </p>
       )}
 

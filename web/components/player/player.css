@@ -60,6 +60,11 @@
   padding-top: 13px;
   background: linear-gradient(var(--paper-3), var(--paper-3)) 0 0 / 100% 5px no-repeat;
 }
+@media (min-width: 700px) {
+  .pl-steps li {
+    white-space: nowrap;
+  }
+}
 .pl-steps li[data-done],
 .pl-steps li[aria-current] {
   background-image: linear-gradient(var(--cobalt), var(--cobalt));
@@ -88,7 +93,7 @@
 .pl-tool {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-rows: minmax(320px, 1fr) auto;
   gap: 14px clamp(16px, 1.8vw, 32px);
   max-height: 620px;
@@ -110,7 +115,7 @@
   box-shadow: inset 0 0 0 5px var(--cobalt);
 }
 .pl-well-say {
-  font-size: clamp(1.6rem, 2.7vw, 3.1rem);
+  font-size: clamp(1.6rem, 2.7vw, 2.6rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.1;
@@ -125,9 +130,9 @@
   .pl-well {
     justify-content: stretch;
   }
-  /* the two buttons are the drop area: they take all the height its words leave */
+  /* the words at the top of the drop area, the two buttons at its foot */
   .pl-well-actions {
-    flex: 1;
+    margin-top: auto;
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: 1fr;
   }
@@ -142,7 +147,7 @@
   border: 0;
   border-radius: 10px;
   font: inherit;
-  font-size: clamp(1.0625rem, 1.5vw, 1.7rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.4rem);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.22;
@@ -302,7 +307,7 @@
 .pl-show-choice {
   display: none;
 }
-/* a wide card has room for more of the printed question: as many of its answers as fit whole */
+/* a tall card has room for the question's four answers. All of them or none: half a list looks cut off */
 @media (min-width: 900px) {
   .pl-show-print {
     container-type: size;
@@ -311,27 +316,12 @@
   .pl-show-print svg {
     overflow: visible;
   }
-  /* width over height of the room there is, against where each answer ends on the page (q16-order.ts) */
-  @container (max-aspect-ratio: 2.72) {
+  /* width over height of the room there is, against where answer D ends on the page (q16-order.ts) */
+  @container (max-aspect-ratio: 1.09) {
     .pl-show-print svg {
       align-self: start;
     }
-    .pl-show-choice[data-choice="A"] {
-      display: inline;
-    }
-  }
-  @container (max-aspect-ratio: 1.82) {
-    .pl-show-choice[data-choice="B"] {
-      display: inline;
-    }
-  }
-  @container (max-aspect-ratio: 1.36) {
-    .pl-show-choice[data-choice="C"] {
-      display: inline;
-    }
-  }
-  @container (max-aspect-ratio: 1.09) {
-    .pl-show-choice[data-choice="D"] {
+    .pl-show-choice {
       display: inline;
     }
   }
@@ -1211,6 +1201,26 @@
 .pl-caption-dock .pl-caption-tag {
   display: inline;
   margin: 0 8px 0 0;
+}
+.pl-dock-found {
+  order: -1;
+  flex: 1 0 100%;
+  padding: 0 4px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.pl-dock-found button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cobalt-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  cursor: pointer;
 }
 .pl-controls-dock .pl-play {
   flex: none;

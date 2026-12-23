@@ -70,7 +70,7 @@ const FURNITURE_BOTTOM_PCT = 84;
 const FURNITURE_MAX_CHARS = 12;
 
 /** The part of the page that has anything on it, as a Box. Empty margins are cut away so the print is as big as it can be. */
-function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], drawings: Drawing[]): Box | null {
+export function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], drawings: Drawing[]): Box | null {
   const middle = (b: Box) => b.top + b.height / 2;
   const textBoxes = items
     .filter((it) => it.str.trim())

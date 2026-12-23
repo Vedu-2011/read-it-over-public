@@ -26,7 +26,7 @@ export function Needs({ items, answers, crops, taggedPages, onHear, onAnswer }: 
         {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you"}
       </h2>
       <p className="pl-sub">
-        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so I won&apos;t guess on my own.</> : "Said the way you chose."}
+        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so please check my guess.</> : "Said the way you chose."}
       </p>
       <ol className="pl-need-list">
         {items.map((r) => (

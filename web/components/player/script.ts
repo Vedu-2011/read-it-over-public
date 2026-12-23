@@ -246,6 +246,8 @@ function dropEdgeNumbers(a: Token[], b: Token[]): [Token[], Token[]] {
     [a[a.length - 1], b[0]],
   ];
   const both = new Set(pairs.flatMap(([x, y]) => (isNum(x) && x!.key === y?.key ? x!.key : [])));
+  // the voice may skip the line a number stands on, so only one side would have it: that is not a change either
+  if (isNum(a[0]) && !b.some((t) => t.key === a[0].key)) both.add(a[0].key);
   const keep = (ts: Token[]) => ts.filter((t) => !both.has(t.key));
   return [keep(a), keep(b)];
 }
@@ -274,6 +276,13 @@ export function pickExample(today: Line[], fixed: Line[], answered: string[] = [
     if (!best || score > best.score) best = { score, page: line.page, now, own: ownTokens, keep };
   }
   return best && { page: best.page, said: toParts(best.own, best.keep), says: toParts(best.now, best.keep) };
+}
+
+/** Where Play starts on a page: its first line with anything in the part of the page on show. A printer's code in the
+ *  cut-away margin is never the first thing heard. Nothing on show = the page's own first line. */
+export function firstInView(lines: Line[], first: number, shown: (r: Rect) => boolean): number {
+  const seen = lines.findIndex((l, i) => i >= first && l.page === lines[first].page && l.pieces.some((p) => shown(p.rect)));
+  return Math.max(first, seen);
 }
 
 /** Which piece of a line holds a character offset. */

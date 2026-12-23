@@ -3,7 +3,7 @@ import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
 import { splitSay } from "../../components/player/Finish";
-import { cueTarget, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cueTarget, firstInView, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
 import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
@@ -226,20 +226,20 @@ describe("tags on drawings", () => {
 describe("finish statement", () => {
   it("says plainly where the page stands", async () => {
     const { statement } = await import("../../components/player/Finish");
-    expect(statement(5, 0)).toBe("Every piece of math I found reads out loud now.");
+    expect(statement(5, 0)).toBe("Every piece of math I found reads out loud in the fixed PDF.");
     expect(statement(5, 1)).toBe("I can't tell one piece of math yet.");
     expect(statement(5, 3)).toBe("I can't tell 3 pieces of math yet.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
   });
   it("splits the finish line into what is done and what still needs a person", () => {
-    expect(splitSay("All 20 pieces of math read out loud now. Check 3 pages by hand.")).toEqual(["All 20 pieces of math read out loud now.", "Check 3 pages by hand."]);
+    expect(splitSay("All 20 pieces of math read out loud in the fixed PDF. Check 3 pages by hand.")).toEqual(["All 20 pieces of math read out loud in the fixed PDF.", "Check 3 pages by hand."]);
     expect(splitSay("I can't tell one piece of math yet. Check 4 pages by hand.")).toEqual(["I can't tell one piece of math yet.", "Check 4 pages by hand."]);
   });
   it("never reads as all done while pages still need a person", async () => {
     const { pagesToCheck, statement } = await import("../../components/player/Finish");
-    expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math read out loud now. Check 3 pages by hand.");
-    expect(statement(2, 0, 2, 1)).toBe("Both pieces of math read out loud now. Check one page by hand.");
-    expect(statement(1, 0, 2, 1)).toBe("The one piece of math reads out loud now. Check one page by hand.");
+    expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math read out loud in the fixed PDF. Check 3 pages by hand.");
+    expect(statement(2, 0, 2, 1)).toBe("Both pieces of math read out loud in the fixed PDF. Check one page by hand.");
+    expect(statement(1, 0, 2, 1)).toBe("The one piece of math reads out loud in the fixed PDF. Check one page by hand.");
     expect(statement(21, 1, 32, 4)).toBe("I can't tell one piece of math yet. Check 4 pages by hand.");
     expect(statement(21, 2, 32, 1)).toBe("I can't tell 2 pieces of math yet. Check one page by hand.");
     expect(statement(0, 0, 3, 2)).toBe("I found no math I could read. Check 2 pages by hand.");
@@ -326,6 +326,26 @@ describe("the line shown at the finish", () => {
     const tail = { text: "of 9", page: 1, rect: at(3), start: 0 };
     const z = pickExample([line([ask, math("2 3"), tail])], [line([ask, math("two thirds"), tail])])!;
     expect(text(z.says)).toBe("Which fraction is equivalent to two thirds of 9");
+  });
+  it("leaves off a question number only the fixed side has (the voice skipped its line today)", () => {
+    const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];
+    const num = { text: "16", page: 1, rect: at(0), start: 0 };
+    const ask = { text: "Which fraction is equivalent to", page: 1, rect: at(1), start: 0 };
+    const math = (text: string) => ({ text, page: 1, rect: at(2), mathId: "m", start: 0 });
+    const line = (pieces: { text: string; page: number; rect: [number, number, number, number]; start: number }[]) => ({ page: 1, text: "", pieces });
+    const x = pickExample([line([ask, math("4 4")])], [line([num, ask, math("four fourths")])])!;
+    expect([text(x.said), text(x.says)]).toEqual(["Which fraction is equivalent to 4 4", "Which fraction is equivalent to four fourths"]);
+    const same = pickExample([line([num, ask, math("4 4")])], [line([num, ask, math("four fourths")])])!;
+    expect(text(same.says)).toBe("16 Which fraction is equivalent to four fourths"); // both have it: it stays
+  });
+  it("starts a page at its first line on show, never at a code in the cut-away margin", () => {
+    const line = (page: number, y: number) => ({ page, text: "", pieces: [{ text: "x", page, rect: [0, y, 1, y + 1] as [number, number, number, number], start: 0 }] });
+    const lines = [line(1, 50), line(2, 99), line(2, 60), line(2, 50), line(3, 50)];
+    const shown = (r: number[]) => r[1] < 90;
+    expect(firstInView(lines, 1, shown)).toBe(2);
+    expect(firstInView(lines, 0, shown)).toBe(0);
+    expect(firstInView(lines, 1, () => false)).toBe(1); // nothing on show: the page's own first line, never another page's
+    expect(firstInView([], 0, shown)).toBe(0);
   });
   it("cuts a long line to the same words on both sides, whatever order the file stores them in", () => {
     const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];

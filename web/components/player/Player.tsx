@@ -18,7 +18,8 @@ import { getLenis } from "@/components/Motion";
 import { takeSample } from "@/lib/handoff";
 import { TAGGED_SHORT } from "./copy";
 import { Hero } from "./Hero";
-import { PageView, type NowMark, type PageState } from "./PageView";
+import { PageView, contentBox, type NowMark, type PageState } from "./PageView";
+import { boxOf, inside } from "./pages";
 import { Controls } from "./Controls";
 import { Steps } from "./Steps";
 import { Needs } from "./Needs";
@@ -28,6 +29,7 @@ import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPage
 import { standing, type FullReport } from "./report";
 import {
   cueTarget,
+  firstInView,
   fixedWords,
   matchSpot,
   pickExample,
@@ -329,7 +331,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       // not the cover.
       const gliding = performance.now() < landing.current.until ? landing.current.page : 0;
       const at = Math.min(gliding || (moved.current ? 0 : firstMath) || pageInView(), ready);
-      return Math.max(0, lines.current[mode].findIndex((l) => l.page >= at));
+      const script = lines.current[mode];
+      const first = Math.max(0, script.findIndex((l) => l.page >= at));
+      const n = (script[first]?.page ?? 1) - 1;
+      const [info, page] = [doc?.infos[n], pages[n]];
+      const crop = info && page ? contentBox(info, doc!.texts[n].items, page.readings, page.facts.drawings) : null;
+      return info && crop ? firstInView(script, first, (r) => inside(boxOf(info, r), crop)) : first;
     };
     const spot =
       cursor && cursor.mode === mode
@@ -338,7 +345,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           ? matchSpot(lines.current[cursor.mode], cursor, lines.current[mode])
           : { line: startAt(), piece: 0 };
     playFrom(mode, spot);
-  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath]);
+  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath, doc, pages]);
 
   // the demo: flip mid-play and carry on from the same place on the page
   const onMode = useCallback(
@@ -1200,6 +1207,16 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           onMode={onMode}
           caption={caption}
           dock
+          found={many && !reading && all.length ? (
+            <>
+              {all.length} found.{" "}
+              {left > 0 && (
+                <button type="button" onClick={() => jump("pl-needs-title")} data-testid="dock-needs">
+                  Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                </button>
+              )}
+            </>
+          ) : null}
         />
         {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
       </div>

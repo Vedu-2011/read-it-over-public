@@ -21,6 +21,12 @@ export interface Box {
   height: number;
 }
 
+/** The middle of a box is within another one. */
+export function inside(b: Box, frame: Box): boolean {
+  const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+  return x >= frame.left && x <= frame.left + frame.width && y >= frame.top && y <= frame.top + frame.height;
+}
+
 /** A PDF box as percentages of the drawn page, so the overlay stays glued at every page width. */
 export function boxOf(info: PageInfo, r: Rect, padPt = 0): Box {
   const [a, b, c, d, e, f] = info.t;
