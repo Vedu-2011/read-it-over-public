@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Read It Over: how long a file takes in the browser</title></head>
+<body>
+<h1>How long a file takes in the browser</h1>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+// Loads Pyodide, numpy, pypdf and the engine once, then speed_run.mjs calls probe(name) for each file.
+window.ready = (async () => {
+  const t0 = performance.now();
+  const pyodide = await loadPyodide();
+  await pyodide.loadPackage(['numpy', 'micropip']);
+  await pyodide.pyimport('micropip').install('pypdf==7.4.2');
+  for (const name of await (await fetch('engine_files.json')).json()) {
+    pyodide.FS.mkdirTree('/home/pyodide/' + name.split('/').slice(0, -1).join('/'));
+    pyodide.FS.writeFile('/home/pyodide/' + name, new Uint8Array(await (await fetch('/src/' + name)).arrayBuffer()));
+  }
+  await pyodide.runPythonAsync(`
+import sys, json, numpy, pypdf
+sys.path.insert(0, '/home/pyodide')
+from engine.browser_check.speed_probe import probe
+`);
+  window.probe = async (name) => {
+    pyodide.globals.set('pdf_js', new Uint8Array(await (await fetch('/pdf/' + name)).arrayBuffer()));
+    return JSON.parse(await pyodide.runPythonAsync('json.dumps(probe(bytes(pdf_js.to_py())))'));
+  };
+  return { pyodide: pyodide.version, seconds_load: +((performance.now() - t0) / 1000).toFixed(2),
+           versions: JSON.parse(pyodide.runPython('json.dumps([sys.version.split()[0], numpy.__version__, pypdf.__version__])')) };
+})();
+</script>
+</body>
+</html>

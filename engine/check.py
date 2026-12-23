@@ -120,8 +120,8 @@ def _check_glyph_use(page: PageContent, glyph_list: list[int], line_list: list[i
         out.append(("glyph_unused", f"glyph {i} is in the tree but not in the region"))
     inner = Box(bbox.x0 + INSIDE_MARGIN, bbox.y0 + INSIDE_MARGIN, bbox.x1 - INSIDE_MARGIN, bbox.y1 - INSIDE_MARGIN)
     ends = [Layout(page).box(p) for p in printed_lines(tree)] if tree.get("lines") else []
-    for g in page.glyphs:
-        if not g.visible or g.i in seen or (g.ch is not None and not g.ch.strip()):
+    for g in page.marks_near(inner.y0, inner.y1):
+        if g.i in seen:
             continue
         b = vbox(g)
         if g.ch in (".", ",", ";") and any(-0.5 <= b.x0 - e.x1 <= 0.3 * g.size and abs(g.origin[1] - e.y0) <= 0.1 * g.size for e in ends):
@@ -150,8 +150,8 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
     inside, out = set(glyph_list) | page.labels | region, []
     size = max((page.glyphs[i].size for i in glyph_list), default=12.0)
     first = min(glyph_list, key=lambda i: vbox(page.glyphs[i]).x0, default=0)
-    for g in page.glyphs:
-        if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
+    for g in page.marks_near(bbox.y0 - 0.5 * size, bbox.y1 + 0.5 * size):
+        if g.i in inside:
             continue
         b = vbox(g)
         low = g.origin[1] + MARK_INK[g.ch][0] * g.size if g.ch in MARK_INK and not g.tight else b.y0
@@ -208,8 +208,8 @@ def _half_a_fraction(page: PageContent, ln, inside: set[int], bbox: Box, size: f
     if not under and not -0.1 * size <= y0 - bbox.y1 <= HALF_GAP * size:
         return False
     near = []
-    for g in page.glyphs:
-        if g.i in inside or not g.visible or g.ch is not None and not g.ch.strip():
+    for g in page.marks_near(y0 - HALF_GAP * size, y1 + HALF_GAP * size):
+        if g.i in inside:
             continue
         b = vbox(g)
         gap = y0 - b.y1 if under else b.y0 - y1
@@ -232,14 +232,19 @@ def _open_blank_beside(page: PageContent, ln, glyph_list: list[int], bbox: Box, 
         return False
     if before > after and end.ch and end.ch.isalpha() and (len(_word_from(page, end, +1)) >= 3 or _names_the_next(page, end)):
         return _mark_before(page, ln, end) != "="        # "Minimum = ____ Median = ____": the item before is done
-    return not any(g.visible and (g.ch or "?").strip() and min(b.x1, x1) - max(b.x0, x0) > 0.05 * size
-                   and b.y1 > y0 - 0.1 * size and b.y0 < y1 + WRITING * size for g in page.glyphs for b in (vbox(g),))
+    return not any(min(b.x1, x1) - max(b.x0, x0) > 0.05 * size and b.y1 > y0 - 0.1 * size and b.y0 < y1 + WRITING * size
+                   for g in page.marks_near(y0 - 0.1 * size, y1 + WRITING * size) for b in (vbox(g),))
+
+
+def _place(page: PageContent, g) -> int:
+    """Where glyph g stands in the page's list: its own number, except for a stand-in mark."""
+    return g.i if 0 <= g.i < len(page.glyphs) and page.glyphs[g.i] is g else page.glyphs.index(g)
 
 
 def _closes_a_sentence(page: PageContent, close, first: int) -> bool:
     """The bracket was opened before a word ("(For example: 23 + 34 = 57)") and nothing it could be multiplied by or
     raised to follows, so it belongs to the sentence, not to the sum."""
-    k, depth = page.glyphs.index(close), 0
+    k, depth = _place(page, close), 0
     if not first < k:
         return False
     at = None
@@ -259,9 +264,9 @@ def _closes_a_sentence(page: PageContent, close, first: int) -> bool:
     if len(word) < 3 or word.lower() in KNOWN or word.lower() in FUNCTION_NAMES or at + 1 + len(word) >= first:
         return False
     edge = vbox(close)
-    for h in page.glyphs:
+    for h in page.marks_near(edge.y0, edge.y1):
         b = vbox(h)
-        if h.i == close.i or not h.visible or not (h.ch or "\ufffd").strip() or b.cx <= edge.cx:
+        if h.i == close.i or b.cx <= edge.cx:
             continue
         if b.x0 - edge.x1 <= 1.5 * close.size and b.y1 >= edge.y0 and b.y0 <= edge.y1 and \
                 not (h.ch in ".,;" and b.x0 - edge.x1 <= 0.2 * close.size):
@@ -273,8 +278,8 @@ def _row_neighbours(page: PageContent, inside: set[int], bbox: Box, size: float)
     """Visible marks on the region's row within reach, nearest first: (left side, right side)."""
     left, right = [], []
     mid = (bbox.y0 + bbox.y1) / 2
-    for g in page.glyphs:
-        if g.i in inside or not g.visible or (g.ch is not None and not g.ch.strip()):
+    for g in page.marks_near(bbox.y0, bbox.y1):
+        if g.i in inside:
             continue
         b = vbox(g)
         if min(b.y1, bbox.y1) - max(b.y0, bbox.y0) < 0.1 * size and not b.y0 <= mid <= b.y1:
@@ -375,7 +380,7 @@ def _more_after(page: PageContent, g) -> bool:
     word = _word_from(page, g, +1)
     if word.lower() != "times":
         return True
-    k = page.glyphs.index(g) + len(word)
+    k = _place(page, g) + len(word)
     then = next((h.ch for h in page.glyphs[k:k + 3] if (h.ch or "\ufffd").strip()), " ")
     return then is None or then.isdigit() or then in "([$"
 
@@ -383,7 +388,7 @@ def _more_after(page: PageContent, g) -> bool:
 def _line_above_goes_on(page: PageContent, first, size: float) -> bool:
     """The expression starts its printed line and the line of text above ends with a sign: "... 4 cm x" and then
     "60 = 240 cm". An "=" at the end of a line is left out: lists of sums to do end that way."""
-    seen = [g for g in page.glyphs if g.visible and (g.ch or "\ufffd").strip()]
+    seen = page.marks_near(first.origin[1] - 0.3 * size, first.origin[1] + 1.8 * size)
     if any(vbox(g).x1 <= vbox(first).x0 and first.origin[0] - vbox(g).x1 <= 3 * size and g.i not in page.labels and
            abs(g.origin[1] - first.origin[1]) <= 0.3 * size for g in seen):
         return False
@@ -403,7 +408,7 @@ def _line_above_goes_on(page: PageContent, first, size: float) -> bool:
 
 def _ends_a_word(page: PageContent, colon, x0: float) -> bool:
     """"Jet flight:  5 x 8 = 40": a colon right after a word, with a space behind it, is not a ratio."""
-    k = page.glyphs.index(colon)
+    k = _place(page, colon)
     before = page.glyphs[k - 1] if k else None
     return before is not None and (before.ch or "").isalpha() and len(_word_from(page, before, -1)) >= 3 and \
         -0.05 * colon.size <= vbox(colon).x0 - vbox(before).x1 <= 0.1 * colon.size and abs(before.origin[1] - colon.origin[1]) <= 0.05 * colon.size \
@@ -412,14 +417,14 @@ def _ends_a_word(page: PageContent, colon, x0: float) -> bool:
 
 def _mark_before(page: PageContent, ln, beside) -> str | None:
     """The mark right before a drawn line on the row of the mark beside it."""
-    row = [g for g in page.glyphs if g.visible and (g.ch or "\ufffd").strip() and vbox(g).x1 <= ln.bbox[0] + 0.1 * g.size
+    row = [g for g in page.marks_near(beside.origin[1] - beside.size, beside.origin[1] + beside.size) if vbox(g).x1 <= ln.bbox[0] + 0.1 * g.size
            and abs(g.origin[1] - beside.origin[1]) <= 0.1 * beside.size]
     return max(row, key=lambda g: vbox(g).x1).ch if row else None
 
 
 def _names_the_next(page: PageContent, g) -> bool:
     """A capital letter, maybe with a small lowered number, and then "=": the next item starts here."""
-    row = sorted((h for h in page.glyphs if h.visible and (h.ch or "\ufffd").strip() and vbox(h).x0 > vbox(g).x0
+    row = sorted((h for h in page.marks_near(g.origin[1] - g.size, g.origin[1] + g.size) if vbox(h).x0 > vbox(g).x0
                   and abs(h.origin[1] - g.origin[1]) <= 0.5 * g.size), key=lambda h: vbox(h).x0)
     while row and (row[0].ch or "").isdigit() and row[0].size <= SMALL * g.size and row[0].origin[1] < g.origin[1]:
         row.pop(0)
@@ -428,7 +433,7 @@ def _names_the_next(page: PageContent, g) -> bool:
 
 def _word_from(page: PageContent, g, step: int) -> str:
     """The word that starts (step 1) or ends (step -1) with this letter, following the file's own order."""
-    word, i = g.ch, page.glyphs.index(g)
+    word, i = g.ch, _place(page, g)
     while 0 <= i + step < len(page.glyphs):
         a, b = page.glyphs[i], page.glyphs[i + step]
         first, last = (a, b) if step > 0 else (b, a)

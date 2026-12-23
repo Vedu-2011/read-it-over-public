@@ -1,7 +1,7 @@
 // Headless browser check: serves index.html + probe.py + the input PDF from memory,
 // runs the Pyodide probe in Chromium, saves the edited PDF and the network byte counts.
 // usage: node run.mjs <input.pdf> <out.pdf> <info.json>
-import { chromium } from '~/Hackathons/other/node_modules/playwright/index.mjs';
+import { chromium } from './playwright.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

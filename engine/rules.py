@@ -10,6 +10,7 @@ from __future__ import annotations
 import bisect
 import statistics
 from dataclasses import dataclass, field
+from functools import cached_property
 
 from .chains import chain_up, short_lines
 from .glyphs import Glyph, Line, PageContent
@@ -57,15 +58,15 @@ class Box:
     x1: float
     y1: float
 
-    @property
+    @cached_property
     def cx(self) -> float:
         return (self.x0 + self.x1) / 2
 
-    @property
+    @cached_property
     def cy(self) -> float:
         return (self.y0 + self.y1) / 2
 
-    @property
+    @cached_property
     def w(self) -> float:
         return self.x1 - self.x0
 
@@ -77,11 +78,13 @@ class Box:
 
 
 def vbox(g: Glyph) -> Box:
-    """Visual box: the real ink box when known, else baseline to cap height across the advance."""
-    if g.tight:
-        return Box(*g.bbox)
-    x, y = g.origin
-    return Box(x, y, x + g.advance, y + CAP * g.size)
+    """Visual box: the real ink box when known, else baseline to cap height across the advance. Worked out once per
+    glyph and kept beside its fields: the checks ask for it many times."""
+    kept = g.__dict__.get("_vbox")
+    if kept is None:
+        x, y = g.origin
+        kept = g.__dict__["_vbox"] = Box(*g.bbox) if g.tight else Box(x, y, x + g.advance, y + CAP * g.size)
+    return kept
 
 
 def is_math_char(ch: str | None) -> bool:
@@ -159,11 +162,14 @@ class PageMath:
             return False
         b = self.box[i]
         reach = abs(0.2 * g.size)
-        for j in self.near_baseline(g.origin[1] - reach, g.origin[1] + reach):
-            if j == i:
-                continue
-            o = self.g(j)
-            if o.ch is None or not o.ch.isalpha() or abs(o.origin[1] - g.origin[1]) > 0.2 * g.size:
+        index = getattr(self, "_letters", None)
+        if index is None or index[2] is not self.atoms:      # the letters alone, by baseline: most pages are mostly words
+            pairs = sorted((self.g(a).origin[1], a) for a in self.atoms if (self.g(a).ch or "").isalpha())
+            index = self._letters = ([p[0] for p in pairs], pairs, self.atoms)
+        ys, pairs, _ = index
+        for k in range(bisect.bisect_left(ys, g.origin[1] - reach - 1e-6), bisect.bisect_right(ys, g.origin[1] + reach + 1e-6)):
+            j = pairs[k][1]
+            if j == i or abs(pairs[k][0] - g.origin[1]) > 0.2 * g.size:
                 continue
             ob = self.box[j]
             if -0.05 * g.size <= ob.x0 - b.x1 <= 0.25 * g.size or -0.05 * g.size <= b.x0 - ob.x1 <= 0.25 * g.size:
@@ -182,8 +188,8 @@ class PageMath:
                 continue
             x, y, s = g.origin[0], g.origin[1], g.size
             bar = Box(x, y + 0.26 * s, x + g.advance, y + 0.32 * s)
-            near = [self.box[j] for j in self.atoms if j != i and (self.g(j).ch or "").isalnum()
-                    and bar.x0 <= self.box[j].cx <= bar.x1 and self.g(j).size <= 1.15 * s]
+            near = [self.box[j] for j in self.atoms if bar.x0 <= self.box[j].cx <= bar.x1 and j != i
+                    and (self.g(j).ch or "").isalnum() and self.g(j).size <= 1.15 * s]
             if any(-0.1 * s <= b.y0 - bar.y1 <= 0.35 * s for b in near) and \
                     any(-0.1 * s <= bar.y0 - b.y1 <= 0.35 * s for b in near):
                 out[i] = bar
@@ -424,16 +430,15 @@ class PageMath:
                 region = region.union(self.bar_box(k))
             size = max(statistics.median(self.g(i).size for i in glyph_ids),        # a small fraction under a full-size root
                        *(self.g(i).size for i in glyph_ids if self.g(i).ch == RADICAL), 0)
+            low, high = region.y0 - 0.1 * size, region.y1 + 0.1 * size
             for j in self.atoms:
-                if j in glyph_ids or j in taken or j in self.labels:
+                b = self.box[j]
+                if not low <= b.cy <= high or j in glyph_ids or j in taken or j in self.labels:
                     continue
                 g = self.g(j)
                 if g.ch is None or not (g.ch in DIGITS or g.ch in OPERATORS or j in self.dots or g.ch in POINT_MARKS
                                         or g.ch in BLANK_MARKS or g.ch == "%" and self._right_after(j, glyph_ids, line_ids)
                                         or (g.ch.isalpha() and not self.is_word_letter(j))):
-                    continue
-                b = self.box[j]
-                if not region.y0 - 0.1 * size <= b.cy <= region.y1 + 0.1 * size:
                     continue
                 gap = min(abs(b.x0 - region.x1), abs(region.x0 - b.x1))
                 if b.x0 >= region.x0 and b.x1 <= region.x1:
@@ -1046,32 +1051,40 @@ def _named(pm: PageMath, bar: int) -> set[int]:
 
 def _join_lines(pm: PageMath, groups):
     """A line region with a fraction, power or root inside it, or right beside it, is one expression: y = 9/5 x - 5."""
-    def region(gl, ln):
-        box = _span(pm.box, list(gl))
-        for k in ln:
-            box = box.union(pm.bar_box(k))
-        return box
+    measured: dict[int, tuple] = {}      # id of a group -> (the group, its box, its largest mark, the middle to line up)
+
+    def measure(group):
+        kept = measured.get(id(group))
+        if kept is None or kept[0] is not group:
+            gl, ln, rt, _kinds = group
+            box = _span(pm.box, list(gl))
+            for k in ln:
+                box = box.union(pm.bar_box(k))
+            axis = pm.bar_box(max(ln, key=lambda k: pm.bar_box(k).w)).cy if ln and not rt else box.cy
+            kept = measured[id(group)] = (group, box, max(pm.g(i).size for i in gl), axis)
+        return kept
     changed = True
     while changed:
         changed = False
         for a in range(len(groups)):
+            if "line" not in groups[a][3]:
+                continue
+            (ga, la, ra, ka), (_, line, size, _) = groups[a], measure(groups[a])
             for b in range(len(groups)):
-                if a == b or "line" not in groups[a][3]:
+                if a == b:
                     continue
-                (ga, la, ra, ka), (gb, lb, rb, kb) = groups[a], groups[b]
-                line, other = region(ga, la), region(gb, lb)
-                size = max(pm.g(i).size for i in ga)
-                axis = pm.bar_box(max(lb, key=lambda k: pm.bar_box(k).w)).cy if lb and not rb else other.cy
+                (gb, lb, rb, kb), (_, other, _, axis) = groups[b], measure(groups[b])
+                if not (line.y0 - 0.1 * size <= axis <= line.y1 + 0.1 * size and
+                        max(other.x0 - line.x1, line.x0 - other.x1) <= 0.6 * size):
+                    continue
                 if ka == kb == {"line"} and _mark_between(pm, line, other, ga | gb):
                     continue                                  # "r = 12, s = 2": the comma keeps them apart
                 if (la | lb) & set(pm.answers) and ends_at_blank(pm, (ga, la), (gb, lb)):
                     continue                                  # "Minimum = ____  Median = ____" are two items
-                if line.y0 - 0.1 * size <= axis <= line.y1 + 0.1 * size and \
-                        max(other.x0 - line.x1, line.x0 - other.x1) <= 0.6 * size:
-                    rest = [g for k, g in enumerate(groups) if k not in (a, b)]
-                    groups = rest + [(ga | gb, la | lb, ra | rb, ka | kb)]
-                    changed = True
-                    break
+                rest = [g for k, g in enumerate(groups) if k not in (a, b)]
+                groups = rest + [(ga | gb, la | lb, ra | rb, ka | kb)]
+                changed = True
+                break
             if changed:
                 break
     return sorted(groups, key=lambda t: min(t[0]))

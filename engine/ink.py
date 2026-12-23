@@ -342,8 +342,9 @@ def clip_test(box: Box, clip: Box | None, outlines, ink_box: Box | None = None) 
     if ink_box is not None and ink_box[2] > ink_box[0] and ink_box[3] > ink_box[1]:
         dx, dy = (ink_box[2] - ink_box[0]) * INK_TRIM, (ink_box[3] - ink_box[1]) * INK_TRIM
         test = (ink_box[0] + dx, ink_box[1] + dy, ink_box[2] - dx, ink_box[3] - dy)
+        steps = range(CLIP_GRID) if outlines else (0, CLIP_GRID - 1)      # a plain box clip only needs the corners
         pts = [(test[0] + (test[2] - test[0]) * i / (CLIP_GRID - 1), test[1] + (test[3] - test[1]) * j / (CLIP_GRID - 1))
-               for i in range(CLIP_GRID) for j in range(CLIP_GRID)]
+               for i in steps for j in steps]
     else:
         test, pts = None, core_points(box)
     if clip is not None:
