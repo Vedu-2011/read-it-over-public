@@ -61,25 +61,36 @@ def publisher_order(pdfjs: dict | None, orig: str, fixed: str, written_pages: se
     return {"same": same, "differ": differ}
 
 
-def extra_words(pdfjs: dict | None, fixed: str, readings: list[dict], slack: int = 2) -> list[str]:
-    """Formulas whose own marked text is longer than the glyphs the engine read for that speech on that page."""
-    entry = (pdfjs or {}).get("files", {}).get(fixed)
+def formula_checks(pdfjs: dict | None, orig: str, fixed: str, readings: list[dict], slack: int = 2) -> dict:
+    """Every Formula pdf.js lists in the fixed file, against the readings written on its page:
+    holding_other_words  its own marked text is longer than the glyphs the engine read (other words hidden by its Alt);
+    no_reading_on_page   its Alt matches no reading written on that page and it is not one of the publisher's own
+                         Formulas there (listed on the wrong page, or words the check cannot pair)."""
+    files = (pdfjs or {}).get("files", {})
+    entry, before = files.get(fixed), files.get(orig)
     if not entry or entry.get("error"):
-        return []
+        return {"holding_other_words": [], "no_reading_on_page": []}
     read: dict[tuple[int, str], int] = {}
+    where: dict[str, list[str]] = {}
     for r in readings:
         key = (r["page"], letters(r["speech"]))
         read[key] = max(read.get(key, 0), len(letters(r.get("glyph_text"))))
-    out = []
+        where.setdefault(letters(r["speech"]), []).append(r["id"])
+    own = {(p["page"], letters(u.get("alt"))) for p in ((before or {}).get("pages") or [])
+           for u in p.get("seq", []) if u.get("role") == "Formula"}
+    holding, stray = [], []
     for p in entry["pages"]:
         for u in p.get("seq", []):
             if u.get("role") != "Formula":
                 continue
-            want = read.get((p["page"], letters(u.get("alt"))))
-            inner = letters(u.get("inner"))
-            if want is not None and len(inner) > want + slack:
-                out.append(f"p{p['page']}: Formula \"{u.get('alt')}\" holds {u.get('inner')!r}")
-    return out
+            key = (p["page"], letters(u.get("alt")))
+            item = {"page": p["page"], "alt": u.get("alt"), "inner": u.get("inner")}
+            if key in read:
+                if len(letters(u.get("inner"))) > read[key] + slack:
+                    holding.append(item)
+            elif key not in own:
+                stray.append({**item, "readings_with_these_words": where.get(key[1], [])})
+    return {"holding_other_words": holding, "no_reading_on_page": stray}
 
 
 def drawing_units(pf_page: dict) -> list[dict]:

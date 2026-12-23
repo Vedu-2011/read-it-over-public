@@ -311,7 +311,8 @@ def drawing_check(orig: Path, fixed: Path) -> dict:
 
     ra, rb = pypdf.PdfReader(orig), pypdf.PdfReader(fixed)
     pages = min(len(ra.pages), len(rb.pages))
-    exact, split, different = 0, [], []
+    exact, split = 0, []
+    different = [] if len(ra.pages) == len(rb.pages) else [f"page count {len(ra.pages)} -> {len(rb.pages)}"]
     for n in range(1, pages + 1):
         if drawing_ops(ra, n, False) == drawing_ops(rb, n, False):
             exact += 1
@@ -362,7 +363,7 @@ def warning_notes(w: dict) -> list[str]:
 # ---------- the whole run ----------
 
 def analyse(out: Path, names: list[str]) -> dict:
-    from .explain import explain, extra_words, publisher_order  # explain uses this module's helpers
+    from .explain import explain, formula_checks, publisher_order  # explain uses this module's helpers
 
     files = out / "files"
     pdfjs, pdfium, apple, chrome = (load(out, f) for f in ("pdfjs.json", "pdfium.json", "apple.json", "chrome.json"))
@@ -394,8 +395,10 @@ def analyse(out: Path, names: list[str]) -> dict:
             verdicts[reader] = v
 
         order = publisher_order(pdfjs, orig, fixed, set(by_page))
-        causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS}, set(order.get("same", [])))
-        swallowed = extra_words(pdfjs, fixed, written)
+        formulas = formula_checks(pdfjs, orig, fixed, written)
+        # a page where a Formula swallowed other words keeps its word order but is not "kept": judge it the usual way
+        kept_pages = set(order.get("same", [])) - {x["page"] for x in formulas["holding_other_words"]}
+        causes = explain(pdfium, fixed, by_page, {r: verdicts[r] for r in TAG_READERS}, kept_pages)
 
         views = {}
         for reader, data in (("pdf.js", pdfjs), ("PDFium", pdfium), ("macOS PDFKit", apple),
@@ -412,6 +415,13 @@ def analyse(out: Path, names: list[str]) -> dict:
         changed_pages = sorted({d["page"] for p in pictures.values() if p and "pages_different" in p
                                 for d in p["pages_different"]})
         drawing = drawing_check(files / orig, files / fixed)
+        cut = set(drawing["text_arrays_split"])
+        text_off_cut = {}
+        for reader, data in (("PDFium", pdfium), ("Chrome accessibility tree", chrome)):
+            va, vb = (doc_view(reader, (data or {}).get("files", {}).get(k)) for k in (orig, fixed))
+            if va and vb:
+                moved = [i + 1 for i, (x, y) in enumerate(zip(va["text"], vb["text"])) if x != y and i + 1 not in cut]
+                text_off_cut[reader] = moved
 
         warn = {}
         if checkers:
@@ -434,7 +444,8 @@ def analyse(out: Path, names: list[str]) -> dict:
             "sure": len(sure), "written": len(written), "sure_not_written": dict(not_written),
             "verdicts": {r: {i: list(x) for i, x in v.items()} for r, v in verdicts.items()},
             "counts": {r: dict(Counter(x[0] for x in v.values())) for r, v in verdicts.items()},
-            "causes": causes, "publisher_order_kept": order, "formulas_holding_other_words": swallowed,
+            "causes": causes, "publisher_order_kept": order, "formula_checks": formulas,
+            "drawn_text_changed_off_cut_pages": text_off_cut,
             "before_after": views, "old_tags_changed_on_pages": kept, "pictures": pictures,
             "drawing_commands": drawing, "picture_pages_changed": changed_pages, "warnings": warn,
             "report": {k: report[k] for k in ("pages_tagged", "pages_already_tagged", "pages_picture_only",
@@ -506,9 +517,17 @@ def tables(result: dict) -> str:
     for name, f in files.items():
         if f.get("publisher_order_kept", {}).get("differ"):
             lines.append(f"- {name}: word order differs on pages {f['publisher_order_kept']['differ']}")
-    swallowed = [(name, x) for name, f in files.items() for x in f.get("formulas_holding_other_words", [])]
+    fc = [(name, f.get("formula_checks", {})) for name, f in files.items()]
+    holding = [(n, x) for n, c in fc for x in c.get("holding_other_words", [])]
+    stray = [(n, x) for n, c in fc for x in c.get("no_reading_on_page", [])]
     lines += ["", f"Formulas holding more letters than the engine read (other words hidden behind the Alt): "
-              f"{len(swallowed)}."] + [f"- {name} {x}" for name, x in swallowed]
+              f"{len(holding)}."] + [f"- {n} p{x['page']}: \"{x['alt']}\" holds {x['inner']!r}" for n, x in holding]
+    lines += ["", f"New Formulas pdf.js lists on a page with no written reading for their words: {len(stray)}."] + [
+        f"- {n} p{x['page']}: \"{x['alt']}\" (words held: {x['inner']!r}; readings with these words: "
+        f"{', '.join(x['readings_with_these_words']) or 'none'})" for n, x in stray]
+    off = [(n, r, pg) for n, f in files.items() for r, pg in f.get("drawn_text_changed_off_cut_pages", {}).items() if pg]
+    lines += ["", "PDFium or Chromium page text that changed on a page where no text array was cut: "
+              + ("none." if not off else "; ".join(f"{n} {r} {pg}" for n, r, pg in off))]
 
     lines += ["", "Every no and cannot tell (tag readers):", ""]
     for name, f in files.items():
