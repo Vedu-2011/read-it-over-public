@@ -8,6 +8,7 @@ Pure Python on top of pypdf, so it runs in the browser through Pyodide.
 from __future__ import annotations
 
 import io
+import math
 from dataclasses import asdict, dataclass, field
 
 from pypdf import PdfReader
@@ -23,6 +24,15 @@ BAR_MIN_LENGTH = 3.0    # and at least this long
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
 FAINT = 0.05            # paint fainter than this cannot be seen (hidden machine-read text uses 0)
 MAX_FORM_DEPTH = 8
+# Operand counts fixed by the PDF spec (ISO 32000-1, Annex A). A different count means a broken command.
+ARITY = {b"q": 0, b"Q": 0, b"cm": 6, b"gs": 1, b"w": 1, b"J": 1, b"j": 1, b"M": 1, b"d": 2, b"ri": 1, b"i": 1,
+         b"cs": 1, b"CS": 1, b"g": 1, b"G": 1, b"rg": 3, b"RG": 3, b"k": 4, b"K": 4,
+         b"BMC": 1, b"BDC": 2, b"EMC": 0, b"MP": 1, b"DP": 2,
+         b"BT": 0, b"ET": 0, b"Tf": 2, b"Tc": 1, b"Tw": 1, b"Tz": 1, b"TL": 1, b"Ts": 1, b"Tr": 1,
+         b"Td": 2, b"TD": 2, b"Tm": 6, b"T*": 0, b"Tj": 1, b"'": 1, b'"': 3, b"TJ": 1,
+         b"m": 2, b"l": 2, b"c": 6, b"v": 4, b"y": 4, b"re": 4, b"h": 0,
+         b"S": 0, b"s": 0, b"f": 0, b"F": 0, b"f*": 0, b"B": 0, b"B*": 0, b"b": 0, b"b*": 0, b"n": 0,
+         b"W": 0, b"W*": 0, b"Do": 1, b"sh": 1, b"d0": 2, b"d1": 6, b"BX": 0, b"EX": 0}
 
 
 def mul(m1: Matrix, m2: Matrix) -> Matrix:
@@ -105,6 +115,7 @@ class PageContent:
     images: list[Image] = field(default_factory=list)
     forms: dict[tuple[str, ...], object] = field(default_factory=dict)  # stream path -> indirect ref of the form
     drawn: list[Line] = field(default_factory=list)  # bigger painted paths (kind "big"): grids, boxes, graph axes
+    broken: int = 0                # drawing commands skipped because they were malformed; > 0 means do not trust the page
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -143,7 +154,10 @@ class _GState:
 
 
 def _num(v) -> float:
-    return float(v)
+    x = float(v)
+    if not math.isfinite(x):
+        raise ValueError("not a finite number")
+    return x
 
 
 def _string_bytes(s) -> bytes:
@@ -232,7 +246,11 @@ class _Walker:
     def walk(self, content, resources, stream: tuple[str, ...], gs: _GState, depth: int = 0) -> None:
         if content is None or depth > MAX_FORM_DEPTH:
             return
-        ops = content.operations
+        try:
+            ops = content.operations
+        except Exception:  # noqa: BLE001 (pypdf raises many kinds for a stream it cannot parse; all mean the same here)
+            self.out.broken += 1              # the drawing commands cannot be parsed at all
+            return
         stack: list[_GState] = []
         mc_stack: list[int | None] = []
         tm = tlm = IDENTITY
@@ -246,108 +264,114 @@ class _Walker:
             return None
 
         for index, (operands, op) in enumerate(ops):
-            # ---- graphics state
-            if op == b"q":
-                stack.append(gs.copy())
-            elif op == b"Q":
-                if stack:
-                    gs = stack.pop()
-            elif op == b"cm":
-                gs.ctm = mul(tuple(_num(v) for v in operands), gs.ctm)
-            elif op == b"gs":
-                self._ext_gstate(operands[0], resources, gs)
-            elif op == b"w":
-                gs.line_width = _num(operands[0])
-            elif op == b"cs":
-                gs.fill_cs = _colorspace_kind(operands[0], resources)
-                gs.fill_white = False  # cs resets the colour to its initial value, which is never white
-            elif op == b"CS":
-                gs.stroke_cs = _colorspace_kind(operands[0], resources)
-                gs.stroke_white = False
-            elif op in (b"g", b"rg", b"k"):
-                gs.fill_cs = _CS_FOR_OP[op]
-                gs.fill_white = bool(_is_white(op, operands))
-            elif op in (b"G", b"RG", b"K"):
-                gs.stroke_cs = _CS_FOR_OP[op]
-                gs.stroke_white = bool(_is_white(op, operands))
-            elif op in (b"sc", b"scn"):
-                gs.fill_white = bool(_is_white(op, operands, gs.fill_cs))
-            elif op in (b"SC", b"SCN"):
-                gs.stroke_white = bool(_is_white(op, operands, gs.stroke_cs))
-            # ---- marked content
-            elif op == b"BMC":
-                mc_stack.append(None)
-            elif op == b"BDC":
-                mc_stack.append(self._mcid(operands, resources))
-            elif op == b"EMC":
-                if mc_stack:
-                    mc_stack.pop()
-            # ---- text state
-            elif op == b"BT":
-                tm = tlm = IDENTITY
-            elif op == b"Tf":
-                gs.font = self._font(resources, operands[0])
-                gs.font_size = _num(operands[1])
-            elif op == b"Tc":
-                gs.char_space = _num(operands[0])
-            elif op == b"Tw":
-                gs.word_space = _num(operands[0])
-            elif op == b"Tz":
-                gs.h_scale = _num(operands[0]) / 100.0
-            elif op == b"TL":
-                gs.leading = _num(operands[0])
-            elif op == b"Ts":
-                gs.rise = _num(operands[0])
-            elif op == b"Tr":
-                gs.render_mode = int(_num(operands[0]))
-            elif op == b"Td":
-                tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
-                tm = tlm
-            elif op == b"TD":
-                gs.leading = -_num(operands[1])
-                tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
-                tm = tlm
-            elif op == b"Tm":
-                tm = tlm = tuple(_num(v) for v in operands)
-            elif op == b"T*":
-                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
-                tm = tlm
-            # ---- text showing
-            elif op == b"Tj":
-                tm = self._show(operands[0], gs, tm, OpRef(stream, index, 0), current_mcid())
-            elif op == b"'":
-                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
-                tm = self._show(operands[0], gs, tlm, OpRef(stream, index, 0), current_mcid())
-            elif op == b'"':
-                gs.word_space, gs.char_space = _num(operands[0]), _num(operands[1])
-                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
-                tm = self._show(operands[2], gs, tlm, OpRef(stream, index, 0), current_mcid())
-            elif op == b"TJ":
-                for item, element in enumerate(operands[0]):
-                    if isinstance(element, (int, float)) or hasattr(element, "as_numeric"):
-                        try:
-                            shift = -_num(element) / 1000.0 * gs.font_size * gs.h_scale
-                        except (TypeError, ValueError):
-                            continue
-                        tm = mul((1, 0, 0, 1, shift, 0), tm)
-                    else:
-                        tm = self._show(element, gs, tm, OpRef(stream, index, item), current_mcid())
-            # ---- paths
-            elif op in (b"m", b"l", b"c", b"v", b"y", b"re", b"h"):
-                if path_start is None:
-                    path_start = index
-                self._build_path(op, operands, gs.ctm, path)
-            elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
-                self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index)
-                path, path_start = [], None
-            elif op == b"n":
-                path, path_start = [], None
-            # ---- XObjects and images
-            elif op == b"Do":
-                self._do(operands[0], resources, stream, gs, depth)
-            elif op == b"INLINE IMAGE":
-                corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
-                self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
+            if ARITY.get(op, len(operands)) != len(operands):
+                self.out.broken += 1          # wrong number of operands: a viewer guesses, so we do not read the page
+                continue
+            try:
+                # ---- graphics state
+                if op == b"q":
+                    stack.append(gs.copy())
+                elif op == b"Q":
+                    if stack:
+                        gs = stack.pop()
+                elif op == b"cm":
+                    gs.ctm = mul(tuple(_num(v) for v in operands), gs.ctm)
+                elif op == b"gs":
+                    self._ext_gstate(operands[0], resources, gs)
+                elif op == b"w":
+                    gs.line_width = _num(operands[0])
+                elif op == b"cs":
+                    gs.fill_cs = _colorspace_kind(operands[0], resources)
+                    gs.fill_white = False  # cs resets the colour to its initial value, which is never white
+                elif op == b"CS":
+                    gs.stroke_cs = _colorspace_kind(operands[0], resources)
+                    gs.stroke_white = False
+                elif op in (b"g", b"rg", b"k"):
+                    gs.fill_cs = _CS_FOR_OP[op]
+                    gs.fill_white = bool(_is_white(op, operands))
+                elif op in (b"G", b"RG", b"K"):
+                    gs.stroke_cs = _CS_FOR_OP[op]
+                    gs.stroke_white = bool(_is_white(op, operands))
+                elif op in (b"sc", b"scn"):
+                    gs.fill_white = bool(_is_white(op, operands, gs.fill_cs))
+                elif op in (b"SC", b"SCN"):
+                    gs.stroke_white = bool(_is_white(op, operands, gs.stroke_cs))
+                # ---- marked content
+                elif op == b"BMC":
+                    mc_stack.append(None)
+                elif op == b"BDC":
+                    mc_stack.append(self._mcid(operands, resources))
+                elif op == b"EMC":
+                    if mc_stack:
+                        mc_stack.pop()
+                # ---- text state
+                elif op == b"BT":
+                    tm = tlm = IDENTITY
+                elif op == b"Tf":
+                    gs.font = self._font(resources, operands[0])
+                    gs.font_size = _num(operands[1])
+                elif op == b"Tc":
+                    gs.char_space = _num(operands[0])
+                elif op == b"Tw":
+                    gs.word_space = _num(operands[0])
+                elif op == b"Tz":
+                    gs.h_scale = _num(operands[0]) / 100.0
+                elif op == b"TL":
+                    gs.leading = _num(operands[0])
+                elif op == b"Ts":
+                    gs.rise = _num(operands[0])
+                elif op == b"Tr":
+                    gs.render_mode = int(_num(operands[0]))
+                elif op == b"Td":
+                    tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
+                    tm = tlm
+                elif op == b"TD":
+                    gs.leading = -_num(operands[1])
+                    tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
+                    tm = tlm
+                elif op == b"Tm":
+                    tm = tlm = tuple(_num(v) for v in operands)
+                elif op == b"T*":
+                    tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                    tm = tlm
+                # ---- text showing
+                elif op == b"Tj":
+                    tm = self._show(operands[0], gs, tm, OpRef(stream, index, 0), current_mcid())
+                elif op == b"'":
+                    tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                    tm = self._show(operands[0], gs, tlm, OpRef(stream, index, 0), current_mcid())
+                elif op == b'"':
+                    gs.word_space, gs.char_space = _num(operands[0]), _num(operands[1])
+                    tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                    tm = self._show(operands[2], gs, tlm, OpRef(stream, index, 0), current_mcid())
+                elif op == b"TJ":
+                    for item, element in enumerate(operands[0]):
+                        if isinstance(element, (int, float)) or hasattr(element, "as_numeric"):
+                            try:
+                                shift = -_num(element) / 1000.0 * gs.font_size * gs.h_scale
+                            except (TypeError, ValueError):
+                                continue
+                            tm = mul((1, 0, 0, 1, shift, 0), tm)
+                        else:
+                            tm = self._show(element, gs, tm, OpRef(stream, index, item), current_mcid())
+                # ---- paths
+                elif op in (b"m", b"l", b"c", b"v", b"y", b"re", b"h"):
+                    if path_start is None:
+                        path_start = index
+                    self._build_path(op, operands, gs.ctm, path)
+                elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
+                    self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index)
+                    path, path_start = [], None
+                elif op == b"n":
+                    path, path_start = [], None
+                # ---- XObjects and images
+                elif op == b"Do":
+                    self._do(operands[0], resources, stream, gs, depth)
+                elif op == b"INLINE IMAGE":
+                    corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
+                    self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
+            except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError, OverflowError):
+                self.out.broken += 1          # an operand of the wrong type: skip it, and say the page is broken
 
     # ------------------------------------------------------------ helpers
     @staticmethod

@@ -7,6 +7,7 @@ model (job 020) replaces the pairwise decisions, not this structure.
 """
 from __future__ import annotations
 
+import bisect
 import statistics
 from dataclasses import dataclass, field
 
@@ -98,6 +99,7 @@ class PageMath:
         self.rule_glyphs = {i for ids, _box in self.typed_rules.values() for i in ids}
         self.atoms = [i for i in self.atoms if i not in self.rule_glyphs]
         self.dots = {i for i in self.atoms if self.glyphs[i].ch in BULLETS and self._is_times_dot(i)}
+        self._word_letters: dict[int, bool] = {}     # filled on first ask; atoms and boxes never change after here
 
     # ------------------------------------------------------------ helpers
     def g(self, i: int) -> Glyph:
@@ -110,11 +112,32 @@ class PageMath:
 
     def is_word_letter(self, i: int) -> bool:
         """A letter with another letter right next to it on the same line: part of a word, not a variable."""
+        cache = getattr(self, "_word_letters", None)
+        if cache is None:                             # asked while __init__ is still building the atoms
+            return self._word_letter(i)
+        if i not in cache:
+            cache[i] = self._word_letter(i)
+        return cache[i]
+
+    def near_baseline(self, lo: float, hi: float) -> list[int]:
+        """Atoms whose baseline y is between lo and hi (a little slack each side; callers test exactly), in atom
+        order. Sorted once, so asking about every glyph on a dense page stays fast."""
+        index = getattr(self, "_by_baseline", None)
+        if index is None or index[2] is not self.atoms:
+            pos = {a: k for k, a in enumerate(self.atoms)}
+            pairs = sorted((self.g(a).origin[1], pos[a], a) for a in self.atoms)
+            index = self._by_baseline = ([p[0] for p in pairs], pairs, self.atoms)
+        ys, pairs, _ = index
+        found = pairs[bisect.bisect_left(ys, lo - 1e-6):bisect.bisect_right(ys, hi + 1e-6)]
+        return [a for _y, _k, a in sorted(found, key=lambda p: p[1])]
+
+    def _word_letter(self, i: int) -> bool:
         g = self.g(i)
         if g.ch is None or not g.ch.isalpha():
             return False
         b = self.box[i]
-        for j in self.atoms:
+        reach = abs(0.2 * g.size)
+        for j in self.near_baseline(g.origin[1] - reach, g.origin[1] + reach):
             if j == i:
                 continue
             o = self.g(j)
@@ -271,7 +294,8 @@ class PageMath:
             if g.ch is None or not (g.ch in DIGITS or g.ch == ")" or (g.ch.isalpha() and not self.is_word_letter(i))):
                 continue
             b = self.box[i]
-            for j in self.atoms:
+            lo, hi = sorted((g.origin[1] + SUP_RAISE[0] * g.size, g.origin[1] + SUP_RAISE[1] * g.size))
+            for j in self.near_baseline(lo, hi):
                 h = self.g(j)
                 if j == i or h.ch is None or not (h.ch in DIGITS or h.ch.isalpha() or h.ch in "-\u2212"):
                     continue
