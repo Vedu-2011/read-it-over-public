@@ -130,3 +130,37 @@ def test_string_split_across_two_streams_skips_the_page(tmp_path):
 def test_streams_split_between_words_are_still_written(tmp_path):
     report, _ = fixed(tmp_path, edit(tagged_pdf(WORD_STYLE, [("P", [0])]), _split_at(b"180 600", 4)))
     assert report["formulas_written"] == ["p1-e1"]
+
+
+def test_mcid_listed_in_the_tree_but_never_drawn_is_not_reused(tmp_path):
+    def stale_span(p):
+        para = p.Root.StructTreeRoot.K[0].K[0]
+        span = p.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.StructElem, S=pikepdf.Name.Span, P=para,
+                                                  Pg=p.pages[0].obj, K=1))
+        para.K = pikepdf.Array([0, span])
+    report, path = fixed(tmp_path, edit(tagged_pdf(WORD_STYLE, [("P", [0])]), stale_span), tags_readable=False)
+    assert report["formulas_written"] == ["p1-e1"]
+    assert 1 not in formulas(path)[0]["mcids"]
+
+
+def test_mark_around_the_whole_piece_that_speaks_is_respected(tmp_path):
+    spoken = b"/Span <</ActualText (three eighths)>> BDC\n" + WORD_STYLE + b"EMC\n"
+    report, _ = fixed(tmp_path, tagged_pdf(spoken, [("P", [0])]))
+    assert why(report) == ["already_spoken"]
+    other = b"/Span <</Alt (a slice of cake)>> BDC\n" + WORD_STYLE + b"EMC\n"
+    report, _ = fixed(tmp_path, tagged_pdf(other, [("P", [0])]))
+    assert why(report) == ["tag_has_its_own_words"]
+
+
+def test_math_marked_as_decoration_inside_a_tagged_piece_is_left_alone(tmp_path):
+    content = EAT + b"/Artifact BMC\n" + FRACTION + b"EMC\n" + CAKE
+    report, _ = fixed(tmp_path, tagged_pdf(content, [("P", [0])]))
+    assert report["formulas_written"] == []
+    assert why(report) == ["math_marked_as_decoration"]
+
+
+def test_reference_to_marked_content_with_no_type_skips_the_page(tmp_path):
+    def untyped(p):
+        p.Root.StructTreeRoot.K[0].K[0].K = pikepdf.Array([pikepdf.Dictionary(MCID=0, Pg=p.pages[0].obj)])
+    report, _ = fixed(tmp_path, edit(tagged_pdf(WORD_STYLE, [("P", [0])]), untyped), tags_readable=False)
+    assert why(report) == ["tags_do_not_match"]

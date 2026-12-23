@@ -243,6 +243,10 @@ class StructEditor:
             node = obj.get("/P")
         return None
 
+    def mcids_listed(self, page_ref) -> set[int]:
+        """Every MCID on this page that some tag in the tree lists."""
+        return set(self._mcid_uses().get(page_ref.idnum, {}))
+
     def _mcid_uses(self) -> dict[int, dict[int, int]]:
         """{page object number: {MCID: how many times a tag in the tree lists it}}, counted once per file."""
         if getattr(self, "_uses", None) is None:
@@ -427,6 +431,8 @@ def _mcid_of(kid, own_page, page_ref) -> int | None:
         mcid = int(obj)
     elif isinstance(obj, DictionaryObject) and "/MCID" in obj and obj.get("/Type", "/MCR") == "/MCR" \
             and "/Stm" not in obj:
+        if obj.get("/Type") is None:                # the spec asks for /Type /MCR; without it readers disagree
+            raise ValueError("a marked-content reference with no /Type")
         page = obj.get("/Pg", own_page)
         mcid = _whole(obj["/MCID"])
         if mcid is None:

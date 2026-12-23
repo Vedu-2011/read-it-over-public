@@ -141,11 +141,13 @@ def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEdit
     why_page = ("page_has_no_tag_list" if page.get("/StructParents") is None else "tags_do_not_match" if key is None
                 else "two_pages_share_a_tag_list" if not own_key else "tags_do_not_match" if parents is None
                 else "command_split_across_streams" if _split_across_streams(page, ops) else None)
-    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor, named) for r in every}
+    flags = artifact_flags(ops)
+    why = {r["id"]: why_page or _says(r, page_content, marked, ops, parents, editor, named, flags) for r in every}
     active = {f: r for f, r in enumerate(readings) if why[r["id"]] is None}
     plan, segments, new_ops = None, {}, ops
     view = _view_box(page, page_content)
-    next_mcid = max(len(parents) if parents is not None else 0, max(marked.mcids, default=-1) + 1)
+    listed = editor.mcids_listed(page.indirect_reference)       # a tag may list an MCID no content draws
+    next_mcid = max(len(parents) if parents is not None else 0, max(marked.mcids | listed, default=-1) + 1)
     while active:
         owners, bars, clash = _owners(page_content, active)
         failed = {f: "glyph_in_two_formulas" for f in clash}
@@ -274,23 +276,23 @@ def _own_words(props, named: dict) -> str:
     return " ".join(str(props.get(k, "") or "") for k in OWN_WORDS).strip()
 
 
-def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, named: dict) -> str | None:
+def _says(r: dict, page_content, marked, ops, parents, editor: StructEditor, named: dict, flags: list) -> str | None:
     """None when the formula may be written; "already_spoken", or why it is left, otherwise."""
     if _in_form(page_content, r):
         return "inside_form_xobject"
     pieces = {marked.piece_of[page_content.glyphs[g["i"]].op.index] for g in r["glyphs"]}
+    at = {page_content.glyphs[g["i"]].op.index for g in r["glyphs"]}
+    if any(flags[k] for k in at):                   # inside an Artifact, also when that sits inside a tagged piece
+        return "math_marked_as_decoration"
     if -1 in pieces:
-        flags = artifact_flags(ops)
-        if any(flags[page_content.glyphs[g["i"]].op.index] for g in r["glyphs"]):
-            return "math_marked_as_decoration"
         return "math_outside_every_tag"
     found = []
-    at = {page_content.glyphs[g["i"]].op.index for g in r["glyphs"]}
     for p in pieces:
         piece = marked.pieces[p]
         text = _own_words(ops[piece.start][0][1], named)
-        for i in range(piece.start + 1, piece.end if piece.end >= 0 else len(ops)):   # a mark inside, around the math
-            if ops[i][1] == b"BDC" and len(ops[i][0]) > 1 and any(i < k < marked.match.get(i, -1) for k in at):
+        for i in range(len(ops)):                   # every other mark around the math, inside or around the piece
+            if ops[i][1] == b"BDC" and i != piece.start and len(ops[i][0]) > 1 and \
+                    any(i < k < marked.match.get(i, len(ops)) for k in at):
                 text = (text + " " + _own_words(ops[i][0][1], named)).strip()
         if text:
             found.append(("spoken" if SPOKEN.search(text) else "words", text))
