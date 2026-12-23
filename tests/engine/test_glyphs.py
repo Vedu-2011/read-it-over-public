@@ -88,10 +88,17 @@ def _embedded(writer, ref):
     return ref
 
 
-def test_tounicode_wins_over_encoding():
-    fonts = {"/F3": lambda w: _embedded(w, simple_font(w, to_unicode={65: "\u03c0"}))}
+def test_tounicode_says_what_a_glyph_with_a_made_up_name_is():
+    fonts = {"/F3": lambda w: _embedded(w, simple_font(w, differences=[65, "g12"], to_unicode={65: "\u03c0"}))}
     page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
     assert page.glyphs[0].ch == "\u03c0"
+
+
+def test_tounicode_and_encoding_disagreeing_on_a_letter_give_none():
+    # Reviewer round 7: named y and mapped to x, or named pi and mapped to p, was read as the map says.
+    fonts = {"/F3": lambda w: _embedded(w, simple_font(w, to_unicode={65: "\u03c0"}))}
+    page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
+    assert page.glyphs[0].ch is None
 
 
 def test_a_font_the_viewer_supplies_draws_by_its_code_so_a_different_text_map_gives_none():

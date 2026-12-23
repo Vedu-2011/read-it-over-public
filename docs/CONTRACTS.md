@@ -57,7 +57,9 @@ Job 050, steps 3 to 6 (fh1, Dec 23). No field was renamed; these are the same no
 Job 050, reviewer rounds (fh1, Dec 23). No new field and no new `why`. More `low_confidence` problems come from what stands beside the math on its
 printed line (`engine/beside.py`): a word next to it that can belong to the sum ("half of 3 + 4", "7 R 2"), parts that stand far apart, a sign with
 a line under it ("<" underlined is how some people type "less than or equal to"), a letter x that may be a times sign, "3rd" or a typed degree
-sign, and a word cut in two. Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
+sign, a word cut in two, a word the engine does not know straight after or before a sum with "=" ("60 = 6 tens"), a list of answers ("x = 3 or -3"),
+a remainder, a very short drawn line inside a sum, and a sentence that goes on from the line above. In fonts, a character whose glyph name, text map
+and TrueType tables do not agree is now `unknown_symbol`, letters and signs included (it was digits and common signs only). Labels that run along one line ("1. ... 2. ... 3. ...") are left out of the math like the ones in a column.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
