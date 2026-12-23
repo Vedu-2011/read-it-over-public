@@ -26,8 +26,8 @@ describe("buildWebCopy", () => {
   });
 
   test("uses the teacher's words for a confirmed Can't tell", () => {
-    const html = buildWebCopy("Sample", [page], [sampleReading({ status: "cant_tell", why: "low_confidence", mathml: "" })], { "p1-e1": "four fourths" });
-    expect(html).toContain('aria-label="four fourths"');
+    const html = buildWebCopy("Sample", [page], [sampleReading({ status: "cant_tell", why: "low_confidence", mathml: "" })], { "p1-e1": "four out of four" });
+    expect(html).toContain('aria-label="four out of four"');
   });
 
   test("escapes text from the PDF", () => {

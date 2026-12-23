@@ -9,7 +9,7 @@ Run them: `cd web && npm run build && npx playwright test` (static export served
 | axe | `@axe-core/playwright`, tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa, best-practice. `/`, `/fix/`, `/how/` at 375 and 1440 px, page as first loaded | 0 violations on all 6 runs. Also 0 on the /fix results list and on the Can't tell state with a typed answer |
 | Keyboard only, home | Playwright presses Tab and Enter only. The skip link is the first stop. Then "Hear it today", "Hear it fixed" and "Fix my worksheet" | pass |
 | Keyboard only, /fix | Tab to "Use the New York page", Enter. The results heading gets focus. Tab to both download buttons and press Enter | pass |
-| Both voices say the right words | `speechSynthesis` swapped for a recorder. The spoken text must equal the file's stored text (today) and the fixed reading, word for word. The highlight moves on word boundary events. The snap stacks on "over" | pass |
+| Both voices say the right words | `speechSynthesis` swapped for a recorder. The spoken text must equal the file's stored text (today) and the fixed reading, word for word. The highlight moves on word boundary events. The snap stacks on "fourths" | pass |
 | No autoplay | Nothing is spoken for 1.5 s after load with no key pressed | pass |
 | Can't tell | A SAMPLE fixture: the test marks the first engine reading as Can't tell, because the New York page has none. It must appear first with three radio choices ("Leave it out" is checked by default). A typed answer must reach the web copy | pass |
 | Headings and landmarks | One h1 per page, no skipped heading levels, one main, one nav, one footer | pass |

@@ -16,6 +16,7 @@ export function ExpertNotes({ data }: { data: ExpertData }) {
       <h2 id="experts-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">
         What experts told me, and what I changed
       </h2>
+      <p className="mt-3 text-[var(--ink-2)]">One person’s advice, shared without their name. It is not an endorsement.</p>
       <ul className="mt-6 space-y-6">
         {items.map((item) => (
           <li key={item.who + item.said} className="surface">

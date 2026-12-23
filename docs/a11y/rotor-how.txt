@@ -14,6 +14,8 @@ heading 3: Check the answer
 heading 3: Write it back
 region: The reader
 heading 2: The reader
+region: Why it says “four fourths”
+heading 2: Why it says “four fourths”
 region: The checker
 heading 2: The checker
 region: “Can’t tell”
@@ -21,6 +23,8 @@ heading 2: “Can’t tell”
 MathMLMath: 
 region: Test results
 heading 2: Test results
+region: What experts told me, and what I changed
+heading 2: What experts told me, and what I changed
 region: Sources
 heading 2: Sources
 region: What it can’t do yet

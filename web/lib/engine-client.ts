@@ -1,5 +1,5 @@
 "use client";
-import type { FixReport, Reading } from "./types";
+import type { FixReport, FractionStyle, Reading } from "./types";
 
 export interface Progress {
   step: number;
@@ -52,9 +52,9 @@ export function loadEngine(onProgress?: (p: Progress) => void) {
   return call<{ engineSha: string }>({ cmd: "load" }, onProgress);
 }
 
-export function readPdf(bytes: Uint8Array, name: string, onProgress?: (p: Progress) => void) {
+export function readPdf(bytes: Uint8Array, name: string, style: FractionStyle, onProgress?: (p: Progress) => void) {
   const copy = bytes.slice(); // the worker gets its own copy; the page keeps the original for crops and fix
-  return call<{ readings: Reading[]; engineSha: string }>({ cmd: "read", bytes: copy, name }, onProgress, [copy.buffer]);
+  return call<{ readings: Reading[]; engineSha: string }>({ cmd: "read", bytes: copy, name, style }, onProgress, [copy.buffer]);
 }
 
 export function fixPdf(bytes: Uint8Array, readings: Reading[], answers: Record<string, string>) {

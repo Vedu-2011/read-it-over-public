@@ -12,7 +12,7 @@ const noopSubscribe = () => () => {};
 
 const today = toWords(TODAY_GROUPS);
 const fixed = toWords(FIXED_GROUPS);
-const SNAP_AT = phraseIndex(fixed.words, "four over four") + 1; // the snap lands on "over"
+const SNAP_AT = phraseIndex(fixed.words, "four fourths") + 1; // the snap lands on "fourths"
 
 function Transcript({ mode, words, groups, now, label, id }: { mode: Mode; words: Word[]; groups: string[]; now: number | null; label: string; id: string }) {
   return (

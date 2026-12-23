@@ -52,5 +52,17 @@ test("the results table shows no numbers until the frozen run", async ({ page })
   await expect(empty).toBeVisible();
   expect(await empty.textContent()).not.toMatch(/\d/);
   await expect(page.getByTestId("results-table")).toHaveCount(0);
-  await expect(page.getByTestId("experts")).toHaveCount(0);
+});
+
+test("/how explains four fourths and shows the one real expert item, with no name", async ({ page }) => {
+  await page.goto("/how/");
+  const why = page.getByTestId("why-fourths");
+  await expect(why).toContainText("Massachusetts");
+  await expect(why).toContainText("four over four");
+  const experts = page.getByTestId("experts");
+  await expect(experts.getByRole("heading", { name: "What experts told me, and what I changed" })).toBeVisible();
+  await expect(experts.locator("li")).toHaveCount(1);
+  await expect(experts).toContainText("A researcher who studies STEM education for blind students");
+  await expect(experts).toContainText("not an endorsement");
+  await expect(experts).not.toContainText(/\b(Dr|Prof)\.? [A-Z]/);
 });

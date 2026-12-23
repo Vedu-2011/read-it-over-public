@@ -4,7 +4,7 @@ import { fixPdf, readPdf, type Progress } from "@/lib/engine-client";
 import { safeMathml } from "@/lib/mathml";
 import { cropReadings, looksLikePdf, openPdf, pageTexts } from "@/lib/pdf";
 import { orderForReview, whyText } from "@/lib/readings";
-import type { FixReport, Reading } from "@/lib/types";
+import type { FixReport, FractionStyle, Reading } from "@/lib/types";
 import { buildWebCopy, type PageText } from "@/lib/webcopy";
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -52,6 +52,8 @@ export function FixTool() {
   const [busy, setBusy] = useState<"pdf" | "web" | null>(null);
   const [report, setReport] = useState<FixReport | null>(null);
   const [fixError, setFixError] = useState<string | null>(null);
+  const [style, setStyle] = useState<FractionStyle>("teacher");
+  const styleRef = useRef<FractionStyle>("teacher");
   const runId = useRef(0); // only the newest file's results are shown if two are dropped quickly
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLHeadingElement>(null);
@@ -100,7 +102,7 @@ export function FixTool() {
       setStatus("Loading the math reader.");
       let readings: Reading[];
       try {
-        const res = await readPdf(bytes, name, (p) => {
+        const res = await readPdf(bytes, name, styleRef.current, (p) => {
           if (stale()) return;
           setPhase({ kind: "loading", progress: p });
           setStatus(`Loading the math reader, step ${p.step} of ${p.total}: ${p.label}.`);
@@ -161,6 +163,29 @@ export function FixTool() {
       fail("I couldn't load the New York page.", "Check your internet connection and try again.");
     }
   }, [run, fail]);
+
+  const restyle = useCallback(
+    async (next: FractionStyle) => {
+      setStyle(next);
+      styleRef.current = next;
+      if (!doc) return;
+      const id = ++runId.current;
+      setReport(null);
+      setFixError(null);
+      setStatus("Changing how fractions are said.");
+      try {
+        const res = await readPdf(doc.bytes, doc.name, next);
+        if (id !== runId.current) return;
+        setDoc({ ...doc, readings: orderForReview(res.readings) });
+        setStatus(next === "teacher" ? "Done. Fractions are now said like “four fourths”." : "Done. Fractions are now said like “four over four”.");
+      } catch (err) {
+        if (id !== runId.current) return;
+        console.error("restyle failed", err);
+        fail("I couldn't change how fractions are said.", "Try choosing the file again.");
+      }
+    },
+    [doc, fail],
+  );
 
   const answers = useCallback((): Record<string, string> => {
     if (!doc) return {};
@@ -257,6 +282,8 @@ export function FixTool() {
         </div>
       </section>
 
+      <StylePicker style={style} disabled={phase.kind === "loading" || phase.kind === "reading" || busy !== null} onChange={restyle} />
+
       {phase.kind === "loading" && <LoadingPanel progress={phase.progress} />}
       {phase.kind === "reading" && (
         <div className="surface mt-8 p-6" data-testid="reading">
@@ -321,6 +348,37 @@ export function FixTool() {
         </section>
       )}
     </div>
+  );
+}
+
+const STYLES: { value: FractionStyle; label: string; note: string }[] = [
+  { value: "teacher", label: "Say “four fourths”", note: "the way a teacher says it" },
+  { value: "over", label: "Say “four over four”", note: "the way Massachusetts writes its tests" },
+];
+
+function StylePicker({ style, disabled, onChange }: { style: FractionStyle; disabled: boolean; onChange: (s: FractionStyle) => void }) {
+  return (
+    <fieldset className="mt-6" disabled={disabled} data-testid="style-picker">
+      <legend className="text-[1.05rem] font-medium">How should fractions be said?</legend>
+      <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:gap-6">
+        {STYLES.map((s) => (
+          <label key={s.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[8px] px-3 py-2 hover:bg-[var(--paper-3)]">
+            <input
+              type="radio"
+              name="fraction-style"
+              value={s.value}
+              checked={style === s.value}
+              onChange={() => onChange(s.value)}
+              className="size-5 accent-[var(--cobalt)]"
+              data-testid={`style-${s.value}`}
+            />
+            <span>
+              {s.label}<span className="text-[var(--ink-2)]">{` (${s.note})`}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -408,7 +466,7 @@ function UnsureRow({ r, crop, choice, onChoose }: { r: Reading; crop?: string; c
               aria-label="What this expression says, in words"
               className="ml-11 min-h-11 max-w-md rounded-[8px] bg-white px-3 text-[1rem] shadow-[inset_0_0_0_2px_var(--ink-2)]"
               value={typed}
-              placeholder="for example: seven over four"
+              placeholder="for example: seven fourths"
               onChange={(e) => onChoose({ kind: "typed", text: e.target.value })}
             />
           )}

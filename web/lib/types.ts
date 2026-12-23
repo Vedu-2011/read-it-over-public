@@ -1,4 +1,7 @@
 // The Reading shape from docs/CONTRACTS.md (plus fh1's added fields from docs/PROGRESS.md). Never rename a field.
+/** How fractions are said (docs/CONTRACTS.md "Spoken style"): "teacher" = "four fourths" (default), "over" = "four over four". */
+export type FractionStyle = "teacher" | "over";
+
 export type Why =
   | null
   | "low_confidence"

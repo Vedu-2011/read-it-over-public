@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <main id="main" className="mx-auto max-w-6xl px-5 pt-10 sm:px-8 sm:pt-14">
       <h1 className="font-display max-w-[24ch] text-[clamp(2.1rem,4.2vw,3.9rem)] font-extrabold">
-        {"Makes a math worksheet say “four over four” "}
+        {"Makes a math worksheet say “four fourths” "}
         <span className="text-[var(--ink-2)]">to a student who can’t see it.</span>
       </h1>
       <HearIt />

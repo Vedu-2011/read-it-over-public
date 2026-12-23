@@ -19,7 +19,7 @@ test("keyboard only: New York page → 5 readings → both downloads, and the fi
   const heading = page.getByRole("heading", { name: "I found 5 math expressions." });
   await expect(heading).toBeVisible({ timeout: 90_000 });
   await expect(heading).toBeFocused();
-  await expect(page.getByTestId("row-ok")).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
+  await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
 
   expect(await axeViolations(page)).toEqual([]);
 
@@ -29,7 +29,8 @@ test("keyboard only: New York page → 5 readings → both downloads, and the fi
   expect(pdf.suggestedFilename()).toMatch(/read it over\.pdf$/);
   const bytes = fs.readFileSync(pdfPath!);
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(bytes.includes(Buffer.from("four over four"))).toBe(true);
+  expect(bytes.includes(Buffer.from("four fourths"))).toBe(true);
+  expect(bytes.includes(Buffer.from("four over four"))).toBe(false);
 
   await tabTo(page, "download-web");
   const [web] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
@@ -60,11 +61,35 @@ test("Can't tell (SAMPLE: first reading forced) comes first with one-tap choices
 
   await expect(unsure.getByRole("radio", { name: "Leave it out" })).toBeChecked();
   await unsure.getByRole("radio", { name: "Type what it says" }).check();
-  await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four fourths");
+  await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");
   expect(await axeViolations(page)).toEqual([]);
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
   const html = fs.readFileSync((await web.path())!, "utf8");
-  expect(html).toContain('aria-label="four fourths"');
+  expect(html).toContain('aria-label="four out of four"');
+});
+
+test("the fraction setting changes what is said and what goes into the downloaded PDF", async ({ page }) => {
+  await page.goto("/fix/");
+  await expect(page.getByTestId("style-teacher")).toBeChecked(); // default: the way a teacher says it
+  await page.getByTestId("sample").click();
+  const rows = page.getByTestId("row-ok");
+  await expect(rows).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/], { timeout: 90_000 });
+
+  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
+  await expect(rows).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
+  await expect(page.getByTestId("status")).toHaveText(/four over four/);
+  expect(await axeViolations(page)).toEqual([]);
+
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  const bytes = fs.readFileSync((await pdf.path())!);
+  expect(bytes.includes(Buffer.from("four over four"))).toBe(true);
+  expect(bytes.includes(Buffer.from("four fourths"))).toBe(false);
+
+  await page.getByTestId("style-teacher").check();
+  await expect(rows.first()).toHaveText(/four fourths/);
+  const [pdf2] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  const bytes2 = fs.readFileSync((await pdf2.path())!);
+  expect(bytes2.includes(Buffer.from("four fourths"))).toBe(true);
 });
 
 test("a file that isn't a PDF gets a friendly message", async ({ page }) => {

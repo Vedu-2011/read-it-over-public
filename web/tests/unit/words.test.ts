@@ -25,14 +25,14 @@ describe("wordAt", () => {
 });
 
 describe("phraseIndex", () => {
-  test("finds 'four over four' in the fixed reading, ignoring punctuation", () => {
+  test("finds 'four fourths' in the fixed reading, ignoring punctuation", () => {
     const { words } = toWords(FIXED_GROUPS);
-    const i = phraseIndex(words, "four over four");
+    const i = phraseIndex(words, "four fourths");
     expect(i).toBeGreaterThan(0);
-    expect(words[i + 1].text).toBe("over");
+    expect(words[i + 1].text).toBe("fourths?");
   });
 
   test("returns -1 when the phrase is missing", () => {
-    expect(phraseIndex(toWords(TODAY_GROUPS).words, "four over four")).toBe(-1);
+    expect(phraseIndex(toWords(TODAY_GROUPS).words, "four fourths")).toBe(-1);
   });
 });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { spoken, stubSpeech, tabTo } from "./helpers";
 
 const TODAY = "Which fraction is equivalent to A B C D 2 1 2 2 4 1 4 2 4? 4";
-const FIXED = "Which fraction is equivalent to four over four? A, two over one. B, two over two. C, four over one. D, four over two.";
+const FIXED = "Which fraction is equivalent to four fourths? A, two over one. B, two halves. C, four over one. D, four halves.";
 
 test.beforeEach(async ({ page }) => {
   await stubSpeech(page);
@@ -31,7 +31,7 @@ test("keyboard only: skip link first, then both voices say the right words", asy
   await expect(page.getByTestId("snap")).toHaveAttribute("data-state", "stacked", { timeout: 10_000 });
 
   await expect(page.getByTestId("transcript-today")).toContainText("4? 4");
-  await expect(page.getByTestId("transcript-fixed")).toContainText("four over four");
+  await expect(page.getByTestId("transcript-fixed")).toContainText("four fourths");
 
   await tabTo(page, "fix-cta");
   await page.keyboard.press("Enter");

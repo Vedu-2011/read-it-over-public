@@ -54,7 +54,10 @@ async function handle(msg) {
   if (cmd === "read") {
     pyodide.globals.set("pdf_js", msg.bytes);
     pyodide.globals.set("doc_name", msg.name || "");
-    const out = await pyodide.runPythonAsync(`json.dumps(engine.read(bytes(pdf_js.to_py()), doc=doc_name), ensure_ascii=False)`);
+    pyodide.globals.set("fraction_style", msg.style === "over" ? "over" : "teacher");
+    const out = await pyodide.runPythonAsync(
+      `json.dumps(engine.read(bytes(pdf_js.to_py()), doc=doc_name, fraction_style=fraction_style), ensure_ascii=False)`,
+    );
     return { readings: JSON.parse(out), engineSha };
   }
   if (cmd === "fix") {

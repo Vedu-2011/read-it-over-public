@@ -29,7 +29,7 @@ const STEPS = [
 const CHECKS = [
   "Every mark is used exactly once. Nothing left over, nothing counted twice, and every fraction bar belongs to a fraction.",
   "The math lands where the page put it. The checker works out where each piece should sit (top number above the bar, a power raised and smaller) and compares that with where the marks really are.",
-  "The words read back to the same math. “four over four” is turned back into a tree, and it has to match the tree it came from.",
+  "The words read back to the same math. “four fourths” is turned back into a tree, and it has to match the tree it came from.",
 ];
 
 export default function HowPage() {
@@ -70,6 +70,17 @@ export default function HowPage() {
         </p>
       </section>
 
+      <section aria-labelledby="say-h" className="mt-16 max-w-[62ch]" data-testid="why-fourths">
+        <h2 id="say-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">Why it says “four fourths”</h2>
+        <p className="mt-4">
+          Massachusetts writes its test fractions with “over”, so I first had it say “four over four”. An expert told me to say fractions
+          the way a teacher does, so I changed it to “four fourths”.
+        </p>
+        <p className="mt-4 text-[var(--ink-2)]">
+          Teachers who want the Massachusetts wording can pick “four over four” on the Fix page. Fractions like 2/1 or x/4 still use “over”.
+        </p>
+      </section>
+
       <section aria-labelledby="checker-h" className="mt-16 max-w-[62ch]">
         <h2 id="checker-h" className="font-display text-[clamp(1.7rem,3.4vw,2.5rem)] font-extrabold">The checker</h2>
         <ul className="mt-4 space-y-4">
@@ -87,7 +98,7 @@ export default function HowPage() {
           confirms it.
         </p>
         <p className="mt-4">
-          For example, <MathFrac n="4" d="4" /> passes every check and is written as “four over four”. A smudge, a symbol it doesn’t know, or
+          For example, <MathFrac n="4" d="4" /> passes every check and is written as “four fourths”. A smudge, a symbol it doesn’t know, or
           a mark left over would send it to “Can’t tell” instead.
         </p>
       </section>

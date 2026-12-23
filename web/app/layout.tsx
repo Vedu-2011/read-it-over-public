@@ -8,7 +8,7 @@ const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"], weight: [
 
 export const metadata: Metadata = {
   title: { default: "Read It Over", template: "%s · Read It Over" },
-  description: "Makes a math worksheet say “four over four” to a student who can't see it.",
+  description: "Makes a math worksheet say “four fourths” to a student who can't see it.",
 };
 
 export const viewport: Viewport = { themeColor: "#f5f2ec" };

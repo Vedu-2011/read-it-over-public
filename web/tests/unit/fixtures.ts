@@ -9,7 +9,7 @@ export function sampleReading(over: Partial<Reading> = {}): Reading {
     bbox: [100, 500, 110, 520],
     glyphs: [],
     tree: {},
-    speech: "four over four",
+    speech: "four fourths",
     mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mn>4</mn><mn>4</mn></mfrac></math>',
     status: "ok",
     why: null,

@@ -11,5 +11,7 @@ region: Choose a worksheet
 heading 2: Choose a worksheet
 button: Choose a PDF
 button: Use the New York page
+radio: Say “four fourths” (the way a teacher says it)
+radio: Say “four over four” (the way Massachusetts writes its tests)
 contentinfo: 
 link: What it can’t do yet
