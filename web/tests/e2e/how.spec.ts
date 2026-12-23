@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./helpers";
 
 test("/how first screen is the headline only", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

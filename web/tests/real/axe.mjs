@@ -2,16 +2,15 @@
 // Usage: node tests/real/axe.mjs file.pdf ...
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { silentVoice } from "./silent-voice.mjs";
+import { launchSilent } from "../silent-browser.mjs";
 import path from "node:path";
 
 const base = process.env.BASE_URL || "http://localhost:3122";
-const browser = await chromium.launch();
+const browser = await launchSilent(chromium);
 let bad = 0;
 for (const file of process.argv.slice(2)) {
   for (const width of [375, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
-    await context.addInitScript(silentVoice);
     const page = await context.newPage();
     await page.goto(`${base}/fix/`);
     await page.getByTestId("file-input").setInputFiles(file);

@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { forceFirstCantTell, spoken, stubSpeech, tabTo } from "./helpers";
+import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 // A worksheet with more than one page, and the files a teacher drops by mistake. The PDFs come from tests/fixtures/make.py.
 const fixture = (name: string) => path.resolve(__dirname, "../fixtures", name);

@@ -1,7 +1,7 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { spoken, stubSpeech } from "./helpers";
+import { spoken, stubSpeech, test } from "./helpers";
 
 // "Your file never leaves this computer." This records every request the page and its workers make while a file is
 // opened, read, answered, fixed and saved, and fails if any of them could carry the file.

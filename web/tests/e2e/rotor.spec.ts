@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { test } from "./helpers";
 
 // Lists what VoiceOver's rotor would offer (headings, landmarks, links, form controls, math), in document order,
 // from Chromium's accessibility tree. This is NOT VoiceOver itself: it checks the tree VoiceOver reads from.

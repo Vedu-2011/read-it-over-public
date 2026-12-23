@@ -1,49 +1,16 @@
-import type { Page } from "@playwright/test";
+import { test as base, type Browser, type Page } from "@playwright/test";
+import { silentVoice } from "../../lib/silent-voice";
+import { keepSilent } from "../silent-browser.mjs";
 
-/** Replaces the browser's speech engine with a recorder, so tests can check exactly which words would be spoken.
- *  Headless Chromium has no audio, so this checks the text and the word timing events, not the sound. */
+/** Every test uses this `test`, not Playwright's own: each page it opens starts with the silent voice, asked for or not. */
+export const test = base.extend<object, { browser: Browser }>({
+  browser: [async ({ browser }, use) => use(keepSilent(browser)), { scope: "worker" }],
+});
+
+/** Swaps this page's voice for the silent one, so a test can check exactly which words would be spoken.
+ *  This checks the text and the word timing events, not the sound. */
 export async function stubSpeech(page: Page, onDevice = true) {
-  await page.addInitScript((localService) => {
-    const spoken: string[] = [];
-    (window as unknown as { __spoken: string[] }).__spoken = spoken;
-    let current: SpeechSynthesisUtterance | null = null;
-    const fake = {
-      speaking: false,
-      pending: false,
-      paused: false,
-      // a voice that lives on the device, or (localService false) one that sends the words to a server
-      getVoices: () => [{ name: "Test voice", lang: "en-US", localService, default: true, voiceURI: "test" }],
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      cancel() {
-        current = null;
-      },
-      speak(u: SpeechSynthesisUtterance) {
-        spoken.push(u.text);
-        current = u;
-        const words = [...u.text.matchAll(/\S+/g)];
-        setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 10);
-        words.forEach((m, i) => {
-          setTimeout(() => {
-            if (current !== u) return;
-            const e = new Event("boundary") as SpeechSynthesisEvent & { charIndex: number; name: string };
-            Object.defineProperty(e, "charIndex", { value: m.index });
-            Object.defineProperty(e, "name", { value: "word" });
-            u.onboundary?.(e);
-          }, 30 + i * 60);
-        });
-        setTimeout(() => {
-          if (current === u) u.onend?.(new Event("end") as SpeechSynthesisEvent);
-        }, 60 + words.length * 60);
-      },
-    };
-    // the real one refuses a made-up voice
-    class FakeUtterance {
-      constructor(public text: string) {}
-    }
-    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: FakeUtterance, configurable: true });
-    Object.defineProperty(window, "speechSynthesis", { value: fake, configurable: true });
-  }, onDevice);
+  await page.addInitScript(silentVoice, { onDevice });
 }
 
 export async function spoken(page: Page): Promise<string[]> {

@@ -4,14 +4,14 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
-import { silentVoice } from "../tests/real/silent-voice.mjs";
+import { launchSilent } from "../tests/silent-browser.mjs";
 
 const [url, out, file, words] = process.argv.slice(2);
 if (!words) { console.error('usage: node scripts/record-fix.mjs <url> <outdir> <worksheet.pdf> "<words>"'); process.exit(1); }
 const [W, H] = [1440, 900];
 fs.mkdirSync(out, { recursive: true });
 
-const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] });
+const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] }, { pace: "calm" });
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: out, size: { width: W, height: H } }, acceptDownloads: true });
 await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => {
   const dot = document.createElement("div");
@@ -19,7 +19,6 @@ await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => {
   document.body.append(dot);
   addEventListener("mousemove", (e) => (dot.style.transform = `translate(${e.clientX}px,${e.clientY}px)`), true);
 }));
-await ctx.addInitScript(silentVoice);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
