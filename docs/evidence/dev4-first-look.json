@@ -1,0 +1,1007 @@
+{
+ "labels": 293,
+ "pages": 40,
+ "docs": 12,
+ "makers": 7,
+ "fraction_style": "over",
+ "seed": 20261222,
+ "resamples": 2000,
+ "default_mode": "rules",
+ "engine_commit": "b3c2baa",
+ "run_time": "2026-12-23 14:22:16 -0800",
+ "labels_sha256": "7507a397ea3aab993d4380c051db6615910ae7f8345aa6c66d79a7b015a4e378",
+ "lock_commit": "b3c2baa",
+ "lock_time": "2026-12-23 14:22:08 -0800",
+ "written": {
+  "labels": 293,
+  "written": 90,
+  "left_because": {
+   "not found": 139,
+   "glyph_unused": 19,
+   "low_confidence": 15,
+   "tag_kind_not_known": 12,
+   "unknown_symbol": 9,
+   "words_inside_the_math": 9
+  },
+  "by_doc": {
+   "im-summer6": {
+    "labels": 8,
+    "written": 0
+   },
+   "kpu-decimals": {
+    "labels": 30,
+    "written": 0
+   },
+   "kpu-fractions": {
+    "labels": 45,
+    "written": 22
+   },
+   "map-percent": {
+    "labels": 0,
+    "written": 0
+   },
+   "map-soup": {
+    "labels": 8,
+    "written": 0
+   },
+   "otu-fractions": {
+    "labels": 32,
+    "written": 21
+   },
+   "otu-ratios": {
+    "labels": 23,
+    "written": 15
+   },
+   "tea-fluency6": {
+    "labels": 45,
+    "written": 27
+   },
+   "wmcs-algebra": {
+    "labels": 45,
+    "written": 0
+   },
+   "wmcs-integers": {
+    "labels": 48,
+    "written": 0
+   },
+   "yorgey-fibonacci": {
+    "labels": 8,
+    "written": 4
+   },
+   "yorgey-figurate": {
+    "labels": 1,
+    "written": 1
+   }
+  }
+ },
+ "modes": {
+  "rules": {
+   "mode": "rules",
+   "readings": 515,
+   "engine_errors": {},
+   "by_doc": {
+    "im-summer6": {
+     "labels": 8,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 8
+    },
+    "kpu-decimals": {
+     "labels": 30,
+     "found": 12,
+     "right": 12,
+     "right_wording": 12,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 18
+    },
+    "kpu-fractions": {
+     "labels": 45,
+     "found": 45,
+     "right": 22,
+     "right_wording": 22,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 23,
+     "missed": 0
+    },
+    "map-percent": {
+     "labels": 0,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "map-soup": {
+     "labels": 8,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 8
+    },
+    "otu-fractions": {
+     "labels": 32,
+     "found": 29,
+     "right": 21,
+     "right_wording": 21,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 8,
+     "missed": 3
+    },
+    "otu-ratios": {
+     "labels": 23,
+     "found": 15,
+     "right": 15,
+     "right_wording": 15,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 8
+    },
+    "tea-fluency6": {
+     "labels": 45,
+     "found": 36,
+     "right": 36,
+     "right_wording": 36,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 9
+    },
+    "wmcs-algebra": {
+     "labels": 45,
+     "found": 1,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 1,
+     "missed": 44
+    },
+    "wmcs-integers": {
+     "labels": 48,
+     "found": 7,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 7,
+     "missed": 41
+    },
+    "yorgey-fibonacci": {
+     "labels": 8,
+     "found": 8,
+     "right": 3,
+     "right_wording": 3,
+     "wrong_ok": 1,
+     "wrong_real": 1,
+     "cant_tell": 4,
+     "missed": 0
+    },
+    "yorgey-figurate": {
+     "labels": 1,
+     "found": 1,
+     "right": 1,
+     "right_wording": 1,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    }
+   },
+   "total": {
+    "labels": 293,
+    "found": 154,
+    "right": 110,
+    "right_wording": 110,
+    "wrong_ok": 1,
+    "wrong_real": 1,
+    "cant_tell": 43,
+    "missed": 139
+   },
+   "intervals": {
+    "found": {
+     "estimate": 0.5255972696245734,
+     "ci95": [
+      0.25806451612903225,
+      0.7959183673469388
+     ]
+    },
+    "right": {
+     "estimate": 0.37542662116040953,
+     "ci95": [
+      0.15734265734265734,
+      0.599009900990099
+     ]
+    },
+    "right_wording": {
+     "estimate": 0.37542662116040953,
+     "ci95": [
+      0.15734265734265734,
+      0.599009900990099
+     ]
+    },
+    "wrong_ok": {
+     "estimate": 0.0034129692832764505,
+     "ci95": [
+      0.0,
+      0.014018691588785047
+     ]
+    },
+    "wrong_real": {
+     "estimate": 0.0034129692832764505,
+     "ci95": [
+      0.0,
+      0.014018691588785047
+     ]
+    },
+    "cant_tell": {
+     "estimate": 0.14675767918088736,
+     "ci95": [
+      0.029411764705882353,
+      0.2904761904761905
+     ]
+    },
+    "right_of_answered": {
+     "estimate": 0.990990990990991,
+     "ci95": [
+      0.9523809523809523,
+      1.0
+     ]
+    }
+   },
+   "by_program": {
+    "InDesign": {
+     "docs": [
+      "tea-fluency6"
+     ],
+     "total": {
+      "labels": 45,
+      "found": 36,
+      "right": 36,
+      "right_wording": 36,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 0,
+      "missed": 9
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "right": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ]
+      }
+     }
+    },
+    "LaTeX": {
+     "docs": [
+      "otu-fractions",
+      "otu-ratios",
+      "yorgey-fibonacci",
+      "yorgey-figurate"
+     ],
+     "total": {
+      "labels": 64,
+      "found": 53,
+      "right": 40,
+      "right_wording": 40,
+      "wrong_ok": 1,
+      "wrong_real": 1,
+      "cant_tell": 12,
+      "missed": 11
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.828125,
+       "ci95": [
+        0.6666666666666666,
+        1.0
+       ]
+      },
+      "right": {
+       "estimate": 0.625,
+       "ci95": [
+        0.4444444444444444,
+        0.6857142857142857
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.625,
+       "ci95": [
+        0.4444444444444444,
+        0.6857142857142857
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.015625,
+       "ci95": [
+        0.0,
+        0.1111111111111111
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.015625,
+       "ci95": [
+        0.0,
+        0.1111111111111111
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.1875,
+       "ci95": [
+        0.0,
+        0.4444444444444444
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 0.975609756097561,
+       "ci95": [
+        0.8,
+        1.0
+       ]
+      }
+     }
+    },
+    "Prince": {
+     "docs": [
+      "im-summer6"
+     ],
+     "total": {
+      "labels": 8,
+      "found": 0,
+      "right": 0,
+      "right_wording": 0,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 0,
+      "missed": 8
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_of_answered": {
+       "estimate": null,
+       "ci95": null
+      }
+     }
+    },
+    "Word": {
+     "docs": [
+      "kpu-decimals",
+      "kpu-fractions",
+      "map-percent",
+      "map-soup",
+      "wmcs-algebra",
+      "wmcs-integers"
+     ],
+     "total": {
+      "labels": 176,
+      "found": 65,
+      "right": 34,
+      "right_wording": 34,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 31,
+      "missed": 111
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.3693181818181818,
+       "ci95": [
+        0.05844155844155844,
+        0.8153846153846154
+       ]
+      },
+      "right": {
+       "estimate": 0.19318181818181818,
+       "ci95": [
+        0.0,
+        0.4370860927152318
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.19318181818181818,
+       "ci95": [
+        0.0,
+        0.4370860927152318
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.17613636363636365,
+       "ci95": [
+        0.008264462809917356,
+        0.3988439306358382
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ]
+      }
+     }
+    }
+   },
+   "extras": {
+    "all": 361,
+    "on_pages_with_no_math": 11,
+    "on_capped_pages": 322
+   }
+  },
+  "model": {
+   "mode": "model",
+   "readings": 515,
+   "engine_errors": {},
+   "by_doc": {
+    "im-summer6": {
+     "labels": 8,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 8
+    },
+    "kpu-decimals": {
+     "labels": 30,
+     "found": 12,
+     "right": 12,
+     "right_wording": 12,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 18
+    },
+    "kpu-fractions": {
+     "labels": 45,
+     "found": 45,
+     "right": 22,
+     "right_wording": 22,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 23,
+     "missed": 0
+    },
+    "map-percent": {
+     "labels": 0,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    },
+    "map-soup": {
+     "labels": 8,
+     "found": 0,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 8
+    },
+    "otu-fractions": {
+     "labels": 32,
+     "found": 29,
+     "right": 20,
+     "right_wording": 20,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 9,
+     "missed": 3
+    },
+    "otu-ratios": {
+     "labels": 23,
+     "found": 15,
+     "right": 11,
+     "right_wording": 11,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 4,
+     "missed": 8
+    },
+    "tea-fluency6": {
+     "labels": 45,
+     "found": 36,
+     "right": 36,
+     "right_wording": 36,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 9
+    },
+    "wmcs-algebra": {
+     "labels": 45,
+     "found": 1,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 1,
+     "missed": 44
+    },
+    "wmcs-integers": {
+     "labels": 48,
+     "found": 7,
+     "right": 0,
+     "right_wording": 0,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 7,
+     "missed": 41
+    },
+    "yorgey-fibonacci": {
+     "labels": 8,
+     "found": 8,
+     "right": 2,
+     "right_wording": 2,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 6,
+     "missed": 0
+    },
+    "yorgey-figurate": {
+     "labels": 1,
+     "found": 1,
+     "right": 1,
+     "right_wording": 1,
+     "wrong_ok": 0,
+     "wrong_real": 0,
+     "cant_tell": 0,
+     "missed": 0
+    }
+   },
+   "total": {
+    "labels": 293,
+    "found": 154,
+    "right": 104,
+    "right_wording": 104,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 50,
+    "missed": 139
+   },
+   "intervals": {
+    "found": {
+     "estimate": 0.5255972696245734,
+     "ci95": [
+      0.25806451612903225,
+      0.7959183673469388
+     ]
+    },
+    "right": {
+     "estimate": 0.35494880546075086,
+     "ci95": [
+      0.13915857605177995,
+      0.5694444444444444
+     ]
+    },
+    "right_wording": {
+     "estimate": 0.35494880546075086,
+     "ci95": [
+      0.13915857605177995,
+      0.5694444444444444
+     ]
+    },
+    "wrong_ok": {
+     "estimate": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "wrong_real": {
+     "estimate": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "cant_tell": {
+     "estimate": 0.17064846416382254,
+     "ci95": [
+      0.054380664652567974,
+      0.32266666666666666
+     ]
+    },
+    "right_of_answered": {
+     "estimate": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "by_program": {
+    "InDesign": {
+     "docs": [
+      "tea-fluency6"
+     ],
+     "total": {
+      "labels": 45,
+      "found": 36,
+      "right": 36,
+      "right_wording": 36,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 0,
+      "missed": 9
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "right": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.8,
+       "ci95": [
+        0.8,
+        0.8
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ]
+      }
+     }
+    },
+    "LaTeX": {
+     "docs": [
+      "otu-fractions",
+      "otu-ratios",
+      "yorgey-fibonacci",
+      "yorgey-figurate"
+     ],
+     "total": {
+      "labels": 64,
+      "found": 53,
+      "right": 34,
+      "right_wording": 34,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 19,
+      "missed": 11
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.828125,
+       "ci95": [
+        0.6666666666666666,
+        1.0
+       ]
+      },
+      "right": {
+       "estimate": 0.53125,
+       "ci95": [
+        0.3333333333333333,
+        0.6363636363636364
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.53125,
+       "ci95": [
+        0.3333333333333333,
+        0.6363636363636364
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.296875,
+       "ci95": [
+        0.16666666666666666,
+        0.6666666666666666
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ]
+      }
+     }
+    },
+    "Prince": {
+     "docs": [
+      "im-summer6"
+     ],
+     "total": {
+      "labels": 8,
+      "found": 0,
+      "right": 0,
+      "right_wording": 0,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 0,
+      "missed": 8
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "right_of_answered": {
+       "estimate": null,
+       "ci95": null
+      }
+     }
+    },
+    "Word": {
+     "docs": [
+      "kpu-decimals",
+      "kpu-fractions",
+      "map-percent",
+      "map-soup",
+      "wmcs-algebra",
+      "wmcs-integers"
+     ],
+     "total": {
+      "labels": 176,
+      "found": 65,
+      "right": 34,
+      "right_wording": 34,
+      "wrong_ok": 0,
+      "wrong_real": 0,
+      "cant_tell": 31,
+      "missed": 111
+     },
+     "intervals": {
+      "found": {
+       "estimate": 0.3693181818181818,
+       "ci95": [
+        0.05844155844155844,
+        0.8153846153846154
+       ]
+      },
+      "right": {
+       "estimate": 0.19318181818181818,
+       "ci95": [
+        0.0,
+        0.4370860927152318
+       ]
+      },
+      "right_wording": {
+       "estimate": 0.19318181818181818,
+       "ci95": [
+        0.0,
+        0.4370860927152318
+       ]
+      },
+      "wrong_ok": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "wrong_real": {
+       "estimate": 0.0,
+       "ci95": [
+        0.0,
+        0.0
+       ]
+      },
+      "cant_tell": {
+       "estimate": 0.17613636363636365,
+       "ci95": [
+        0.008264462809917356,
+        0.3988439306358382
+       ]
+      },
+      "right_of_answered": {
+       "estimate": 1.0,
+       "ci95": [
+        1.0,
+        1.0
+       ]
+      }
+     }
+    }
+   },
+   "extras": {
+    "all": 361,
+    "on_pages_with_no_math": 11,
+    "on_capped_pages": 322
+   }
+  }
+ }
+}
