@@ -20,6 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--answers", help="JSON file {reading id: words} confirmed by a person")
     r = sub.add_parser("read", help="print one JSON reading per line")
     r.add_argument("pdf")
+    for cmd in (f, r):
+        cmd.add_argument("--fraction-style", choices=["teacher", "over"], default="teacher",
+                         help='"teacher" says 3/4 as "three fourths" (default); "over" says "three over four"')
     args = ap.parse_args(argv)
 
     src = Path(args.pdf)
@@ -29,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Could not open {src}: {err.strerror}", file=sys.stderr)
         return 2
     try:
-        readings = read(data, doc=src.name)
+        readings = read(data, doc=src.name, fraction_style=args.fraction_style)
     except Exception as err:   # a broken or unusual PDF: say so plainly instead of a stack trace
         print(f"Could not read the PDF {src.name}: {err}", file=sys.stderr)
         return 2

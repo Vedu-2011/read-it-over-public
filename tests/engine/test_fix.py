@@ -39,13 +39,13 @@ def fixed(content: bytes, tmp_path, answers=None, fonts=FONTS):
 
 def test_fraction_gets_formula_with_alt_and_page_looks_the_same(tmp_path):
     pdf, out, report, readings, a, b = fixed(WORDS_AND_FRACTION, tmp_path)
-    assert [r["speech"] for r in readings] == ["three over eight"]
+    assert [r["speech"] for r in readings] == ["three eighths"]
     assert report["formulas_written"] == ["p1-e1"] and report["struct_tree_created"]
     assert compare(str(a), str(b))["same"]
     text = same_text(pdf, out)
     assert text["pages_with_text_changes"] == []
     (formula,) = formulas_on_page(str(b), 1)
-    assert formula["alt"] == "three over eight" and len(formula["mcids"]) == 3   # top, bottom, bar
+    assert formula["alt"] == "three eighths" and len(formula["mcids"]) == 3   # top, bottom, bar
 
 
 def test_new_tree_is_valid(tmp_path):
@@ -69,11 +69,11 @@ def test_new_tree_is_valid(tmp_path):
 
 def test_mixed_number_inside_a_sentence(tmp_path):
     pdf, out, report, readings, a, b = fixed(MIXED_RUN, tmp_path, fonts=FONTS_556)
-    assert [r["speech"] for r in readings] == ["twelve and one over four"]
+    assert [r["speech"] for r in readings] == ["twelve and one fourth"]
     assert compare(str(a), str(b))["same"]
     assert same_text(pdf, out)["pages_with_text_changes"] == []
     (formula,) = formulas_on_page(str(b), 1)
-    assert formula["alt"] == "twelve and one over four"
+    assert formula["alt"] == "twelve and one fourth"
     # "Ann ate " stays outside the formula: the show was split, so the formula owns only "1", "2" and the fraction
     glyphs = read_pages(out)[0].glyphs
     inside = {g.mcid for g in glyphs if g.ch in "1 2 4".split()}
@@ -97,10 +97,10 @@ SENTENCE_THEN_FRACTION = (b"BT /F1 12 Tf 72 600 Td (Which is equal to     ? Pick
 
 def test_formula_is_read_where_it_sits_not_where_it_is_drawn(tmp_path):
     pdf, out, report, readings, a, b = fixed(SENTENCE_THEN_FRACTION, tmp_path)
-    assert [r["speech"] for r in readings] == ["four over four"]
+    assert [r["speech"] for r in readings] == ["four fourths"]
     assert compare(str(a), str(b))["same"]
     order = reading_order(out, 1)["reading_order"]
-    assert order == ["Which is equal to", "[math] four over four", "? Pick one."]
+    assert order == ["Which is equal to", "[math] four fourths", "? Pick one."]
     assert report["pages_tagged"][0]["formulas_after_host_text"] == 1
 
 
@@ -139,7 +139,7 @@ def test_page9_dev_fix(tmp_path):
     b = tmp_path / "fixed.pdf"
     b.write_bytes(out)
     assert [f["alt"] for f in formulas_on_page(str(b), 9)] == [
-        "four over four", "two over one", "two over two", "four over one", "four over two"]
+        "four fourths", "two over one", "two halves", "four over one", "four halves"]
     assert same_text(pdf, out)["pages_with_text_changes"] == []
 
 

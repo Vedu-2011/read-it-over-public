@@ -3,8 +3,15 @@
 Read It Over finds the math in a worksheet PDF and writes it into the file as words a screen reader can say.
 On page 9 of the New York 2023 grade 3 released math test, question 16 asks "Which fraction is equivalent to
 4/4?". In the original file, a screen reader gets "4", "4" after the question mark. After the fix, the fraction is a
-Formula tag with the words "four over four", in the right place in the sentence, and the four answer
-choices read "A, two over one", "B, two over two", and so on. The page looks exactly the same.
+Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
+choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.
+
+Fractions are read the way a teacher reads them ("three fourths", "two and one half"). A researcher who studies STEM
+education for blind students suggested this; it is one person's advice, not an endorsement. A whole number over 2 to 20
+or 100 gets ordinal words. Everything else keeps "over" ("two over one", "x over four"), and so does any fraction whose
+ordinal words could be heard two ways ("twenty fourths" could mean 20/4 or 1/24, so 20/4 is "twenty over four").
+The engine reads its own words back and only keeps them if they give the same expression.
+Add `--fraction-style over` for the Massachusetts answer-key wording ("four over four").
 
 It runs on your computer. No cloud AI, no paid API: just numpy and pypdf.
 
@@ -18,7 +25,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 `report.json` lists every formula written and every formula skipped, with the reason.
 `python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
 If a person has checked some words, pass them in with `--answers answers.json`
-(`{"p9-e1": "four over four"}`). This also writes formulas the engine marked "can't tell".
+(`{"p9-e1": "four fourths"}`). This also writes formulas the engine marked "can't tell".
 
 ## How it works
 

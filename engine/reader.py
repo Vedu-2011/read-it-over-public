@@ -13,11 +13,13 @@ CONFIDENCE_FAILED = 0.2
 ENGINE_MODE = "rules"
 
 
-def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None) -> list[dict]:
+def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
+         fraction_style: str = "teacher") -> list[dict]:
+    """fraction_style: "teacher" ("four fourths", the default) or "over" (Massachusetts wording, "four over four")."""
     readings: list[dict] = []
     for page in read_pages(pdf_bytes, pages):
         for expr in find_expressions(page):
-            result = check(page, expr.glyphs, expr.lines, expr.tree, expr.bbox)
+            result = check(page, expr.glyphs, expr.lines, expr.tree, expr.bbox, fraction_style)
             try:
                 mathml = to_mathml(expr.tree)
             except ValueError:

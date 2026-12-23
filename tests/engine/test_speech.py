@@ -34,9 +34,75 @@ CASES = [
 
 
 @pytest.mark.parametrize("tree,words", CASES)
-def test_speech_and_round_trip(tree, words):
+def test_over_style_speech_and_round_trip(tree, words):
+    assert to_speech(tree, "over") == words
+    assert canonical(parse_speech(words)) == canonical(tree)
+
+
+TEACHER_CASES = [
+    (F(N("4"), N("4")), "four fourths"),
+    (F(N("1"), N("2")), "one half"),
+    (F(N("2"), N("2")), "two halves"),
+    (F(N("3"), N("4")), "three fourths"),
+    (F(N("5"), N("12")), "five twelfths"),
+    (F(N("1"), N("8")), "one eighth"),
+    (F(N("7"), N("4")), "seven fourths"),
+    (F(N("2"), N("1")), "two over one"),
+    (F(N("4"), N("1")), "four over one"),
+    (F(N("3"), N("0")), "three over zero"),
+    (F(I("x"), N("4")), "x over four"),
+    (F(N("2.5"), N("4")), "two point five over four"),
+    (F(N("3"), N("21")), "three over twenty one"),
+    (F(N("20"), N("100")), "twenty hundredths"),
+    (F(N("21"), N("100")), "twenty one over one hundred"),
+    (F(N("1"), N("100")), "one hundredth"),
+    (F(N("100"), N("4")), "one hundred over four"),
+    (F(N("20"), N("4")), "twenty over four"),
+    (F(N("20"), N("10")), "twenty tenths"),
+    (F(N("21"), N("4")), "twenty one fourths"),
+    (F(N("0"), N("4")), "zero fourths"),
+    ({"t": "mixed", "w": N("2"), "f": F(N("3"), N("4"))}, "two and three fourths"),
+    ({"t": "mixed", "w": N("48"), "f": F(N("1"), N("2"))}, "forty eight and one half"),
+    (R(N("7"), O("\u2212"), F(N("1"), N("4"))), "seven minus one fourth"),
+    (F(R(N("1"), O("+"), N("2")), N("3")), "begin fraction one plus two over three end fraction"),
+]
+
+
+@pytest.mark.parametrize("tree,words", TEACHER_CASES)
+def test_teacher_style_speech_and_round_trip(tree, words):
     assert to_speech(tree) == words
     assert canonical(parse_speech(words)) == canonical(tree)
+
+
+def test_every_fraction_up_to_120_reads_back_or_says_over():
+    for top in range(121):
+        for bottom in range(121):
+            tree = F(N(str(top)), N(str(bottom)))
+            words = to_speech(tree)
+            assert canonical(parse_speech(words)) == canonical(tree), (top, bottom, words)
+            if " over " in f" {words} ":
+                assert words == to_speech(tree, "over"), (top, bottom, words)
+            for whole in (1, 2, 20, 100):
+                mixed = {"t": "mixed", "w": N(str(whole)), "f": tree}
+                said = to_speech(mixed)
+                assert canonical(parse_speech(said)) == canonical(mixed), (whole, top, bottom, said)
+
+
+def test_ambiguous_ordinals_are_refused_when_reading_back():
+    for words in ("twenty fourths", "one hundred fourths", "twenty one hundredths", "three half", "one halves"):
+        with pytest.raises(SpeechError):
+            parse_speech(words)
+
+
+def test_teacher_falls_back_to_over_when_words_would_read_back_differently():
+    # 20 next to 1/100 in one row: "twenty one hundredth" would be refused, so that fraction says "over"
+    tree = R(N("2"), O("+"), F(N("1"), N("2")))
+    assert to_speech(tree) == "two plus one half"
+
+
+def test_bad_fraction_style_is_refused():
+    with pytest.raises(ValueError):
+        to_speech(F(N("1"), N("2")), "quarters")
 
 
 @pytest.mark.parametrize("n,words", [("0", "zero"), ("13", "thirteen"), ("40", "forty"), ("105", "one hundred five"),

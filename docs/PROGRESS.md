@@ -27,3 +27,12 @@ Glyph entries in a Reading keep the contract fields `i, ch, bbox, size, font`. I
 Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --page 9 --json out.json`,
 `python -m engine.dev.reading_order file.pdf --page 9`, `node engine/dev/chrome_open.mjs a.pdf b.pdf`,
 `node engine/dev/chrome_ax.mjs file.pdf 9 out.json`, `swift engine/dev/pdfkit_open.swift a.pdf b.pdf`.
+
+### Teacher speech (fh1 job 020 step 1, Dec 22)
+- `speech` is now teacher style by default: page 9 Q16 = "four fourths"; choices "two over one", "two halves",
+  "four over one", "four halves". Mixed numbers: "two and three fourths".
+- Option: `engine.read(pdf, doc, fraction_style="over")` or CLI `--fraction-style over` gives "four over four".
+  Python: `engine.speech.to_speech(tree, "teacher" | "over")`.
+- Ordinals only for whole/whole with bottom 2–20 or 100, and only when the words can't be heard two ways:
+  20/4 → "twenty over four" (not "twenty fourths" = 1/24?), 100/4 → "one hundred over four", 21/100 → "twenty one
+  over one hundred", 20/100 → "twenty hundredths". Tested for every top 0–120 × bottom 0–120, plain and as mixed numbers.

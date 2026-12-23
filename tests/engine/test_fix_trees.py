@@ -110,7 +110,7 @@ def test_tree_without_parent_tree_does_not_crash(tmp_path):
         assert reader.pages[0]["/StructParents"] in list(nums[::2])
         b = tmp_path / "b.pdf"
         b.write_bytes(out)
-        assert formulas_on_page(str(b), 1)[0]["alt"] == "three over eight"
+        assert formulas_on_page(str(b), 1)[0]["alt"] == "three eighths"
 
 
 def test_parent_tree_with_kids_and_a_gap_stays_sorted():
@@ -171,4 +171,4 @@ def test_direct_tree_root_is_updated_in_place(tmp_path):
     assert tree["/ParentTreeNextKey"] == 1 and "/K" in tree
     b = tmp_path / "b.pdf"
     b.write_bytes(out)
-    assert formulas_on_page(str(b), 1)[0]["alt"] == "three over eight"
+    assert formulas_on_page(str(b), 1)[0]["alt"] == "three eighths"

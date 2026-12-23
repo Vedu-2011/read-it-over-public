@@ -109,10 +109,17 @@ def test_speech_that_reads_back_differently_is_caught():
 @pytest.mark.skipif(not (DATA / "ny2023g3.pdf").exists(), reason="dev PDF not on this computer")
 def test_read_page9_gives_contract_readings():
     readings = engine.read((DATA / "ny2023g3.pdf").read_bytes(), "ny2023g3", pages=[9])
-    assert [r["speech"] for r in readings] == ["four over four", "two over one", "two over two",
-                                               "four over one", "four over two"]
+    assert [r["speech"] for r in readings] == ["four fourths", "two over one", "two halves",
+                                               "four over one", "four halves"]
     for r in readings:
         assert r["status"] == "ok" and r["why"] is None
         assert set(r) >= {"doc", "page", "id", "bbox", "glyphs", "tree", "speech", "mathml", "status", "why",
                           "confidence"}
         assert r["mathml"].startswith("<math") and r["id"].startswith("p9-e")
+
+
+@pytest.mark.skipif(not (DATA / "ny2023g3.pdf").exists(), reason="dev PDF not on this computer")
+def test_over_style_gives_massachusetts_wording():
+    readings = engine.read((DATA / "ny2023g3.pdf").read_bytes(), "ny2023g3", pages=[9], fraction_style="over")
+    assert [r["speech"] for r in readings] == ["four over four", "two over one", "two over two",
+                                               "four over one", "four over two"]

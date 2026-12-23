@@ -31,8 +31,8 @@ def speeches(content: bytes) -> list[str]:
     return [to_speech(e.tree) for e in find_expressions(page(content))]
 
 
-def test_simple_fraction_is_read_as_over():
-    assert speeches(frac(100, 600, "3", "4")) == ["three over four"]
+def test_simple_fraction_is_read_like_a_teacher():
+    assert speeches(frac(100, 600, "3", "4")) == ["three fourths"]
 
 
 def test_two_digit_parts():
@@ -53,20 +53,20 @@ def test_words_above_and_below_a_rule_are_not_a_fraction():
 def test_mixed_number_whole_touching_the_bar():
     # whole number "2" ends at x=106, bar starts at x=106
     content = b"BT /F1 12 Tf 100 600 Td (2) Tj ET\n" + frac(106, 603, "1", "2", size=10)
-    assert speeches(content) == ["two and one over two"]
+    assert speeches(content) == ["two and one half"]
 
 
 def test_fraction_with_operators_around_it():
     content = (b"BT /F1 12 Tf 100 600 Td (3 + ) Tj ET\n" + frac(118, 603, "1", "4") +
                b"BT /F1 12 Tf 126 600 Td ( = n) Tj ET\n")
-    assert speeches(content) == ["three plus one over four equals n"]
+    assert speeches(content) == ["three plus one fourth equals n"]
 
 
 def test_number_line_labels_are_not_one_expression():
     content = (b"BT /F1 12 Tf 100 600 Td (4) Tj ET\n" + frac(106, 603, "1", "2", size=10) +
                b"BT /F1 12 Tf 130 600 Td (5) Tj ET\n" + b"BT /F1 12 Tf 160 600 Td (6) Tj ET\n" +
                frac(166, 603, "1", "2", size=10))
-    assert speeches(content) == ["four and one over two", "six and one over two"]
+    assert speeches(content) == ["four and one half", "six and one half"]
 
 
 def test_power_is_small_raised_digit():
@@ -90,5 +90,5 @@ def test_every_glyph_in_region_used_once():
 def test_dev_page9_question16_fractions_in_order():
     pc = read_pages((DATA / "ny2023g3.pdf").read_bytes(), [9])[0]
     got = [to_speech(e.tree) for e in find_expressions(pc)]
-    assert got == ["four over four", "two over one", "two over two", "four over one", "four over two"]
+    assert got == ["four fourths", "two over one", "two halves", "four over one", "four halves"]
     assert all(canonical(e.tree)[0] == "frac" for e in find_expressions(pc))

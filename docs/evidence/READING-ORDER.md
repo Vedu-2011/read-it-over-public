@@ -35,16 +35,16 @@ The fraction reads as two loose numbers ("4", "4") after the question mark.
 
 ```
 Which fraction is equivalent to
-  Formula Alt="four over four"
+  Formula Alt="four fourths"
 ?
 A
   Formula Alt="two over one"
 B
-  Formula Alt="two over two"
+  Formula Alt="two halves"
 C
   Formula Alt="four over one"
 D
-  Formula Alt="four over two"
+  Formula Alt="four halves"
 ```
 
 Each fraction is a Formula element with its Alt text, placed right after the words to its left on the same

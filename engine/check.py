@@ -31,7 +31,8 @@ class CheckResult:
     speech: str | None = None
 
 
-def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: dict, bbox: Box) -> CheckResult:
+def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: dict, bbox: Box,
+          fraction_style: str = "teacher") -> CheckResult:
     problems: list[tuple[str, str]] = []
     problems += _check_symbols(page, glyph_list, tree)
     problems += _check_glyph_use(page, glyph_list, line_list, tree, bbox)
@@ -39,7 +40,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
         problems += [("layout_mismatch", msg) for msg in Layout(page).problems(tree)]
     speech = None
     try:
-        speech = to_speech(tree)
+        speech = to_speech(tree, fraction_style)
         if canonical(parse_speech(speech)) != canonical(tree):
             problems.append(("low_confidence", f"the words {speech!r} read back as a different expression"))
     except SpeechError as err:
