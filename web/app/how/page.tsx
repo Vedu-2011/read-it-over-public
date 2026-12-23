@@ -10,6 +10,7 @@ import { MissingLetters } from "@/components/how/MissingLetters";
 import { More } from "@/components/how/More";
 import { Band } from "@/components/how/Band";
 import { Note, Notes } from "@/components/how/Notes";
+import { HowEnd } from "@/components/how/HowEnd";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -96,7 +97,7 @@ export default function HowPage() {
       </Band>
 
       <Notes>
-        <Note id="limits" title="What it can’t do yet" open>
+        <Note id="limits" title="What it can’t do yet" short="Five things">
           <ul className="how-lines">
             {LIMITS.map((l) => <li key={l.short}>{l.short} <span>{l.rest}</span></li>)}
           </ul>
@@ -161,6 +162,8 @@ export default function HowPage() {
           </ul>
         </Note>
       </Notes>
+
+      <HowEnd />
     </main>
   );
 }

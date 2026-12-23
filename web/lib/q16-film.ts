@@ -37,8 +37,15 @@ const WORDS_GROW = 0.2;
 /** The gathered line stands in three rows, still in the stored order: the words, then the marks that start each row. */
 const ROW_STARTS = ["q", "B2b"];
 const ROW_DIGIT_H = 0.25;
+/** On a tall screen every choice gets its own row. */
+const TALL_ROW_STARTS = ["w3", "q", "A", "B", "C", "D"];
+const TALL_ROW_Y = [0.1, 0.19, 0.29, 0.43, 0.57, 0.71, 0.85];
+const TALL_ROW_DIGIT_H = 0.105;
 /** "four fourths" in two lines, right of the printed "?", in points. */
 const BIG_WORDS = { x: 272.4, y: 306.4, size: 7.4, width: 28 };
+/** On a tall screen they stand under the fraction instead; y is their top edge. */
+const TALL_BIG_WORDS = { x: 248, y: 321, size: 6 };
+const TALL_WORDS_GROW = 0.7;
 
 interface Cam { x: number; y: number; s: number; r: number; ax: number }
 interface Slot { x: number; y: number; s: number }
@@ -49,6 +56,8 @@ export interface Frame {
   /** Screen y of the falling / rising page's top edge: above it is night, below it is paper. */
   edge: number;
   night: boolean;
+  /** How much of the question printed above has been wiped off the page, so it never shows through the falling marks. */
+  wiped: number;
   /** CSS transform for the big "four fourths", which stays beside the fraction as the camera pulls back. */
   bigWords: string;
   /** How far the strip has slid, px. */
@@ -69,46 +78,57 @@ export interface Film {
 
 const center = (m: OrderMark) => [(m.box[0] + m.box[2]) / 2, (m.box[1] + m.box[3]) / 2] as const;
 
-export function makeFilm(W: number, H: number): Film {
+export function makeFilm(W: number, H: number, tall = false): Film {
   const paths = ORDER.map((m) => new Path2D(m.d));
 
   // --- the strip: every mark's place when the marks stand in one line, in px from the strip's own left end
-  const stemS = (0.17 * H) / STEM_CAP_PT;
-  const digitS = (0.5 * H) / DIGIT_PT;
+  const U = tall ? Math.min(0.95 * H, 1.75 * W) : H; // what the strip is sized by: one and a half digits fill a phone
+  const stemS = (0.17 * U) / STEM_CAP_PT;
+  const digitS = (0.5 * U) / DIGIT_PT;
   const slots: Slot[] = [];
   let x = 0.036 * W;
   ORDER.forEach((m, i) => {
     const s = m.stem ? stemS : digitS;
     const w = (m.box[2] - m.box[0]) * s;
-    if (i > 0) x += m.stem ? 0.075 * H : ORDER[i - 1].stem ? 0.2 * H : /^[A-D]$/.test(m.id) ? 0.27 * H : 0.13 * H;
+    if (i > 0) x += U * (m.stem ? 0.075 : ORDER[i - 1].stem ? 0.2 : /^[A-D]$/.test(m.id) ? 0.27 : 0.13);
     const y = m.stem
-      ? 0.735 * H - (310.5 - center(m)[1]) * s // stand the stem words on one baseline
-      : 0.45 * H;
+      ? (tall ? 0.52 : 0.735) * H - (310.5 - center(m)[1]) * s // stand the stem words on one baseline
+      : (tall ? 0.4 : 0.45) * H;
     slots.push({ x: x + w / 2, y, s });
     x += w;
   });
   const travel = x - 0.72 * W;
 
   // --- gathered: the whole stored line at once, in rows that each fill the width
-  const rowOf = (() => { let r = 0; return ORDER.map((m) => (ROW_STARTS.includes(m.id) ? ++r : r)); })();
+  const rowOf = (() => { let r = 0; const starts = tall ? TALL_ROW_STARTS : ROW_STARTS; return ORDER.map((m) => (starts.includes(m.id) ? ++r : r)); })();
   const gathered: Slot[] = ORDER.map((m, i) => {
     const row = ORDER.filter((_, k) => rowOf[k] === rowOf[i]);
     const pts = row.map((q) => q.box[2] - q.box[0]);
     const inkPt = pts.reduce((a, b) => a + b, 0);
     const wide = GATHERED_WIDTH * W;
-    const s = rowOf[i] === 0 ? wide / (inkPt + 4.6 * (row.length - 1)) : Math.min((ROW_DIGIT_H * H) / DIGIT_PT, (wide * 0.8) / inkPt);
+    const s = m.stem ? wide / (inkPt + 4.6 * (row.length - 1)) : Math.min(((tall ? TALL_ROW_DIGIT_H : ROW_DIGIT_H) * H) / DIGIT_PT, (wide * 0.8) / inkPt);
     const gap = (wide - inkPt * s) / (row.length - 1);
     const k = row.indexOf(m);
     const left = (W - wide) / 2 + pts.slice(0, k).reduce((a, b) => a + b * s + gap, 0);
-    const y = rowOf[i] === 0 ? 0.25 * H - (310.5 - center(m)[1]) * s : (rowOf[i] === 1 ? 0.45 : 0.745) * H;
+    const rowY = (tall ? TALL_ROW_Y[rowOf[i]] : [0.25, 0.45, 0.745][rowOf[i]]) * H;
+    const y = m.stem ? rowY - (310.5 - center(m)[1]) * s : rowY;
     return { x: left + (pts[k] * s) / 2, y, s };
   });
   const slideAt = (p: number) => span(p, CUT.strip[0], CUT.strip[1]) * travel;
 
   // --- the cameras
-  const sheet3 = Math.min((0.655 * W) / 311, (0.8 * H) / 200);
+  const sheet3 = Math.min((0.64 * W) / 311, (0.8 * H) / 200);
   const s1 = Math.min((0.88 * W) / 194, (0.84 * H) / 179);
-  const CAMS: Record<"far" | "close" | "one" | "all", Cam> = {
+  const tallOne = Math.min((0.8 * W) / 21, (0.45 * H) / 25.2);
+  const tallAll = Math.min((0.93 * W) / 214, (0.4 * H) / 185);
+  const words = tall ? TALL_BIG_WORDS : BIG_WORDS;
+  const wordsGrow = tall ? TALL_WORDS_GROW : WORDS_GROW;
+  const CAMS: Record<"far" | "close" | "one" | "all", Cam> = tall ? {
+    far: { x: 215, y: 0.13 * (H / ((1.5 * W) / PAGE_W)), s: (1.5 * W) / PAGE_W, r: -0.07, ax: 0.5 },
+    close: { x: 171, y: 383, s: (0.9 * W) / 194, r: 0, ax: 0.5 },
+    one: { x: 259.6, y: 306.4 + (0.16 * H) / tallOne, s: tallOne, r: 0, ax: 0.5 },
+    all: { x: 181, y: 383 - (0.115 * H) / tallAll, s: tallAll, r: 0, ax: 0.5 },
+  } : {
     far: { x: 300, y: 0.4 * (H / ((0.66 * W) / PAGE_W)), s: (0.66 * W) / PAGE_W, r: -0.07, ax: 0.7 },
     close: { x: Math.max(171, W / 2 / s1 + 2), y: 383, s: s1, r: 0, ax: 0.5 },
     one: { x: 254.9, y: 306.4, s: Math.min((0.78 * H) / 25.2, (0.8 * W) / (BIG_WORDS.x + BIG_WORDS.width - 254.9)), r: 0, ax: 0.15 },
@@ -143,10 +163,11 @@ export function makeFilm(W: number, H: number): Film {
     else if (p >= CUT.home[0]) edge = -40;
     const slid = slideAt(p);
     const read = slid + READ_LINE * W;
-    const [wx, wy] = project(c, BIG_WORDS.x, BIG_WORDS.y);
+    const [wx, wy] = project(c, words.x, words.y);
     return {
-      bigWords: `translate(${wx}px, ${wy}px) rotate(${c.r}rad) scale(${(c.s / CAMS.one.s) * (1 + WORDS_GROW * span(p, ...CUT.back))}) translateY(-50%)`,
+      bigWords: `translate(${wx}px, ${wy}px) rotate(${c.r}rad) scale(${(c.s / CAMS.one.s) * (1 + wordsGrow * span(p, ...CUT.back))}) translateY(${tall ? 0 : -50}%)`,
       sheet: `translate(${W * c.ax}px, ${H / 2 + drop}px) rotate(${c.r}rad) scale(${(c.s * PAGE_W) / sheetW}) translate(${(-c.x / PAGE_W) * sheetW}px, ${(-c.y / PAGE_W) * sheetW}px)`,
+      wiped: smooth(span(p, CUT.zoom[1] - 0.02, CUT.fall[0])),
       sheetShown: edge < H + 30,
       edge: Math.min(edge, H),
       night: p > CUT.fall[0] && p < CUT.rise[1] && edge > 2,
@@ -233,5 +254,5 @@ export function makeFilm(W: number, H: number): Film {
     return mix(CUT.strip[0] + 0.005, CUT.strip[1] - 0.006, t);
   };
 
-  return { sheetW, bigWordsPx: BIG_WORDS.size * CAMS.one.s, draw, progressAtWord };
+  return { sheetW, bigWordsPx: words.size * CAMS.one.s, draw, progressAtWord };
 }

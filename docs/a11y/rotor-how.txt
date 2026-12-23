@@ -35,5 +35,8 @@ region: What experts told me, and what I changed
 heading 3: What experts told me, and what I changed
 heading 3: The final test
 heading 3: Sources
+region: Now hand it yours.
+heading 2: Now hand it yours.
+link: Bring your own worksheet
 contentinfo: 
 link: What it can’t do yet

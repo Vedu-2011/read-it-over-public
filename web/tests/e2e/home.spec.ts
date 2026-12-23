@@ -44,12 +44,14 @@ test("keyboard only: skip link, the fraction, both play buttons, a reel tile, th
   await expect(page).toHaveURL(/\/fix\/$/);
 });
 
-test("on a phone the fraction still plays and the scenes are stacked", async ({ page }) => {
+test("on a phone the fraction still plays and Question 16 is one scene that can be heard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByTestId("hear-fraction-narrow").click();
   await expect.poll(() => spoken(page), { timeout: 10_000 }).toEqual([HERO_BEFORE, HERO_AFTER]);
-  await page.locator(".qs-stack [data-testid=hear-fixed]").click();
+  await expect(page.locator(".qs-stack")).toBeHidden();
+  await page.locator(".qs-compare").click();
+  await page.locator(".qs-wide [data-testid=hear-fixed]").click({ timeout: 15_000 });
   await expect.poll(async () => (await spoken(page)).at(-1)).toBe(FIXED_SAYS);
 });
 

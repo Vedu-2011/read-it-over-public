@@ -127,7 +127,7 @@ export function HowSteps() {
   return (
     <section ref={root} className="hs" aria-labelledby="hs-title">
       <h2 id="hs-title" className="sr-only">How it works</h2>
-      <div className="hs-pin" data-step={step}>
+      <div className="hs-pin" data-step={step} data-cant={cant}>
         <StepScene step={step} lit={lit} />
         <ol className="hs-say">
           {STEPS.map((s, i) => (

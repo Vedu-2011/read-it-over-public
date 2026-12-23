@@ -547,6 +547,7 @@ path.ss-m,
 }
 .vs-n {
   flex: none;
+  min-width: 33vw;
   font-size: clamp(3.6rem, 12vw, 14rem);
   font-weight: 600;
   letter-spacing: -0.07em;
@@ -618,6 +619,66 @@ path.ss-m,
   font-weight: 500;
 }
 
+/* ---------- The last screen ---------- */
+.how-end {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(34px, 8vh, 84px);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 13vh var(--side) clamp(40px, 7vh, 80px);
+  overflow: clip;
+  background: var(--persimmon);
+  color: var(--night);
+}
+.how-end h2 {
+  position: relative;
+  margin: 0 0 0 -0.04em;
+  font-size: min(17vw, 34vh);
+  font-weight: 600;
+  letter-spacing: -0.065em;
+  line-height: 0.88;
+  white-space: nowrap;
+}
+.how-end h2 span {
+  display: block;
+}
+.how-end-clay {
+  position: absolute;
+  right: -2vw;
+  bottom: -22vh;
+  width: min(60vw, 96vh);
+  height: auto;
+  rotate: 14deg;
+}
+.how-end-go {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 34px;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font-size: clamp(1.2rem, 1.8vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  transition: transform 250ms var(--ease-out), background-color 250ms var(--ease-out);
+}
+.how-end-go:hover {
+  background: var(--cobalt);
+}
+.how-end-go:active {
+  transform: scale(0.97);
+}
+.how-end-go:focus-visible {
+  outline: 4px solid var(--night);
+  outline-offset: 5px;
+}
+
 /* ---------- Motion: tied to the scroll, only where the browser can do it by itself ---------- */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -632,6 +693,15 @@ path.ss-m,
       animation-timeline: view();
       animation-range: entry 0% cover 48%;
     }
+    .how-end h2 span {
+      animation: how-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+    .how-end-clay {
+      animation: how-turn linear both;
+      animation-timeline: view();
+    }
     .letters-row dd {
       animation: how-rise linear both;
       animation-timeline: view();
@@ -644,6 +714,14 @@ path.ss-m,
 }
 @keyframes how-slide {
   from { transform: translateX(16vw); }
+}
+@keyframes how-turn {
+  from { transform: translateY(30vh) rotate(-46deg); }
+  to { transform: translateY(-6vh) rotate(12deg); }
+}
+@keyframes how-across {
+  from { transform: translateX(8vw); }
+  to { transform: translateX(calc(92vw - 100%)); }
 }
 @keyframes how-rise {
   from { transform: translateX(7vw); }
@@ -659,23 +737,12 @@ path.ss-m,
   .ss-m {
     transform: var(--at-phone);
   }
-  .beat-2 .ss-all,
-  .beat-3 .ss-all,
-  .beat-4 .ss-all {
-    transform: translateY(1900px);
-  }
   .story-foot {
     bottom: 38svh;
     font-size: 1.55rem;
   }
   .how-foot {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* on a phone the printed line is cropped on purpose, to the letters that go missing */
-  .letters img {
-    height: 34vw;
-    object-fit: cover;
-    object-position: 60% 50%;
   }
   .note summary {
     flex-wrap: wrap;
@@ -697,6 +764,15 @@ path.ss-m,
   .how-band {
     min-height: 88svh;
   }
+  .how-end {
+    justify-content: flex-end;
+  }
+  .how-end-clay {
+    bottom: auto;
+    top: 8vh;
+    right: -22vw;
+    width: 112vw;
+  }
   .vs-row {
     flex-direction: column;
     align-items: flex-start;
@@ -711,5 +787,26 @@ path.ss-m,
   .story,
   .story * {
     transition: none !important;
+  }
+}
+
+/* on a phone the printed line is wider than the screen and slides across as it passes */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .letters {
+      overflow: clip;
+      margin-inline: calc(var(--side) * -1);
+    }
+    .letters img {
+      width: auto;
+      height: 40vw;
+      margin: 0;
+      animation: how-across linear both;
+      animation-timeline: view();
+      animation-range: entry 60% exit 20%;
+    }
+    .letters figcaption {
+      margin-inline: var(--side);
+    }
   }
 }

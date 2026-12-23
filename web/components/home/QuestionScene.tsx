@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useWide } from "@/lib/motion/useWide";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { PIN_QUERY, useWide } from "@/lib/motion/useWide";
 import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
 import { getLenis, scrollToY } from "@/lib/motion/lenis";
 import { scrubSection } from "@/lib/motion/load";
@@ -46,7 +46,7 @@ export function QuestionScene() {
   const following = useRef(false);
   const [showing, setShowing] = useState<"file" | "fixed">("file");
   const [spoken, setSpoken] = useState(-1);
-  const wide = useWide();
+  const pinned = useWide(PIN_QUERY);
 
   /** Page scroll position for a moment of the film. */
   const yAt = useCallback((p: number) => {
@@ -60,16 +60,19 @@ export function QuestionScene() {
 
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || !wide) return;
+    if (!el || prefersReducedMotion() || !pinned) return;
     const pin = el.querySelector<HTMLElement>(".qs-pin")!;
     const canvas = el.querySelector("canvas")!;
     const ctx = canvas.getContext("2d")!;
     const sheet = el.querySelector<HTMLElement>(".qs-sheet")!;
+    const cover = el.querySelector<HTMLElement>(".qs-cover")!;
     const big = el.querySelector<HTMLElement>(".qs-big")!;
     const title = el.querySelector<HTMLElement>(".qs-title-file")!;
     const words = [...el.querySelectorAll<HTMLElement>(".qs-line span")];
     const owner = {};
+    const tall = window.matchMedia("(max-aspect-ratio: 1/1)");
     let dpr = 1;
+    let size = "";
 
     const paint = () => {
       const f = film.current;
@@ -78,6 +81,7 @@ export function QuestionScene() {
       const frame = f.draw(ctx, dpr, p, glow.current);
       sheet.style.transform = frame.sheet;
       sheet.style.visibility = frame.sheetShown ? "" : "hidden";
+      cover.style.transform = `scaleY(${frame.wiped})`;
       big.style.transform = frame.bigWords;
       title.style.transform = `translate3d(${-frame.slid}px, 0, 0)`;
       words.forEach((w, i) => w.classList.toggle("is-said", i < frame.saidWords));
@@ -91,9 +95,13 @@ export function QuestionScene() {
     const fit = () => {
       dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
       const w = pin.clientWidth, h = pin.clientHeight;
+      // a phone's address bar hiding is a resize too, but the scene keeps its size
+      const now = [w, h, dpr, tall.matches].join();
+      if (now === size) return;
+      size = now;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      const f = makeFilm(w, h);
+      const f = makeFilm(w, h, tall.matches);
       film.current = f;
       sheet.style.width = `${f.sheetW}px`;
       big.style.fontSize = `${f.bigWordsPx}px`;
@@ -109,7 +117,7 @@ export function QuestionScene() {
       paintRef.current = () => {};
       setTone(owner, null);
     };
-  }, [wide]);
+  }, [pinned]);
 
   // the spoken fraction swells, the last one settles back
   useEffect(() => {
@@ -169,12 +177,13 @@ export function QuestionScene() {
       <h2 id="qs-title" className="sr-only">What the file says, and what it should say</h2>
       <ScreenReaderText />
 
-      {/* wide screens with motion: one full-screen scene */}
+      {/* with motion: one full-screen scene, turned upright on a tall screen */}
       <div className="qs-pin qs-wide" data-part="page">
         <p className="qs-kicker" aria-hidden="true"><b>Question 16</b> New York&rsquo;s 2023 grade 3 math test, page 9</p>
         <div className="qs-sheet" aria-hidden="true" style={{ aspectRatio: `${PAGE_W} / ${PAGE_H}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/q16/page9.webp" alt="" width={2448} height={3168} loading="lazy" decoding="async" />
+          <i className="qs-cover" />
           {CHOICES.map((c, i) => (
             <span key={c.words} className="qs-tag" data-on={spoken === i + 1} style={{ left: `${(c.x / PAGE_W) * 100}%`, top: `${(c.y / PAGE_H) * 100}%`, transitionDelay: `${i * 70}ms` }}>
               {c.words}
@@ -187,7 +196,7 @@ export function QuestionScene() {
           <span className="qs-clip"><span>four</span></span>
           <span className="qs-clip"><span>fourths</span></span>
         </p>
-        <p className="qs-line" aria-hidden="true">{FILE_WORDS.map((w, i) => <span key={i} className={w === "?" ? "is-q" : ""}>{w}</span>)}</p>
+        <p className="qs-line" aria-hidden="true">{FILE_WORDS.map((w, i) => <Fragment key={i}>{w === "?" && <i />}<span className={w === "?" ? "is-q" : ""}>{w}</span></Fragment>)}</p>
         <p className="qs-title-fixed" aria-hidden="true">
           {["This is", "what it", "should", "say."].map((l, i) => <span key={l} className="qs-clip"><span style={{ transitionDelay: `${i * 60}ms` }}>{l}</span></span>)}
         </p>
@@ -203,7 +212,7 @@ export function QuestionScene() {
         </button>
       </div>
 
-      {/* phones and reduced motion: the same two halves, one after the other */}
+      {/* reduced motion, and a phone on its side: the same two halves, one after the other */}
       <div className="qs-stack">
         <StoredRows />
         <FixedRows />

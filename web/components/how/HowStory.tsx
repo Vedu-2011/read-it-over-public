@@ -19,10 +19,10 @@ function Stage({ beat }: { beat: Beat }) {
       <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="ss-svg">
         <g className="ss-all">
           {MARKS.map((m, k) => {
-            const spot = beat < 2 ? [m.row, m.rowPhone] : beat === 3 ? [m.swapped, m.swapped] : [m.home, m.home];
+            const spot = beat < 2 ? [m.row, m.rowPhone] : beat === 3 ? [m.swapped, m.swappedPhone] : [m.home, m.homePhone];
             return <path key={m.i} d={m.d} className={`ss-m${m.frac ? " is-frac" : ""}`} style={at(spot[0], spot[1], k * STAGGER_MS)} />;
           })}
-          <g style={at(BAR.home, BAR.home)} className="ss-m is-frac"><path d={BAR.d} className="ss-bar" /></g>
+          <g style={at(BAR.home, BAR.homePhone)} className="ss-m is-frac"><path d={BAR.d} className="ss-bar" /></g>
           {MARKS.map((m, k) => (
             <g key={m.i} style={at(m.scoreAt, m.scoreAtPhone)} className="ss-m">
               <text className="ss-score" textAnchor="middle" style={{ transitionDelay: `${k * STAGGER_MS}ms` }}>{m.score}</text>

@@ -19,7 +19,8 @@ export function Closing() {
     const sheet = el.querySelector<HTMLElement>(".cl-sheet")!;
     const unscrub = scrubSection(el, 0.5, (p) => {
       // the page comes down from above and lands just clear of the headline
-      sheet.style.transform = `translate3d(${mix(14, 0, p)}vw, ${mix(-46, 0, p)}vh, 0) rotate(${mix(14, -3, smooth(p))}deg)`;
+      const from = window.innerWidth < window.innerHeight ? -20 : -28;
+      sheet.style.transform = `translate3d(${mix(14, 0, p)}vw, ${mix(from, 0, p)}vh, 0) rotate(${mix(14, -3, smooth(p))}deg)`;
     });
     return () => {
       unscrub();

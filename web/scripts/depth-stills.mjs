@@ -1,4 +1,4 @@
-// Renders the big pale clay glyphs behind the light scenes. Their outlines are the real printed marks, traced from the
+// Renders the big clay glyphs of the light scenes: pale ones far behind, blue and orange ones between the real expressions. Their outlines are the real printed marks, traced from the
 // released tests (lib/q16-shapes.json, lib/reel-shapes.json), extruded in the same clay as the hero fraction.
 // usage: node scripts/depth-stills.mjs   (needs cwebp; writes public/depth/<name>.webp)
 import { chromium } from "playwright";
@@ -8,15 +8,13 @@ import { execFileSync } from "node:child_process";
 const q16 = JSON.parse(readFileSync("lib/q16-shapes.json", "utf8"));
 const reel = JSON.parse(readFileSync("lib/reel-shapes.json", "utf8"));
 const mark = (id) => q16.marks.find((m) => m.id === id).d;
-const subpaths = (d) => d.split(/(?=M)/);
 // name: [outline, color, rotation x y z]
 const GLYPHS = {
   four: [mark("C4"), "pale", [0.16, -0.5, 0.12]],
-  two: [mark("A2"), "pale", [-0.12, 0.52, -0.1]],
+  two: [mark("A2"), "blue", [-0.12, 0.52, -0.1]],
   ask: [mark("q"), "hot", [0.1, -0.45, 0.16]],
-  root: [subpaths(reel["ny2023g8-p9-e4"].rest)[0], "pale", [0.2, 0.3, -0.06]],
-  x: [reel["ma2021g8-p6-e1"].marks[0].d, "pale", [0.18, 0.5, 0.14]],
-  five: [reel["ny2023g8-p33-e1"].marks[0].d, "blue", [0.12, 0.45, -0.14]],
+  x: [reel["ma2021g8-p6-e1"].marks[0].d, "blue", [0.18, 0.5, 0.14]],
+  five: [reel["ny2023g8-p33-e1"].marks[0].d, "hot", [0.12, 0.45, -0.14]],
 };
 const PAGE = `<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module">
@@ -30,15 +28,19 @@ const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.45;
 scene.add(new THREE.AmbientLight("#fff1e6", 0.5));
-const L = (p, i, c) => { const l = new THREE.DirectionalLight(c, i); l.position.set(...p); scene.add(l); };
+const lamps = [];
+const L = (p, i, c) => { const l = new THREE.DirectionalLight(c, i); l.position.set(...p); scene.add(l); lamps.push([l, c]); };
 L([-2.5, 3, 4], 2.0, "#fff4ea"); L([3, 1.5, -3], 5, "#ffab7a"); L([-3, -2, -2.5], 3, "#ffc9a8");
 const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); cam.position.z = 3.1;
 const MAT = {
   pale: { color: "#ff9a63", roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.5, sheen: 1, sheenColor: new THREE.Color("#ffe9da"), sheenRoughness: 0.5 },
-  hot: { color: "#ff5b2e", roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.25, sheen: 1, sheenColor: new THREE.Color("#ffd2b8"), sheenRoughness: 0.4 },
-  blue: { color: "#1b33d1", roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.22, sheen: 0.55, sheenColor: new THREE.Color("#ff9a66"), sheenRoughness: 0.45 },
+  hot: { color: "#ff6426", roughness: 0.44, clearcoat: 1, clearcoatRoughness: 0.3 },
+  blue: { color: "#0b33e6", roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.28 },
 };
 window.shot = (d, mat, rot) => {
+  // warm lamps turn cobalt purple, so the blue marks get white ones; both strong colours keep their own hue
+  lamps.forEach(([l, c]) => l.color.set(mat === "blue" ? "#dfe8ff" : c));
+  r.toneMapping = mat === "pale" ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
   const data = new SVGLoader().parse('<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="' + d + '"/></svg>');
   const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
   const flat = new THREE.ShapeGeometry(shapes); flat.computeBoundingBox();
@@ -60,12 +62,12 @@ const server = createServer((req, res) => {
   if (req.url === "/") { res.setHeader("content-type", "text/html"); res.end(PAGE); return; }
   if (!req.url.startsWith("/node_modules/three/") || req.url.includes("..")) { res.statusCode = 404; res.end(); return; }
   res.setHeader("content-type", "text/javascript"); res.end(readFileSync("." + req.url));
-}).listen(3121);
+}).listen(3127);
 mkdirSync("public/depth", { recursive: true });
 const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.error(String(e)));
-await page.goto("http://localhost:3121/");
+await page.goto("http://localhost:3127/");
 await page.waitForFunction("window.ready", null, { timeout: 30000 });
 for (const [name, [d, mat, rot]] of Object.entries(GLYPHS)) {
   const png = await page.evaluate(([a, b, c]) => window.shot(a, b, c), [d, mat, rot]);

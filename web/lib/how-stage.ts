@@ -65,6 +65,20 @@ const put = (x: number, y: number, s: number) => `translate(${x.toFixed(1)}px, $
 const stand = (i: number, cx: number, line: number, s: number) => put(cx - midX(boxOf(i)) * s, line - footOf(i) * s, s);
 const home = put(VIEW.w / 2 - HOME.x * HOME.scale, VIEW.h / 2 - HOME.y * HOME.scale, HOME.scale);
 
+/* On a phone the equation stands on two lines, "− 5" under the first minus, so its marks can be bigger. */
+const PHONE_MARGIN = 320;
+const PHONE_FRACTION_Y = 2250;
+const PHONE_TAIL_Y = 4950;
+const leftToRight = [...ids].sort((a, b) => midX(boxOf(a)) - midX(boxOf(b)));
+const tail = leftToRight.slice(-2);
+const firstLine = leftToRight.slice(0, -2).map(boxOf);
+const firstLeft = Math.min(...firstLine.map((b) => b[0]));
+const PHONE_S = (VIEW.w - 2 * PHONE_MARGIN) / (Math.max(...firstLine.map((b) => b[2])) - firstLeft);
+const minusLeft = boxOf(ids.find((i) => byId.get(i)!.ch === byId.get(tail[0])!.ch)!)[0];
+const phoneX = (x: number) => PHONE_MARGIN + (x - firstLeft) * PHONE_S;
+const homePhone = put(phoneX(0), PHONE_FRACTION_Y - HOME.y * PHONE_S, PHONE_S);
+const tailPhone = put(phoneX(minusLeft) - boxOf(tail[0])[0] * PHONE_S, PHONE_TAIL_Y - HOME.y * PHONE_S, PHONE_S);
+
 /** One row, in stored order, packed to an exact width. Returns the centre of each mark. */
 function pack(row: number[], gap: number) {
   const ink = row.reduce((n, i) => n + width(boxOf(i)), 0);
@@ -82,10 +96,10 @@ const phoneRows = [ids.slice(0, PHONE_PER_ROW), ids.slice(PHONE_PER_ROW)].map((r
 const phoneScale = Math.min(...phoneRows.map((r) => r.scale), 1.95);
 
 const TALLEST = 800; // a printed digit, foot to top
-export interface StageMark { i: number; ch: string; d: string; frac: boolean; row: string; rowPhone: string; home: string; swapped: string; score: string; scoreAt: string; scoreAtPhone: string }
+export interface StageMark { i: number; ch: string; d: string; frac: boolean; row: string; rowPhone: string; home: string; homePhone: string; swapped: string; swappedPhone: string; score: string; scoreAt: string; scoreAtPhone: string }
 export const MARKS: StageMark[] = ids.map((i, k) => {
   const r = Math.floor(k / PHONE_PER_ROW);
-  const phoneX = VIEW.w / 2 + (k % PHONE_PER_ROW - (PHONE_PER_ROW - 1) / 2) * (VIEW.w / PHONE_PER_ROW) * 0.94;
+  const spotX = VIEW.w / 2 + (k % PHONE_PER_ROW - (PHONE_PER_ROW - 1) / 2) * (VIEW.w / PHONE_PER_ROW) * 0.94;
   const line = ROW_Y + (TALLEST * oneRow.scale) / 2;
   const phoneLine = PHONE_ROWS_Y[r] + (TALLEST * phoneScale) / 2;
   const other = i === top ? bottom : top;
@@ -93,17 +107,21 @@ export const MARKS: StageMark[] = ids.map((i, k) => {
   return {
     i, ch: m.ch, d: paths[i].d, frac: isFrac(i),
     row: stand(i, oneRow.at[k], line, oneRow.scale),
-    rowPhone: stand(i, phoneX, phoneLine, phoneScale),
+    rowPhone: stand(i, spotX, phoneLine, phoneScale),
     home,
+    homePhone: tail.includes(i) ? tailPhone : homePhone,
     swapped: isFrac(i)
       ? put(VIEW.w / 2 + (midX(boxOf(other)) - HOME.x - midX(boxOf(i))) * HOME.scale, VIEW.h / 2 + (midY(boxOf(other)) - HOME.y - midY(boxOf(i))) * HOME.scale, HOME.scale)
       : home,
+    swappedPhone: isFrac(i)
+      ? put(phoneX(midX(boxOf(other))) - midX(boxOf(i)) * PHONE_S, PHONE_FRACTION_Y + (midY(boxOf(other)) - HOME.y - midY(boxOf(i))) * PHONE_S, PHONE_S)
+      : tail.includes(i) ? tailPhone : homePhone,
     score: m.score == null ? "" : m.score.toFixed(2),
     scoreAt: put(oneRow.at[k], line + SCORE_DROP, 1),
-    scoreAtPhone: put(phoneX, phoneLine + PHONE_SCORE_DROP[r], 1.35),
+    scoreAtPhone: put(spotX, phoneLine + PHONE_SCORE_DROP[r], 1.35),
   };
 });
-export const BAR = { d: barShape.d, home };
+export const BAR = { d: barShape.d, home, homePhone };
 
 /** "x-intercept", from the question itself: its x scores low, so it stays part of a word. */
 export const wordX = S.marks.find((m) => m.ch === "x" && !m.math)!;

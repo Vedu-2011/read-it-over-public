@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { useWide } from "@/lib/motion/useWide";
+import { PIN_QUERY, useWide } from "@/lib/motion/useWide";
 import { cubicOut, mix, prefersReducedMotion, smooth, span, tween } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { useTone } from "@/lib/motion/useTone";
@@ -16,7 +16,7 @@ const BIG = 2.9;
 /** Scroll three: how common this is. One number, full width, on cobalt, with its source beside it. */
 export function CountBand() {
   const root = useRef<HTMLElement>(null);
-  const wide = useWide();
+  const pinned = useWide(PIN_QUERY);
   useTone(root, "cobalt");
 
   useEffect(() => {
@@ -24,17 +24,18 @@ export function CountBand() {
     if (!el || prefersReducedMotion()) return;
     const num = el.querySelector<HTMLElement>("[data-count]")!;
     const finish = () => { num.textContent = String(FLAGGED); };
-    if (wide) {
-      // wide screens: the band holds still while scrolling counts every flagged expression, one by one
+    if (pinned) {
+      // the band holds still while scrolling counts every flagged expression, one by one
       const line = el.querySelector<HTMLElement>(".cb-line")!;
       const of = el.querySelector<HTMLElement>(".cb-of")!;
       const under = el.querySelector<HTMLElement>(".cb-under")!;
+      const LOW = window.matchMedia("(max-aspect-ratio: 1/1)").matches ? 14 : 0;
       const unscrub = scrubSection(el, 0.4, (p) => {
         const t = span(p, 0, COUNT_ENDS);
         num.textContent = String(Math.round(FLAGGED * t ** 1.3));
-        line.style.transform = `scale(${mix(BIG, 1, smooth(span(p, 0.34, 0.66)))})`;
+        line.style.transform = `translateY(${mix(LOW, 0, smooth(span(p, 0.34, 0.66)))}svh) scale(${mix(BIG, 1, smooth(span(p, 0.34, 0.66)))})`;
         of.style.transform = `translateY(${mix(130, 0, cubicOut(span(p, 0.52, 0.72)))}%)`;
-        under.style.transform = `translateY(${mix(60, 0, cubicOut(span(p, 0.56, 0.82)))}vh)`;
+        under.style.transform = `translateY(${mix(78, 0, cubicOut(span(p, 0.56, 0.82)))}vh)`;
       });
       return () => {
         unscrub();
@@ -50,7 +51,7 @@ export function CountBand() {
     }, { rootMargin: "0px 0px -30% 0px" });
     io.observe(el);
     return () => { io.disconnect(); stop?.(); finish(); };
-  }, [wide]);
+  }, [pinned]);
 
   return (
     <section ref={root} className="cb" aria-labelledby="cb-title">

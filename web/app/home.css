@@ -395,7 +395,7 @@
 .qs-stack {
   display: block;
 }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and ((min-width: 1024px) or (min-height: 500px)) {
   .qs-wide {
     display: block;
   }
@@ -409,7 +409,7 @@
 .qs-pin {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100svh;
   overflow: hidden;
   background: var(--paper-2);
 }
@@ -454,6 +454,14 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+.qs-cover {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 36.6%;
+  background: #fff;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
 }
 .qs-tag {
   position: absolute;
@@ -545,6 +553,9 @@
   color: var(--paper);
   overflow: hidden;
 }
+.qs-line i {
+  display: none;
+}
 .qs-line span {
   transform: translateY(120%);
   transition: transform 380ms var(--ease-out);
@@ -627,6 +638,93 @@
 }
 .qs-pin[data-night="true"] .qs-compare:focus-visible {
   outline-color: var(--paper);
+}
+/* the same scene on a tall screen: the title sits above, the marks below */
+@media (max-aspect-ratio: 1/1) {
+  .qs-kicker {
+    top: 13svh;
+    bottom: auto;
+    width: auto;
+    font-size: max(1.05rem, 2.6vw);
+  }
+  .qs-kicker b {
+    font-size: 17.4vw;
+  }
+  .qs-title-file {
+    top: 12svh;
+    font-size: min(17svh, 30vw);
+  }
+  .qs-line {
+    bottom: calc(10.5svh + 88px);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.1em 0.3em;
+    font-size: clamp(1.1rem, 5.2vw, 3rem);
+  }
+  .qs-line i {
+    display: block;
+    flex-basis: 100%;
+  }
+  .qs-line span {
+    transform: none;
+    clip-path: inset(110% 0 -10% 0);
+    transition: clip-path 380ms var(--ease-out);
+  }
+  .qs-pin[data-part="file"] .qs-line .is-said {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+  .qs-title-fixed {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 39svh;
+    padding: 0 4.6vw 2.4svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    font-size: min(15.6vw, 9svh);
+    background: var(--paper-2);
+    transform: translateY(-102%);
+    transition: transform 640ms var(--ease-out);
+  }
+  .qs-pin[data-part="fixed"] .qs-title-fixed {
+    transform: none;
+  }
+  .qs-act,
+  .qs-compare {
+    left: 4.6vw;
+    right: auto;
+  }
+  .qs-act {
+    bottom: 10.5svh;
+  }
+  .qs-compare {
+    bottom: 3svh;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .qs-act .play-dot {
+    width: 40px;
+    height: 40px;
+  }
+  .qs-act .play {
+    padding: 6px 18px 6px 6px;
+    font-size: 1rem;
+  }
+  .qs-line {
+    bottom: calc(10.5svh + 60px);
+  }
+  .qs-title-fixed {
+    height: 36svh;
+  }
+}
+@media (hover: none) {
+  .qs-compare {
+    padding-right: 16px;
+  }
+  .qs-compare kbd {
+    display: none;
+  }
 }
 
 /* play buttons */
@@ -874,14 +972,14 @@
     font-size: 23.4cqw;
   }
 }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and ((min-width: 1024px) or (min-height: 500px)) {
   .cb {
     height: 230vh;
   }
   .cb-pin {
     position: sticky;
     top: 0;
-    height: 100vh;
+    height: 100svh;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1053,7 +1151,18 @@
 }
 .hs-scene[data-step="2"] .hs-one-words .hs-w > span {
   transform: none;
-  transition-delay: 480ms;
+  transition-delay: 860ms;
+}
+/* the rebuilt fraction leaves to the left before the sheet it could not read comes up */
+.hs-marks,
+.hs-one-words {
+  transition: transform 620ms cubic-bezier(0.65, 0, 0.2, 1);
+}
+.hs-pin[data-cant="true"] :is(.hs-marks, .hs-one-words) {
+  transform: translateX(-115vw);
+}
+.hs-pin[data-cant="true"] .hs-cant {
+  transition-delay: 260ms;
 }
 .hs-word {
   position: absolute;
@@ -1394,15 +1503,12 @@
   .rl-clay {
     display: block;
     position: absolute;
-    left: calc(100% + 4vw);
-    top: 22vh;
-    width: 30vw;
+    z-index: 1;
+    left: calc(100% + 1vw);
+    top: 9vh;
+    width: min(42vw, 62vh);
     height: auto;
-    opacity: 0.7;
     pointer-events: none;
-  }
-  .rl-clay.is-root {
-    scale: 1.45;
   }
 }
 @media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) {
@@ -1420,22 +1526,27 @@
     padding: 5vh 20px 0;
   }
   .rl-eq {
-    --h: min(46vh, calc((100vw - 40px) / var(--ratio)));
+    --h: min(46vh, calc(168vw / var(--ratio)));
   }
   .rl-say {
-    min-width: calc(100vw - 40px);
+    width: calc(100vw - 40px);
+    min-width: 0;
     font-size: 1.75rem;
+    margin-top: 7vh;
   }
   .rl-meta {
     max-width: calc(100vw - 40px);
   }
+  .rl-tile,
   .rl-tile[data-clay="true"] {
-    margin-right: 76vw;
+    margin-right: 20px;
   }
+  /* above the row, half behind the next expression, so the screen is never empty */
   .rl-clay {
-    left: calc(100% + 6vw);
-    top: 28vh;
-    width: 66vw;
+    z-index: -1;
+    left: calc(100% - 34vw);
+    top: 4vh;
+    width: 62vw;
   }
 }
 
@@ -1460,8 +1571,8 @@
 .cl-sheet {
   position: absolute;
   right: 2vw;
-  bottom: calc(6vh + 29.5cqw);
-  width: 62vw;
+  bottom: calc(6vh + 28.5cqw);
+  width: 56vw;
   transform: rotate(-3deg);
 }
 .cl-h {
@@ -1563,9 +1674,9 @@
     justify-content: center;
   }
   .cl-sheet {
-    right: -30vw;
-    bottom: calc(200px + 37cqw);
-    width: 122vw;
+    right: -46vw;
+    bottom: calc(196px + 36cqw);
+    width: 150vw;
   }
 }
 
