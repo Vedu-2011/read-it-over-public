@@ -46,6 +46,16 @@ def engine_root(ref: str | None, out: Path) -> tuple[Path, str]:
     return dest, sha
 
 
+def engine_tree(ref: str | None) -> str:
+    """git's hash of the engine/ folder (plus a mark if this worktree has uncommitted engine changes)."""
+    tree = subprocess.run(["git", "rev-parse", f"{ref or 'HEAD'}:engine"], cwd=REPO, capture_output=True,
+                          text=True, check=True).stdout.strip()
+    if ref:
+        return tree
+    dirty = subprocess.run(["git", "status", "--porcelain", "engine"], cwd=REPO, capture_output=True, text=True)
+    return tree + ("+dirty" if dirty.stdout.strip() else "")
+
+
 def fix_all(root: Path, names: dict[str, Path], files: Path, jobs: int, fresh: bool) -> dict[str, str]:
     def one(item):
         name, src = item
@@ -55,6 +65,7 @@ def fix_all(root: Path, names: dict[str, Path], files: Path, jobs: int, fresh: b
             shutil.copyfile(src, orig)
         if fixed.exists() and not fresh:
             return name, "kept"
+        fixed.unlink(missing_ok=True)   # a fix that fails must not leave an older fixed file behind
         p = subprocess.run([sys.executable, str(HERE / "fix_one.py"), str(root), str(orig), str(files), name],
                            capture_output=True, text=True)
         return name, (p.stdout.strip() or p.stderr.strip()[-300:])
@@ -65,8 +76,7 @@ def fix_all(root: Path, names: dict[str, Path], files: Path, jobs: int, fresh: b
 def qpdf(path: Path) -> dict:
     p = subprocess.run(["qpdf", "--check", str(path)], capture_output=True, text=True)
     lines = (p.stdout + p.stderr).splitlines()
-    return {"exit": p.returncode, "warnings": sorted(l for l in lines if "WARNING" in l.upper()),
-            "errors": sorted(l for l in lines if l.upper().startswith("ERROR") or "error:" in l.lower())}
+    return {"exit": p.returncode, "warnings": sorted(l for l in lines if "WARNING" in l.upper())}
 
 
 def vera(path: Path) -> dict:
@@ -158,6 +168,12 @@ def main() -> int:
     names = practice_files()
     if args.only:
         names = {k: v for k, v in names.items() if k in args.only.split(",")}
+    # Saved fixes and reader output are reused only for the same engine/ folder and the same files.
+    stamp = {"engine_tree": engine_tree(args.engine), "files": sorted(names)}
+    if not args.fresh and (out / "stamp.json").exists() and json.loads((out / "stamp.json").read_text()) != stamp:
+        print("  saved output is for another engine or file list: starting fresh", flush=True)
+        args.fresh = True
+    (out / "stamp.json").write_text(json.dumps(stamp))
     root, sha = engine_root(args.engine, out)
     print(f"engine {sha} from {root}; {len(names)} practice files -> {out}", flush=True)
 
@@ -169,9 +185,11 @@ def main() -> int:
     run_readers(out, pairs, args.jobs, not args.no_chrome, args.fresh)
 
     result = analyse.analyse(out, [k for k in names if k not in bad])
-    result.update({"engine": sha, "engine_ref": args.engine or "worktree", "versions": versions(),
+    result.update({"engine": sha, "engine_ref": args.engine or "worktree", "engine_tree": stamp["engine_tree"],
+                   "versions": versions(),
                    "fix_failed": bad})
     (out / "results.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    (out / "summary.json").write_text(json.dumps(analyse.summary(result), indent=1, ensure_ascii=False))
     (out / "tables.md").write_text(analyse.tables(result))
     print((out / "tables.md").read_text())
     return 0

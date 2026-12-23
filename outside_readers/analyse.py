@@ -36,9 +36,13 @@ def load(out: Path, name: str):
 
 # ---------- per-reader page views ----------
 
-def unit(kind: str, text: str, boxes: list, alt: str | None = None) -> dict:
+def unit(kind: str, text: str, boxes: list, alt: str | None = None, role: str | None = None) -> dict:
     """boxes: the reader's box of every text piece under the unit, in drawing order."""
-    return {"kind": kind, "text": text, "boxes": [b for b in boxes if b], "alt": alt}
+    return {"kind": kind, "text": text, "boxes": [b for b in boxes if b], "alt": alt, "role": role}
+
+
+def is_formula(u: dict, words: str) -> bool:
+    return u["kind"] == "alt" and u["alt"] == words and u.get("role") == "Formula"
 
 
 def union(boxes: list) -> list[float] | None:
@@ -56,6 +60,8 @@ def tag_units(reader: str, data: dict, fixed: str, page: int, pdfium: dict | Non
         pf = (pdfium or {}).get("files", {}).get(fixed)
         if not entry or not entry.get("opened") or not pf or pf.get("error"):
             return None
+        if page > len(pf["pages"]):
+            return None
         texts = pf["pages"][page - 1].get("mcid_text", {})
         boxes = pf["pages"][page - 1].get("mcid_boxes", {})
         out = []
@@ -63,7 +69,7 @@ def tag_units(reader: str, data: dict, fixed: str, page: int, pdfium: dict | Non
             if "alt" in u:
                 ms = [str(m) for m in u.get("mcids", [])]
                 out.append(unit("alt", "".join(texts.get(m, "") for m in ms),
-                                [b for m in ms for b in boxes.get(m, [])], u["alt"]))
+                                [b for m in ms for b in boxes.get(m, [])], u["alt"], u.get("role")))
             else:
                 out.append(unit("text", texts.get(str(u["mc"]), ""), boxes.get(str(u["mc"]), [])))
         return out
@@ -79,7 +85,7 @@ def tag_units(reader: str, data: dict, fixed: str, page: int, pdfium: dict | Non
         else:
             bx = u.get("boxes", [])
         if u["kind"] == "alt":
-            out.append(unit("alt", u.get("inner", ""), bx, u["alt"]))
+            out.append(unit("alt", u.get("inner", ""), bx, u["alt"], u.get("role")))
         else:
             out.append(unit("text", u.get("text", ""), bx))
     return out
@@ -90,9 +96,10 @@ def page_text(reader: str, data: dict, key: str, page: int) -> str | None:
     if not entry or entry.get("error") or entry.get("opened") is False:
         return None
     pages = entry.get("pages") or []
-    if page > len(pages):
+    # Chromium lists only the page regions it built, so match on the page number when the reader gives one.
+    p = next((x for x in pages if x.get("page") == page), None)
+    if p is None:
         return None
-    p = pages[page - 1]
     return "".join(p.get("text") or p.get("stream") or [])
 
 
@@ -120,7 +127,7 @@ def reads_before(x: list[float], y: list[float]) -> bool:
     return (x[1] + x[3]) / 2 > (y[1] + y[3]) / 2
 
 
-def place(units: list[dict], i: int, original: str) -> tuple[bool, str]:
+def place(units: list[dict], i: int, original: str) -> tuple[bool | None, str]:
     """Each side is right if the words read there sit on that side of the formula on the page (reader's boxes), or
     if those words already came right there, next to the formula's glyphs, in the reader's text of the ORIGINAL file
     (the fix kept the file's own order). Returns (ok, how)."""
@@ -130,14 +137,16 @@ def place(units: list[dict], i: int, original: str) -> tuple[bool, str]:
     how = []
     for side, words, box, ordered in (("before", pre, prev, lambda: reads_before(prev, me)),
                                       ("after", post, nxt, lambda: reads_before(me, nxt))):
-        if box is None or not words:
+        if not words:
             how.append("edge")
+        elif box is None:
+            return None, f"no box for the words read {side} it"
         elif me and ordered():
             how.append("page position")
         elif inner and (pre + inner if side == "before" else inner + post) in original:
             how.append("file order")
         else:
-            where = f" (boxes {[round(v) for v in box]} vs {[round(v) for v in me]})" if me else " (no box)"
+            where = f" (boxes {[round(v, 1) for v in box]} vs {[round(v, 1) for v in me]})" if me else " (no box)"
             return False, f"the words read {side} it ('{words}') are not {side} it on the page{where}"
     return True, " + ".join(how)
 
@@ -169,10 +178,10 @@ def check_tags(units, before_text, readings: list[dict]) -> dict[str, tuple[str,
         by_words[r["speech"]].append(r)
     out = {}
     for words, group in by_words.items():
-        idx = [i for i, u in enumerate(units) if u["kind"] == "alt" and u["alt"] == words]
+        idx = [i for i, u in enumerate(units) if is_formula(u, words)]
         if not idx:
             for r in group:
-                out[r["id"]] = ("no", "words not found")
+                out[r["id"]] = ("no", "words not found on a Formula tag")
             continue
         if len(idx) != len(group):
             for r in group:
@@ -183,6 +192,9 @@ def check_tags(units, before_text, readings: list[dict]) -> dict[str, tuple[str,
                 out[r["id"]] = ("cannot tell", "reader gave no glyphs or box under the tag")
                 continue
             ok, why = place(units, i, original)
+            if ok is None:
+                out[r["id"]] = ("cannot tell", why)
+                continue
             verdict = ("kept order" if "file order" in why else "yes") if ok else "no"
             out[r["id"]] = (verdict, why if ok else "place: " + why)
     return out
@@ -239,6 +251,8 @@ def compare_doc(reader: str, a: dict | None, b: dict | None) -> dict:
             moved = [n for n in bad if Counter(squash(a[k][n - 1])) == Counter(squash(b[k][n - 1]))]
             if not bad and len(a[k]) == len(b.get(k, [])):
                 out[k] = "same"
+            elif not bad:
+                out[k] = f"page count {len(a[k])} -> {len(b.get(k, []))}"
             elif moved == bad:
                 out[k] = f"same letters, different order on {len(bad)} pages {bad[:10]}"
             else:
@@ -279,6 +293,32 @@ def num(v):
         return round(float(v), 6)
     except (TypeError, ValueError):
         return str(v)
+
+
+QPDF_RANK = {0: 0, 3: 1, 2: 2}   # qpdf --check exit: 0 clean, 3 warnings, 2 errors
+
+
+def warning_notes(w: dict) -> list[str]:
+    """Each way the fixed file opens with more trouble than the original, plus veraPDF opening only one of them."""
+    if not w:
+        return []
+    notes = []
+    qa, qb = (QPDF_RANK.get(x, 3) for x in w["qpdf_exit"])
+    if qb > qa:
+        notes.append(f"qpdf exit {w['qpdf_exit'][0]} → {w['qpdf_exit'][1]}")
+    if w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["qpdf_new_warnings"]:
+        notes.append(f"qpdf warnings {w['qpdf_warnings'][0]} → {w['qpdf_warnings'][1]}, new: {w['qpdf_new_warnings']}")
+    ea, eb = w["vera_error"]
+    if eb and not ea:
+        notes.append(f"veraPDF could not open the fixed file: {str(eb)[:80]}")
+    elif ea and not eb:
+        notes.append(f"veraPDF could not open the original ({str(ea)[:60]}...); it opens the fixed file: "
+                     f"{w['vera_failed_rules'][1]} failed rules")
+    elif not ea and (w["vera_new_rules"] or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
+        notes.append(f"veraPDF rules {w['vera_failed_rules'][0]} → {w['vera_failed_rules'][1]} (new "
+                     f"{w['vera_new_rules']}, gone {w['vera_gone_rules']}), failed checks "
+                     f"{w['vera_failed_checks'][0]} → {w['vera_failed_checks'][1]}")
+    return notes
 
 
 # ---------- the whole run ----------
@@ -362,6 +402,19 @@ def analyse(out: Path, names: list[str]) -> dict:
             "pixels": {"PDFium": (pix_pdfium or {}).get("renderer"), "dpi": 150}}
 
 
+def summary(result: dict) -> dict:
+    """results.json without the per-reading yes verdicts: counts, every no / cannot tell with reason and cause,
+    before vs after, pictures and warnings. Small enough to keep in the repo."""
+    files = {}
+    for name, f in result["files"].items():
+        keep = {k: v for k, v in f.items() if k != "verdicts"}
+        keep["not_yes"] = {r: {i: v + ([f["causes"].get(r, {}).get(i)] if r in f["causes"] else [])
+                               for i, v in rv.items() if v[0] in ("no", "cannot tell")}
+                           for r, rv in f["verdicts"].items() if r in TAG_READERS}
+        files[name] = keep
+    return {**{k: v for k, v in result.items() if k != "files"}, "files": files}
+
+
 # ---------- markdown ----------
 
 def tables(result: dict) -> str:
@@ -431,17 +484,7 @@ def tables(result: dict) -> str:
         if f["drawing_commands_same_on_changed_pages"]:
             diffs.append("drawing commands without tag marks the same on those pages: "
                          + str(f["drawing_commands_same_on_changed_pages"]))
-        w = f["warnings"]
-        if w and w["vera_error"][0] and not w["vera_error"][1]:
-            diffs.append(f"veraPDF could not open the original ({str(w['vera_error'][0])[:60]}...); "
-                         f"it opens the fixed file: {w['vera_failed_rules'][1]} failed rules")
-        elif w and (w["qpdf_warnings"][1] > w["qpdf_warnings"][0] or w["vera_new_rules"]
-                    or (w["qpdf_exit"][1] or 0) > (w["qpdf_exit"][0] or 0) or w["vera_error"][1]
-                    or (w["vera_failed_checks"][1] or 0) > (w["vera_failed_checks"][0] or 0)):
-            diffs.append(f"warnings: qpdf {w['qpdf_warnings'][0]} → {w['qpdf_warnings'][1]}, veraPDF rules "
-                         f"{w['vera_failed_rules'][0]} → {w['vera_failed_rules'][1]} (new {w['vera_new_rules']}, "
-                         f"gone {w['vera_gone_rules']}), failed checks {w['vera_failed_checks'][0]} → "
-                         f"{w['vera_failed_checks'][1]}")
+        diffs += warning_notes(f["warnings"])
         if diffs:
             lines.append(f"- {name}: " + "; ".join(diffs))
         else:

@@ -38,6 +38,7 @@ def safe(path: Path) -> Path:
     parts = {p.lower() for p in resolved.parts}
     if "frozen" in parts or any("frozen" in p.lower() for p in resolved.parts):
         raise SystemExit(f"refusing a frozen path: {resolved}")
-    if "worksheets" in resolved.parts and resolved.stem not in dev3_docs():
+    dev3 = (DATA / "worksheets" / "dev3").resolve()
+    if "worksheets" in resolved.parts and (resolved.parent != dev3 or resolved.stem not in dev3_docs()):
         raise SystemExit(f"refusing a worksheet that is not DEV-3 practice: {resolved}")
     return resolved

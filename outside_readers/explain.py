@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from .analyse import pair, squash
+from .analyse import is_formula, pair, squash
 
 FIX_MOVED, DRAWN, ON_TOP, THIN = ("fix moved it", "drawn that way in the original", "drawn on top of the formula",
                                   "reader's box too thin")
@@ -27,14 +27,15 @@ THIN_PT = 2.0
 
 
 def drawing_units(pf_page: dict) -> list[dict]:
-    """PDFium tag order with each unit's place in the drawing order (smallest mark position under it)."""
+    """PDFium tag order with each unit's first and last place in the drawing order (its marks' positions)."""
     order = {m: k for k, m in enumerate(dict.fromkeys([*pf_page.get("mcid_text", {}), *pf_page.get("mcid_boxes", {})]))}
     out = []
     for u in pf_page.get("seq", []):
         ms = [str(m) for m in (u.get("mcids", []) if u["kind"] == "alt" else [u.get("mcid")])]
         pos = [order[m] for m in ms if m in order]
-        out.append({"kind": u["kind"], "alt": u.get("alt"), "text": u.get("inner", "") if u["kind"] == "alt"
-                    else u.get("text", ""), "pos": min(pos) if pos else None})
+        out.append({"kind": u["kind"], "alt": u.get("alt"), "role": u.get("role"),
+                    "text": u.get("inner", "") if u["kind"] == "alt" else u.get("text", ""),
+                    "pos": min(pos) if pos else None, "last": max(pos) if pos else None})
     return out
 
 
@@ -44,7 +45,7 @@ def locate(units: list[dict], readings: list[dict]) -> dict[str, int]:
     for r in readings:
         by_words.setdefault(r["speech"], []).append(r)
     for words, group in by_words.items():
-        idx = [i for i, u in enumerate(units) if u["kind"] == "alt" and u["alt"] == words]
+        idx = [i for i, u in enumerate(units) if is_formula(u, words)]
         if len(idx) == len(group):
             out.update({r["id"]: i for r, i in pair(group, units, idx)})
     return out
@@ -87,9 +88,11 @@ def cause(why: str, units: list[dict], i: int | None) -> str | None:
     other = next_text(units, i, -1 if side == "before" else 1)
     if other is None:
         return None
-    drawn_first = other["pos"] < units[i]["pos"]
-    if drawn_first != (side == "before"):
+    me_first, me_last = units[i]["pos"], units[i]["last"]
+    drawn_before, drawn_after = other["pos"] < me_first, other["pos"] > me_last
+    if (side == "before" and drawn_after) or (side == "after" and drawn_before):
         return FIX_MOVED
+    # drawn on the same side as the tags say, or among the formula's own marks
     return ON_TOP if on_top(nb, me) else DRAWN
 
 
