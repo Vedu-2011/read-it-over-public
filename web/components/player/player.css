@@ -928,6 +928,24 @@
 .pl-bubble[data-side="below"] {
   animation-name: pl-bubble-below;
 }
+.pl-tag[data-side="above"],
+.pl-bubble[data-side="above"] {
+  transform: translateY(-100%);
+  margin-top: -0.3em;
+}
+.pl-bubble[data-side="above"] {
+  animation-name: pl-bubble-above;
+}
+@keyframes pl-bubble-above {
+  from {
+    clip-path: inset(100% 0 0 0 round 8px);
+    transform: translateY(calc(-100% + 6px));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: translateY(-100%);
+  }
+}
 @keyframes pl-bubble-below {
   from {
     clip-path: inset(0 0 100% 0 round 8px);

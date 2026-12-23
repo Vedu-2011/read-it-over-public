@@ -60,4 +60,21 @@ describe("words beside the math stay inside the frame", () => {
     expect(wrapped).toMatchObject({ left: "40%", maxWidth: "30%", whiteSpace: "normal" });
     expect(placeStyle({ side: "below", x: 10, maxWidth: null }, box(10, 40, 80, 4)).top).toBe("44%");
   });
+
+  it("go over the math when under it would run past the bottom of the frame", () => {
+    const view = { left: 0, right: 100, top: 0, bottom: 100 };
+    expect(besideMath(box(10, 93, 80, 4), 40, view, 2, 5).side).toBe("above");
+    expect(besideMath(box(10, 40, 80, 4), 40, view, 2, 5).side).toBe("below");
+  });
+
+  it("let a long piece with no spaces break when the words wrap", () => {
+    const at = besideMath(box(30, 40, 10, 4), 70, FULL_VIEW, 2);
+    expect(placeStyle(at, box(30, 40, 10, 4))).toMatchObject({ whiteSpace: "normal", overflowWrap: "anywhere" });
+  });
+
+  it("know the top and bottom of what a zoomed camera shows", () => {
+    const v = viewOf(null, { x: -50, y: -100, s: 2 });
+    expect(v.top).toBeGreaterThan(50);
+    expect(v.bottom).toBeLessThan(100);
+  });
 });

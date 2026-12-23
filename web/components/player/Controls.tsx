@@ -5,6 +5,8 @@ import type { Mode } from "./script";
 /** Room kept under the caption, so its last line never touches the bottom of the window. */
 const CAPTION_ROOM_PX = 24;
 const CAPTION_MIN_PX = 18;
+/** How long a scroll must be still before the caption fits itself again. */
+const CAPTION_SETTLE_MS = 150;
 
 /** A long line on a short screen: the side caption shrinks until all of it fits in the window, never past the bottom. */
 function useFitCaption(line: string) {
@@ -26,8 +28,19 @@ function useFitCaption(line: string) {
       }
     };
     fit();
+    // the side column is sticky: until the page settles its top moves, so fit again once a scroll stops
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const settled = () => {
+      clearTimeout(wait);
+      wait = setTimeout(fit, CAPTION_SETTLE_MS);
+    };
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    window.addEventListener("scroll", settled, { passive: true });
+    return () => {
+      clearTimeout(wait);
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", settled);
+    };
   }, [line]);
   return ref;
 }

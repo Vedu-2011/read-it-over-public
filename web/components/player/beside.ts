@@ -2,14 +2,17 @@
 // Everything here is in % of the drawn sheet (the full page), the same units as boxOf().
 import type { Box, Camera } from "./pages";
 
-/** The part of the sheet a person can see, left to right, in % of the sheet. */
+/** The part of the sheet a person can see, in % of the sheet (left/right of its width, top/bottom of its height). */
 export interface View {
   left: number;
   right: number;
+  top?: number;
+  bottom?: number;
 }
 
-/** right / left = beside the math on that side; below = under it, when neither side has room. */
-export type Side = "right" | "left" | "below";
+/** right / left = beside the math on that side; below = under it, when neither side has room; above = over it, when
+ *  under it would run past the bottom of the frame. */
+export type Side = "right" | "left" | "below" | "above";
 
 export interface Place {
   side: Side;
@@ -30,12 +33,20 @@ export function viewOf(crop: Box | null, cam: Camera): View {
   const c = crop ?? FULL;
   const x0 = -cam.x / cam.s;
   const x1 = (100 - cam.x) / cam.s;
+  const y0 = -cam.y / cam.s;
+  const y1 = (100 - cam.y) / cam.s;
   const edge = EDGE_PCT / cam.s;
-  return { left: c.left + ((x0 + edge) * c.width) / 100, right: c.left + ((x1 - edge) * c.width) / 100 };
+  return {
+    left: c.left + ((x0 + edge) * c.width) / 100,
+    right: c.left + ((x1 - edge) * c.width) / 100,
+    top: c.top + ((y0 + edge) * c.height) / 100,
+    bottom: c.top + ((y1 - edge) * c.height) / 100,
+  };
 }
 
-/** Right of the math if the words fit there, else left of it, else whichever side has more room (wrapping), else under it. */
-export function besideMath(math: Box, width: number, view: View, gap: number): Place {
+/** Right of the math if the words fit there, else left of it, else whichever side has more room (wrapping), else under
+ *  it, or over it when under it would run past the bottom. `height` is the words' height in % of the sheet height. */
+export function besideMath(math: Box, width: number, view: View, gap: number, height = 0): Place {
   const end = math.left + math.width;
   const roomRight = view.right - end - gap;
   const roomLeft = math.left - gap - view.left;
@@ -47,19 +58,30 @@ export function besideMath(math: Box, width: number, view: View, gap: number): P
   }
   const span = view.right - view.left;
   const x = Math.max(view.left, Math.min(math.left, view.right - width));
-  return { side: "below", x, maxWidth: width > span ? span : null };
+  const maxWidth = width > span ? span : null;
+  const lines = maxWidth ? Math.ceil(width / span) : 1;
+  const under = math.top + math.height + height * lines <= (view.bottom ?? 100);
+  const over = math.top - height * lines >= (view.top ?? 0);
+  return { side: !under && over ? "above" : "below", x, maxWidth };
 }
 
 /** The CSS for a Place: left or right edge, the line it sits on, and the width it may take. */
 export function placeStyle(p: Place, math: Box): React.CSSProperties {
-  const top = p.side === "below" ? `${math.top + math.height}%` : `${math.top + math.height / 2}%`;
-  const width = p.maxWidth == null ? {} : { maxWidth: `${p.maxWidth}%`, whiteSpace: "normal" as const };
+  const top = p.side === "below" ? `${math.top + math.height}%` : p.side === "above" ? `${math.top}%` : `${math.top + math.height / 2}%`;
+  // a long piece with no spaces (x2+3x−4=0) may break too, so wrapped words never run past the frame
+  const width = p.maxWidth == null ? {} : { maxWidth: `${p.maxWidth}%`, whiteSpace: "normal" as const, overflowWrap: "anywhere" as const };
   if (p.side === "left") return { right: `${100 - p.x}%`, top, ...width };
   return { left: `${p.x}%`, top, ...width };
 }
 
 let ruler: CanvasRenderingContext2D | null | undefined;
-const family = () => (typeof document === "undefined" ? "sans-serif" : getComputedStyle(document.body).fontFamily || "sans-serif");
+let fontName: string | undefined;
+/** The page's font, looked up once (not on every word). */
+const family = () => {
+  if (typeof document === "undefined") return "sans-serif";
+  fontName ??= getComputedStyle(document.body).fontFamily || "sans-serif";
+  return fontName;
+};
 
 /** How wide a line of words is, in px, at a weight and size. Falls back to a fair guess where there is no canvas. */
 export function textPx(text: string, px: number, weight = 600, tracking = 0): number {

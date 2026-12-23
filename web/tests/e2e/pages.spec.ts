@@ -123,6 +123,9 @@ test("keyboard only on a longer file: jump to what I can't tell, type the words,
   for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
 });
 
+/** Where a page lands when the page glides down to it (Player.tsx LAND_MARGIN_PX). */
+const LANDED_PX = 20;
+
 /** How far a page's label sits from the top of the screen. */
 const labelTop = (page: Page, n: number) => page.locator(`#pl-page-${n}`).evaluate((el) => el.getBoundingClientRect().top);
 
@@ -134,7 +137,8 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     await page.goto("/fix/");
     await drop(page, "cover.pdf");
     await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
-    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - 120), { timeout: 5_000 }).toBeLessThan(6);
+    // gliding down, the header slides away and the page lands near the top, the end of the page before it out of view
+    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - LANDED_PX), { timeout: 5_000 }).toBeLessThan(6);
     await expect(page.getByTestId("result-status")).toContainText("The first is on page 4.");
     await expect(page.getByTestId("headline")).toBeFocused(); // the eye moved, the keyboard did not
     await expect(page.locator('.pl-leaf[data-state="picture"]')).toHaveCount(1); // still there, still listed
@@ -181,7 +185,7 @@ test("the page map: one mark per page, one Tab stop, arrows move, a press takes 
   await expect.poll(async () => Math.abs((await labelTop(page, 1)) - 120)).toBeLessThan(60); // the top of the file
   await expect(marks.nth(0)).toHaveAttribute("aria-current", "true");
   await marks.nth(2).click();
-  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - LANDED_PX)).toBeLessThan(6);
 });
 
 test("the page map on a phone: Pages opens it by the thumb, a tap goes there and closes it", async ({ browser }) => {

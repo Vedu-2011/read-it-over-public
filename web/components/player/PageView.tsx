@@ -380,7 +380,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             const words = p.tags?.[r.id];
             if (!words || nowHere?.mathId === r.id) return null;
             const b = boxOf(info, r.bbox, MATH_PAD_PT);
-            const at = drawnWidth ? besideMath(b, tagWidth(words, p.tagMode, pageW, drawnWidth), view, TAG_GAP_PCT) : null;
+            const at = drawnWidth ? besideMath(b, tagWidth(words, p.tagMode, pageW, drawnWidth), view, TAG_GAP_PCT, tagHeight(pageW, sheetH)) : null;
             return (
               <span
                 key={`tag-${r.id}`}
@@ -398,13 +398,13 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         })}
 
         {nowHere?.mathId && nowHere.words && (
-          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} view={view} pageW={pageW} sheetW={drawnWidth} />
+          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} view={view} pageW={pageW} sheetW={drawnWidth} sheetH={sheetH} />
         )}
 
         {p.explore && (
           <>
             <span className="pl-part" style={boxStyle(boxOf(info, p.explore.rect, 1.5))} aria-hidden="true" />
-            <Bubble info={info} rect={p.readings.find((r) => r.id === p.explore?.id)?.bbox ?? p.explore.rect} mode="fixed" words={p.explore.say} explore view={view} pageW={pageW} sheetW={drawnWidth} />
+            <Bubble info={info} rect={p.readings.find((r) => r.id === p.explore?.id)?.bbox ?? p.explore.rect} mode="fixed" words={p.explore.say} explore view={view} pageW={pageW} sheetW={drawnWidth} sheetH={sheetH} />
           </>
         )}
 
@@ -474,6 +474,7 @@ interface BubbleProps {
   view: View;
   pageW: number;
   sheetW: number;
+  sheetH: number;
 }
 
 /** The type in a tag and a bubble grows with the page (player.css: max(13px, 2.3cqw) and max(14px, 2.7cqw)). */
@@ -489,7 +490,16 @@ function tagWidth(words: string, mode: Mode, pageW: number, sheetW: number): num
   return ((says + textPx(words, px, 600) + px) / sheetW) * 100;
 }
 
-function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW }: BubbleProps) {
+/** A tag's height in % of the sheet height: one line plus its padding. */
+function tagHeight(pageW: number, sheetH: number): number {
+  const px = Math.max(TAG_TYPE.min, pageW * TAG_TYPE.cqw);
+  return sheetH ? ((px * LINE_EM + px * 0.5) / sheetH) * 100 : 0;
+}
+
+/** Line height of the words in a tag or bubble, in em, with a little to spare. */
+const LINE_EM = 1.35;
+
+function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW, sheetH }: BubbleProps) {
   const b = boxOf(info, rect, MATH_PAD_PT);
   const label = explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed";
   let style: React.CSSProperties;
@@ -498,7 +508,9 @@ function Bubble({ info, rect, mode, words, explore, unsure, view, pageW, sheetW 
     const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
     const line = Math.max(textPx(words, px, 600, -0.02), textPx(label, px * 0.62, 500));
     const width = Math.min(line + 1.6 * px, pageW * BUBBLE_TYPE.maxCqw);
-    const at = besideMath(b, (width / sheetW) * 100, view, BUBBLE_GAP_PCT);
+    const lines = Math.ceil((line + 1.6 * px) / width);
+    const height = sheetH ? ((px * 0.62 * LINE_EM + px * LINE_EM * lines + 1.2 * px) / sheetH) * 100 : 0;
+    const at = besideMath(b, (width / sheetW) * 100, view, BUBBLE_GAP_PCT, height);
     const placed = placeStyle(at, b);
     style = placed.maxWidth ? { ...placed, maxWidth: `min(46cqw, ${placed.maxWidth})` } : placed;
     side = at.side;

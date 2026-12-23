@@ -100,11 +100,13 @@ function stateOf(p: PageRead | null | undefined): PageState {
 /** Gliding down, the site header slides away: a page lands this close to the top, so the end of the page before it is
  *  out of view (the gap between pages is wider than this). */
 const LAND_MARGIN_PX = 20;
+/** A move smaller than this is no move. */
+const STILL_PX = 8;
 
 function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
   const lenis = getLenis();
   const at = window.scrollY + el.getBoundingClientRect().top;
-  const down = at - SCROLL_MARGIN_PX > window.scrollY;
+  const down = at - LAND_MARGIN_PX > window.scrollY;
   const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
@@ -408,7 +410,11 @@ export function Player() {
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
     const leaf = el.closest<HTMLElement>(".pl-leaf")?.getBoundingClientRect();
-    const target = window.scrollY + (leaf && r.top - leaf.top < lift ? leaf.top - LAND_MARGIN_PX : r.top - lift);
+    const atPage = leaf && r.top - leaf.top < lift ? leaf.top : null;
+    // going up the header comes back, so the page keeps room under it
+    const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
+    if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
+    const target = window.scrollY + move;
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
     else
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });

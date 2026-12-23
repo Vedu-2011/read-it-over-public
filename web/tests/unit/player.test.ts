@@ -233,6 +233,7 @@ describe("finish statement", () => {
   it("never reads as all done while pages still need a person", async () => {
     const { pagesToCheck, statement } = await import("../../components/player/Finish");
     expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math read out loud now. 3 pages still need a person.");
+    expect(statement(2, 0, 2, 1)).toBe("Both pieces of math read out loud now. One page still needs a person.");
     expect(statement(1, 0, 2, 1)).toBe("The one piece of math reads out loud now. One page still needs a person.");
     expect(statement(21, 1, 32, 4)).toBe("One piece of math and 4 pages still need you.");
     expect(statement(21, 2, 32, 1)).toBe("2 pieces of math and one page still need you.");
