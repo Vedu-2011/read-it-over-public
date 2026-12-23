@@ -1,33 +1,49 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import { forceFirstCantTell, tabTo } from "./helpers";
+import { forceFirstCantTell, spoken, stubSpeech, tabTo } from "./helpers";
+
+/** Waits for the page's opening move and the glow-in to finish, so axe measures the resting layout. */
+async function settle(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length), { timeout: 10_000 }).toBe(0);
+  await expect.poll(() => page.locator(".pl-page").first().evaluate((el) => (el as HTMLElement).style.transform || "none")).toMatch(/^(none|)$/);
+  await page.waitForTimeout(400);
+}
 
 async function axeViolations(page: Page) {
+  await settle(page);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
   return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
-test("keyboard only: New York page → 5 readings → both downloads, and the file is never sent anywhere", async ({ page, baseURL }) => {
+const LIVE_CHECK = /Checked again in your browser: the same 5 readings/;
+
+test("keyboard only: New York page shows its math in under 2 s, the live reader agrees, both downloads, nothing is sent anywhere", async ({ page, baseURL }) => {
   const requests: { method: string; url: string; body: number }[] = [];
   page.on("request", (r) => requests.push({ method: r.method(), url: r.url(), body: (r.postDataBuffer() ?? Buffer.alloc(0)).length }));
+  await stubSpeech(page);
 
   await page.goto("/fix/");
+  await expect(page.getByRole("heading", { level: 1, name: "Drop a worksheet." })).toHaveCount(1);
   await tabTo(page, "sample");
+  const t0 = Date.now();
   await page.keyboard.press("Enter");
 
-  const heading = page.getByRole("heading", { name: "I found 5 math expressions." });
-  await expect(heading).toBeVisible({ timeout: 90_000 });
+  const heading = page.getByRole("heading", { level: 1, name: "I found 5 pieces of math." });
+  await expect(heading).toBeVisible({ timeout: 2_000 });
+  await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 2_000 });
+  expect(Date.now() - t0).toBeLessThan(2_000);
   await expect(heading).toBeFocused();
-  await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
 
+  // The live engine runs behind the baked result and must agree with it.
+  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
   expect(await axeViolations(page)).toEqual([]);
 
-  await tabTo(page, "download-pdf");
+  await tabTo(page, "download-pdf", 60);
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
-  const pdfPath = await pdf.path();
+  const bytes = fs.readFileSync((await pdf.path())!);
   expect(pdf.suggestedFilename()).toMatch(/read it over\.pdf$/);
-  const bytes = fs.readFileSync(pdfPath!);
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
   expect(bytes.includes(Buffer.from("four fourths"))).toBe(true);
   expect(bytes.includes(Buffer.from("four over four"))).toBe(false);
@@ -37,32 +53,87 @@ test("keyboard only: New York page → 5 readings → both downloads, and the fi
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  // Network proof for "Your file stays on this computer": every request is a GET or HEAD with no body,
-  // going only to this site or to jsDelivr (where the Python runtime is downloaded from).
+  await expect(page.getByTestId("count")).toHaveText("5 math found, 5 math read, 0 math left for you.");
+
+  // Network proof for "Your file stays on this computer": only GET/HEAD with no body, only this site or jsDelivr.
   const origin = new URL(baseURL!).host;
-  const bad = requests.filter((r) => !["GET", "HEAD"].includes(r.method) || r.body > 0);
-  expect(bad).toEqual([]);
+  expect(requests.filter((r) => !["GET", "HEAD"].includes(r.method) || r.body > 0)).toEqual([]);
   const hosts = new Set(requests.filter((r) => r.url.startsWith("http")).map((r) => new URL(r.url).host));
   for (const h of hosts) expect([origin, "cdn.jsdelivr.net"]).toContain(h);
 });
 
-test("Can't tell (SAMPLE: first reading forced) comes first with one-tap choices, and a typed answer is used", async ({ page }) => {
-  await forceFirstCantTell(page);
+test("play reads the page; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {
+  await stubSpeech(page);
   await page.goto("/fix/");
   await page.getByTestId("sample").click();
-  const unsure = page.getByTestId("row-unsure");
-  await expect(unsure).toHaveCount(1, { timeout: 90_000 });
-  await expect(page.getByTestId("row-ok")).toHaveCount(4);
+  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
 
-  // Can't tell is above the ready list
-  const unsureBox = await unsure.boundingBox();
-  const okBox = await page.getByTestId("row-ok").first().boundingBox();
-  expect(unsureBox!.y).toBeLessThan(okBox!.y);
+  await page.getByTestId("play").click();
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause");
+  await expect.poll(async () => (await spoken(page)).join(" "), { timeout: 20_000 }).toContain("four fourths");
+  await expect(page.locator(".pl-math[data-now]")).toHaveCount(1);
 
-  await expect(unsure.getByRole("radio", { name: "Leave it out" })).toBeChecked();
-  await unsure.getByRole("radio", { name: "Type what it says" }).check();
-  await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");
+  const before = (await spoken(page)).length;
+  await page.getByTestId("mode-today-side").click();
+  await expect(page.getByTestId("mode-today-side")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause"); // still playing
+  await expect(page.getByTestId("caption")).toContainText("The file says");
+  await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(before);
+  // the newest line is read the way the file stores it (digits), not the fixed words
+  await expect.poll(async () => (await spoken(page)).at(-1)).toMatch(/\d/);
+  const today = (await spoken(page)).at(-1)!;
+  expect(today).not.toMatch(/fourths|halves|over/);
+
+  // Arrow keys on the switch flip it back.
+  await page.getByTestId("mode-today-side").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("mode-fixed-side")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("mode-fixed-side")).toBeFocused();
+});
+
+test("explore a fraction by keyboard: Enter goes in, arrows move, Escape comes out", async ({ page }) => {
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  const first = page.getByTestId("math").first();
+  await expect(first).toBeVisible({ timeout: 5_000 });
+  await first.focus();
+  const status = page.getByTestId("status");
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText(/top: four/);
+  await page.keyboard.press("ArrowDown");
+  await expect(status).toHaveText("bottom: four");
+  await page.keyboard.press("Escape");
+  await expect(status).toHaveText(/Out of the fraction\. four fourths/);
+  expect((await spoken(page)).join(" | ")).toContain("bottom: four");
+});
+
+test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teacher, and a typed answer is used", async ({ page }) => {
+  await forceFirstCantTell(page);
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+
+  await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
+  const need = page.getByTestId("need");
+  await expect(need).toHaveCount(1);
+  await expect(page.getByTestId("count")).toHaveText("5 math found, 4 math read, 1 math left for you.");
+
+  // Enter on the glowing mark takes the teacher to its card.
+  await page.getByTestId("math-unsure").focus();
+  await page.keyboard.press("Enter");
+  await expect(need).toBeFocused();
+
+  await need.getByTestId("hear-guess").click();
+  await expect.poll(async () => (await spoken(page)).join(" | ")).toContain("four fourths");
+
+  await need.getByTestId("type-answer").fill("four out of four");
+  await need.getByTestId("done-typed").click();
+  await expect(need).toContainText("It will say: four out of four");
+  await expect(page.getByTestId("count")).toHaveText("5 math found, 5 math read, 0 math left for you.");
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   expect(await axeViolations(page)).toEqual([]);
+
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain('aria-label="four out of four"');
@@ -70,31 +141,49 @@ test("Can't tell (SAMPLE: first reading forced) comes first with one-tap choices
 
 test("the fraction setting changes what is said and what goes into the downloaded PDF", async ({ page }) => {
   await page.goto("/fix/");
-  await expect(page.getByTestId("style-teacher")).toBeChecked(); // default: the way a teacher says it
   await page.getByTestId("sample").click();
-  const rows = page.getByTestId("row-ok");
-  await expect(rows).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/], { timeout: 90_000 });
+  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
+  await expect(page.getByTestId("style-teacher")).toBeChecked();
 
-  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
-  await expect(rows).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
+  await page.getByTestId("style-over").check();
   await expect(page.getByTestId("status")).toHaveText(/four over four/);
-  expect(await axeViolations(page)).toEqual([]);
-
+  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
   const bytes = fs.readFileSync((await pdf.path())!);
   expect(bytes.includes(Buffer.from("four over four"))).toBe(true);
   expect(bytes.includes(Buffer.from("four fourths"))).toBe(false);
-
-  await page.getByTestId("style-teacher").check();
-  await expect(rows.first()).toHaveText(/four fourths/);
-  const [pdf2] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
-  const bytes2 = fs.readFileSync((await pdf2.path())!);
-  expect(bytes2.includes(Buffer.from("four fourths"))).toBe(true);
 });
 
-test("a file that isn't a PDF gets a friendly message", async ({ page }) => {
+test("a file that isn't a PDF gets a kind message and the New York page", async ({ page }) => {
   await page.goto("/fix/");
   await page.getByTestId("file-input").setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("hello, not a pdf") });
-  await expect(page.getByTestId("error")).toBeVisible();
-  await expect(page.getByTestId("error")).not.toContainText(/Error:|stack|undefined/);
+  const problem = page.getByTestId("problem");
+  await expect(problem).toBeVisible();
+  await expect(problem).not.toContainText(/Error:|stack|undefined/);
+  await page.getByTestId("problem-sample").click();
+  await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
 });
+
+test("reduced motion: a finished still page, no sweep, nothing waiting on an animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/fix/");
+  expect(await page.evaluate(() => document.documentElement.classList.contains("mw"))).toBe(false);
+  await page.getByTestId("sample").click();
+  await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 2_000 });
+  await expect(page.locator(".pl-mark")).toHaveCount(0);
+  const anims = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  expect(anims).toBe(0);
+});
+
+for (const width of [375, 1440]) {
+  test(`axe after opening the New York page at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/fix/");
+    await page.getByTestId("sample").click();
+    await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
+    expect(await axeViolations(page)).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

@@ -22,7 +22,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }
         className="pl-play"
         onClick={onPlay}
         disabled={!ready}
-        aria-label={playing ? "Pause" : mode === "today" ? "Play what the file says today" : "Play the fixed reading"}
+        aria-label={playing ? "Pause" : mode === "today" ? "Play the page the way the file says it today" : "Play the page, fixed"}
         data-testid={dock ? "play-dock" : "play"}
         data-playing={playing || undefined}
       >

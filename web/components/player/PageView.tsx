@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { boxOf, boxStyle, cropBox, drawPage, type PageInfo, type PdfDoc } from "./pages";
+import { boxOf, boxStyle, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -37,6 +37,31 @@ export interface PageViewProps {
   onMathBlur: (r: Reading) => void;
 }
 
+const PHONE_QUERY = "(max-width: 699px)";
+const CROP_PAD_PT = 6;
+/** Crop only when the margins are worth taking away (the content uses less than this share of the page width). */
+const CROP_MIN_GAIN = 0.92;
+
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
+
+/** The part of the page that has anything on it, as a Box. On a phone the empty margins are cut away so the math is big enough to tap. */
+function contentBox(info: PageInfo, items: TextItem[], readings: Reading[]): Box | null {
+  const rects: Rect[] = [...items.filter((it) => it.str.trim()).map(itemRect), ...readings.map((r) => r.bbox as Rect)];
+  if (!rects.length) return null;
+  const boxes = rects.map((r) => boxOf(info, r, CROP_PAD_PT));
+  const left = Math.max(0, Math.min(...boxes.map((b) => b.left)));
+  const top = Math.max(0, Math.min(...boxes.map((b) => b.top)));
+  const right = Math.min(100, Math.max(...boxes.map((b) => b.left + b.width)));
+  const bottom = Math.min(100, Math.max(...boxes.map((b) => b.top + b.height)));
+  if ((right - left) / 100 > CROP_MIN_GAIN) return null;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
 const MATH_PAD_PT = 4;
 
@@ -47,14 +72,20 @@ function mathLabel(r: Reading, answer?: string): string {
 
 export function PageView(p: PageViewProps) {
   const wrap = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [drawnWidth, setDrawnWidth] = useState(0);
   const [crops, setCrops] = useState<Record<string, string>>({});
   const { pdf, info, onDrawn } = p;
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const itemCount = p.items.length;
+  const readingIds = p.readings.map((r) => r.id).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const crop = useMemo(() => (phone ? contentBox(info, p.items, p.readings) : null), [phone, info, itemCount, readingIds]);
 
   // draw the page at the width it is shown, and again when that width changes
   useLayoutEffect(() => {
-    const el = wrap.current;
+    const el = sheet.current;
     if (!el) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(([entry]) => {
@@ -82,7 +113,6 @@ export function PageView(p: PageViewProps) {
   }, [pdf, info.n, drawnWidth, onDrawn]);
 
   // pictures of each expression's marks, so they can lift off the page while they are read
-  const readingKey = p.readings.map((r) => r.id).join(",");
   useEffect(() => {
     const c = canvas.current;
     if (!c || !drawnWidth) return;
@@ -102,7 +132,7 @@ export function PageView(p: PageViewProps) {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readingKey, drawnWidth, info]);
+  }, [readingIds, drawnWidth, info]);
 
   const marks = p.items.filter((it) => it.str.trim());
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
@@ -112,10 +142,12 @@ export function PageView(p: PageViewProps) {
     <div
       ref={wrap}
       className="pl-page"
-      style={{ aspectRatio: `${info.w} / ${info.h}` }}
+      style={{ aspectRatio: crop ? `${info.w * crop.width} / ${info.h * crop.height}` : `${info.w} / ${info.h}` }}
       data-page={info.n}
+      data-cropped={crop ? true : undefined}
       data-testid="page"
     >
+      <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
       <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
       <div className="pl-overlay">
         {!p.reduced && (
@@ -147,7 +179,7 @@ export function PageView(p: PageViewProps) {
               data-unsure={unsure || undefined}
               data-now={isNow || undefined}
               data-mode={isNow ? nowHere?.mode : undefined}
-              style={{ ...boxStyle(box), animationDelay: `${k * 90}ms` }}
+              style={{ ...tapStyle(box), animationDelay: `${k * 90}ms` }}
               aria-label={mathLabel(r, answer)}
               aria-describedby="pl-math-hint"
               data-testid={unsure ? "math-unsure" : "math"}
@@ -191,8 +223,19 @@ export function PageView(p: PageViewProps) {
           </div>
         )}
       </div>
+      </div>
     </div>
   );
+}
+
+/** Places the full page so only the cropped part shows through the frame. */
+function sheetStyle(c: Box): React.CSSProperties {
+  return {
+    width: `${(100 / c.width) * 100}%`,
+    height: `${(100 / c.height) * 100}%`,
+    left: `${(-c.left / c.width) * 100}%`,
+    top: `${(-c.top / c.height) * 100}%`,
+  };
 }
 
 function Bubble({ info, rect, mode, words, explore }: { info: PageInfo; rect: Rect; mode: Mode; words: string; explore?: boolean }) {

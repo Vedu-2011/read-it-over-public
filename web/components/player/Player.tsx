@@ -56,7 +56,6 @@ export function Player() {
   const [dragging, setDragging] = useState(false);
   const [fixed, setFixed] = useState<{ key: string; bytes: Uint8Array; report: FullReport } | null>(null);
   const [fixError, setFixError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"pdf" | "web" | null>(null);
   const [cropState, setCropState] = useState<{ key: string; crops: Record<string, string> }>({ key: "", crops: {} });
   const [reduced] = useState(() => typeof window !== "undefined" && prefersReducedMotion());
   const stopVoice = useRef<(() => void) | null>(null);
@@ -334,11 +333,9 @@ export function Player() {
 
   const onPdf = useCallback(() => {
     if (!doc || !fixed) return;
-    setBusy("pdf");
     download(fixed.bytes as BlobPart, "application/pdf", `${baseName(doc.name)} - read it over.pdf`);
     const n = fixed.report.formulas_written?.length ?? 0;
     setLive(`Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`);
-    setTimeout(() => setBusy(null), 400);
   }, [doc, fixed]);
 
   const onWeb = useCallback(() => {
@@ -497,7 +494,6 @@ export function Player() {
       left={left}
       report={report}
       fixReady={!!fixed && fixed.key === fixKey}
-      busy={busy}
       fixError={fixError}
       style={style}
       styleBusy={e.styleBusy}

@@ -46,6 +46,19 @@ export function boxStyle(b: Box): React.CSSProperties {
   return { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` };
 }
 
+/** WCAG 2.5.8: the tap area is never smaller than 24 px, grown evenly around the marks so it stays centred on them. */
+export const MIN_TAP_PX = 24;
+export function tapStyle(b: Box): React.CSSProperties {
+  const w = `max(${b.width}%, ${MIN_TAP_PX}px)`;
+  const h = `max(${b.height}%, ${MIN_TAP_PX}px)`;
+  return {
+    left: `calc(${b.left + b.width / 2}% - ${w} / 2)`,
+    top: `calc(${b.top + b.height / 2}% - ${h} / 2)`,
+    width: w,
+    height: h,
+  };
+}
+
 export async function pageInfos(pdf: PdfDoc): Promise<PageInfo[]> {
   const out: PageInfo[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {

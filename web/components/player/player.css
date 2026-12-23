@@ -245,6 +245,15 @@
   gap: 28px;
   min-width: 0;
 }
+/* Phone: the page runs edge to edge, so the math on it is as big as the screen allows. */
+@media (max-width: 699px) {
+  .pl-pages {
+    margin-inline: -16px;
+  }
+  .pl-pages .pl-page {
+    border-radius: 0;
+  }
+}
 .pl-more {
   display: flex;
   flex-direction: column;
@@ -297,6 +306,16 @@
     0 1px 2px color-mix(in oklab, var(--night) 8%, transparent),
     0 30px 70px -34px color-mix(in oklab, var(--night) 38%, transparent);
   transform-origin: 0 0;
+}
+.pl-sheet {
+  position: absolute;
+  inset: 0;
+}
+.pl-page[data-cropped] {
+  overflow: hidden;
+}
+.pl-page[data-cropped] .pl-picture {
+  inset: 0;
 }
 .pl-canvas {
   position: absolute;
@@ -379,6 +398,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
   border-radius: 6px;
   pointer-events: none;
   transition: transform 340ms var(--ease-out);
@@ -1036,4 +1056,9 @@
     justify-content: flex-start;
     padding-top: clamp(40px, 12svh, 120px);
   }
+}
+
+/* The rising letters start below their line during the intro; they must never catch a click meant for the link under them. */
+.pl-head [data-split] {
+  pointer-events: none;
 }

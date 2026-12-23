@@ -8,7 +8,6 @@ export interface FinishProps {
   left: number;
   report: FullReport | null;
   fixReady: boolean;
-  busy: "pdf" | "web" | null;
   fixError: string | null;
   style: FractionStyle;
   styleBusy: boolean;
@@ -44,10 +43,10 @@ export function Finish(p: FinishProps) {
       </p>
 
       <div className="pl-downloads">
-        <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady || p.busy !== null} data-testid="download-pdf">
-          {p.busy === "pdf" ? "Writing the PDF…" : "Download the fixed PDF"}
+        <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
+          Download the fixed PDF
         </button>
-        <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.busy !== null} data-testid="download-web">
+        <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} data-testid="download-web">
           Web copy
         </button>
       </div>
