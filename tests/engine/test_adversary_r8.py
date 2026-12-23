@@ -113,3 +113,9 @@ def test_one_line_of_a_tall_brace_is_not_the_whole_answer():
     lines = t("f(x) =", 60, 640) + t("x + 1", 106, 650) + t("2x = 4", 106, 630)
     assert "two x equals four" in ok(lines)
     assert "two x equals four" not in ok(lines + brace)
+
+
+def test_two_fractions_with_and_between_them_are_two_answers():
+    # The demo file lost four answers ("A  2/4 and 6/8") to the rule for "5 and 1/2", and no check saw it.
+    assert ok(line("A   ", ("frac", "2", "4"), " and ", ("frac", "6", "8"))) == ["two fourths", "six eighths"]
+    assert "one half" not in ok(line("5 and ", ("frac", "1", "2")))

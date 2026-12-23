@@ -9,10 +9,11 @@
    "pages": 29,
    "different": 0,
    "readings": {
-    "ok": 31
+    "ok": 27,
+    "cant_tell": 4
    },
    "original_sha256": "d90d6192bedda76e20dcd26ab71e47d0b7573951750506d0efeaa530ea527fbd",
-   "fixed_sha256": "a0b29f9c0104d58ae33f489e3165394155a58b6fc50fb2a89fee5a7e6e78db7f"
+   "fixed_sha256": "96f43faafbfa4350c1866ebae475d0a8368807c678eebde2c4ebd9d7f2e2754d"
   },
   {
    "doc": "ny2023g4",

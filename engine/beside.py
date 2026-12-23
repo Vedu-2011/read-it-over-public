@@ -287,6 +287,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             if signs and (signs[0] in RELATIONS or signs[0] in MINUS and signs[-1] in RELATIONS) and \
                     (comma or any(x.text.lower() in NEW for x in left[:k])):
                 break                                      # "x = 3 and y = 4": two sums
+            if len(items) == 1 and start["t"] == "frac" and k == 1 and w.kind == "num" and not w.text and left[0].text.lower() == "and":
+                break                                          # "2/4 and 6/8" are two answers; "5 and 1/2" is one number
             if related or k == 1 and start["t"] in ("num", "mixed", "frac"):
                 return [f"{w.text or 'a number'!r} and a word stand before the math, so this may be only its last part"]
             break
@@ -421,7 +423,8 @@ def _fraction_column(page: PageContent, printed: list[dict], used: set[int]) -> 
             continue
         top = y1 + COLUMN_TALL * size
         near = [g for g in page.marks_near((low + high) / 2, top) if a - size <= vbox(g).x0 and vbox(g).x1 <= b + size and vbox(g).y0 >= low]
-        signs = [g for g in near if g.ch in SUM_SIGNS and (vbox(g).x1 <= x0 + 0.2 * size or g.i in used)]
+        # The sign stands beside this fraction or beside one under it, never higher up.
+        signs = [g for g in near if g.ch in SUM_SIGNS and vbox(g).y1 <= y1 and (vbox(g).x1 <= x0 + 0.2 * size or g.i in used)]
         others = [g for g in near if g.i not in used and (g.ch or "").isdigit()]
         if signs and others:
             return ["fractions stand under each other with a sign and a line below, so this may be only one part of a sum"]

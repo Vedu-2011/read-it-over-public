@@ -38,7 +38,7 @@ Finding and reading are two steps. The trained finder stays on (finder "both"). 
 | Reads with | DEV right | DEV wrong ok | DEV-3 right (95% interval, by document) | DEV-3 can't tell | DEV-3 wrong ok |
 |---|---:|---:|---:|---:|---:|
 | Rules | 90 of 108 | 0 | 152 of 201 (68% to 83%) | 6 | 4 |
-| Trained model | 79 of 108 | 0 | 95 of 201 (28% to 64%) | 65 | 2 |
+| Trained model | 79 of 108 | 0 | 95 of 201 (28% to 64%) | 66 | 1 |
 
 Both count wording differences as right (engine/dev/wording.py) and both use the checker. DEV is state tests, DEV-3 is real worksheets with AI labels. Both are practice files I tuned on.
 

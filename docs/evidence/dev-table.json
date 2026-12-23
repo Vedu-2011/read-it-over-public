@@ -3988,16 +3988,16 @@
    ]
   },
   "model_checker_answered": {
-   "right": 663,
+   "right": 635,
    "of": 703,
    "ci95": [
-    0.9264,
-    0.9594
+    0.8803,
+    0.9263
    ]
   },
   "model_checker_exact": {
-   "right": 663,
-   "of": 663,
+   "right": 635,
+   "of": 635,
    "ci95": [
     1.0,
     1.0
