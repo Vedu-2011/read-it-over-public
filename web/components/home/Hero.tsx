@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setupGsap, prefersReducedMotion } from "@/lib/motion/gsap";
+import { EASE, INTRO_DONE_EVENT, introAllowed, setupGsap, prefersReducedMotion } from "@/lib/motion/gsap";
 import { fracState } from "@/lib/motion/fracState";
 import { HERO_AFTER, HERO_BEFORE, sayLines } from "@/lib/hear";
 import { FractionStage } from "./FractionStage";
@@ -12,7 +12,25 @@ export function Hero() {
   const [phase, setPhase] = useState<Phase>("idle");
   const stopRef = useRef<(() => void) | null>(null);
 
+  const root = useRef<HTMLElement>(null);
   useEffect(() => () => stopRef.current?.(), []);
+
+  // intro: the words rise out of a blur, then the warm tile opens inside the line (never animates text opacity)
+  useEffect(() => {
+    const el = root.current;
+    const html = document.documentElement;
+    const done = () => { html.classList.remove("mw"); window.dispatchEvent(new Event(INTRO_DONE_EVENT)); };
+    if (!el || !introAllowed()) { done(); return; }
+    const gsap = setupGsap();
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ onComplete: done, delay: 0.15 });
+      tl.from(".hero-wide .hw", { yPercent: 70, filter: "blur(18px)", duration: 1.15, ease: EASE.rise, stagger: 0.14 }, 0)
+        .from(".hero-wide .frac-btn", { clipPath: "inset(48% 48% 48% 48% round 0.17em)", duration: 1, ease: EASE.rise, clearProps: "clipPath" }, 0.35)
+        .from(".hero-wide .frac-cue", { yPercent: 160, duration: 0.6, ease: EASE.out }, 1.05);
+      html.classList.remove("mw"); // from() has already set the start state, so it is safe to show the pieces now
+    }, el);
+    return () => ctx.revert();
+  }, []);
 
   const tweenSplit = useCallback((to: number, duration: number) => {
     const gsap = setupGsap();
@@ -64,7 +82,7 @@ export function Hero() {
   );
 
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section ref={root} className="hero" aria-labelledby="hero-title">
       <h1 id="hero-title" className="sr-only">Math you can hear.</h1>
       {/* wide screens: "Math [fraction]" / "you can hear."   phones: "Math you" / [fraction] / "can hear." */}
       <div className="hero-bleed hero-wide">

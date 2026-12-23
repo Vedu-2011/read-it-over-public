@@ -1,0 +1,54 @@
+"use client";
+import { useEffect, useRef } from "react";
+import { countUp, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
+
+/** From data/HOW-COMMON.md: "New York had 133 flagged expressions among 133 detected candidates in 6 checked PDFs." */
+const FLAGGED = 133;
+const FOUND = 133;
+
+/** Scroll three: how common this is. One number, full width, on cobalt, with its source beside it. */
+export function CountBand() {
+  const root = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+    const gsap = setupGsap();
+    const ctx = gsap.context(() => {
+      const num = el.querySelector<HTMLElement>("[data-count]")!;
+      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 70%", once: true } })
+        .add(() => { countUp(num, { duration: 1.4 }); }, 0)
+        .from(".cb-of", { yPercent: 40, filter: "blur(12px)", duration: 0.9, ease: "rio-rise" }, 0.25);
+      // the nav turns light while the cobalt band sits under it
+      gsap.timeline({ scrollTrigger: { trigger: el, start: "top 60px", end: "bottom 60px",
+        onToggle: (s) => document.documentElement.classList.toggle("on-dark", s.isActive) } });
+      gsap.to(".cb-line", { xPercent: -6, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+    }, el);
+    return () => { ctx.revert(); document.documentElement.classList.remove("on-dark"); };
+  }, []);
+
+  return (
+    <section ref={root} className="cb" data-dark aria-labelledby="cb-title">
+      <h2 id="cb-title" className="sr-only">
+        {FLAGGED} of {FOUND} math expressions in New York&rsquo;s six released 2023 tests had no spoken label
+      </h2>
+      <div className="cb-fit" aria-hidden="true">
+        <p className="cb-line">
+          <span className="cb-num" data-count={FLAGGED}>{FLAGGED}</span>
+          <span className="cb-of">of {FOUND}</span>
+        </p>
+      </div>
+      <div className="cb-under">
+        <p className="cb-say">
+          math expressions my checker found in New York&rsquo;s six released 2023 tests, grades 3 to 8, with no spoken label.
+        </p>
+        <p className="cb-src">
+          <span className="cb-src-k">Source</span>
+          My own run of the checker on the six PDFs, with 10 page crops checked by eye in each file. These are the
+          checker&rsquo;s counts, not a measure of everything it might miss, and not a test with a screen reader.{" "}
+          <a href="/how/#results">How I counted</a>
+        </p>
+      </div>
+    </section>
+  );
+}

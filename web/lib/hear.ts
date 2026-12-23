@@ -26,15 +26,20 @@ const MS_PER_CHAR = 68;
 
 /** Says the lines one after another with the browser's own synthetic voice. Only ever called from a button press.
  *  Returns a stop function. `onDone` runs once at the end or on stop. */
+let current: (() => void) | null = null;
+
 export function sayLines(lines: Line[], onDone: () => void): () => void {
+  current?.(); // one voice at a time across the whole page
   let stopped = false;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const finish = () => {
     if (stopped) return;
     stopped = true;
     timers.forEach(clearTimeout);
+    if (current === stop) current = null;
     onDone();
   };
+  let stop = finish;
   if (!speechSupported()) {
     // no voice on this device: still play the motion on a timer, so the press is never dead
     let t = 0;
@@ -43,7 +48,8 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
       t += l.text.length * MS_PER_CHAR + 400;
     });
     timers.push(setTimeout(finish, t));
-    return finish;
+    current = stop;
+    return stop;
   }
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -63,5 +69,7 @@ export function sayLines(lines: Line[], onDone: () => void): () => void {
     if (i === lines.length - 1) { u.onend = finish; u.onerror = finish; }
     synth.speak(u);
   });
-  return () => { finish(); synth.cancel(); };
+  stop = () => { finish(); synth.cancel(); };
+  current = stop;
+  return stop;
 }
