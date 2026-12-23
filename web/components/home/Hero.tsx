@@ -1,11 +1,29 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { EASE, INTRO_DONE_EVENT, introAllowed, setupGsap, prefersReducedMotion } from "@/lib/motion/gsap";
 import { fracState } from "@/lib/motion/fracState";
 import { HERO_AFTER, HERO_BEFORE, sayLines } from "@/lib/hear";
 import { FractionStage } from "./FractionStage";
 
 type Phase = "idle" | "before" | "after";
+const HINT_FIRST_S = 1.6;
+const HINT_GAP_S = 3.2;
+const HINT_SPLIT = 0.24;
+const WORD_STAGGER_MS = 70;
+
+/** The read-aloud line as words, so each word can rise in on its own (transform only, never opacity). */
+function Words({ text }: { text: string }) {
+  return (
+    <span className="cap-words">
+      {text.split(" ").map((w, i) => (
+        <Fragment key={`${i}-${w}`}>
+          {i > 0 && " "}
+          <span className="cap-w" style={{ animationDelay: `${i * WORD_STAGGER_MS}ms` }}>{w}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 
 /** First screen: the headline and nothing else. The clay 4/4 inside the line is the one button. */
 export function Hero() {
@@ -24,7 +42,7 @@ export function Hero() {
     const gsap = setupGsap();
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ onComplete: done, delay: 0.15 });
-      tl.from(".hero-wide .hw", { yPercent: 70, filter: "blur(18px)", duration: 1.15, ease: EASE.rise, stagger: 0.14 }, 0)
+      tl.from(".hero-wide .hw", { yPercent: 70, filter: "blur(18px)", duration: 1.15, ease: EASE.rise, stagger: 0.14, clearProps: "transform,filter,translate,rotate,scale" }, 0)
         .from(".hero-wide .frac-btn", { clipPath: "inset(48% 48% 48% 48% round 0.17em)", duration: 1, ease: EASE.rise, clearProps: "clipPath" }, 0.35)
         .from(".hero-wide .frac-cue", { yPercent: 160, duration: 0.6, ease: EASE.out }, 1.05);
       html.classList.remove("mw"); // from() has already set the start state, so it is safe to show the pieces now
@@ -32,8 +50,21 @@ export function Hero() {
     return () => ctx.revert();
   }, []);
 
+  // while nobody has pressed yet, the fraction nudges apart a little every few seconds (no sound) to invite a press
+  const hintRef = useRef<{ kill: () => void } | null>(null);
+  useEffect(() => {
+    if (phase !== "idle" || prefersReducedMotion()) return;
+    const gsap = setupGsap();
+    const tl = gsap.timeline({ repeat: -1, repeatDelay: HINT_GAP_S, delay: HINT_FIRST_S });
+    tl.to(fracState, { split: HINT_SPLIT, duration: 0.5, ease: "power2.out" })
+      .to(fracState, { split: 0, duration: 0.7, ease: "back.out(2.2)" });
+    hintRef.current = tl;
+    return () => { tl.kill(); hintRef.current = null; };
+  }, [phase]);
+
   const tweenSplit = useCallback((to: number, duration: number) => {
     const gsap = setupGsap();
+    hintRef.current?.kill();
     gsap.to(fracState, { split: to, duration: prefersReducedMotion() ? 0 : duration, ease: to ? "power3.inOut" : "back.out(1.6)", overwrite: true });
   }, []);
 
@@ -82,7 +113,8 @@ export function Hero() {
   );
 
   return (
-    <section ref={root} className="hero" aria-labelledby="hero-title">
+    <section ref={root} className="hero" data-phase={phase} aria-labelledby="hero-title">
+      <span className="hero-glow" aria-hidden="true" />
       <h1 id="hero-title" className="sr-only">Math you can hear.</h1>
       {/* wide screens: "Math [fraction] you" / "can hear."   phones: "Math you" / [fraction] / "can hear." */}
       <div className="hero-bleed hero-wide">
@@ -101,12 +133,12 @@ export function Hero() {
       <p id="hero-caption" className="hero-caption" aria-live="polite" data-phase={phase}>
         {phase === "before" && (
           <>
-            <span className="cap-label">Your computer&rsquo;s voice reads the file:</span> {HERO_BEFORE}
+            <span className="cap-label">Your computer&rsquo;s voice reads the file:</span> <Words text={HERO_BEFORE} />
           </>
         )}
         {phase === "after" && (
           <>
-            <span className="cap-label">After Read It Over:</span> {HERO_AFTER}
+            <span className="cap-label">After Read It Over:</span> <Words text={HERO_AFTER} />
           </>
         )}
       </p>

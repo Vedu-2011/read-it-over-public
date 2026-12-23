@@ -67,10 +67,19 @@ export function Reel() {
     const ctx = gsap.context(() => {
       const row = el.querySelector<HTMLElement>(".rl-row")!;
       const dist = () => Math.max(0, row.scrollWidth - window.innerWidth + 64);
-      gsap.to(row, {
+      const track = gsap.to(row, {
         x: () => -dist(),
         ease: "none",
         scrollTrigger: { trigger: el, start: "top top", end: () => `+=${dist()}`, pin: ".rl-pin", scrub: 0.5, invalidateOnRefresh: true },
+      });
+      // each tile swings up into place as it reaches the middle, then settles back as it leaves
+      gsap.utils.toArray<HTMLElement>(".rl-tile").forEach((tile, i) => {
+        const tilt = i % 2 ? -1 : 1;
+        gsap.timeline({
+          scrollTrigger: { trigger: tile, containerAnimation: track, start: "left right", end: "right left", scrub: true },
+        })
+          .fromTo(tile, { scale: 0.78, rotate: 7 * tilt, yPercent: 14 }, { scale: 1.06, rotate: 0, yPercent: 0, ease: "power2.out" })
+          .to(tile, { scale: 0.86, rotate: -5 * tilt, yPercent: -6, ease: "power2.in" });
       });
     }, el);
     return () => ctx.revert();

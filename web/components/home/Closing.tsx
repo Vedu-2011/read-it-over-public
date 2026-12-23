@@ -18,6 +18,12 @@ export function Closing() {
         { yPercent: 95, rotate: -9 },
         { yPercent: 42, rotate: -4, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "center center", scrub: 0.6 } },
       );
+      // the last line grows to full size as it arrives (transform only)
+      gsap.fromTo(
+        ".cl-h",
+        { scale: 0.62, yPercent: 40, rotate: -3 },
+        { scale: 1, yPercent: 0, rotate: 0, ease: "power2.out", scrollTrigger: { trigger: el, start: "top 85%", end: "center center", scrub: 0.6 } },
+      );
     }, el);
     return () => ctx.revert();
   }, []);
