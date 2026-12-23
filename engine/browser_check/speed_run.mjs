@@ -26,6 +26,10 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(600000);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  // processor seconds of the page's process: what the work itself takes, even when other programs keep the computer busy
+  const cpu = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'ProcessTime').value;
   await page.route('http://probe.local/**', (route) => {
     const f = files[decodeURIComponent(new URL(route.request().url()).pathname)];
     return f ? route.fulfill({ status: 200, contentType: f[0], body: f[1] }) : route.fulfill({ status: 404, body: 'nope' });
@@ -33,7 +37,10 @@ try {
   await page.goto('http://probe.local/speed.html');
   const info = { ...(await page.evaluate(() => window.ready)), chromium: browser.version(), files: {} };
   for (const f of inputs) {
-    info.files[basename(f)] = await page.evaluate((n) => window.probe(n), basename(f));
+    const before = await cpu();
+    const got = await page.evaluate((n) => window.probe(n), basename(f));
+    const spent = await cpu() - before;
+    info.files[basename(f)] = { ...got, cpu_seconds: +spent.toFixed(2), cpu_per_page: +(spent / got.pages).toFixed(3) };
     console.log(basename(f), JSON.stringify(info.files[basename(f)]));
     writeFileSync(out, JSON.stringify(info, null, 1));
   }
