@@ -18,6 +18,8 @@ A power typed with a caret (`x^2`) is `{"t":"sup","b":..,"e":..,"g":[caret]}`. A
 New spoken words: "absolute value of .. end absolute value", "factorial", "1:2" = "one to two", "25%" = "twenty five percent",
 units after a number ("twelve centimeters", "one centimeter"). After a plain power, root or small number below, the speech adds
 "end power" / "end root" / "end sub" when the next part of the row would sound like it is still inside ("x to the power of twelve end power y").
+A typed ">=" or "<=" whose two signs touch is one op leaf "≥"/"≤" with both glyph ids in "g". Typed points "(–4, 8)", "(0, 0)", "(3,4)"
+are found by their own finder rule (engine/finder.py point_runs) and read "open parenthesis minus four comma eight close parenthesis".
 `"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
 and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
 
@@ -39,6 +41,18 @@ Why pypdf: checked Dec 22, pikepdf has no browser build (not in Pyodide's packag
 engine.read(pdf_bytes) -> list[Reading]      engine.fix(pdf_bytes, readings, answers={}) -> (pdf_bytes, report)
 CLI: `python -m engine fix in.pdf -o out.pdf --report r.json`
 report["pages_picture_only"]: page numbers that are one picture with no text. The app MUST tell the teacher these pages were not read.
+report["pages_not_fixed"] (fh1, job 040): `[{"page": n, "formulas": [ids], "why": "<plain words>"}]` for pages whose math was read but
+could not be tagged (today: math drawn inside a Form XObject, which the page may reuse). The app should tell the teacher these pages still
+have untagged math.
+
+report["pages_with_unread_drawings"] (fh1, job 040): `[{"page": n, "drawings": [{"bbox": [x0, y0, x1, y1], "kind": "table" | "diagram" |
+"picture", "marks": k}]}]` for pages that hold a drawing no reading covers: a coordinate plane, a shape, a number line, a table of
+values, a fraction model, a labelled picture (`engine/drawings.py`). bbox is in PDF points, origin bottom left. "table" means drawn with
+only straight rules (a table or a grid), "diagram" means it has bends or slants, "picture" means an embedded image with text on it. The
+app should tell the teacher a person needs to describe these. Left out to keep false alarms few: page rules, frames, one box around
+words, tables of plain words, answer-bubble grids, logos and pictures with no text, cover pictures that fill half the page. Checked by
+eye on 80 TRAIN/DEV pages (numbers in docs/PROGRESS.md). Known gap: a second drawing beside a flagged one on the same page can be
+missed, so read it as "this page has at least these".
 
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).

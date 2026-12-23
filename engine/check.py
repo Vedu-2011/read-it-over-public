@@ -13,9 +13,10 @@ import re
 import statistics
 from dataclasses import dataclass, field
 
+from .doubts import doubts
 from .glyphs import PageContent
 from .rules import FUNCTION_NAMES, ORDINALS, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
-from .speech import UNIT_WORDS, SpeechError, parse_speech, to_speech
+from .speech import UNIT_WORDS, SpeechError, _parenthesised, parse_speech, to_speech
 from .tree import LEAF_TYPES, canonical, children, glyph_ids
 
 TOL_V = 0.35       # vertical tolerance, em
@@ -60,6 +61,8 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
     problems += _check_signs(page, tree)
     problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
+    problems += [("low_confidence", msg) for msg in _check_points(tree)]
+    problems += [("low_confidence", msg) for msg in doubts(page, tree)]
     if speech and re.search(r"\b(s i n|c o s|t a n|l o g)\b", speech):
         problems.append(("low_confidence", "a function name was split into letters"))
     if not problems:
@@ -281,6 +284,8 @@ def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
             if c["t"] == "id" and prev is not None and prev["t"] == "num" and after is not None and \
                     after["t"] == "id" and (c["v"] + after["v"]).lower() in UNITS:
                 out.append(("low_confidence", f"{c['v']}{after['v']} after a number is a unit said as two letters"))
+            if prev is not None and prev["t"] == c["t"] == "op" and prev["v"] in RELATIONS and c["v"] in RELATIONS:
+                out.append(("low_confidence", f"{prev['v']}{c['v']}: two signs in a row may be one typed sign"))
             if c["t"] != "op" or c["v"] not in "!:" or len(c["v"]) != 1:
                 continue
             if c["v"] == "!":
@@ -337,6 +342,23 @@ def _check_after_roots(tree: dict) -> list[str]:
                 continue
             if b["t"] == "num" or len(a["g"]) > 1:
                 out.append("something sits right after a root; its top line may be too short")
+    return out
+
+
+def _is_point(node: dict) -> bool:
+    """A bracketed run with a comma inside, "(0, 4)"."""
+    c = node.get("c") or []
+    return node["t"] == "row" and _parenthesised(node) and any(_is_op(k, ",") for k in c[1:-1])
+
+
+def _check_points(tree: dict) -> list[str]:
+    """A point never takes a power or a small number below it: on a graph that is a tick label sitting beside a
+    point's label, "(0, 4)" with the 5 of the axis."""
+    out = []
+    for n in _walk(tree):
+        base = n.get("b") if n["t"] in ("sup", "sub") else None
+        if base is not None and (_is_point(base) or base["t"] == "op" and base["v"] in ")]}"):
+            out.append("a point or bracket with a raised or lowered mark is probably a label beside it")
     return out
 
 

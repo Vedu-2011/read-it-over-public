@@ -80,9 +80,16 @@ def test_no_unicode_map_and_made_up_names_give_none():
 
 
 def test_tounicode_wins_over_encoding():
+    fonts = {"/F3": lambda w: simple_font(w, to_unicode={65: "\u03c0"})}
+    page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
+    assert page.glyphs[0].ch == "\u03c0"
+
+
+def test_tounicode_and_encoding_disagreeing_on_a_sign_give_none():
+    # The glyph is named A but the text map says minus: nobody can tell which one is drawn.
     fonts = {"/F3": lambda w: simple_font(w, to_unicode={65: "\u2212"})}
     page = glyphs_of(b"BT /F3 10 Tf 0 0 Td (A) Tj ET", fonts)
-    assert page.glyphs[0].ch == "\u2212"
+    assert page.glyphs[0].ch is None
 
 
 def test_bars_rect_and_stroked_line_found_white_marked():

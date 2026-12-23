@@ -81,6 +81,17 @@ def _standard_encoding() -> dict[int, str]:
     return table
 
 
+def _symbol_encoding() -> dict[int, str]:
+    """The Symbol font's own encoding (p is \u03c0, q is \u03b8), from pypdf's copy of Adobe's Symbol.afm."""
+    try:
+        from pypdf._codecs import _symbol_encoding as table
+    except ImportError:          # pypdf moved it: say nothing rather than read p as p
+        return {}
+    return {code: f"uni{ord(ch):04X}" for code, ch in enumerate(table) if ch != "\u0000" and code >= 32}
+
+
+SYMBOL_ENCODING = _symbol_encoding()
+
 STANDARD_ENCODINGS: dict[str, dict[int, str]] = {
     "WinAnsiEncoding": _codec_encoding("cp1252"),
     "MacRomanEncoding": _codec_encoding("mac_roman"),

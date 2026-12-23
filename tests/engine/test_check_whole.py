@@ -111,3 +111,43 @@ def test_a_page_that_is_only_a_picture_is_reported():
     assert fix(out.getvalue(), read(out.getvalue()))[1]["pages_picture_only"] == [1]
     plain = make_pdf(b"BT /F1 12 Tf 72 700 Td (Hello) Tj ET", FONTS)
     assert fix(plain, read(plain))[1]["pages_picture_only"] == []
+
+
+# Job 040 step 3: points and lone inequalities as answer choices.
+@pytest.mark.parametrize("parts, spoken", [
+    ([(72, 700, 12, "A"), (90, 700, 12, "(-4, 8)")], ["open parenthesis minus four comma eight close parenthesis"]),
+    ([(72, 700, 12, "A"), (90, 700, 12, "(\u20134, 8)")], ["open parenthesis minus four comma eight close parenthesis"]),
+    ([(72, 700, 12, "C"), (90, 700, 12, "(0, 0)")], ["open parenthesis zero comma zero close parenthesis"]),
+    ([(72, 700, 12, "C"), (90, 700, 12, "(2.5, -1)")],
+     ["open parenthesis two point five comma minus one close parenthesis"]),
+    ([(72, 700, 12, "Choose (3,4) now.")], ["open parenthesis three comma four close parenthesis"]),
+    ([(72, 700, 12, "Plot (3, 4) and (5, 6).")],
+     ["open parenthesis three comma four close parenthesis", "open parenthesis five comma six close parenthesis"]),
+    ([(72, 700, 12, "B"), (90, 700, 12, "x > 2")], ["x is greater than two"]),
+    ([(72, 700, 12, "B"), (90, 700, 12, "x < -3")], ["x is less than minus three"]),
+    ([(72, 700, 12, "B"), (90, 700, 12, "x >= 2")], ["x is greater than or equal to two"]),
+    ([(72, 700, 12, "D"), (90, 700, 12, "y <= 4")], ["y is less than or equal to four"]),
+], ids=["point", "point with dash", "origin", "decimal point", "no space", "two points", "greater", "less",
+        "typed at least", "typed at most"])
+def test_points_and_lone_inequalities_are_read(parts, spoken):
+    assert said_ok(page(*parts)) == spoken
+
+
+@pytest.mark.parametrize("text", [
+    "Cost (1,800) total.",      # a number with a thousands comma
+    "Choose (1,000) now.",
+    "Set (1, 2, 3) here.",      # three numbers is not a point
+    "See (Page 2, 3).",
+    "Range (3\u20135, 8) is.",  # a range inside
+    "Time (10:30, 4)",
+    "Solve x > = 7 now.",       # two signs with a space: not one typed sign
+], ids=["thousands", "thousand", "three numbers", "words inside", "range", "time", "split sign"])
+def test_things_that_only_look_like_points_are_not_read(text):
+    assert said_ok(page((72, 700, 12, text))) == []
+
+
+def test_a_tick_label_beside_a_point_is_not_its_power():
+    """ma2022g10 page 37: the axis's 5 sits up and to the right of the label (0, 4)."""
+    regions = page((72, 700, 12, "(0, 4)"), (109, 705, 8, "5"))
+    assert [r["status"] for r in regions if "power" in r["speech"]] == ["cant_tell"]
+    assert any("label beside it" in p for r in regions for p in r["problems"])
