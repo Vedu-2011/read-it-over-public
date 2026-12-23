@@ -373,3 +373,168 @@
     transition: none !important;
   }
 }
+
+/* ---------- Next to plain Claude ---------- */
+.how-gap {
+  margin-top: 36px !important;
+}
+.vs {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--paper-2);
+}
+.vs-row.is-mine {
+  background: color-mix(in oklab, var(--cobalt) 10%, var(--paper));
+}
+.vs-who {
+  margin: 0;
+  font-weight: 500;
+}
+.vs-n {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.vs-n span {
+  font-size: 0.45em;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.is-mine .vs-n {
+  color: var(--cobalt);
+}
+.vs-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+.vs-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink-2);
+}
+.is-mine .vs-bar span {
+  background: var(--cobalt);
+}
+.vs-note {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.final-slot {
+  margin-top: 32px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: repeating-linear-gradient(-45deg, var(--paper-2) 0 12px, var(--paper) 12px 24px);
+}
+.final-label {
+  margin: 0;
+  font-weight: 600;
+}
+.final-empty {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+}
+
+/* ---------- New York's missing letters ---------- */
+.letters {
+  margin: 28px 0 0;
+}
+.letters-scroll {
+  overflow-x: auto;
+  border-radius: 12px;
+  padding-bottom: 6px;
+}
+.letters-scroll:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+.letters img {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+  padding: 8px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgb(43 37 34 / 0.06), 0 12px 32px -12px rgb(43 37 34 / 0.22);
+}
+.letters figcaption {
+  margin-top: 10px;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.letters-pair {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.letters-row {
+  padding: 14px 18px;
+  border-radius: 14px;
+}
+.letters-row dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.letters-row dd {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.letters-row.is-before {
+  background: var(--night);
+  color: var(--paper);
+}
+.letters-row.is-before dt {
+  color: var(--peach);
+}
+.letters-row.is-after {
+  background: color-mix(in oklab, var(--cobalt) 10%, var(--paper));
+}
+.letters-row.is-after dt {
+  color: var(--cobalt-deep);
+}
+.letters-row.is-after dd {
+  color: var(--cobalt-ink);
+}
+.letters-table {
+  margin-top: 22px;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  font-size: 1rem;
+}
+.letters-table th,
+.letters-table td {
+  padding: 8px 22px 8px 0;
+  text-align: left;
+}
+.letters-table thead th {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.letters-table tbody th {
+  font-weight: 600;
+}

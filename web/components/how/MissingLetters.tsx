@@ -1,0 +1,76 @@
+import data from "@/data/how-story.json";
+
+/* New York's missing letters. Counts and the before/after line come from web/data/how-story.json
+   (web/scripts/how-story.py: the engine's reading against PDFium's text, on the real files). */
+
+interface FileCount { doc: string; letters: number; pages: number }
+interface Part { t: string; sup: boolean }
+interface Letters {
+  total: number;
+  pages: number;
+  files: FileCount[];
+  line: { source: string; image: { src: string; w: number; h: number }; before: string; beforeTool: string; after: string; afterParts: Part[] };
+}
+
+const L = data.letters as unknown as Letters;
+const grade = (doc: string) => doc.replace(/^ny2023g/, "");
+
+export function MissingLetters() {
+  const withLetters = L.files.filter((f) => f.letters > 0);
+  const without = L.files.filter((f) => f.letters === 0).map((f) => grade(f.doc));
+  return (
+    <>
+      <p className="how-count" aria-hidden="true">
+        {L.total} <span>letters, {L.pages} pages</span>
+      </p>
+      <p>
+        In New York&rsquo;s released 2023 tests, {L.total} algebra letters on {L.pages} pages are stored with the two halves of each
+        character the wrong way round. Chrome&rsquo;s PDF engine can&rsquo;t make a letter out of them, so when you copy the text, or a tool
+        reads it, those letters are simply not there. The halves say which one goes first, so Read It Over puts each letter back.
+      </p>
+
+      <figure className="letters">
+        <div className="letters-scroll" tabIndex={0} role="region" aria-label="The printed line, scrolls sideways on small screens">
+          <img src={L.line.image.src} width={L.line.image.w} height={L.line.image.h} loading="lazy" decoding="async" alt={`The printed line: ${L.line.after}, with the 3 written as a power of c.`} />
+        </div>
+        <figcaption>{L.line.source}</figcaption>
+      </figure>
+      <dl className="letters-pair">
+        <div className="letters-row is-before">
+          <dt>Copied out by Chrome&rsquo;s PDF engine</dt>
+          <dd>{L.line.before}</dd>
+        </div>
+        <div className="letters-row is-after">
+          <dt>Read by Read It Over</dt>
+          <dd>
+            {L.line.afterParts.map((p, k) => (p.sup ? <sup key={k}>{p.t}</sup> : <span key={k}>{p.t}</span>))}
+          </dd>
+        </div>
+      </dl>
+
+      <table className="letters-table tnum">
+        <caption className="sr-only">Missing letters in each New York 2023 test</caption>
+        <thead>
+          <tr>
+            <th scope="col">Grade</th>
+            <th scope="col">Letters</th>
+            <th scope="col">Pages</th>
+          </tr>
+        </thead>
+        <tbody>
+          {withLetters.map((f) => (
+            <tr key={f.doc}>
+              <th scope="row">{grade(f.doc)}</th>
+              <td>{f.letters}</td>
+              <td>{f.pages}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="how-quiet">
+        Grades {without.join(" and ")} have none. &ldquo;Before&rdquo; is {L.line.beforeTool}. I counted the letters that read differently when Read
+        It Over&rsquo;s fix for the swapped halves is turned off.
+      </p>
+    </>
+  );
+}
