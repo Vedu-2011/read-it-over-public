@@ -144,20 +144,37 @@ def _rows(tree: dict):
 
 # ------------------------------------------------------------------ the printed line
 
+def _usual(levels: list[float]) -> float:
+    """The level most letters stand on; the first one when two are equally common. Never the first of a set: the order inside a set
+    is not the same in the browser (32-bit Python) and on a desktop, and the two must read a page the same way."""
+    return max(levels, key=levels.count)
+
+
+def _standing(node: dict) -> list[int]:
+    """The marks that stand on the writing line itself: not the parts of a stacked fraction, not a raised or lowered part, not the
+    root sign (its own height says nothing about the line)."""
+    if node["t"] == "row":
+        return [i for c in node["c"] for i in _standing(c)]
+    if node["t"] == "frac":
+        return []
+    if node["t"] in ("sup", "sub", "mixed", "root"):
+        return _standing(node[{"mixed": "w", "root": "c"}.get(node["t"], "b")])
+    return glyph_ids(node)
+
+
 def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] | None:
     """The printed line of this part of the math as words, and where the math starts and ends in it."""
-    from .rules import Box, vbox
+    from .rules import RADICAL, Box, vbox
     ids = [i for i in glyph_ids(part) if (page.glyphs[i].ch or "").strip()]
     if not ids:
         return None
-    size = max(page.glyphs[i].size for i in ids)
-    bar = next((n["bar"] for n in ([part] if part["t"] != "row" else part["c"]) if n["t"] == "frac" and n["bar"]), None)
-    beside_bar = {i for n in _items(part) if n["t"] not in ("frac", "mixed", "root") for i in glyph_ids(n)}
-    on = [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size and i in beside_bar] or \
-         [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size]
-    level = max(set(on), key=on.count)
-    if bar and not any(n["t"] in ("num", "id", "op", "text") and n.get("g") for n in ([part] if part["t"] != "row" else part["c"])):
+    size = max([page.glyphs[i].size for i in ids if page.glyphs[i].ch != RADICAL] or [page.glyphs[i].size for i in ids])
+    standing = [page.glyphs[i].origin[1] for i in _standing(part) if (page.glyphs[i].ch or "").strip() and page.glyphs[i].size >= 0.9 * size]
+    bar = None if standing else next((n["bar"] for n in _walk(part) if n["t"] == "frac" and n["bar"]), None)
+    if bar:
         level = (bar[1] + bar[3]) / 2 - 0.25 * size           # only a stacked fraction: the text beside it is level with its bar
+    else:
+        level = _usual(standing or [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size] or [page.glyphs[ids[0]].origin[1]])
     own = set(ids)
     x0, x1 = min(vbox(page.glyphs[i]).x0 for i in ids), max(vbox(page.glyphs[i]).x1 for i in ids)
     for k in blank_lines(part):
@@ -466,7 +483,7 @@ def _short_lines(page: PageContent, part: dict, size: float) -> list[str]:
     levels = [g.origin[1] for g in marks if g.size >= 0.9 * size]
     if not levels:
         return []
-    level = max(set(levels), key=levels.count)
+    level = _usual(levels)
     x0, x1 = min(vbox(g).x0 for g in marks), max(vbox(g).x1 for g in marks)
     for k, ln in enumerate(page.lines):
         if k not in used and x0 < (ln.bbox[0] + ln.bbox[2]) / 2 < x1 and _bare(page, ln, level, size):
