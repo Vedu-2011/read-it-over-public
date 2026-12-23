@@ -22,6 +22,7 @@ console.log("renderer:", p.gpu);
 await p.page.mouse.move(p.W * 0.62, p.H * 0.55);
 await p.page.waitForTimeout(3500); // the load intro
 const stops = await p.stops();
+fs.mkdirSync(path.join(out, "shot"), { recursive: true });
 fs.writeFileSync(path.join(out, "stops.json"), JSON.stringify(stops, null, 1));
 
 /** Hide the tab (another tab in front) and show it again. */
@@ -55,6 +56,9 @@ while (!over()) {
       cc: (await p.ccLayers()).slice(0, 5).map((r) => `${r.name} ${r.w}x${r.h} @${r.scale}x ${r.mb} MB`),
     };
     fs.appendFileSync(path.join(out, "log.jsonl"), JSON.stringify(row) + "\n");
+    // a page screenshot draws every tile fresh, so it shows what the scene SHOULD look like (and it repairs the screen,
+    // which is why screenshots alone never show this bug). paint-diff.py compares rest/ with shot/.
+    await p.page.screenshot({ path: path.join(out, "shot", file), type: "jpeg", quality: 80 });
   }
   console.log(`pass ${pass} done at ${Math.round((Date.now() - t0) / 1000)} s, ${p.frames()} stream frames`);
   pass++;

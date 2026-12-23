@@ -1,6 +1,7 @@
-"""Finds dropped tiles in a paint-probe run: compares every rest frame from the screen stream with a clean still of the
-same scene (by default the first time that scene was reached in the same run; --ref=<dir> uses another run's frames,
-e.g. a run where the scene is known clean). A dropped tile is a large, straight-edged block that differs strongly.
+"""Finds dropped tiles in a paint-probe run: compares every rest frame from the screen stream (what was really shown)
+with the page screenshot taken right after it (shot/: every tile drawn fresh, so it is what the scene should look like).
+Without shot/ (older runs), or with --first, it compares with the first time the same scene was reached in the same
+direction instead; --ref=<dir> uses another run's frames. A dropped tile is a large block that differs strongly.
 usage: python3 scripts/paint-diff.py <probe outdir> [--ref=<other probe outdir>] [--sheet]
 Writes <outdir>/diff.json and side-by-side pictures of the worst frames in <outdir>/worst/."""
 import json, os, sys
@@ -14,7 +15,7 @@ MISSING_BLOCKS = 12   # this many strongly changed blocks touching each other = 
 
 def load(p):
     im = Image.open(p).convert("L")
-    im = im.resize((im.width // 2, im.height // 2))
+    im = im.resize((1512, 860))
     return np.asarray(im, dtype=np.int16)
 
 
@@ -49,24 +50,30 @@ def main():
     ref_dir = next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--ref=")), None)
     rest = os.path.join(out, "rest")
     files = sorted(f for f in os.listdir(rest) if f.endswith(".jpg"))
+    shots = os.path.join(out, "shot")
+    use_shots = os.path.isdir(shots) and "--first" not in sys.argv
     refs = {}
     if ref_dir:
         for f in sorted(os.listdir(os.path.join(ref_dir, "rest"))):
-            refs.setdefault(f.split("-", 1)[1], os.path.join(ref_dir, "rest", f))
+            refs.setdefault(("dn-" if int(f[1:4]) % 2 == 0 else "up-") + f.split("-", 1)[1], os.path.join(ref_dir, "rest", f))
     rows = []
     for f in files:
-        stop = f.split("-", 1)[1]
+        # same scene AND same scroll direction (even passes go down, odd go up): scroll-driven scenes differ by direction
+        stop = ("dn-" if int(f[1:4]) % 2 == 0 else "up-") + f.split("-", 1)[1]
+        if use_shots and os.path.exists(os.path.join(shots, f)):
+            refs[f] = os.path.join(shots, f)
+            stop = f
         if stop not in refs:
             refs[stop] = os.path.join(rest, f)
             continue
         blocks, mean = worst_region(load(refs[stop]), load(os.path.join(rest, f)))
-        rows.append({"file": f, "stop": stop[:-4], "missingBlocks": blocks, "meanDiff": round(mean, 2), "broken": blocks >= MISSING_BLOCKS})
+        rows.append({"file": f, "stop": f.split("-", 1)[1][:-4], "ref": os.path.relpath(refs[stop], out), "missingBlocks": blocks, "meanDiff": round(mean, 2), "broken": blocks >= MISSING_BLOCKS})
     os.makedirs(os.path.join(out, "worst"), exist_ok=True)
     for r in sorted(rows, key=lambda r: -r["missingBlocks"])[:6]:
         if not r["broken"]:
             break
-        a = Image.open(refs[r["file"].split("-", 1)[1]]).convert("RGB")
-        b = Image.open(os.path.join(rest, r["file"])).convert("RGB")
+        a = Image.open(os.path.join(out, r["ref"])).convert("RGB").resize((1512, 860))
+        b = Image.open(os.path.join(rest, r["file"])).convert("RGB").resize((1512, 860))
         both = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
         both.paste(a, (0, 0)); both.paste(b, (a.width, 0))
         both.save(os.path.join(out, "worst", r["file"]))

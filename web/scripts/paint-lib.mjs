@@ -3,10 +3,12 @@
 // (memory-infra dump) and the screen stream (CDP screencast, which is what was really shown, not a fresh repaint).
 import { chromium } from "playwright";
 import { launchSilent } from "../tests/silent-browser.mjs";
+import { traceLayers } from "../tests/paint-layers.mjs";
 
 export const GPU_ARGS = ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"];
 
-/** @param {{ url: string, w?: number, h?: number, dpr?: number, gpuMb?: number|string, css?: string }} o */
+/** @param {{ url: string, w?: number, h?: number, dpr?: number, gpuMb?: number|string, css?: string, small?: boolean }} o
+ *  small: a thumbnail screen stream, for timing runs (a full-size stream costs frames; with none, headless draws at 15 fps) */
 export async function openProbe(o) {
   const W = o.w ?? 1512, H = o.h ?? 860, DPR = o.dpr ?? 2;
   const args = [...GPU_ARGS];
@@ -31,7 +33,8 @@ export async function openProbe(o) {
   await page.goto(o.url, { waitUntil: "load", timeout: 60000 });
   await cdp.send("DOM.enable");
   await cdp.send("LayerTree.enable");
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth: W * DPR, maxHeight: H * DPR, everyNthFrame: 1 });
+  const side = o.small ? 0.1 : DPR;
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 80, maxWidth: Math.round(W * side), maxHeight: Math.round(H * side), everyNthFrame: 1 });
   const gpu = await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     const ext = gl?.getExtension("WEBGL_debug_renderer_info");
@@ -89,28 +92,15 @@ export async function openProbe(o) {
   /** The compositor's own view of every layer (cc trace): the GPU memory its tiles hold and the scale they are drawn
    *  at. A layer drawn at a high scale holds far more memory than its size on the page suggests. Largest first. */
   async function ccLayers() {
-    const chunks = [];
-    const done = new Promise((resolve) => cdp.once("Tracing.tracingComplete", resolve));
-    const onData = (e) => chunks.push(...e.value);
-    cdp.on("Tracing.dataCollected", onData);
-    await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-devtools.timeline.layers", "disabled-by-default-cc.debug"] }, transferMode: "ReportEvents" });
     // a frame has to be drawn for the compositor to write its snapshot: nudge the mouse by one pixel and back
-    for (let i = 0; i < 6; i++) { await page.mouse.move(W * 0.62 + (i % 2), H * 0.55); await page.waitForTimeout(60); }
-    await cdp.send("Tracing.end");
-    await done;
-    cdp.off("Tracing.dataCollected", onData);
-    const snap = chunks.filter((e) => /LayerTreeHostImpl/.test(e.name) && e.args?.snapshot?.active_tree).pop()?.args.snapshot;
-    if (!snap) return [];
-    const scale = new Map();
-    for (const t of snap.active_tiles || []) scale.set(t.layer_id, Math.max(scale.get(t.layer_id) || 0, t.contents_scale || 0));
+    const nudge = async () => { for (let i = 0; i < 6; i++) { await page.mouse.move(W * 0.62 + (i % 2), H * 0.55); await page.waitForTimeout(60); } };
     const byId = new Map(layers.map((l) => [String(l.layerId), l]));
     const rows = [];
-    for (const l of snap.active_tree.layers) {
-      if (!l.gpu_memory_usage) continue;
-      const cdpLayer = byId.get(String(l.layer_id));
-      rows.push({ id: l.layer_id, name: cdpLayer ? await nameOf(cdpLayer.backendNodeId) : l.layer_name || `layer ${l.layer_id}`, w: l.bounds.width, h: l.bounds.height, mb: Math.round((l.gpu_memory_usage / 2 ** 20) * 10) / 10, scale: Math.round((scale.get(l.layer_id) || 0) * 100) / 100 });
+    for (const l of await traceLayers(cdp, nudge)) {
+      const cdpLayer = byId.get(String(l.id));
+      rows.push({ ...l, name: cdpLayer ? await nameOf(cdpLayer.backendNodeId) : `layer ${l.id}`, mb: Math.round((l.bytes / 2 ** 20) * 10) / 10, scale: Math.round(l.scale * 100) / 100 });
     }
-    return rows.sort((a, b) => b.mb - a.mb);
+    return rows;
   }
 
   /** A resting place in every scene; the Question 16 film at its main moments. */
