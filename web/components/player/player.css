@@ -618,11 +618,13 @@
   background: color-mix(in oklab, var(--persimmon) 9%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--persimmon) 45%, transparent);
 }
-/* the tag sits just above the box, so it never hides what a person needs to describe */
+/* the tag sits beside the box where the paper is empty, so it never hides what a person needs to describe */
 .pl-drawing-tag {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 4px);
+  z-index: 1;
+  margin-block: 2px;
+  line-height: 1.25;
+  pointer-events: none;
   white-space: nowrap;
   padding: 0.2em 0.55em;
   border-radius: 5px;
@@ -630,14 +632,6 @@
   font-weight: 500;
   color: var(--night);
   background: var(--persimmon-soft);
-}
-.pl-drawing-tag[data-right] {
-  left: auto;
-  right: 0;
-}
-.pl-drawing-tag[data-inside] {
-  bottom: auto;
-  top: 4px;
 }
 
 /* one page of the file: its number, a card if I could not read it, then the page itself */
@@ -1052,9 +1046,41 @@
   .pl-open:not([data-playing]) .pl-side .pl-caption {
     min-height: 0;
   }
+  .pl-side .pl-caption:empty {
+    display: none;
+  }
 }
+/* A shorter screen has room for the words or the map: the words while the voice reads, the map the rest of the time. */
 @media (min-width: 1024px) and (max-height: 999px) {
-  .pl-open[data-playing] .pl-side > .pl-map {
+  .pl-open[data-voice] .pl-side > .pl-map,
+  .pl-open[data-playing]:not([data-voice]) .pl-side:has(.pl-map) .pl-caption {
+    display: none;
+  }
+}
+/* a laptop: the column gets tighter, so the map always shows whole rows of pages */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .pl-side:has(.pl-map) {
+    gap: 10px;
+  }
+  .pl-side:has(.pl-map) .pl-title {
+    font-size: clamp(1.8rem, 2.7vw, 2.4rem);
+  }
+  .pl-side:has(.pl-map) .pl-side-controls {
+    margin-top: 6px;
+  }
+  .pl-side .pl-jumps .pl-btn-quiet {
+    padding-inline: 14px;
+    font-size: 0.95rem;
+  }
+  .pl-side > .pl-map {
+    min-height: 92px;
+  }
+  .pl-side .pl-map-mark {
+    min-height: 34px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 690px) {
+  .pl-side .pl-map-key {
     display: none;
   }
 }

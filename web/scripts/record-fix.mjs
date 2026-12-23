@@ -64,9 +64,10 @@ await until(50); await press("done-typed");
 await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
 await until(52.5);
 for (let i = 0; i < 200; i++) { // the finish: both sentences on one screen
-  const y = (await page.locator(".pl-band").boundingBox()).y;
-  if (y < 84) break;
-  await page.mouse.wheel(0, Math.min(40, (y - 60) / 3)); await page.waitForTimeout(16);
+  const { y } = await page.locator(".pl-band").boundingBox();
+  const save = await page.getByTestId("download-pdf").boundingBox();
+  if (y < 84 || save.y + save.height < H - 40) break;
+  await page.mouse.wheel(0, Math.max(8, Math.min(60, (save.y + save.height - H + 60) / 3))); await page.waitForTimeout(16);
 }
 at("both sentences on screen");
 await until(57.5);

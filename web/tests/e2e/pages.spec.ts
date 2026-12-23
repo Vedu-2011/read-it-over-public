@@ -451,6 +451,77 @@ test("a Can't tell nobody answered is never called fixed: on the page, out loud,
   expect((await save()).split("[Math I can't tell.").length - 1).toBe(left - 1);
 });
 
+/** SAMPLE: changes one line of the reader's worker, so a test can have a page or a failure no small file here has. */
+async function hookReader(page: Page, find: string, put: string) {
+  await page.route("**/engine-worker.js", async (route) => {
+    const res = await route.fetch();
+    const code = await res.text();
+    expect(code).toContain(find);
+    await route.fulfill({ response: res, body: code.replace(find, put) });
+  });
+}
+const PAGE_RESULT = "return { ...JSON.parse(out), page: msg.page, engineSha };";
+
+test("a file with its own reading tags: I never claim what it said, and the web copy leads (SAMPLE: every page tagged)", async ({ page }) => {
+  await hookReader(page, PAGE_RESULT, "const was = JSON.parse(out); return { ...was, facts: { ...was.facts, tagged: true }, page: msg.page, engineSha };");
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("note-tagged")).toBeVisible();
+  await expect(page.getByTestId("pair")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.getByTestId("download-web")).toBeEnabled();
+});
+
+test("the PDF could not be written: the finish says so and leads with the web copy (SAMPLE: writing fails)", async ({ page }) => {
+  await hookReader(page, 'if (cmd === "fixOpen") {', 'if (cmd === "fixOpen") { throw new Error("SAMPLE failure");');
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("finish").getByRole("alert")).toContainText("I couldn't write the fixed PDF.", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.locator("#pl-finish-title")).not.toContainText("loud now");
+  await expect(page.getByTestId("finish")).not.toContainText("It says now");
+  const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  expect(web.suggestedFilename()).toContain("web copy");
+});
+
+test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
+  await hookReader(page, PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };");
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("headline")).toHaveText("I didn't find any math here.", { timeout: 90_000 });
+  await expect(page.getByTestId("style-teacher")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await page.getByTestId("again").click();
+  await expect(page.getByTestId("choose")).toBeVisible();
+});
+
+for (const [width, height] of [[1280, 720], [1366, 768], [1024, 768]]) {
+  test(`the page map on a laptop screen (${width}x${height}): whole when it lands, back again after a pause`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await stubSpeech(page);
+    await page.goto("/fix/");
+    await drop(page, "cover.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+    const marks = page.getByTestId("map").getByRole("button");
+    await expect(marks.nth(0)).toBeInViewport({ ratio: 1 });
+    await page.getByTestId("play").click();
+    await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.getByTestId("play").click();
+    for (const m of await marks.all()) await expect(m).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("the keyboard is on the first-math button when reading ends: it goes on from the headline (SAMPLE: a slow last page)", async ({ page }) => {
+  await hookReader(page, 'if (cmd === "readPage") {', 'if (cmd === "readPage") { if (msg.page === 5) await new Promise((r) => setTimeout(r, 4000));');
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await page.getByTestId("jump-math").focus({ timeout: 90_000 });
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("jump-math")).toHaveCount(0);
+  await expect(page.getByTestId("headline")).toBeFocused();
+});
+
 const BAD: [file: string, says: RegExp, todo: RegExp][] = [
   ["scan.pdf", /can't find any text/, /save that as a PDF and drop it here/],
   ["password.pdf", /locked with a password/, /save a copy without one/],

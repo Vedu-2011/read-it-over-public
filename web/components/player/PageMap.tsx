@@ -38,11 +38,11 @@ export function markLabel(m: PageMark): string {
   return `Page ${m.page}, ${say[m.kind]}`;
 }
 
-/** The page the teacher is looking at: the last one that starts above the middle of the screen. */
+/** The page the teacher is looking at: the last one that starts in the top third of the screen. */
 export function pageInView(): number {
   let n = 1;
   for (const el of document.querySelectorAll<HTMLElement>(".pl-leaf")) {
-    if (el.getBoundingClientRect().top > window.innerHeight * 0.45) break;
+    if (el.getBoundingClientRect().top > window.innerHeight * 0.3) break;
     n = Number(el.dataset.leaf);
   }
   return n;

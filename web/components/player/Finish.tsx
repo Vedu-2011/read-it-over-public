@@ -11,6 +11,8 @@ export interface FinishProps {
   count: number;
   /** some pages have not been read yet */
   reading: boolean;
+  /** every page has its words, but they are being read again in the other fraction style: a copy saved now would mix both */
+  rereading: boolean;
   /** the reader is done with every page, so the PDF is being written */
   writing: boolean;
   fixReady: boolean;
@@ -73,10 +75,12 @@ export function Finish(p: FinishProps) {
   const s = p.now;
   // Nothing could go into the PDF (most often: it came with its own reading tags). Then the words live in the web copy only.
   const webOnly = s.read > 0 && s.inPdf === 0;
+  const none = !p.reading && s.found === 0;
+  const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = s.inPdf > 0 && s.inPdf < s.read;
-  const say = p.reading ? "I'm still reading this file." : webOnly && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
+  const say = p.reading ? "I'm still reading this file." : noPdf && s.found > 0 && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
   const x = p.reading ? null : p.example;
-  const inWebOnly = !!x && (webOnly || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
+  const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.tagged.length > 0;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
@@ -104,8 +108,12 @@ export function Finish(p: FinishProps) {
           </div>
         )}
         <div className="pl-downloads">
-          {webOnly && !p.reading ? (
-            <button type="button" className="pl-btn pl-btn-big" onClick={p.onWeb} data-testid="download-web">
+          {none ? (
+            <button type="button" className="pl-btn pl-btn-big" onClick={p.onAgain} data-testid="again">
+              Try another worksheet
+            </button>
+          ) : noPdf && !p.reading ? (
+            <button type="button" className="pl-btn pl-btn-big" onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
               Download the web copy
             </button>
           ) : (
@@ -113,10 +121,10 @@ export function Finish(p: FinishProps) {
               <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
                 Download the fixed PDF
               </button>
-              <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading} data-testid="download-web">
+              <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
               </button>
-              {!p.fixReady && !p.fixError && (
+              {!p.fixReady && (
                 <p className="pl-wait" data-testid="fix-wait">
                   {p.writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading."}
                 </p>
@@ -125,13 +133,13 @@ export function Finish(p: FinishProps) {
           )}
         </div>
       </div>
-      {p.fixError && !webOnly && (
+      {p.fixError && !none && (
         <p className="pl-warn" role="alert">
           {p.fixError}
         </p>
       )}
 
-      <fieldset className="pl-style">
+      {!none && <fieldset className="pl-style">
         <legend>Say fractions like</legend>
         {(
           [
@@ -145,7 +153,7 @@ export function Finish(p: FinishProps) {
           </label>
         ))}
         <p id="pl-style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
-      </fieldset>
+      </fieldset>}
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">
@@ -187,9 +195,11 @@ export function Finish(p: FinishProps) {
       )}
 
       <div className="pl-after">
-        <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
-          Try another worksheet
-        </button>
+        {!none && (
+          <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
+            Try another worksheet
+          </button>
+        )}
         <p className="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
       </div>
     </section>

@@ -52,9 +52,11 @@ const EXPLORE_KEYS: Key[] = [
 ];
 const FIX_DEBOUNCE_MS = 350;
 const AROUND_PT = 64; // how much of the page a "Can't tell" card shows on each side: a blank or a word printed next to the math
+const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
+const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
@@ -95,9 +97,9 @@ function stateOf(p: PageRead | null | undefined): PageState {
   return p.facts.blank ? "blank" : "read";
 }
 
-function scrollToEl(el: HTMLElement, reduced: boolean) {
+function scrollToEl(el: HTMLElement, reduced: boolean, margin = SCROLL_MARGIN_PX) {
   const lenis = getLenis();
-  const top = window.scrollY + el.getBoundingClientRect().top - SCROLL_MARGIN_PX;
+  const top = window.scrollY + el.getBoundingClientRect().top - margin;
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
@@ -545,10 +547,14 @@ export function Player() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const onJump = useRef(false);
   const allRead = !!docKey && engine === "ready" && ready >= count;
   useEffect(() => {
     if (!allRead || landedOn.current === docKey) return;
     landedOn.current = docKey;
+    // the "first math" button goes away now; a keyboard that was on it goes on from the headline
+    if (onJump.current && document.activeElement === document.body) headline.current?.focus({ preventScroll: true });
+    onJump.current = false;
     const el = document.getElementById(`pl-page-${firstMath}`);
     const busy = moved.current || window.scrollY > SCROLLED_PX || touched || !!document.activeElement?.closest(".pl-pages, .pl-more");
     if (firstMath < 2 || !el || busy) return;
@@ -591,7 +597,8 @@ export function Player() {
         : reading
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
-  const sub = working
+  // a long file says this with its buttons and its map; one page has neither
+  const sub = many && !reading && all.length ? "" : working
     ? e.progress && engine === "loading"
       ? `Getting the reader ready: ${e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
@@ -616,7 +623,7 @@ export function Player() {
     const missing = unsure.filter((r) => !mine.ids.has(r.id));
     if (!missing.length) return;
     missing.forEach((r) => mine.ids.add(r.id));
-    cropReadings(doc.pdf, missing, AROUND_PT)
+    cropReadings(doc.pdf, missing, window.matchMedia("(max-width: 699px)").matches ? AROUND_PHONE_PT : AROUND_PT)
       .then((c) => {
         if (cropped.current === mine) setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
       })
@@ -835,10 +842,21 @@ export function Player() {
 
   const example = useMemo(() => {
     const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
-    return reading ? null : pickExample(today, fixedLines, typed);
-  }, [reading, today, fixedLines, picks]);
+    return reading ? null : pickExample(today, fixedLines, typed, stands.tagged);
+  }, [reading, today, fixedLines, picks, stands.tagged]);
   const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
-  const toPage = useCallback((page: number) => jump(`pl-page-${page}`), [jump]);
+  const toPage = useCallback(
+    (page: number) => {
+      jump(`pl-page-${page}`);
+      // the math that needs you is far down the page: that is what comes into view, not the top of the page
+      const label = document.getElementById(`pl-page-${page}`);
+      const unsureOne = label?.parentElement?.querySelector<HTMLElement>('[data-unsure]');
+      if (!label || !unsureOne) return;
+      const below = unsureOne.getBoundingClientRect().bottom - label.getBoundingClientRect().top;
+      if (below > window.innerHeight * UNSURE_IN_VIEW) scrollToEl(unsureOne, reduced, window.innerHeight * 0.45);
+    },
+    [jump, reduced],
+  );
 
   const cueId = useMemo(
     () => (!touched && doc ? cueTarget(doc.texts, all) : null),
@@ -941,6 +959,7 @@ export function Player() {
       now={stands}
       count={count}
       reading={reading}
+      rereading={!reading && engine === "reading"}
       writing={engine === "ready"}
       fixReady={fixed?.key === fixKey}
       fixError={failedKey === fixKey ? fixError : null}
@@ -958,6 +977,7 @@ export function Player() {
       data-working={working || undefined}
       data-mode={mode}
       data-playing={playing || cursor ? true : undefined}
+      data-voice={playing || undefined}
     >
       {liveRegion}
       {hint}
@@ -977,9 +997,11 @@ export function Player() {
             >
               {title}
             </h1>
-            <p className="pl-sub" data-testid="sub">
-              {sub}
-            </p>
+            {sub && (
+              <p className="pl-sub" data-testid="sub">
+                {sub}
+              </p>
+            )}
             {many && (
               <div className="pl-counter" data-testid="page-counter">
                 <p>{reading ? (engine === "reading" && e.readingPage ? `Reading page ${e.readingPage} of ${count}` : `${count} pages to read`) : `Read ${count - stands.failed.length} of ${count} pages`}</p>
@@ -991,7 +1013,7 @@ export function Player() {
             {many && (firstMath > 1 || !reading) && (
               <div className="pl-jumps">
                 {reading && firstMath > 1 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} data-testid="jump-math">
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
                     See the first math, on page {firstMath}
                   </button>
                 )}
@@ -1020,6 +1042,7 @@ export function Player() {
                 onPlay={onPlay}
                 onMode={onMode}
                 caption={caption}
+                quiet={many}
               />
               {noVoice && (
                 <p className="pl-novoice" data-testid="no-voice">

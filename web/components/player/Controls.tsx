@@ -10,10 +10,12 @@ export interface ControlsProps {
   /** the line being read, split around the current word */
   caption: { before: string; word: string; after: string; note?: boolean } | null;
   dock?: boolean;
+  /** says nothing until the voice reads (a long file has its map in that place) */
+  quiet?: boolean;
 }
 
 /** One big play control and the one switch. The switch can flip mid-play and carries on from the same spot. */
-export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }: ControlsProps) {
+export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, quiet }: ControlsProps) {
   const id = dock ? "dock" : "side";
   const says = caption?.note ? "My note" : mode === "today" ? "The file says" : "Fixed";
   return (
@@ -82,7 +84,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }
               <mark className="pl-caption-word">{caption.word}</mark>
               {caption.after}
             </>
-          ) : (
+          ) : quiet ? null : (
             <span className="pl-caption-idle">
               {mode === "today" ? "Today: the words in the order the file stores them." : "Fixed: top to bottom, with every fraction said out loud."}
             </span>

@@ -194,7 +194,22 @@ describe("tags on drawings", () => {
   it("a tag never runs off the right side or the top of what is on show", async () => {
     const { drawingTags } = await import("../../components/player/pages");
     const [t] = drawingTags([{ left: 70, top: 1, width: 20, height: 10 }], room, view);
-    expect(t).toMatchObject({ fromRight: true, inside: true });
+    expect(t.fromRight).toBe(true);
+    for (const s of t.spots) {
+      expect(s.left + s.width).toBeLessThanOrEqual(100);
+      expect(s.top).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it("goes below the whole crowd when there is print above it, and never on top of another drawing", async () => {
+    const { clearest, drawingTags } = await import("../../components/player/pages");
+    const plot = { left: 20, top: 30, width: 50, height: 10 };
+    const label = { left: 35, top: 39, width: 20, height: 6 };
+    const [t] = drawingTags([plot, label], room, view);
+    expect(t.spots[0]).toMatchObject({ left: 20, top: 26 }); // above, when nothing is printed there
+    expect(t.spots[1]).toMatchObject({ left: 20, top: 45 }); // under the label, not under the plot
+    expect(clearest([0.08, 0, 0.3])).toBe(1);
+    expect(clearest([0, 0, 0])).toBe(0);
+    expect(clearest([0.08, 0.02, 0.3])).toBe(1); // print everywhere: the spot that hides the least
   });
 });
 
@@ -267,6 +282,19 @@ describe("the line shown at the finish", () => {
     });
     const x = pickExample([line("× 3 6")], [line("blank times three sixths")])!;
     expect([text(x.said), text(x.says)]).toEqual(["× 3 6", "blank times three sixths"]);
+  });
+  it("cuts a long line to the same words on both sides, whatever order the file stores them in", () => {
+    const at = (x: number): [number, number, number, number] => [x, 0, x + 1, 1];
+    const words = (n: string, x: number) => ({ text: Array.from({ length: 20 }, (_, i) => `${n}${i}`).join(" "), page: 1, rect: at(x), start: 0 });
+    const math = (text: string) => ({ text, page: 1, rect: at(2), mathId: "m", start: 0 });
+    const line = (pieces: { text: string; page: number; rect: [number, number, number, number]; start: number }[]) => ({ page: 1, text: "", pieces });
+    const x = pickExample([line([words("after", 3), words("before", 1), math("6 3")])], [line([words("before", 1), math("three sixths"), words("after", 3)])])!;
+    const plain = (ps: { text: string; math: boolean }[]) => ps.filter((p) => !p.math).flatMap((p) => p.text.split(" ")).filter((w) => w !== "…").sort();
+    expect(plain(x.said)).toEqual(plain(x.says));
+    expect(text(x.says)).toBe("… before12 before13 before14 before15 before16 before17 before18 before19 three sixths after0 after1 after2 after3 after4 after5 after6 after7 …");
+  });
+  it("says nothing about a page whose file has its own reading tags", () => {
+    expect(pickExample(today, fixed, [], [1])).toBeNull();
   });
   it("never shows a line that still needs a person, and shows nothing when nothing changed", () => {
     const open = readings.map((r) => ({ ...r, status: "cant_tell" as const }));

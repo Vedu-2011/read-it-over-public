@@ -227,27 +227,73 @@ export interface DrawingTag {
   count: number;
   /** hangs from the right edge of the drawing, so it never runs off the page */
   fromRight: boolean;
-  /** no room above the drawing: it sits inside the top edge */
-  inside: boolean;
+  /** where the tag could sit, best first: above the drawings, below them, beside them, a little higher, or inside the top edge */
+  spots: Box[];
 }
 
 /** Drawings in one crowd (a picture made of parts, answer choices in a grid) share the first one's tag, so tags never pile
  *  up on each other or cover a neighbour. `room` is the size of a tag and `view` the part of the page on show, both in % of the page. */
 export function drawingTags(boxes: Box[], room: { width: number; height: number }, view: Box): DrawingTag[] {
   const over = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
-  const crowds: { tag: DrawingTag; covers: Box[] }[] = [];
-  return boxes.map((b) => {
+  const crowds: { tag: DrawingTag; covers: Box[]; drawings: Box[] }[] = [];
+  const tags = boxes.map((b) => {
     const fromRight = b.left + room.width > view.left + view.width;
-    const inside = b.top - room.height < view.top;
-    const at: Box = { left: fromRight ? b.left + b.width - room.width : b.left, top: inside ? b.top : b.top - room.height, ...room };
+    const top = b.top - room.height < view.top ? b.top : b.top - room.height;
+    const at: Box = { left: fromRight ? b.left + b.width - room.width : b.left, top, ...room };
     const crowd = crowds.find((c) => c.covers.some((x) => over(at, x)));
     if (crowd) {
       crowd.tag.count++;
       crowd.covers.push(b);
-      return { count: 0, fromRight, inside };
+      crowd.drawings.push(b);
+      return { count: 0, fromRight, spots: [] };
     }
-    const tag = { count: 1, fromRight, inside };
-    crowds.push({ tag, covers: [at, b] });
+    const tag: DrawingTag = { count: 1, fromRight, spots: [at] };
+    crowds.push({ tag, covers: [at, b], drawings: [b] });
     return tag;
   });
+  for (const { tag, drawings } of crowds) {
+    const [first] = drawings;
+    const [at] = tag.spots;
+    const left = Math.min(...drawings.map((d) => d.left));
+    const right = Math.max(...drawings.map((d) => d.left + d.width));
+    const bottom = Math.max(...drawings.map((d) => d.top + d.height));
+    const inside = { ...at, top: first.top };
+    const inView = (s: Box) => s.left >= view.left && s.left + s.width <= view.left + view.width && s.top >= view.top && s.top + s.height <= view.top + view.height;
+    const free = (s: Box) => inView(s) && !boxes.some((x) => over(s, x));
+    const farEdge = { ...at, left: right - room.width };
+    const around = [
+      at,
+      { ...at, top: bottom },
+      { ...farEdge, top: bottom },
+      { ...at, left: right, top: first.top },
+      { ...at, left: left - room.width, top: first.top },
+      farEdge,
+      ...[1, 2].flatMap((up) => [at, farEdge, { ...farEdge, left: farEdge.left + room.width / 4 }].map((s) => ({ ...s, top: at.top - room.height * up }))),
+    ].filter(free);
+    tag.spots = [...around, inside];
+  }
+  return tags;
+}
+
+const DARK = 150; // a pixel this dark or darker is ink, not paper or a light tint
+
+/** How much print there is in one part of a drawn page, 0 to 1. */
+export function inkIn(c: HTMLCanvasElement, b: Box): number {
+  const x = Math.max(0, Math.floor((b.left / 100) * c.width));
+  const y = Math.max(0, Math.floor((b.top / 100) * c.height));
+  const w = Math.min(c.width - x, Math.ceil((b.width / 100) * c.width));
+  const h = Math.min(c.height - y, Math.ceil((b.height / 100) * c.height));
+  const ctx = w > 0 && h > 0 ? c.getContext("2d") : null;
+  if (!ctx) return 0;
+  const { data } = ctx.getImageData(x, y, w, h);
+  let dark = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 127 && (data[i] + data[i + 1] + data[i + 2]) / 3 < DARK) dark++;
+  return dark / (w * h);
+}
+
+const CLEAR = 0.001; // a speck or the tip of a letter does not count
+/** The first spot with no print under it, or else the one that hides the least. */
+export function clearest(ink: number[]): number {
+  const least = Math.min(...ink);
+  return Math.max(0, ink.findIndex((n) => n <= Math.max(least, CLEAR)));
 }
