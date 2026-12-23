@@ -318,6 +318,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             return [f"the word {w.text!r} before the math may be part of the sum"]
         if low in NOT_BEFORE and not value or low == "opposite" or related and counted and low in NUMBER_WORDS:
             return [f"the word {w.text!r} before the math may be part of the sum"]
+        if k == 0 and low in NUMBER_WORDS and len(items) > 1 and (start["t"] in ("id", "sub", "sup") or start.get("v") == "("):
+            return [f"the number word {w.text!r} stands before the math and may multiply it"]      # "five q + 84"
         if k == 0 and related and counted and len(low) > 1 and len(low) < 12 and low not in SAFE_BEFORE and not w.text[0].isupper():
             return [f"I do not know if the word {w.text!r} before the math belongs to it"]
         if low in NEW and (value and low not in ("and", "to") or low not in ("and", "for", "to", "in", "at") + (("with",) if counted else ())):
@@ -409,6 +411,8 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
                 break                                      # "= 220 times the normal dose" says how big it is
             if low in OPS_ALWAYS or joined and (low in OPS_AFTER and not (low == "by" and near and after.text.endswith("ing")) or place):
                 return [f"the word {w.text!r} after the math may be part of the sum"]
+            if low == "all" and near and after.text.lower() in OPS_ALWAYS:
+                return ["the words after the math do something to all of it"]                        # "q + 84 all squared"
             if low == "to" and [x.text.lower() for x in right[1:2]] == ["the"] and any(x.text.lower() == "power" for x in right[2:5]):
                 return ["a power in words stands after the math"]
             if related and low not in SAFE_AFTER and not w.text[0].isupper() and len(low) < 12 and not low.startswith("our"):
