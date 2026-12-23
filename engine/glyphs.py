@@ -534,13 +534,14 @@ class _Walker:
                     self._cover(ink_box, gs, part=True)
             self.ink_boxes.append(ink_box)
             tm_ctm = mul(tm, gs.ctm)
-            eff_size = abs(size) * (tm_ctm[2] ** 2 + tm_ctm[3] ** 2) ** 0.5
+            # x * x and sqrt, never **: powers differ in the last bit between the browser and the desktop
+            eff_size = abs(size) * math.sqrt(tm_ctm[2] * tm_ctm[2] + tm_ctm[3] * tm_ctm[3])
             origin = apply(trm, 0, 0)
             end = apply(trm, gc.width, 0)
             self.out.glyphs.append(Glyph(
                 i=self.glyph_count, ch=gc.ch, code=gc.code, bbox=box, size=eff_size,
                 font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
-                advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
+                advance=math.sqrt((end[0] - origin[0]) * (end[0] - origin[0]) + (end[1] - origin[1]) * (end[1] - origin[1])),
                 op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
                 visible=shows,
                 tight=gc.box is not None,
@@ -585,7 +586,7 @@ class _Walker:
         stroked = op in (b"S", b"s", b"B", b"B*", b"b", b"b*")
         filled = op not in (b"S", b"s")
         x0, y0, x1, y1 = _bbox(points)
-        scale = (abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2])) ** 0.5
+        scale = math.sqrt(abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2]))
         pen = gs.line_width * scale if stroked else 0.0
         if stroked:
             x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2

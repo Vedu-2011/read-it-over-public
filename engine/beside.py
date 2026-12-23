@@ -144,9 +144,15 @@ def _rows(tree: dict):
 
 # ------------------------------------------------------------------ the printed line
 
+def _usual(levels: list[float]) -> float:
+    """The level most letters stand on; the first one when two are equally common. Never the first of a set: the order inside a set
+    is not the same in the browser (32-bit Python) and on a desktop, and the two must read a page the same way."""
+    return max(levels, key=levels.count)
+
+
 def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] | None:
     """The printed line of this part of the math as words, and where the math starts and ends in it."""
-    from .rules import Box, vbox
+    from .rules import RADICAL, Box, vbox
     ids = [i for i in glyph_ids(part) if (page.glyphs[i].ch or "").strip()]
     if not ids:
         return None
@@ -154,8 +160,9 @@ def _line(page: PageContent, part: dict) -> tuple[list[Word], int, int, float] |
     bar = next((n["bar"] for n in ([part] if part["t"] != "row" else part["c"]) if n["t"] == "frac" and n["bar"]), None)
     beside_bar = {i for n in _items(part) if n["t"] not in ("frac", "mixed", "root") for i in glyph_ids(n)}
     on = [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size and i in beside_bar] or \
+         [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size and page.glyphs[i].ch != RADICAL] or \
          [page.glyphs[i].origin[1] for i in ids if page.glyphs[i].size >= 0.9 * size]
-    level = max(set(on), key=on.count)
+    level = _usual(on)
     if bar and not any(n["t"] in ("num", "id", "op", "text") and n.get("g") for n in ([part] if part["t"] != "row" else part["c"])):
         level = (bar[1] + bar[3]) / 2 - 0.25 * size           # only a stacked fraction: the text beside it is level with its bar
     own = set(ids)
@@ -466,7 +473,7 @@ def _short_lines(page: PageContent, part: dict, size: float) -> list[str]:
     levels = [g.origin[1] for g in marks if g.size >= 0.9 * size]
     if not levels:
         return []
-    level = max(set(levels), key=levels.count)
+    level = _usual(levels)
     x0, x1 = min(vbox(g).x0 for g in marks), max(vbox(g).x1 for g in marks)
     for k, ln in enumerate(page.lines):
         if k not in used and x0 < (ln.bbox[0] + ln.bbox[2]) / 2 < x1 and _bare(page, ln, level, size):

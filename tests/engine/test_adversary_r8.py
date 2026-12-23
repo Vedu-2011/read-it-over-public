@@ -119,3 +119,15 @@ def test_two_fractions_with_and_between_them_are_two_answers():
     # The demo file lost four answers ("A  2/4 and 6/8") to the rule for "5 and 1/2", and no check saw it.
     assert ok(line("A   ", ("frac", "2", "4"), " and ", ("frac", "6", "8"))) == ["two fourths", "six eighths"]
     assert "one half" not in ok(line("5 and ", ("frac", "1", "2")))
+
+
+def test_same_choice_in_the_browser_and_on_a_desktop():
+    """A tie between two writing levels goes to the first letter, never to the order inside a set: that order is different in
+    the browser's 32-bit Python, and one algebra book was read differently there."""
+    import re
+    from pathlib import Path
+
+    from engine.beside import _usual
+    assert _usual([5.0, 3.0]) == 5.0 and _usual([3.0, 5.0]) == 3.0 and _usual([3.0, 5.0, 5.0]) == 5.0
+    for f in Path(__file__).parents[2].joinpath("engine").glob("*.py"):
+        assert not re.search(r"(max|min)\(set\([^()]*\), *key=|next\(iter\(set\(", f.read_text()), f.name

@@ -10,6 +10,7 @@ Each one only makes the reader unsure of a letter; none of them changes what is 
 """
 from __future__ import annotations
 
+import math
 import numpy as np
 
 from . import ink
@@ -89,4 +90,4 @@ def _clipped_length(a, b, box: Box) -> float:
             t1 = min(t1, t)
         if t0 > t1:
             return 0.0
-    return (t1 - t0) * (dx * dx + dy * dy) ** 0.5
+    return (t1 - t0) * math.sqrt(dx * dx + dy * dy)
