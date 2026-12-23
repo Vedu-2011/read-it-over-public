@@ -17,13 +17,13 @@ Before = the engine at the end of job 040 (saved in `before-050/`). After = this
 
 | | Before | After |
 |---|---:|---:|
-| Found | 111: 55% (34% to 74%) | 162: 81% (72% to 89%) |
-| Right, exact words | 45: 22% (10% to 37%) | 106: 53% (36% to 70%) |
-| Right, wording allowed | 58: 29% (16% to 44%) | 152: 76% (68% to 83%) |
-| Wrong but status ok, all | 18: 9% (3% to 17%) | 50: 25% (10% to 40%) |
+| Found | 111: 55% (34% to 74%) | 166: 83% (74% to 90%) |
+| Right, exact words | 45: 22% (10% to 37%) | 109: 54% (38% to 71%) |
+| Right, wording allowed | 58: 29% (16% to 44%) | 156: 78% (70% to 85%) |
+| Wrong but status ok, all | 18: 9% (3% to 17%) | 51: 25% (10% to 41%) |
 | Wrong but status ok, not wording | 5: 2% (0% to 5%) | 4: 2% (0% to 5%) |
 | Can't tell | 48: 24% (11% to 36%) | 6: 3% (1% to 6%) |
-| Missed | 90 | 39 |
+| Missed | 90 | 35 |
 
 | After step | Right, wording allowed | Can't tell | Missed | Wrong ok, not wording |
 |---|---:|---:|---:|---:|
@@ -43,22 +43,22 @@ Each cell is a share of all labelled expressions, with the document-grouped 95% 
 
 | | Engine, rules (the app's default) | Engine, trained model |
 |---|---:|---:|
-| Found (a reading sits on the label) | 81% (72% to 89%) | 81% (72% to 89%) |
-| Right, exact words after the scorer's normaliser | 53% (36% to 70%) | 25% (14% to 39%) |
-| Right, also allowing wording-only differences (see below) | 76% (68% to 83%) | 47% (28% to 64%) |
-| Wrong but status ok, all | 25% (10% to 40%) | 22% (6% to 39%) |
+| Found (a reading sits on the label) | 83% (74% to 90%) | 83% (74% to 90%) |
+| Right, exact words after the scorer's normaliser | 54% (38% to 71%) | 27% (15% to 40%) |
+| Right, also allowing wording-only differences (see below) | 78% (70% to 85%) | 49% (29% to 67%) |
+| Wrong but status ok, all | 25% (10% to 41%) | 23% (6% to 39%) |
 | Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 0% (0% to 1%) |
 | Can't tell | 3% (1% to 6%) | 33% (14% to 56%) |
-| Right, share of the ones it answered | 68% (49% to 87%) | 53% (32% to 83%) |
-| Counts: found / right / wrong ok / can't tell / missed | 162 / 106 / 50 / 6 / 39 | 162 / 51 / 45 / 66 / 39 |
+| Right, share of the ones it answered | 68% (49% to 87%) | 54% (33% to 83%) |
+| Counts: found / right / wrong ok / can't tell / missed | 166 / 109 / 51 / 6 / 35 | 166 / 54 / 46 / 66 / 35 |
 | Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 95 / 18 | 0 / 95 / 18 |
 
 The official scorer (`bench.score.score`, same seed) on the same readings:
 
 | | accuracy on answered | coverage | wrong with confidence at least 0.9 |
 |---|---:|---:|---:|
-| Engine, rules (the app's default) | 68% (49% to 87%) | 78% (69% to 86%) | 50 |
-| Engine, trained model | 53% (32% to 83%) | 48% (29% to 65%) | 45 |
+| Engine, rules (the app's default) | 68% (49% to 87%) | 80% (71% to 88%) | 51 |
+| Engine, trained model | 54% (33% to 83%) | 50% (29% to 68%) | 46 |
 
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
 "Elsewhere" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) or real false alarms; I did not sort all of them by eye.
@@ -74,12 +74,12 @@ The scorer counts 4 real errors with status ok. I looked at the page picture for
 
 Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the counts are made by the script.
 
-**Still missed: 39**
+**Still missed: 35**
 
 | Cause | Count | What I do about it |
 |---|---:|---|
 | The label's box sits above or beside the math, or is much wider than it. The app reads the same math on that page with status ok, but the boxes overlap by less than half | 14 | not an engine problem; labels left as they are |
-| Short pieces inside a sentence, a table or a note ("st", "0.5r", "53m", "× 2") | 9 | could be found with more finder training; left out so plain words are not taken for math |
+| Short pieces inside a sentence, a table or a note ("st", "0.5r", "53m", "× 2") | 5 | whole expressions with a sign or a bracket are read since job 060; these are single terms or cut pieces, left out so plain words are not taken for math |
 | A lone percent ("98%") | 6 | left as text on purpose; a screen reader already says it |
 | Math that starts on one line of a sentence and ends on the next | 4 | can't be proven whole, so it is never said |
 | A drawn line with 50 under it and nothing on top | 3 | can't be fixed: nothing in the file says the line is a fraction bar |
@@ -101,9 +101,9 @@ Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the coun
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | amsi-decimals | AMSI TIMES project | InDesign | 2 | 10 | 9 | 7 | 7 | 0 | 2 | 1 |
 | amsi-fractions | AMSI TIMES project | InDesign | 2 | 6 | 6 | 6 | 6 | 0 | 0 | 0 |
-| amsi-lineq | AMSI TIMES project | InDesign | 3 | 13 | 11 | 8 | 9 | 0 | 2 | 2 |
+| amsi-lineq | AMSI TIMES project | InDesign | 3 | 13 | 12 | 9 | 10 | 0 | 2 | 1 |
 | amsi-percent | AMSI TIMES project | InDesign | 3 | 24 | 21 | 18 | 20 | 0 | 1 | 3 |
-| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 21 | 8 | 21 | 0 | 0 | 8 |
+| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 24 | 10 | 24 | 0 | 0 | 5 |
 | sis-em1 | US Census Bureau Statistics in Schools | InDesign | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sis-em7 | US Census Bureau Statistics in Schools | InDesign | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | sis-hm4 | US Census Bureau Statistics in Schools | InDesign | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -217,6 +217,7 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | rules | wallace-algebra | 450 | p450-e13 | equation | y plus three equals one fifth times open parenthesis x plus five close parenthesis | y plus three equals one over five open parenthesis x plus five close parenthesis | 0.9 | yes |
 | rules | wallace-algebra | 450 | p450-e14 | equation | y plus four equals negative two thirds times open parenthesis x plus one close parenthesis | y plus four equals minus two over three open parenthesis x plus one close parenthesis | 0.9 | yes |
 | rules | wallace-algebra | 450 | p450-e15 | equation | y minus four equals negative five fourths times open parenthesis x plus one close parenthesis | y minus four equals minus five over four open parenthesis x plus one close parenthesis | 0.9 | yes |
+| rules | orcca-p1 | 74 | p74-e2 | other | three times open parenthesis five n close parenthesis | three open parenthesis five n close parenthesis | 0.9 | yes |
 | rules | orcca-p1 | 74 | p74-e5 | other | three times open parenthesis r plus seven close parenthesis | three open parenthesis r plus seven close parenthesis | 0.9 | yes |
 | rules | orcca-p1 | 74 | p74-e7 | equation | three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n | three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n | 0.9 | yes |
 | rules | orcca-p1 | 74 | p74-e8 | equation | three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n equals fifteen n | three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n equals fifteen n | 0.9 | yes |
@@ -262,6 +263,7 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | model | wallace-algebra | 450 | p450-e13 | equation | y plus three equals one fifth times open parenthesis x plus five close parenthesis | y plus three equals one over five open parenthesis x plus five close parenthesis | 0.9906 | yes |
 | model | wallace-algebra | 450 | p450-e14 | equation | y plus four equals negative two thirds times open parenthesis x plus one close parenthesis | y plus four equals minus two over three open parenthesis x plus one close parenthesis | 0.9916 | yes |
 | model | wallace-algebra | 450 | p450-e15 | equation | y minus four equals negative five fourths times open parenthesis x plus one close parenthesis | y minus four equals minus five over four open parenthesis x plus one close parenthesis | 0.9915 | yes |
+| model | orcca-p1 | 74 | p74-e2 | other | three times open parenthesis five n close parenthesis | three open parenthesis five n close parenthesis | 0.9978 | yes |
 | model | orcca-p1 | 74 | p74-e5 | other | three times open parenthesis r plus seven close parenthesis | three open parenthesis r plus seven close parenthesis | 0.9748 | yes |
 | model | orcca-p1 | 74 | p74-e7 | equation | three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n | three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n | 0.9849 | yes |
 | model | orcca-p1 | 74 | p74-e8 | equation | three times open parenthesis five n close parenthesis equals open parenthesis three times five close parenthesis n equals fifteen n | three open parenthesis five n close parenthesis equals open parenthesis three multiplied by five close parenthesis n equals fifteen n | 0.9849 | yes |
