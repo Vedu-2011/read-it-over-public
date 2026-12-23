@@ -1,0 +1,24 @@
+{
+ "state": "NJ",
+ "checked": "2026-12-23",
+ "pages_seen": [],
+ "note": "New Jersey's pages could not be read under the rules.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.nj.gov returned a bot check page; nj.mypearsonsupport.com robots.txt could not be read; nj.portal.cambiumast.com is disallowed by robots.txt."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.nj.gov returned a bot check page; nj.mypearsonsupport.com robots.txt could not be read; nj.portal.cambiumast.com is disallowed by robots.txt."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.nj.gov returned a bot check page; nj.mypearsonsupport.com robots.txt could not be read; nj.portal.cambiumast.com is disallowed by robots.txt."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.nj.gov returned a bot check page; nj.mypearsonsupport.com robots.txt could not be read; nj.portal.cambiumast.com is disallowed by robots.txt."
+  }
+ }
+}

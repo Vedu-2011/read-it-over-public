@@ -1,0 +1,28 @@
+{
+ "state": "AZ",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.azed.gov/assessment/aasa",
+  "https://az-support.mypearsonsupport.com/aasa/",
+  "https://az.pearsonaccessnext.com/"
+ ],
+ "note": "The state site and the Pearson support site refuse robots.txt, so nothing could be read.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.azed.gov and az-support.mypearsonsupport.com both gave HTTP 403 on robots.txt; az.pearsonaccessnext.com ended in too many redirects."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.azed.gov and az-support.mypearsonsupport.com both gave HTTP 403 on robots.txt; az.pearsonaccessnext.com ended in too many redirects."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.azed.gov and az-support.mypearsonsupport.com both gave HTTP 403 on robots.txt; az.pearsonaccessnext.com ended in too many redirects."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.azed.gov and az-support.mypearsonsupport.com both gave HTTP 403 on robots.txt; az.pearsonaccessnext.com ended in too many redirects."
+  }
+ }
+}

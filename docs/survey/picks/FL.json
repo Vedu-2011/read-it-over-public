@@ -1,0 +1,27 @@
+{
+ "state": "FL",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://flfast.org/resources/sample-test-materials/fast-paper-based-sample-test-materials",
+  "https://www.fldoe.org/accountability/assessments/k-12-student-assessment/best/"
+ ],
+ "note": "Sample test materials are on flfast.org, which disallows all crawling; the department site answered HTTP 403.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "flfast.org robots.txt disallows everything; www.fldoe.org gave HTTP 403."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "flfast.org robots.txt disallows everything; www.fldoe.org gave HTTP 403."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "flfast.org robots.txt disallows everything; www.fldoe.org gave HTTP 403."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "flfast.org robots.txt disallows everything; www.fldoe.org gave HTTP 403."
+  }
+ }
+}

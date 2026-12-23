@@ -1,0 +1,24 @@
+{
+ "state": "MS",
+ "checked": "2026-12-23",
+ "pages_seen": [],
+ "note": "Mississippi's education department site could not be read under the rules.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.mdek12.org robots.txt gave HTTP 403; searches found no state-linked vendor site with math test PDFs."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.mdek12.org robots.txt gave HTTP 403; searches found no state-linked vendor site with math test PDFs."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.mdek12.org robots.txt gave HTTP 403; searches found no state-linked vendor site with math test PDFs."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.mdek12.org robots.txt gave HTTP 403; searches found no state-linked vendor site with math test PDFs."
+  }
+ }
+}

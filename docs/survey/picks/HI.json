@@ -1,0 +1,27 @@
+{
+ "state": "HI",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://hawaiipublicschools.org/academics/types-of-testing/",
+  "https://smarterbalanced.alohahsap.org/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  }
+ }
+}

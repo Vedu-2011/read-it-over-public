@@ -1,0 +1,28 @@
+{
+ "state": "SD",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://doe.sd.gov/Assessment/",
+  "https://doe.sd.gov/assessment/SD-assessments.aspx",
+  "https://sd.portal.cambiumast.com/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt"
+  }
+ }
+}

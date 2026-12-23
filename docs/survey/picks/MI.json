@@ -1,0 +1,38 @@
+{
+ "state": "MI",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.michigan.gov/mde/services/student-assessment/m-step/content-specific-information/paper-pencil-sample-item-sets"
+ ],
+ "note": "Michigan posts paper/pencil math sample item sets for grades 3-7 only.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2019",
+   "title": "Grade 3 Math Sample",
+   "kind": "sample_items",
+   "linked_from": "https://www.michigan.gov/mde/services/student-assessment/m-step/content-specific-information/paper-pencil-sample-item-sets",
+   "pdf_url": "https://www.michigan.gov/mde/-/media/Project/Websites/mde/Year/2019/02/07/Mathematics_PaperPencil_Sample_Item_SetGrade_3.pdf?rev=bfe4de841e5748dbbf5065014efa3936&hash=8F579F835DB5EE3F4182DC34CD3C5369",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2019",
+   "title": "Grade 5 Math Sample",
+   "kind": "sample_items",
+   "linked_from": "https://www.michigan.gov/mde/services/student-assessment/m-step/content-specific-information/paper-pencil-sample-item-sets",
+   "pdf_url": "https://www.michigan.gov/mde/-/media/Project/Websites/mde/Year/2019/02/07/Mathematics_PaperPencil_Sample_Item_SetGrade_5.pdf?rev=af3128885f6b489d845de376f33f17fd&hash=34AC562BF78D4354D3F8A53D8452ED2B",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "no_pdf_found",
+   "reason": "Sample item page lists math samples for grades 3-7 only; search results say grade 8 math is the PSAT 8/9, a College Board test."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "Sample item page lists no high school math; Michigan's high school math test is a College Board test (SAT), which is not counted."
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "state": "VA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.doe.virginia.gov/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "HTTP 403 on www.doe.virginia.gov"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "HTTP 403 on www.doe.virginia.gov"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "HTTP 403 on www.doe.virginia.gov"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "HTTP 403 on www.doe.virginia.gov"
+  }
+ }
+}

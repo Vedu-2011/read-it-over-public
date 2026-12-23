@@ -1,0 +1,27 @@
+{
+ "state": "KY",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.education.ky.gov/AA/items",
+  "https://ky.mypearsonsupport.com/released-items/"
+ ],
+ "note": "The state page posts released items as PDFs for the alternate assessment only; the general KSA released items are on Pearson's Kentucky portal, which refuses robots.txt.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "ky.mypearsonsupport.com gave HTTP 403 on robots.txt; education.ky.gov lists only alternate assessment math items."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "ky.mypearsonsupport.com gave HTTP 403 on robots.txt; education.ky.gov lists only alternate assessment math items."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "ky.mypearsonsupport.com gave HTTP 403 on robots.txt; education.ky.gov lists only alternate assessment math items."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "ky.mypearsonsupport.com gave HTTP 403 on robots.txt; education.ky.gov lists only alternate assessment math items."
+  }
+ }
+}

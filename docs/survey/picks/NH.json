@@ -1,0 +1,24 @@
+{
+ "state": "NH",
+ "checked": "2026-12-23",
+ "pages_seen": [],
+ "note": "New Hampshire's pages could not be read under the rules.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.education.nh.gov gave HTTP 403; nh.portal.cambiumast.com robots.txt disallows all crawlers."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.education.nh.gov gave HTTP 403; nh.portal.cambiumast.com robots.txt disallows all crawlers."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.education.nh.gov gave HTTP 403; nh.portal.cambiumast.com robots.txt disallows all crawlers."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.education.nh.gov gave HTTP 403; nh.portal.cambiumast.com robots.txt disallows all crawlers."
+  }
+ }
+}

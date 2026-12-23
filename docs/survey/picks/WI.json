@@ -1,0 +1,45 @@
+{
+ "state": "WI",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://dpi.wi.gov/assessment/forward/sample-items"
+ ],
+ "note": "Wisconsin posts a PDF version of the Forward Exam math practice test for each of grades 3-8.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Mathematics Grade 3",
+   "kind": "practice_test",
+   "linked_from": "https://dpi.wi.gov/assessment/forward/sample-items",
+   "pdf_url": "https://dpi.wi.gov/media/27011/download?inline",
+   "other_versions": "Online practice test, plus accessible online versions (Spanish stacked translation, VSL, masking, color choice).",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Mathematics Grade 5",
+   "kind": "practice_test",
+   "linked_from": "https://dpi.wi.gov/assessment/forward/sample-items",
+   "pdf_url": "https://dpi.wi.gov/media/27013/download?inline",
+   "other_versions": "Online practice test, plus accessible online versions (Spanish stacked translation, VSL, masking, color choice).",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Mathematics Grade 8",
+   "kind": "practice_test",
+   "linked_from": "https://dpi.wi.gov/assessment/forward/sample-items",
+   "pdf_url": "https://dpi.wi.gov/media/27016/download?inline",
+   "other_versions": "Online practice test, plus accessible online versions (Spanish stacked translation, VSL, masking, color choice).",
+   "runner_up": "",
+   "note": "The page links to /media/27016, which is a viewer page. The file itself is at the same address plus /download?inline, as for grades 3 and 5."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The Forward Exam math practice tests stop at grade 8; high school uses ACT-family tests."
+  }
+ }
+}

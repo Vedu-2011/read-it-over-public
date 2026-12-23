@@ -1,0 +1,50 @@
+{
+ "state": "WA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://ospi.k12.wa.us/student-success/testing/state-testing/washington-state-smarter-balanced-assessment-consortium/mathematics-assessment"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2018",
+   "title": "Math Grades 3-5 Student Sample Test Booklet",
+   "kind": "practice_test",
+   "linked_from": "https://ospi.k12.wa.us/student-success/testing/state-testing/washington-state-smarter-balanced-assessment-consortium/mathematics-assessment",
+   "pdf_url": "https://ospi.k12.wa.us/sites/default/files/2022-12/mathgrades3-5studentsampletestbooklet2018.pdf",
+   "other_versions": "Teacher companion booklets linked beside it. The state's tests are given online.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2018",
+   "title": "Math Grades 3-5 Student Sample Test Booklet",
+   "kind": "practice_test",
+   "linked_from": "https://ospi.k12.wa.us/student-success/testing/state-testing/washington-state-smarter-balanced-assessment-consortium/mathematics-assessment",
+   "pdf_url": "https://ospi.k12.wa.us/sites/default/files/2022-12/mathgrades3-5studentsampletestbooklet2018.pdf",
+   "other_versions": "Teacher companion booklets linked beside it. The state's tests are given online.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2018",
+   "title": "Math Grades 6-8 Student Sample Test Booklet",
+   "kind": "practice_test",
+   "linked_from": "https://ospi.k12.wa.us/student-success/testing/state-testing/washington-state-smarter-balanced-assessment-consortium/mathematics-assessment",
+   "pdf_url": "https://ospi.k12.wa.us/sites/default/files/2022-12/mathgrades6-8studentsampletestbooklet2018.pdf",
+   "other_versions": "Teacher companion booklets linked beside it. The state's tests are given online.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2018",
+   "title": "Math High School Student Sample Test Booklet",
+   "kind": "practice_test",
+   "linked_from": "https://ospi.k12.wa.us/student-success/testing/state-testing/washington-state-smarter-balanced-assessment-consortium/mathematics-assessment",
+   "pdf_url": "https://ospi.k12.wa.us/sites/default/files/2022-12/mathhighschoolstudentsampletestbooklet2018.pdf",
+   "other_versions": "Teacher companion booklets linked beside it. The state's tests are given online.",
+   "runner_up": ""
+  }
+ }
+}
