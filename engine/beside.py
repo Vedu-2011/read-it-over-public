@@ -318,7 +318,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             and (loose := _gap(page, items[0], items[1])) is not None and loose >= 0.4 * size:
         return ["the math starts with a loose minus sign and a number stands before it"]
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text == "." and second is not None and \
-            second.text.lower() in SHORT_UNITS and left[0].x0 - second.x1 <= TOUCH * size:
+            second.text.lower() in SHORT_UNITS and left[0].x0 - second.x1 <= TOUCH * size and \
+            (len(second.text) > 1 or len(left) > 2 and left[2].kind == "num" and not left[2].text):      # "2c. -3 + 8": a label
         return ["the math starts with a minus sign and a unit stands before it"]           # "5/8 in. - 1/8 in."
     if start.get("v") in MINUS and start["t"] == "op" and len(items) > 1 and away <= NEXT and left[0].text.lower() in SHORT_UNITS and \
             second is not None and second.kind == "num" and left[0].x0 - second.x1 <= NEXT * size:
@@ -358,7 +359,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             left[0].x0 - second.x1 <= NEXT * size and (left[0].text.lower() == "of" and does_something(second.text) or
                                                        left[0].text.lower() in ("over", "choose") and (second.kind == "num" or len(second.text) == 1)):
         return ["the words before the math do something to it"]                            # "log of x + 5", "x over 2 + 3", "n choose 2 + 1"
-    if len(items) > 1 and (_times_before(left, edge, size) or left[0].text.lower() in WHOLE and any(w.text.lower() in WHOLE for w in left[1:8])):
+    if len(items) > 1 and (_times_before(left, edge, size) or left[0].text.lower() in WHOLE and
+                           {w.text.lower() for w in left[1:8]} & WHOLE and "of" in [w.text.lower() for w in left[1:8]]):
         return ["the words before the math multiply all of it"]                            # "3 times the sum x + 5"
     if left[0].text == "{" and away <= NEXT:
         return ["a brace stands before the math, so this may be a set"]
@@ -401,11 +403,13 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
 
 
 def _times_before(left: list[Word], edge: float, size: float) -> bool:
+    colon = False
     for w in left[:WALK]:
         if edge - w.x1 > NEXT * size or w.kind != "word" and w.text != ":":
             return False
-        if w.text.lower() in ("times", "multiplied", "twice", "thrice", "double", "triple", "half"):
+        if w.text.lower() in ("times", "multiplied") or not colon and w.text.lower() in ("twice", "thrice", "double", "triple", "half"):
             return True
+        colon = colon or w.text == ":"                     # "Double facts: 6 + 6"
         edge = w.x0
     return False
 
@@ -488,6 +492,10 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
         return ["a dot stands after the math with the same room on both sides; it may be a times sign"]
     if first.text == "a" and away <= NEXT and (related or second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
         return ["the letter a after the math may belong to it"]                                           # "F = m a"
+    if end["t"] in ("frac", "mixed") and first.kind == "word" and len(first.text) == 1 and first.text not in "Ia" and away <= NEXT and not (
+            second is not None and second.text in (".", ")") and second.x0 - first.x1 <= TOUCH * size and len(right) > 2 and
+            (right[2].kind != "word" or second.text == ")")):                                       # "1/4   c. 1/2" is the next answer to pick
+        return [f"the letter {first.text!r} after the fraction may belong to it"]                       # "5/8 x + 1/8 x"
     if first.text in DOTS and away <= NEXT and second is not None and second.kind in ("num", "word") and second.x0 - first.x1 <= NEXT * size:
         return ["a dot stands after the math; it may be a times sign"]
     if first.text in MINUS and second is not None and TOUCH < away <= SIGN_AWAY and TOUCH * size < second.x0 - first.x1 <= SIGN_AWAY * size \

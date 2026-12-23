@@ -313,3 +313,24 @@ def test_words_that_multiply_the_sum(text):
                                         ("Solve 3 + 5 = 8", "three plus five equals eight")])
 def test_words_that_only_ask(text, says):
     assert page((text, 72, 640, 12)) == [says]
+
+
+@pytest.mark.parametrize("letter", ["x", "m", "n", "k", "a"])
+def test_a_letter_after_the_last_fraction_is_not_dropped(letter):
+    for parts in ((("5", "8"), f" {letter} + ", ("1", "8"), f" {letter}"), ("3 + ", ("1", "8"), f" {letter}"), ("3 + ", ("1", "8"), f" {letter}. Find it.")):
+        assert [s for s in in_line(*parts) if not s.endswith(letter)] == []
+
+
+@pytest.mark.parametrize("text", ["2c. \u22123 + 8 = 5", "Double facts: \u22123 + 8 = 5", "Second half: \u22123 + 8 = 5"])
+def test_labels_and_headings_are_no_units_and_no_words_that_multiply(text):
+    assert page((text, 72, 640, 12)) == ["minus three plus eight equals five"]
+
+
+def test_the_next_answer_to_pick_is_no_letter_of_the_fraction():
+    assert in_line("3 \u00d7 ", ("1", "8"), "  c. 4 \u00d7 ", ("1", "8")) == ["three multiplied by one eighth", "four multiplied by one eighth"]
+
+
+@pytest.mark.parametrize("parts, says", [(("10", ("0",), " \u00d7 7 = 7"), "ten to the power of zero multiplied by seven equals seven"),
+                                         (("5 \u00f7 10", ("0",), " = 5"), "five divided by ten to the power of zero equals five")])
+def test_ten_to_the_power_of_zero_beside_a_times_sign(parts, says):
+    assert raised(*parts) == [says]

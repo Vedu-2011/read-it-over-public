@@ -14,7 +14,7 @@ from .glyphs import PageContent
 from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
-TIMES = {"\u00d7", "\u00b7", "\u22c5"}
+TIMES = {"\u00d7", "\u00b7", "\u22c5", "*"}
 SMALLER = 0.93        # ... when it is at most this large next to the math
 OFF_LINE = 0.12       # ... and stands at least this far off the writing line, em
 FAR_SIDE = 0.7        # the other half of a bigger fraction stands at most this far from its bar, em
@@ -252,7 +252,8 @@ def _raised_marks(items: list[dict]) -> list[str]:
         base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
         if before.get("v") == "$":
             return ["small raised numbers after an amount of money may be cents"]
-        power = base == "10" and (tens or before.get("v") in TIMES or len(items) == 1)     # "10^3 + 10^0", "7 x 10^0"
+        power = base == "10" and (tens or len(items) == 1 or before.get("v") in TIMES | {"\u00f7"} or bool(after) and (       # "10^3 + 10^0"
+            after[0].get("v") in TIMES | {"\u00f7"} or [x.get("v") for x in after] == ["=", BLANK]))                      # "7 x 10^0", "10^0 = __"
         if e == "0" and len(base) > 1 and not power and [x.get("v") for x in after] != ["=", "1"] and \
                 [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
             return ["a raised zero may be the sign for degrees"]
