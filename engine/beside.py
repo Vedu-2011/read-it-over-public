@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from .answers import blank_lines
-from .around import does_something, not_a_subtraction, signs_beside
+from .around import does_something, leftmost, not_a_subtraction, signs_beside, times_dot
 from .glyphs import PageContent
 from .units import KNOWN
 from .tree import BLANK, children, glyph_ids, printed_lines
@@ -82,6 +82,7 @@ COLUMN_WIDE, COLUMN_TALL = 9.0, 4.0      # the line under a column of fractions 
 BRACE_PARTS = set("\u23a7\u23a8\u23a9\u23aa\uf8f1\uf8f2\uf8f3\uf8f4")
 SPLIT = 0.45          # "45 000": two groups of digits this close may be one number, em
 DIGITS_APART = 0.24   # some fonts stand the digits of one number this far apart, em
+ROOM_FOR_SIGN = 2.5   # "5      3 = 8": a gap up to this wide between two numbers may be room for a sign, em
 SHORT_LINE = 1.25     # a drawn line shorter than this (em) stands for a missing digit or sign
 # The end of a line that must go on in the next one, and the start of a line that goes on from the one above.
 GOES_ON = {"than", "times", "by", "plus", "minus", "over", "negative", "twice", "divided", "multiplied"}
@@ -260,16 +261,19 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
         return strange
     if left[0].kind == "word" and does_something(left[0].text) and away <= NEXT:
         return [f"{left[0].text!r} stands before the math and does something to it"]
+    if times_dot(left[0], away, second, (left[0].x0 - second.x1) / size if second else 0):
+        return ["a dot stands before the math with the same room on both sides; it may be a times sign"]
     if left[0].text in DOTS and second is not None and away <= NEXT and left[0].x0 - second.x1 <= NEXT * size and \
             (second.kind == "num" or second.kind == "word" and len(second.text) == 1 or second.text == ")"):
         return ["a dot stands before the math; it may be a times sign"]
-    if left[0].kind == "num" and start["t"] in ("num", "mixed") and away <= SPLIT or left[0].text in (".", ",") and second is not None and \
-            second.kind == "num" and start["t"] == "num" and away <= DIGITS_APART and left[0].x0 - second.x1 <= DIGITS_APART * size:
+    lead = leftmost(start)["t"]                            # the 5 of "3.5 squared" is the end of a longer number too
+    if left[0].kind == "num" and lead in ("num", "mixed") and away <= SPLIT or left[0].text in (".", ",") and second is not None and \
+            second.kind == "num" and lead == "num" and _one_number(left[0].x0 - second.x1, away * size, size):
         return ["more digits stand right before the first number"]
     if left[0].text == "," and away <= 0.5 and second is not None and second.kind == "word" and len(second.text) == 1 and related and start["t"] in ("id", "sub") \
             and left[0].x0 - second.x1 <= NEXT * size and not (len(left) > 2 and (left[2].text in JOINING | MINUS or left[2].kind == "num")):
         return ["the math is about more letters than the last one"]                         # "x, y > 5"
-    if left[0].text == ELLIPSIS and away <= NEXT:
+    if away <= NEXT and (left[0].text == ELLIPSIS or 2 <= _dots_in_a_row(left, size) <= 3):
         return ["dots stand right before the math, so something may be left out"]
     if left[0].text in JOINING and away <= (EQUALS_AWAY if left[0].text in RELATIONS else SIGN_AWAY):
         return [f"the sign {left[0].text!r} stands before the math, so this may be only its last part"]
@@ -277,6 +281,8 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             (second.kind in ("num", "blank") or second.text in (")", "]") or second.kind == "word" and len(second.text) == 1) and \
             not (len(left) > 2 and left[2].text.lower() in NUMBERED):
         return ["a minus sign stands before the math, so this may be only its last part"]
+    if left[0].kind == "num" and SPLIT < away <= ROOM_FOR_SIGN and start["t"] == "num" and len(items) > 1 and items[1].get("v") in RELATIONS:
+        return ["a number stands before the math with room for a sign between them"]                    # "5      3 = 8"
     if left[0].text == "#" and away <= NEXT and len(items) > 1:
         return ["problem numbers, not a sum"]
     if left[0].text == "." and second is not None and second.kind == "num" and away <= NEXT and left[0].x0 - second.x1 >= TOUCH * size and counted \
@@ -357,6 +363,22 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
     return []
 
 
+def _dots_in_a_row(words: list[Word], size: float) -> int:
+    """How many full stops stand here one after the other. Two or three say "and so on"; a long row only leads the eye over the page."""
+    count = 0
+    for k, w in enumerate(words):
+        if w.text != "." or k and max(w.x0 - words[k - 1].x1, words[k - 1].x0 - w.x1) > NEXT * size:
+            break
+        count += 1
+    return count
+
+
+def _one_number(before: float, after: float, size: float) -> bool:
+    """Is the point or comma with this much room before and after it inside one number? A font that keeps digits off the point
+    keeps them off it on both sides, so then a little more is allowed after it."""
+    return before <= DIGITS_APART * size and after <= (DIGITS_APART + (0.08 if before > 0.05 * size else 0.0)) * size
+
+
 def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
     edge, related = math.x1, _has_relation(part)
     items = _items(part)
@@ -379,15 +401,19 @@ def _after(right: list[Word], math: Word, part: dict, size: float) -> list[str]:
             return ["an x with numbers on both sides may be a times sign"]
         if end["t"] == "num" and away <= SPLIT and (len(first.text) == 3 or away <= DIGITS_APART) or not _own_sum(right, size):
             return ["another number stands right after the math"]
-    if first.text in (".", ",") and end["t"] == "num" and second is not None and second.kind == "num" and away <= DIGITS_APART and \
-            second.x0 - first.x1 <= DIGITS_APART * size:
+    if first.text in (".", ",") and end["t"] == "num" and second is not None and second.kind == "num" and \
+            _one_number(away * size, second.x0 - first.x1, size):
         return ["more digits stand right after the last number"]
     if first.text in MINUS and second is None and away <= NEXT and end.get("v") not in RELATIONS:
         return ["the line ends on a minus sign, so the math may go on in the next one"]
-    if first.text == ELLIPSIS and away <= NEXT:
+    if away <= NEXT and (first.text == ELLIPSIS or 2 <= _dots_in_a_row(right, size) <= 3):
         return ["dots stand right after the math, so something may be left out"]
     if first.text in JOINING and away <= SIGN_AWAY and end.get("v") not in RELATIONS:
         return [f"the sign {first.text!r} stands after the math, so this may be only its first part"]
+    if times_dot(first, away, second, (second.x0 - first.x1) / size if second else 0):
+        return ["a dot stands after the math with the same room on both sides; it may be a times sign"]
+    if first.text == "a" and away <= NEXT and (related or second is None or second.kind != "word" or second.x0 - first.x1 > NEXT * size):
+        return ["the letter a after the math may belong to it"]                                           # "F = m a"
     if first.text in DOTS and away <= NEXT and second is not None and second.kind in ("num", "word") and second.x0 - first.x1 <= NEXT * size:
         return ["a dot stands after the math; it may be a times sign"]
     if first.text in MINUS and second is not None and TOUCH < away <= SIGN_AWAY and TOUCH * size < second.x0 - first.x1 <= SIGN_AWAY * size \

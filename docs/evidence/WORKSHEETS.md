@@ -18,11 +18,11 @@ Before = the engine at the end of job 040 (saved in `before-050/`). After = this
 | | Before | After |
 |---|---:|---:|
 | Found | 111: 55% (34% to 74%) | 166: 83% (74% to 90%) |
-| Right, exact words | 45: 22% (10% to 37%) | 109: 54% (38% to 71%) |
-| Right, wording allowed | 58: 29% (16% to 44%) | 156: 78% (70% to 85%) |
-| Wrong but status ok, all | 18: 9% (3% to 17%) | 51: 25% (10% to 41%) |
+| Right, exact words | 45: 22% (10% to 37%) | 107: 53% (38% to 70%) |
+| Right, wording allowed | 58: 29% (16% to 44%) | 153: 76% (68% to 83%) |
+| Wrong but status ok, all | 18: 9% (3% to 17%) | 50: 25% (10% to 40%) |
 | Wrong but status ok, not wording | 5: 2% (0% to 5%) | 4: 2% (0% to 5%) |
-| Can't tell | 48: 24% (11% to 36%) | 6: 3% (1% to 6%) |
+| Can't tell | 48: 24% (11% to 36%) | 9: 4% (2% to 9%) |
 | Missed | 90 | 35 |
 
 | After step | Right, wording allowed | Can't tell | Missed | Wrong ok, not wording |
@@ -44,21 +44,21 @@ Each cell is a share of all labelled expressions, with the document-grouped 95% 
 | | Engine, rules (the app's default) | Engine, trained model |
 |---|---:|---:|
 | Found (a reading sits on the label) | 83% (74% to 90%) | 83% (74% to 90%) |
-| Right, exact words after the scorer's normaliser | 54% (38% to 71%) | 27% (15% to 40%) |
-| Right, also allowing wording-only differences (see below) | 78% (70% to 85%) | 49% (29% to 67%) |
-| Wrong but status ok, all | 25% (10% to 41%) | 23% (6% to 39%) |
+| Right, exact words after the scorer's normaliser | 53% (38% to 70%) | 26% (14% to 39%) |
+| Right, also allowing wording-only differences (see below) | 76% (68% to 83%) | 48% (28% to 65%) |
+| Wrong but status ok, all | 25% (10% to 40%) | 22% (6% to 39%) |
 | Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 0% (0% to 1%) |
-| Can't tell | 3% (1% to 6%) | 33% (14% to 56%) |
+| Can't tell | 4% (2% to 9%) | 34% (15% to 57%) |
 | Right, share of the ones it answered | 68% (49% to 87%) | 54% (33% to 83%) |
-| Counts: found / right / wrong ok / can't tell / missed | 166 / 109 / 51 / 6 / 35 | 166 / 54 / 46 / 66 / 35 |
+| Counts: found / right / wrong ok / can't tell / missed | 166 / 107 / 50 / 9 / 35 | 166 / 52 / 45 / 69 / 35 |
 | Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 95 / 18 | 0 / 95 / 18 |
 
 The official scorer (`bench.score.score`, same seed) on the same readings:
 
 | | accuracy on answered | coverage | wrong with confidence at least 0.9 |
 |---|---:|---:|---:|
-| Engine, rules (the app's default) | 68% (49% to 87%) | 80% (71% to 88%) | 51 |
-| Engine, trained model | 54% (33% to 83%) | 50% (29% to 68%) | 46 |
+| Engine, rules (the app's default) | 68% (49% to 87%) | 78% (70% to 86%) | 50 |
+| Engine, trained model | 54% (33% to 83%) | 48% (28% to 66%) | 45 |
 
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
 "Elsewhere" readings can be real math the labeling rule leaves out (bare numbers in a table, figure labels) or real false alarms; I did not sort all of them by eye.
@@ -85,7 +85,7 @@ Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the coun
 | A drawn line with 50 under it and nothing on top | 3 | can't be fixed: nothing in the file says the line is a fraction bar |
 | One of a kind: a formula written only in words, a value inside an open bracket, a decimal that ends in dots | 3 | left |
 
-**Still "can't tell": 6**
+**Still "can't tell": 9**
 
 | Cause | Count | What I do about it |
 |---|---:|---|
@@ -94,16 +94,17 @@ Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the coun
 | Tall brackets put together from drawn lines | 1 | could be read later |
 | Printed in a place that could mean two things (a small 45½ on top of a fraction bar, a sum whose parts sit at two heights) | 2 | the app is right to doubt it |
 | The next word is short enough to be algebra ("743 ÷ 8 as shown") | 1 | the app is right to doubt it |
+| Not sorted yet: amsi-fractions p4-e2, amsi-fractions p4-e4, orcca-p1 p219-e3 | 3 | |
 
 ## By document, default engine (rules)
 
 | Document | Publisher | Made with | Pages | Labels | Found | Right | Right, wording allowed | Wrong ok, real | Can't tell | Missed |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | amsi-decimals | AMSI TIMES project | InDesign | 2 | 10 | 9 | 7 | 7 | 0 | 2 | 1 |
-| amsi-fractions | AMSI TIMES project | InDesign | 2 | 6 | 6 | 6 | 6 | 0 | 0 | 0 |
+| amsi-fractions | AMSI TIMES project | InDesign | 2 | 6 | 6 | 4 | 4 | 0 | 2 | 0 |
 | amsi-lineq | AMSI TIMES project | InDesign | 3 | 13 | 12 | 9 | 10 | 0 | 2 | 1 |
 | amsi-percent | AMSI TIMES project | InDesign | 3 | 24 | 21 | 18 | 20 | 0 | 1 | 3 |
-| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 24 | 10 | 24 | 0 | 0 | 5 |
+| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 24 | 10 | 23 | 0 | 1 | 5 |
 | sis-em1 | US Census Bureau Statistics in Schools | InDesign | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sis-em7 | US Census Bureau Statistics in Schools | InDesign | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | sis-hm4 | US Census Bureau Statistics in Schools | InDesign | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -183,7 +184,6 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | rules | wallace-algebra | 391 | p391-e11 | equation | f open parenthesis x close parenthesis equals negative two over x squared minus three x minus four | f open parenthesis x close parenthesis equals begin fraction minus two over x squared minus three x minus four end fraction | 0.9 | yes |
 | rules | wallace-algebra | 391 | p391-e12 | equation | h open parenthesis x close parenthesis equals square root of three x minus twelve over x squared minus twenty five | h open parenthesis x close parenthesis equals begin fraction square root of three x minus twelve end root over x squared minus twenty five end fraction | 0.9 | no |
 | rules | orcca-p1 | 219 | p219-e2 | equation | y equals negative twelve fifths times open parenthesis x minus zero close parenthesis plus thirty | y equals minus twelve over five open parenthesis x minus zero close parenthesis plus thirty | 0.9 | yes |
-| rules | orcca-p1 | 219 | p219-e3 | equation | y equals negative twelve fifths x plus thirty | y equals minus twelve over five x plus thirty | 0.9 | yes |
 | rules | orcca-p1 | 219 | p219-e4 | other | open parenthesis twenty comma negative eighteen close parenthesis | open parenthesis twenty comma minus eighteen close parenthesis | 0.9 | yes |
 | rules | orcca-p1 | 219 | p219-e5 | equation | y equals negative twelve fifths times open parenthesis x minus twenty close parenthesis minus eighteen | y equals minus twelve over five open parenthesis x minus twenty close parenthesis minus eighteen | 0.9 | yes |
 | rules | orcca-p1 | 219 | p219-e6 | other | open parenthesis negative five comma forty two close parenthesis | open parenthesis minus five comma forty two close parenthesis | 0.9 | yes |
@@ -229,7 +229,6 @@ Every case where the engine said ok and the words differ from the AI label. "Wor
 | model | wallace-algebra | 391 | p391-e11 | equation | f open parenthesis x close parenthesis equals negative two over x squared minus three x minus four | f open parenthesis x close parenthesis equals begin fraction minus two over x squared minus three x minus four end fraction | 0.9965 | yes |
 | model | wallace-algebra | 391 | p391-e12 | equation | h open parenthesis x close parenthesis equals square root of three x minus twelve over x squared minus twenty five | h open parenthesis x close parenthesis equals begin fraction square root of three x minus twelve end root over x squared minus twenty five end fraction | 0.997 | no |
 | model | orcca-p1 | 219 | p219-e2 | equation | y equals negative twelve fifths times open parenthesis x minus zero close parenthesis plus thirty | y equals minus twelve over five open parenthesis x minus zero close parenthesis plus thirty | 0.9937 | yes |
-| model | orcca-p1 | 219 | p219-e3 | equation | y equals negative twelve fifths x plus thirty | y equals minus twelve over five x plus thirty | 0.9837 | yes |
 | model | orcca-p1 | 219 | p219-e4 | other | open parenthesis twenty comma negative eighteen close parenthesis | open parenthesis twenty comma minus eighteen close parenthesis | 0.9971 | yes |
 | model | orcca-p1 | 219 | p219-e5 | equation | y equals negative twelve fifths times open parenthesis x minus twenty close parenthesis minus eighteen | y equals minus twelve over five open parenthesis x minus twenty close parenthesis minus eighteen | 0.9942 | yes |
 | model | orcca-p1 | 219 | p219-e6 | other | open parenthesis negative five comma forty two close parenthesis | open parenthesis minus five comma forty two close parenthesis | 0.9986 | yes |
