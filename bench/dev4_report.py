@@ -206,7 +206,7 @@ def render(data: dict, results: list[dict], table: dict) -> str:
 
 
 def main():
-    if OUT_JSON.exists() and "--again" not in sys.argv:
+    if OUT_JSON.exists():
         raise SystemExit("refusing: the first look already ran (docs/evidence/dev4-first-look.json exists)")
     labels, pages, table = load_inputs()
     lock_commit = git("log", "-1", "--format=%h", "--", str(LOCK.relative_to(REPO)))

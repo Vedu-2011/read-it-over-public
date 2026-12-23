@@ -211,4 +211,6 @@ boxes that overlap less than half: 6 fractions inside a picture on map-soup p20 
 one fraction on otu-fractions p1 and 4 expressions on wmcs-algebra p38. So the passes agreed on 279 of about 293 expressions (95%).
 This agreement is much higher than DEV-3's 67% because both labelers are the same model reading the same detailed rules, not two
 different people or tools. So it shows the labels are consistent, not that they are right. Both labelers' tool calls were checked
-afterwards: neither opened the other's file, a PDF, engine output or a frozen path.
+afterwards: neither opened the other's file, a PDF, engine output or a frozen path. The third session settled twice: first a list
+of 19 differences (kept in labels/settled-round1.jsonl), then, after the glyph-height fix changed the boxes, the new list of 25 that
+the locked file uses. Both rounds were before any engine run. (Note added after the run; the labels did not change.)

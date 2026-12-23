@@ -36,7 +36,7 @@ CAUSES = {
                          "\"\ufffd\" or doubled letters (pp, jj), so the reading is can't tell or cut short. Some of these also "
                          "sit under half overlap, but the missing characters are the real problem",
     "box_offset_only": "Read right, word for word, at the same place, but the label box and the engine box overlap a bit "
-                       "under one half (0.47 to 0.49). A scoring artifact from how the label boxes were tightened, not an "
+                       "under one half (0.48 to 0.49; 15 of the 16 are on kpu-decimals page 3). A scoring artifact from how the label boxes were tightened, not an "
                        "engine mistake: see the note at the top",
     "picture_or_handwriting": "No text under the math: a picture or handwriting, so there is nothing to read (needs OCR)",
     "prince_no_text_map": "The page's text has no usable character map (letters come out shifted, \"I=:\" for \"the\") "
@@ -53,7 +53,8 @@ CAUSES = {
     "blank_boxes": "Answer boxes (\u25a1) standing in for numbers (\u25a1 \u2022 \u25a1 = \u221212, \u25a1 over \u25a1): "
                    "not read, or read only in part",
     "one_big_glyph": "The math is drawn as one big glyph with no character, so nothing is found",
-    "wording_end_sub": "Wrong but ok, wording only: the engine says \"end sub\" after a subscript where the label does not",
+    "wording_end_sub": "Wrong but ok: the engine says \"end sub\" after a subscript where the label does not. The scorer "
+                       "counts this as more than wording",
     "other": "Other",
 }
 
@@ -189,7 +190,7 @@ def write(sorted_cases, total: int) -> None:
              "Note on box_offset_only, for fh4: these are not engine mistakes. Before the label lock I tightened each "
              "label box to the ink of its glyphs with small glyph heights (glyph height = font size). The engine's boxes "
              "use the font's ascent and descent, so they are taller and sit about 2.4 pt higher (about 4.9 pt on the "
-             "Cambria Math Word files). On one-line math the two boxes then overlap 0.47 to 0.49, just under the "
+             "Cambria Math Word files). On one-line math the two boxes then overlap 0.48 to 0.49, just under the "
              "scorer's 0.5. Do not change the engine for these. The math_font_no_char cases also often sit at 0.4 to "
              "0.49, but there the missing characters are the real problem.", "",
              "The rules that sort the cases are in bench/dev4_causes.py; each case gets the first rule that fits, in the "

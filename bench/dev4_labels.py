@@ -17,7 +17,7 @@ from pathlib import Path
 
 from bench.label_agree import compare, loose
 from bench.normalize import normalize_speech
-from bench.score import frozen_path, match_readings
+from bench.score import FROZEN_C_DOCS, frozen_path, match_readings
 
 WS4 = Path.home() / "Hackathons" / "_data" / "forge" / "worksheets4"
 LABELS = WS4 / "labels"
@@ -31,6 +31,14 @@ def read(path: Path) -> list[dict]:
     if frozen_path(path):
         raise SystemExit(f"refusing a frozen path: {path}")
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def pdf_path(doc: str) -> Path:
+    """A DEV-4 file by name, refusing any name that is frozen or points outside the worksheets4 folder."""
+    path = WS4 / f"{doc}.pdf"
+    if doc.lower() in FROZEN_C_DOCS or frozen_path(path) or path.resolve().parent != WS4.resolve():
+        raise SystemExit(f"refusing a document outside DEV-4: {doc}")
+    return path
 
 
 def write(path: Path, rows: list[dict]) -> None:
@@ -59,7 +67,7 @@ def snap(n: str) -> None:
     for row in rows:
         key = (row["doc"], int(row["page"]))
         if key not in cache:
-            with pymupdf.open(WS4 / f"{row['doc']}.pdf") as pdf:
+            with pymupdf.open(pdf_path(row["doc"])) as pdf:
                 page = pdf[key[1] - 1]
                 cache[key] = (glyph_boxes(page), rule_boxes(page), corner(pdf, key[1]))
         glyphs, rules, (dx, dy) = cache[key]
@@ -93,9 +101,12 @@ def final() -> None:
     first, second = read(LABELS / "pass1.jsonl"), read(LABELS / "pass2.jsonl")
     disagreements = read(LABELS / "disagreements.jsonl")
     decisions = {d["n"]: d for d in read(LABELS / "settled.jsonl")}
+    if compare(first, second)[1] != disagreements:      # decisions are matched by line number, so the list must be current
+        raise SystemExit("labels/disagreements.jsonl is out of date: run agree again and settle the new list")
     missing = sorted(set(range(1, len(disagreements) + 1)) - set(decisions))
-    if missing:
-        raise SystemExit(f"no settler decision for disagreements {missing}")
+    extra = sorted(set(decisions) - set(range(1, len(disagreements) + 1)))
+    if missing or extra:
+        raise SystemExit(f"settler decisions do not line up: none for {missing}, no disagreement for {extra}")
     out = []
     for doc, page in sorted({(r["doc"], r["page"]) for r in first + second}):
         a = [r for r in first if (r["doc"], r["page"]) == (doc, page)]
