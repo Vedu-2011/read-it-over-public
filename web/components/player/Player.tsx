@@ -67,6 +67,16 @@ function download(data: BlobPart, type: string, filename: string) {
 
 type Played = Cursor & { mode: Mode };
 
+/** Worksheets are mostly set in Helvetica or Arial, so measuring in it puts the lit word on the printed word. */
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function measureText(s: string): number {
+  if (measureCtx === undefined) {
+    measureCtx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+    if (measureCtx) measureCtx.font = "100px Helvetica, Arial, sans-serif";
+  }
+  return measureCtx ? measureCtx.measureText(s).width : s.length;
+}
+
 export function Player() {
   const e = useEngineDoc();
   const { doc, readings, engine } = e;
@@ -201,7 +211,7 @@ export function Player() {
         };
       return {
         page: piece.page,
-        rect: wordRect(piece, cursor.from, cursor.to),
+        rect: wordRect(piece, cursor.from, cursor.to, measureText),
         mode: cursor.mode,
       };
     }
@@ -699,7 +709,7 @@ export function Player() {
           <aside className="pl-side">
             <p className="pl-file">
               {doc.sample
-                ? "New York 2023, Grade 3 math test, page 9"
+                ? "New York 2023, Grade 3 math test, page 8"
                 : doc.name}
             </p>
             <h1

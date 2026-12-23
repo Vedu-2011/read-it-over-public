@@ -258,6 +258,9 @@
   display: flex;
   flex-direction: column;
   gap: 48px;
+}
+.pl-more > :not(.pl-finish),
+.pl-finish > :not(.pl-band) {
   max-width: 760px;
 }
 .pl-top {
@@ -697,17 +700,23 @@
 .pl-switch[data-mode="today"] .pl-switch-opt[aria-checked="true"] {
   color: var(--night);
 }
+/* The words being said are the star of the side column: big, beside the page they come from. */
 .pl-caption {
-  min-height: 4.8em;
-  max-width: 34ch;
-  font-size: 1.2rem;
-  line-height: 1.45;
+  min-height: 4.4em;
+  max-width: 24ch;
+  margin-top: 28px;
+  font-size: clamp(1.45rem, 2.05vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.03em;
   color: var(--ink);
+  text-wrap: pretty;
 }
 .pl-caption-tag {
   display: block;
-  margin-bottom: 4px;
-  font-size: 0.78rem;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+  letter-spacing: 0;
   font-weight: 600;
   color: var(--cobalt-ink);
 }
@@ -724,7 +733,20 @@
   background: color-mix(in oklab, var(--persimmon) 30%, transparent);
 }
 .pl-caption-idle {
+  display: block;
+  font-size: 0.62em;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
   color: var(--ink-2);
+}
+/* Today: the page wears a persimmon ring, so the switch changes the page you look at, not only a button. */
+.pl-page {
+  transition: box-shadow 260ms var(--ease-out, ease-out);
+}
+.pl-open[data-mode="today"] .pl-page {
+  box-shadow:
+    0 0 0 3px var(--persimmon),
+    0 30px 70px -34px color-mix(in oklab, var(--persimmon) 55%, transparent);
 }
 
 /* phone dock */
@@ -950,28 +972,72 @@
   align-items: flex-start;
   gap: 18px;
 }
-.pl-count {
-  font-size: clamp(1.3rem, 2.2vw, 1.8rem);
-  line-height: 1.5;
+/* The finish is one bold cobalt band: three big numbers and the two ways to take the page with you. */
+.pl-band {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3vw, 36px);
+  padding: clamp(24px, 4.5vw, 64px);
+  border-radius: 20px;
+  background: var(--cobalt);
+  color: var(--paper);
+  box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--cobalt) 70%, transparent);
+}
+.pl-band-title {
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+  font-weight: 500;
   letter-spacing: -0.02em;
-  max-width: 30ch;
+  color: color-mix(in oklab, var(--paper) 86%, var(--cobalt));
+}
+.pl-count {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 3vw, 48px);
+  font-size: clamp(0.98rem, 1.4vw, 1.25rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.pl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .pl-count-n {
-  font-size: 1.7em;
+  font-size: clamp(3.6rem, 9vw, 8.5rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  color: var(--ink);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  color: var(--paper);
 }
-.pl-count-ok {
-  color: var(--cobalt);
-}
-.pl-count-left[data-left] {
-  color: var(--persimmon-ink);
+.pl-stat[data-left] .pl-count-n {
+  color: var(--persimmon);
 }
 .pl-downloads {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+.pl-band .pl-btn {
+  background: var(--paper);
+  color: var(--cobalt-ink);
+  box-shadow: none;
+}
+.pl-band .pl-btn:disabled {
+  background: color-mix(in oklab, var(--paper) 80%, var(--cobalt));
+  color: var(--cobalt-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-band .pl-btn:hover:not(:disabled) {
+    background: #fff;
+  }
+  .pl-band .pl-btn-quiet:hover {
+    background: color-mix(in oklab, var(--paper) 26%, var(--cobalt));
+  }
+}
+.pl-band .pl-btn-quiet {
+  background: color-mix(in oklab, var(--paper) 16%, var(--cobalt));
+  color: var(--paper);
 }
 .pl-warn {
   color: var(--persimmon-ink);

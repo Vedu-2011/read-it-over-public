@@ -177,12 +177,18 @@ export function pieceAt(line: Line, char: number): number {
   return 0;
 }
 
-/** The part of a text piece's box that holds one word, from the share of characters before it. */
-export function wordRect(p: Piece, from: number, to: number): Rect {
+/** Width of a run of text in any unit; only ratios matter. Counting characters is the fallback. */
+export type Measure = (s: string) => number;
+const countChars: Measure = (s) => s.length;
+
+/** The part of a text piece's box that holds one word, from the width of the text before it.
+ *  Pass a real text measurer so a narrow "i" and a wide "m" land where they are printed. */
+export function wordRect(p: Piece, from: number, to: number, measure: Measure = countChars): Rect {
   if (p.mathId || !p.text.length) return p.rect;
+  const total = measure(p.text) || p.text.length;
   const w = p.rect[2] - p.rect[0];
-  const a = Math.max(0, Math.min(1, from / p.text.length));
-  const b = Math.max(a, Math.min(1, to / p.text.length));
+  const a = Math.max(0, Math.min(1, measure(p.text.slice(0, from)) / total));
+  const b = Math.max(a, Math.min(1, measure(p.text.slice(0, to)) / total));
   return [p.rect[0] + w * a, p.rect[1], p.rect[0] + w * b, p.rect[3]];
 }
 

@@ -44,8 +44,8 @@ export const Hero = forwardRef<HTMLButtonElement, HeroProps>(function Hero({ onF
     const tl = g.timeline({ delay: 0.05, onComplete: done });
     tl.from(splits.flatMap((s) => s.chars), {
       yPercent: 70,
-      filter: "blur(16px)",
-      duration: 0.8,
+      filter: "blur(6px)",
+      duration: 0.6,
       ease: EASE.rise,
       stagger: 0.026,
       clearProps: "filter,transform",

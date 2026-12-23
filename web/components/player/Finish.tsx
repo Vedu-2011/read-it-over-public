@@ -31,24 +31,29 @@ export function Finish(p: FinishProps) {
   const drawings = p.report?.pages_with_unread_drawings ?? [];
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
-      <h2 id="pl-finish-title" className="pl-h2">
-        Take it with you
-      </h2>
-      <p className="pl-count" data-testid="count">
-        <span className="pl-count-n tnum">{p.found}</span> math found, <span className="pl-count-n pl-count-ok tnum">{p.read}</span> math read,{" "}
-        <span className="pl-count-n pl-count-left tnum" data-left={p.left > 0 || undefined}>
-          {p.left}
-        </span>{" "}
-        math left for you.
-      </p>
-
-      <div className="pl-downloads">
-        <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
-          Download the fixed PDF
-        </button>
-        <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} data-testid="download-web">
-          Web copy
-        </button>
+      <div className="pl-band">
+        <h2 id="pl-finish-title" className="pl-band-title">
+          Take it with you
+        </h2>
+        <p className="pl-count" data-testid="count">
+          <span className="pl-stat">
+            <span className="pl-count-n tnum">{p.found}</span> math found,
+          </span>{" "}
+          <span className="pl-stat">
+            <span className="pl-count-n tnum">{p.read}</span> math read,
+          </span>{" "}
+          <span className="pl-stat" data-left={p.left > 0 || undefined}>
+            <span className="pl-count-n tnum">{p.left}</span> math left for you.
+          </span>
+        </p>
+        <div className="pl-downloads">
+          <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
+            Download the fixed PDF
+          </button>
+          <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} data-testid="download-web">
+            Web copy
+          </button>
+        </div>
       </div>
       {!p.fixReady && <p className="pl-sub">The fixed PDF is ready as soon as the reader finishes checking this page.</p>}
       {p.fixError && (

@@ -67,6 +67,15 @@ describe("scripts", () => {
     expect(r[0]).toBe(60);
     expect(r[2]).toBeCloseTo(60 + 180 * (5 / 31));
   });
+  it("places a word by measured width, not by character count", () => {
+    const line = fixedScript([page], readings)[0];
+    const p = line.pieces[0];
+    // every "W" is three times as wide as anything else
+    const measure = (s: string) => [...s].reduce((n, c) => n + (c === "W" ? 3 : 1), 0);
+    const plain = wordRect(p, 0, 5);
+    const measured = wordRect({ ...p, text: "WWWWW" + p.text.slice(5) }, 0, 5, measure);
+    expect(measured[2]).toBeGreaterThan(plain[2]);
+  });
 });
 
 describe("Press to hear cue", () => {

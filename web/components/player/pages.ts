@@ -46,11 +46,12 @@ export function boxStyle(b: Box): React.CSSProperties {
   return { left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` };
 }
 
-/** WCAG 2.5.8: the tap area is never smaller than 24 px, grown evenly around the marks so it stays centred on them. */
+/** WCAG 2.5.8: on a phone the tap area is never smaller than 24 px, grown evenly around the marks so it stays
+ *  centred on them. On a big screen the marks are far enough apart that the box can hug the print (minPx 0). */
 export const MIN_TAP_PX = 24;
-export function tapStyle(b: Box): React.CSSProperties {
-  const w = `max(${b.width}%, ${MIN_TAP_PX}px)`;
-  const h = `max(${b.height}%, ${MIN_TAP_PX}px)`;
+export function tapStyle(b: Box, minPx = MIN_TAP_PX): React.CSSProperties {
+  const w = `max(${b.width}%, ${minPx}px)`;
+  const h = `max(${b.height}%, ${minPx}px)`;
   return {
     left: `calc(${b.left + b.width / 2}% - ${w} / 2)`,
     top: `calc(${b.top + b.height / 2}% - ${h} / 2)`,

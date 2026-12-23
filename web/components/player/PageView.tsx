@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { boxOf, boxStyle, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { MIN_TAP_PX, boxOf, boxStyle, cropBox, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
 
 export interface Drawing {
@@ -179,7 +179,7 @@ export function PageView(p: PageViewProps) {
               data-unsure={unsure || undefined}
               data-now={isNow || undefined}
               data-mode={isNow ? nowHere?.mode : undefined}
-              style={{ ...tapStyle(box), animationDelay: `${k * 90}ms` }}
+              style={{ ...tapStyle(box, phone ? MIN_TAP_PX : 0), animationDelay: `${k * 90}ms` }}
               aria-label={mathLabel(r, answer)}
               aria-describedby="pl-math-hint"
               data-testid={unsure ? "math-unsure" : "math"}
