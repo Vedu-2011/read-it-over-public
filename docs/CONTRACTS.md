@@ -65,6 +65,13 @@ cut off before the math, a word and a dash before a number, "or less", "add 3", 
 fractions added in a column, a tall brace, and the letter O between numbers. Fonts of the kind Word and Chrome write are checked against their own file
 now (`unknown_symbol`).
 
+Job 060, last hunt (fh1, Dec 23). No new field and no new `why`. New file `engine/around.py`: the browser copy needs it.
+- More `low_confidence` problems: signs drawn as lines or shapes between numbers, raised footnote numbers and money cents, choice letters, half of a
+  bigger fraction, long division, column sums, limits of a sum sign, one line of a piecewise rule, "12 ÷ 6/2", and a sum that goes on after a unit.
+- An error inside one formula no longer stops the file. That formula comes back as `cant_tell`, `why: "low_confidence"`, `speech: null`, and its
+  `problems` say "the engine stopped on this math". The random page run (`engine/dev/fuzz.py`) still counts it as a crash. An error while looking
+  for the math on a page still stops the file.
+
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
 Massachusetts writes "seven over four" and "48 divided by 6 equals n". That is only the scoring form; it is not what the app says. "seven fourths" and "seven over four" score as equal. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.

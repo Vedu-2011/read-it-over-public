@@ -64,7 +64,7 @@ An earlier build, with 22 of those expressions, was checked in five ways:
 The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`).
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (762 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. Run `python -m pytest tests/engine bench data` for the tests (1,171 pass, 1 known edge case marked xfail; `bench/test_snap_boxes.py` needs pymupdf and was not run).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
 On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,

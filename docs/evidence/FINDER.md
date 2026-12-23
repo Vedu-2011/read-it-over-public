@@ -31,14 +31,14 @@ Shortcut check (`engine.dev.train_finder --hold-out 2023`, saved in `finder-hold
 - Massachusetts reuses its formula sheets, so part of 2023 looks like earlier years. A review counted 99 of 308 labels in 2023 with the same wording as a label from an earlier year.
 - The shipped finder was trained on 2021 to 2023 together. This run is a separate one, made for the check.
 
-## Which one reads: rules or the trained model? (job 050)
+## Which one reads: rules or the trained model? (job 050, numbers from job 060)
 
 Finding and reading are two steps. The trained finder stays on (finder "both"). For reading, once the math is found:
 
 | Reads with | DEV right | DEV wrong ok | DEV-3 right (95% interval, by document) | DEV-3 can't tell | DEV-3 wrong ok |
 |---|---:|---:|---:|---:|---:|
-| Rules | 90 of 108 | 0 | 152 of 201 (68% to 83%) | 6 | 4 |
-| Trained model | 79 of 108 | 0 | 95 of 201 (28% to 64%) | 66 | 1 |
+| Rules | 90 of 108 | 0 | 156 of 201 (70% to 85%) | 6 | 4 |
+| Trained model | 79 of 108 | 0 | 99 of 201 (29% to 67%) | 66 | 1 |
 
 Both count wording differences as right (engine/dev/wording.py) and both use the checker. DEV is state tests, DEV-3 is real worksheets with AI labels. Both are practice files I tuned on.
 
