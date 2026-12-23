@@ -131,3 +131,11 @@ The frozen run goes through `bench.score --frozen --ma-counts-only` using the co
 | ma2025g7 | 99 | 63 | 36 |
 | ma2025g8 | 89 | 39 | 50 |
 | ma2025g10 | 181 | 82 | 99 |
+
+## DEV-2 (Dec 23, written by lane fh4)
+About 30 pages of New York 2023 grades 4-8 (not frozen), chosen by `bench/sample_pages.py dev2` (seed 20261222) before any page was looked at.
+Labels are AI labels (Claude, read from page pictures with a point grid, never from PDF text or engine output). File:
+`~/Hackathons/_data/forge/labels/dev2.jsonl` (outside git). Boxes are by eye on a 50-point grid, so they are good to a few points, not exact.
+Rule: label every fraction, mixed number, equation, expression, inequality, root, percent and coordinate pair. Bare whole numbers and
+single variables are not labeled, and neither are table cells or text-only answers. Of the 30 pages, 14 had no math to label
+(cover, directions, tables, pictures, word-only questions): that is by the sampling rule, not a mistake.
