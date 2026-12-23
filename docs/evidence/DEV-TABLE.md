@@ -185,7 +185,7 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 
 | Cut | Answered | Exact | Wrong |
 |---|---|---|---|
-| 0.0 | 84/108 | 80 | 4 |
+| 0.0 | 80/108 | 80 | 0 |
 | 0.5 | 80/108 | 80 | 0 |
 | 0.7 | 80/108 | 80 | 0 |
 | 0.8 | 80/108 | 80 | 0 |
@@ -201,5 +201,5 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 |---|---|---|
 | Rules | 695/703 = 98.9% | 98.2%–99.6% |
 | Model | 700/703 = 99.6% | 99.0%–100.0% |
-| Model + checker: answered | 635/703 = 90.3% | 88.0%–92.6% |
-| Model + checker: exact of answered | 635/635 = 100.0% | 100.0%–100.0% |
+| Model + checker: answered | 555/703 = 78.9% | 75.2%–82.8% |
+| Model + checker: exact of answered | 555/555 = 100.0% | 100.0%–100.0% |

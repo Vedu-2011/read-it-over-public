@@ -107,3 +107,16 @@ All numbers are seconds a page, read and fix together.
   browser's 32-bit Python. The tie now goes by the marks on the line, and a test watches for that pattern.
 - Not timed: a phone, a school laptop, Safari, Firefox.
 - 43 of the 60 Utah pages already carry tag marks, so the app leaves them alone and writes no formula into that file.
+
+## Job 060, last check before the engine freeze (Dec 23, engine commit 1e0ab0f)
+
+Four files, 151 pages, read in the headless browser and on the desktop. The readings and the fixed files are identical on all four.
+
+| File | Pages | Readings | Sure | Processor seconds a page (browser, reading) |
+|---|---:|---:|---:|---:|
+| New York 2023 grade 3 (demo file) | 29 | 31 | 31 | 0.20 |
+| Massachusetts 2024 grade 10 | 50 | 119 | 118 | 0.32 |
+| Algebra book, 40 pages | 40 | 545 | 336 | 0.35 |
+| Mixed worksheets | 32 | 270 | 214 | 0.71 |
+
+The Mac was busy, so the speeds are only a rough guide. This run was for the same answers, not for speed.
