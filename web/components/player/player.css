@@ -26,7 +26,7 @@
   font-size: 18.6cqw;
   font-weight: 600;
   letter-spacing: -0.055em;
-  line-height: 0.9;
+  line-height: 1.01; /* room between the "p" of Drop and the "k" of worksheet */
   color: var(--ink);
 }
 .pl-row1 {
@@ -1611,8 +1611,9 @@
     white-space: normal;
   }
 }
+/* what is left for a person: the soft persimmon, light enough to read on the blue from the back of a room */
 .pl-stat[data-left] .pl-count-n {
-  color: var(--persimmon);
+  color: var(--persimmon-soft);
 }
 .pl-downloads {
   display: flex;
@@ -1633,13 +1634,14 @@
     background: #fff;
   }
   .pl-band .pl-btn-quiet:hover {
-    background: color-mix(in oklab, var(--paper) 14%, var(--cobalt));
+    background: color-mix(in oklab, var(--paper) 22%, var(--cobalt));
   }
 }
+/* the second way out: a tinted fill on the blue, not an outline */
 .pl-band .pl-btn-quiet {
-  background: transparent;
+  background: color-mix(in oklab, var(--paper) 12%, var(--cobalt));
   color: var(--paper);
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--paper) 70%, var(--cobalt));
+  box-shadow: none;
 }
 .pl-warn {
   color: var(--persimmon-ink);
