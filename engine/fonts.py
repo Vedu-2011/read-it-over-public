@@ -114,7 +114,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         ascent=ascent,
         descent=descent,
         has_unicode_map=bool(to_unicode),
-        disputed=by_number(descendant, to_unicode, True, _one_sign),
+        disputed=by_number(descendant, to_unicode, True, _one_sign) | _doubled_math(font_obj.get("/ToUnicode")),
         # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
         # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.
         no_text=not (isinstance(encoding, NameObject) and str(encoding) == "/Identity-H"),
@@ -153,6 +153,7 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
         disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
+        | _doubled_math(font_obj.get("/ToUnicode"))
         | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset())
         | (_not_in_the_font(encoding, own, _builtin_encoding(font_obj) is not None) if own else frozenset())
         | (_two_tables(font_obj, own[0]) if own else frozenset())
@@ -454,15 +455,36 @@ def _hex_to_int(token: bytes) -> int:
 
 
 def _utf16(token: bytes) -> str:
+    return _plain_letter(_styled(token))
+
+
+def _styled(token: bytes) -> str:
+    """The text a map entry gives, math letters still in their own style."""
     raw = bytes.fromhex(re.sub(rb"\s", b"", token).decode("ascii"))
     if len(raw) == 4 and 0xDC <= raw[0] <= 0xDF and 0xD8 <= raw[2] <= 0xDB:
         # Some real files (New York's 2023 tests) store the two halves of a math letter the wrong way round, so every
         # x and y reads as nothing. The halves say which one goes first, so the letter can be put back safely.
         raw = raw[2:] + raw[:2]
     try:
-        return _plain_letter(raw.decode("utf-16-be"))
+        return raw.decode("utf-16-be")
     except UnicodeDecodeError:
         return ""
+
+
+def _doubled_math(stream_ref) -> frozenset[int]:
+    """Codes whose map entry is one math letter written twice ("𝑝𝑝"). Word writes its equation letters so, and the pair
+    is not even always the drawn letter (in one file the drawn b of "2ab" says "𝑎𝑎"), so such a code has no reading."""
+    stream = stream_ref.get_object() if stream_ref is not None else None
+    if not isinstance(stream, StreamObject):
+        return frozenset()
+    out = set()
+    for block in re.findall(rb"beginbfchar(.*?)endbfchar", stream.get_data(), re.S):
+        tokens = _HEX.findall(block)
+        for src, dst in zip(tokens[0::2], tokens[1::2]):
+            text = _styled(dst)
+            if len(text) == 2 and text[0] == text[1] and "\U0001d400" <= text[0] <= "\U0001d7ff":
+                out.add(_hex_to_int(src))
+    return frozenset(out)
 
 
 def _plain_letter(text: str) -> str:

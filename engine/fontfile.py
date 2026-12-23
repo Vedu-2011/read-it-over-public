@@ -221,8 +221,9 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
                 at = code if symbolic else ch.encode("mac_roman")[0]
             except UnicodeEncodeError:
                 at = -1
-            if at >= 0 and (at < 127 or not by_char):
-                found.add(_drawing(maps[1, 0], at))
+            mac = _drawing(maps[1, 0], at) if at >= 0 and (at < 127 or not by_char) else 0
+            if not _mac_left_empty(tables, mac, found, symbolic):
+                found.add(mac)
         found.discard(0)
         name = GLYPH_NAMES.get(names.get(min(found), "")) if found else None
         if len(found) > 1 or (name is not None and not same(name, ch)):
@@ -233,6 +234,28 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
         elif name is None and not by_char and not mapped and min(found) != code - WINDOWS_ORDER:
             out.add(code)
     return frozenset(out)
+
+
+def _mac_left_empty(tables: dict[bytes, bytes], mac: int, found: set[int], symbolic: bool) -> bool:
+    """Word keeps the Macintosh table of a font it cuts down, but empties the drawings it leads to (Cambria Math's "(" and
+    "=" lead to nothing there). A plain-text font with a Unicode table is drawn through that table (PDF 9.6.6.4; PDFium
+    and Apple's PDFKit both do), so an empty Macintosh drawing beside one drawing that paints is not a second drawing."""
+    if symbolic or not mac or len(found - {0}) != 1 or mac in found:
+        return False
+    return _paints(tables, mac) is False and _paints(tables, next(iter(found - {0}))) is True
+
+
+def _paints(tables: dict[bytes, bytes], number: int) -> bool | None:
+    """True when the font file has an outline for the drawing, False when it is empty, None when the file cannot say."""
+    head, loca, glyf = tables.get(b"head", b""), tables.get(b"loca", b""), tables.get(b"glyf")
+    if len(head) < 54 or glyf is None:
+        return None
+    wide = int.from_bytes(head[50:52], "big", signed=True)
+    step = 4 if wide else 2
+    if len(loca) < step * (number + 2):
+        return None
+    start, end = (int.from_bytes(loca[step * (number + k):step * (number + k + 1)], "big") * (1 if wide else 2) for k in (0, 1))
+    return None if end > len(glyf) else end > start
 
 
 def by_number(font_obj, chars: dict[int, str], direct: bool, same) -> frozenset[int]:
