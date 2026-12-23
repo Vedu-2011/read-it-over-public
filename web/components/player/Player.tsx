@@ -113,6 +113,7 @@ function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
   const at = window.scrollY + el.getBoundingClientRect().top;
   const down = at - LAND_MARGIN_PX > window.scrollY;
   const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
+  lenis?.resize(); // the page may have just changed its height, and a glide stops at the height Lenis knows
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
@@ -148,6 +149,13 @@ function measureText(s: string): number {
     if (measureCtx) measureCtx.font = "100px Helvetica, Arial, sans-serif";
   }
   return measureCtx ? measureCtx.measureText(s).width : s.length;
+}
+
+/** Where an element sits in the window once every move is over: the page may still be gliding in when the voice starts. */
+function restingTop(el: HTMLElement): number {
+  let top = -window.scrollY;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) top += e.offsetTop;
+  return top;
 }
 
 /** From the first line with math to the last one. */
@@ -465,14 +473,16 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const lenis = getLenis();
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
-    const leaf = el.closest<HTMLElement>(".pl-leaf")?.getBoundingClientRect();
+    const leafEl = el.closest<HTMLElement>(".pl-leaf");
+    const leaf = leafEl?.getBoundingClientRect();
     // a page that fits above the bar lands whole, and then stays put for every word on it
     const whole = !!leaf && leaf.height <= window.innerHeight - dock - LAND_MARGIN_PX;
-    const atPage = leaf && (whole || r.top - leaf.top < lift) ? leaf.top : null;
+    const atPage = leaf && (whole || r.top - leaf.top < lift) ? restingTop(leafEl!) : null;
     // going up the header comes back, so the page keeps room under it
     const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
     if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
     const target = window.scrollY + move;
+    lenis?.resize(); // the page may have just changed its height
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
     else
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });

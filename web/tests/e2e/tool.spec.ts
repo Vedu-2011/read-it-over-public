@@ -157,7 +157,7 @@ test("on a phone the pause button stays while the voice is still going, down to 
 /** Every line said since `from`, once the voice has come to its own end. */
 const toTheEnd = async (page: Page, from = 0) => {
   await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause");
-  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Play", { timeout: 60_000 });
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", /^Play the page/, { timeout: 60_000 });
   return (await spoken(page)).slice(from);
 };
 
@@ -184,7 +184,7 @@ test("the sample: a switch late in the answers starts the question again, and a 
   await page.getByTestId("mode-today-side").click();
   await expect.poll(async () => (await spoken(page)).slice(before).some((s) => /Which fraction/.test(s))).toBe(true);
   await page.getByTestId("play").click();
-  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Play");
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", /^Play the page/);
   const quiet = (await spoken(page)).length;
   await page.getByTestId("mode-fixed-side").click();
   await page.waitForTimeout(800);
@@ -200,6 +200,13 @@ test("on a phone the sample comes to rest with its heading whole or out of sight
   await page.waitForTimeout(2000); // the first glide to the page is over
   const title = (await page.getByTestId("headline").boundingBox())!;
   expect(title.y >= 0 || title.y + title.height <= 0, `the heading is cut at ${title.y}`).toBe(true);
+  // when the voice ends and new lines come in above the page, the page stays where it is
+  const at = () => page.locator(".pl-page").evaluate((el) => el.getBoundingClientRect().top);
+  const before = await at();
+  await expect(page.getByTestId("check")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("play-dock")).toHaveAttribute("aria-label", /^Play the page/, { timeout: 60_000 });
+  await page.waitForTimeout(500);
+  expect(Math.abs((await at()) - before)).toBeLessThan(3);
 });
 
 for (const [width, height] of SIZES) {

@@ -259,6 +259,7 @@
 /* /?first=b only. It hangs at the bottom like the caption, so the headline stays exactly where it is without it. */
 .hero-more {
   position: absolute;
+  z-index: 1; /* over the empty caption, which would take the press */
   left: 0;
   right: 0;
   bottom: clamp(20px, 5vh, 56px);

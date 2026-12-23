@@ -410,13 +410,15 @@ test("changing my mind while it speaks: the page never keeps the old words, and 
   expect(size.tall).toBeGreaterThan(3 * 1.2 * marksPt);
   expect(size.real).toBeGreaterThanOrEqual(Math.floor(size.shown));
 
-  // one main button on the card, and Enter in an empty box never takes my guess by accident
-  await expect(need.locator(".pl-btn")).toHaveCount(1);
+  // no main button until I type (a guess is never the loud choice), and Enter in an empty box never takes my guess by accident
+  await expect(need.locator(".pl-btn")).toHaveCount(0);
   await expect(need.getByTestId("use-guess")).toBeVisible();
   await need.getByTestId("type-answer").press("Enter");
   await expect(need).toContainText("Can't tell");
 
   await need.getByTestId("type-answer").fill("zebra words that take a good long while to say out loud so I can press change");
+  await expect(need.locator(".pl-btn")).toHaveCount(1); // now my words are the one main button
+  await expect(need.getByTestId("done-typed")).toHaveClass(/(^| )pl-btn( |$)/);
   await need.getByTestId("done-typed").click();
   const same = page.locator(`[data-id="${id}"]`).first();
   await same.evaluate((el: HTMLElement) => el.click());
