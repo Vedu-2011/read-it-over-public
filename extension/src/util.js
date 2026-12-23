@@ -93,7 +93,7 @@ function skippedNotes(skipped) {
   }
   const notes = [];
   if (unsure.length) notes.push(`${cap(pagesText(unsure))}: ${count(unsure.length)} I wasn't sure about and had no answer for, so I left ${unsure.length === 1 ? "it" : "them"} untagged.`);
-  if (shared.length) notes.push(`${cap(pagesText(shared))}: ${count(shared.length)} shared marks with another one, so I tagged only the first.`);
+  if (shared.length) notes.push(`${cap(pagesText(shared))}: ${count(shared.length)} shared marks with an earlier one, so I left ${shared.length === 1 ? "it" : "them"} out.`);
   return notes;
 }
 

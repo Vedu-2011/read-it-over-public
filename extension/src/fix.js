@@ -314,7 +314,7 @@ $("download").addEventListener("click", async () => {
     const notes = reportNotes(report);
     $("left-list").replaceChildren(...notes.map((t) => el("li", { textContent: t })));
     show("left", notes.length > 0);
-    say(`Fixed PDF ready: ${n} ${n === 1 ? "expression" : "expressions"} tagged. Check your downloads.${notes.length ? " Some pages were not fixed; see the list." : ""}`);
+    say(`Fixed PDF ready: ${n} ${n === 1 ? "expression" : "expressions"} tagged. Check your downloads.${notes.length ? " Some things were left for you; see the list." : ""}`);
   } catch (err) {
     console.error("fix failed", err);
     $("fix-error").textContent = "I couldn't write the fixed PDF. Your original file is unchanged.";
