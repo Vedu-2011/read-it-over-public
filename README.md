@@ -10,7 +10,7 @@ It runs on your computer or in your browser. The PDF is never uploaded.
 **Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **or try New York's 2023 Grade 3 test page**,
 listen, then press **Download the fixed PDF** at the end. To see the tags without a screen reader:
 `python -m engine.dev.reading_order "<the downloaded file>.pdf" --page 1` (after the install below) prints
-`Formula Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
+`Formula  Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
 [`docs/evidence/`](docs/evidence/).
 
 ## What it does
