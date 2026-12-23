@@ -118,7 +118,8 @@ def written(labels: list[dict], pages: list[dict], readings: list[dict]) -> dict
 def score_mode(labels, pages, table, mode) -> dict:
     raw = run_engine(pages, mode)
     errors = {r["doc"]: r["engine_error"] for r in raw if "engine_error" in r}
-    readings = [{**r, "glyphs": [], "tree": None, "mathml": None} for r in raw if "engine_error" not in r]
+    full = [r for r in raw if "engine_error" not in r]          # the fixer needs each reading's glyphs and tree
+    readings = [{**r, "glyphs": [], "tree": None, "mathml": None} for r in full]
     rows, extras = outcomes(labels, readings)
     docs = sorted({p["doc"] for p in pages})
     by_doc = {d: counts([r for r in rows if r["label"]["doc"] == d]) for d in docs}
@@ -133,7 +134,7 @@ def score_mode(labels, pages, table, mode) -> dict:
             "extras": {"all": len(extras),
                        "on_pages_with_no_math": sum(page_info[(r["doc"], r["page"])]["labels"] == 0 for r in extras),
                        "on_capped_pages": sum(bool(page_info[(r["doc"], r["page"])].get("more")) for r in extras)},
-            "readings_list": readings}
+            "readings_list": readings, "full_list": full}
 
 
 def pct(value) -> str:
@@ -221,8 +222,8 @@ def main():
             "fraction_style": STYLE, "seed": SEED, "resamples": RESAMPLES, "default_mode": ENGINE_MODE,
             "engine_commit": git("rev-parse", "--short", "HEAD"), "run_time": run_time,
             "labels_sha256": hashlib.sha256(LABELS.read_bytes()).hexdigest(), "lock_commit": lock_commit,
-            "lock_time": lock_time, "written": written(labels, pages, default["readings_list"]),
-            "modes": {r["mode"]: {k: v for k, v in r.items() if k not in ("rows", "readings_list")} for r in results}}
+            "lock_time": lock_time, "written": written(labels, pages, default["full_list"]),
+            "modes": {r["mode"]: {k: v for k, v in r.items() if k not in ("rows", "readings_list", "full_list")} for r in results}}
     RUN.mkdir(exist_ok=True)
     (RUN / "rows.json").write_text(json.dumps(
         {r["mode"]: [{"label": row["label"], "reading": row["reading"], "result": row["result"],

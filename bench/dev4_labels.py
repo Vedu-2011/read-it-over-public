@@ -51,6 +51,9 @@ def corner(pdf, page: int) -> tuple[float, float]:
 def snap(n: str) -> None:
     import pymupdf
     from bench.snap_boxes import glyph_boxes, rule_boxes, snap as snap_box
+    # Glyph heights from the font size, not the font's ascent and descent: Word's math fonts (Cambria Math) report
+    # glyph boxes 4 times taller than the ink, which made snapped boxes far taller than the boxes drawn on the pictures.
+    pymupdf.TOOLS.set_small_glyph_heights(True)
     rows = read(LABELS / f"pass{n}-drawn.jsonl")
     cache, moved, shifted = {}, 0, 0
     for row in rows:
@@ -61,7 +64,10 @@ def snap(n: str) -> None:
                 cache[key] = (glyph_boxes(page), rule_boxes(page), corner(pdf, key[1]))
         glyphs, rules, (dx, dy) = cache[key]
         drawn = [float(v) for v in row["bbox_drawn"]]
-        box = snap_box(drawn, glyphs, rules)
+        # A single glyph more than twice as tall or wide as the whole drawn box is not ink of this expression (one
+        # glyph on im-summer6 p12 reports a 131-point box), so it never stretches a label.
+        fits = [g for g in glyphs if g[3] - g[1] <= 2 * (drawn[3] - drawn[1]) and g[2] - g[0] <= 2 * (drawn[2] - drawn[0])]
+        box = snap_box(drawn, fits, rules)
         moved += box != drawn
         if dx or dy:
             shifted += 1
