@@ -161,6 +161,27 @@ describe("page camera", () => {
   });
 });
 
+describe("the page map", () => {
+  it("gives every page one mark, and a page stops needing you once it is answered", async () => {
+    const { markLabel, pageMarks } = await import("../../components/player/PageMap");
+    const { FAILED_PAGE, NO_FACTS } = await import("../../components/player/reading");
+    const reading = (id: string, status: string) => ({ id, status }) as unknown as Reading;
+    const page = (readings: Reading[], facts = {}) => ({ readings, facts: { ...NO_FACTS, ...facts }, failed: false });
+    const pages = [page([]), page([], { picture: true }), page([reading("a", "ok"), reading("b", "cant_tell")]), page([reading("c", "ok")]), FAILED_PAGE, null];
+    const kinds = (answers: Record<string, string>) => pageMarks(pages, 6, answers).map((m) => m.kind);
+    expect(kinds({})).toEqual(["none", "picture", "needs", "math", "failed", "waiting"]);
+    expect(kinds({ b: "one half" })[2]).toBe("math");
+    expect(pageMarks(pages, 6, {}).map(markLabel)).toEqual([
+      "Page 1, no math",
+      "Page 2, a picture",
+      "Page 3, 1 piece of math needs you",
+      "Page 4, 1 piece of math read",
+      "Page 5, I could not read it",
+      "Page 6, not read yet",
+    ]);
+  });
+});
+
 describe("tags on drawings", () => {
   const view = { left: 0, top: 0, width: 100, height: 100 };
   const room = { width: 40, height: 4 };

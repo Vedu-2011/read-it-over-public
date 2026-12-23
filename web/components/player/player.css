@@ -948,6 +948,172 @@
   padding: 0 8px;
 }
 
+/* ---------- the map: one small sheet per page ---------- */
+.pl-map {
+  display: none;
+}
+.pl-map-marks {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 6px;
+}
+.pl-map-mark {
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pl-map-mark,
+.pl-map-key i {
+  color: var(--ink-2);
+  background: var(--paper-2);
+  transition: background-color 420ms var(--ease-out);
+}
+.pl-map [data-kind="none"] {
+  background: var(--paper-3);
+}
+.pl-map [data-kind="math"] {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-map [data-kind="needs"] {
+  color: var(--night);
+  background: var(--persimmon);
+}
+.pl-map [data-kind="picture"],
+.pl-map [data-kind="failed"] {
+  color: var(--night);
+  background: repeating-linear-gradient(135deg, var(--persimmon-soft) 0 5px, color-mix(in oklab, var(--persimmon) 34%, var(--paper)) 5px 8px);
+}
+.pl-map-mark[aria-current] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 5px var(--ink);
+}
+.pl-map-mark:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-map-mark:hover {
+    transform: translateY(-2px);
+  }
+}
+.pl-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.pl-map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pl-map-key i {
+  width: 12px;
+  height: 15px;
+  border-radius: 3px;
+}
+@media (min-width: 1024px) {
+  .pl-side {
+    max-height: calc(100svh - var(--pl-head) - 28px);
+  }
+  .pl-side > .pl-map {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    margin-top: 6px;
+  }
+  /* a very long file scrolls inside the map; the padding keeps the rings whole */
+  .pl-side .pl-map-marks {
+    overflow-y: auto;
+    margin: -6px;
+    padding: 6px;
+  }
+  /* nothing is being read, so the words' room goes to the map */
+  .pl-open:not([data-playing]) .pl-side .pl-caption {
+    min-height: 0;
+  }
+}
+@media (min-width: 1024px) and (max-height: 999px) {
+  .pl-open[data-playing] .pl-side > .pl-map {
+    display: none;
+  }
+}
+
+/* phone: "Pages" sits beside the switch and opens the map above the bar */
+@media (max-width: 1023px) {
+  .pl-dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+}
+.pl-dock > .pl-controls {
+  flex: 1;
+  min-width: 0;
+}
+.pl-map-open {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 60px;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper-3);
+  cursor: pointer;
+}
+.pl-map-open[aria-expanded="true"] {
+  color: #fff;
+  background: var(--ink);
+}
+.pl-map-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  max-height: 58svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 18px 50px -12px color-mix(in oklab, var(--night) 45%, transparent);
+}
+.pl-map-panel .pl-map {
+  display: block;
+}
+.pl-map-panel .pl-map-marks {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
+}
+.pl-map-panel .pl-map-mark {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
 /* ---------- can't tell ---------- */
 .pl-h2 {
   font-size: clamp(1.6rem, 2.4vw, 2.3rem);
@@ -1359,6 +1525,7 @@
   .pl-now,
   .pl-part,
   .pl-switch-thumb,
+  .pl-map-mark,
   .pl-bar span,
   .pl-tile {
     transition: none;

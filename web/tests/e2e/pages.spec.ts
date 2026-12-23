@@ -156,6 +156,62 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
   });
 }
 
+test("the page map: one mark per page, one Tab stop, arrows move, a press takes me there", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  const map = page.getByTestId("map");
+  const marks = map.getByRole("button");
+  await expect(marks).toHaveCount(5);
+  await expect(map.locator('[data-kind="picture"][data-mark="3"]')).toHaveCount(1);
+  await expect(map.locator('button[data-kind="math"]')).toHaveCount(2);
+  await expect(marks.nth(3)).toHaveAttribute("aria-current", "true"); // it landed on page 4
+  await expect(map).toBeInViewport({ ratio: 1 });
+
+  await expect(map.locator('button[tabindex="0"]')).toHaveCount(1);
+  await marks.nth(3).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(marks.nth(2)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(marks.nth(0)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pl-page-1")).toBeFocused();
+  await expect.poll(async () => Math.abs((await labelTop(page, 1)) - 120)).toBeLessThan(60); // the top of the file
+  await expect(marks.nth(0)).toHaveAttribute("aria-current", "true");
+  await marks.nth(2).click();
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+});
+
+test("the page map on a phone: Pages opens it by the thumb, a tap goes there and closes it", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
+  await page.waitForTimeout(1300);
+  const open = page.getByTestId("open-map");
+  await open.tap();
+  const map = page.getByTestId("map-dock");
+  await expect(map.getByRole("button")).toHaveCount(5);
+  await expect(map).toBeInViewport({ ratio: 1 });
+  for (const b of await map.getByRole("button").all()) {
+    const box = (await b.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await open.tap();
+  await map.getByRole("button", { name: "Page 3, a picture" }).tap();
+  await expect(map).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+  await context.close();
+});
+
 test("I scrolled while it was reading: the page stays where I put it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stubSpeech(page);

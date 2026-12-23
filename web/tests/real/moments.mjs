@@ -19,6 +19,12 @@ await page.getByTestId("file-input").setInputFiles(file);
 await page.waitForFunction(() => /^Read \d+ of/.test(document.querySelector('[data-testid="page-counter"]')?.textContent || ""), null, { timeout: 120_000 });
 await page.waitForTimeout(2500);
 await shot("1-landed");
+if (await page.getByTestId("open-map").isVisible().catch(() => false)) {
+  await page.getByTestId("open-map").tap();
+  await page.waitForTimeout(300);
+  await shot("1-map");
+  await page.keyboard.press("Escape");
+}
 const card = page.getByTestId("need").first();
 if (await card.count()) {
   await press("jump-needs");

@@ -19,6 +19,7 @@ import { Hero } from "./Hero";
 import { PageView, type NowMark, type PageState } from "./PageView";
 import { Controls } from "./Controls";
 import { Needs } from "./Needs";
+import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { standing, type FullReport } from "./report";
@@ -104,16 +105,6 @@ function scrollToEl(el: HTMLElement, reduced: boolean) {
 const SCROLLED_PX = 40;
 /** How long the page takes to glide to the first math, with room to spare: a Play pressed on the way starts there too. */
 const LANDING_MS = 1200;
-
-/** The page the teacher is looking at: the last one that starts above the middle of the screen. */
-function pageInView(): number {
-  let n = 1;
-  for (const el of document.querySelectorAll<HTMLElement>(".pl-leaf")) {
-    if (el.getBoundingClientRect().top > window.innerHeight * 0.45) break;
-    n = Number(el.dataset.leaf);
-  }
-  return n;
-}
 
 /** Writes the fixed PDF from the file that is open in the reader, opening it again if the reader had to restart. */
 async function writeFixed(doc: { id: number; bytes: Uint8Array; name: string }, readings: Reading[], answers: Record<string, string>, skip: number[]) {
@@ -839,6 +830,9 @@ export function Player() {
     [reduced],
   );
 
+  const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
+  const toPage = useCallback((page: number) => jump(`pl-page-${page}`), [jump]);
+
   const cueId = useMemo(
     () => (!touched && doc ? cueTarget(doc.texts, all) : null),
     [touched, doc, all],
@@ -988,7 +982,7 @@ export function Player() {
             )}
             {many && (firstMath > 1 || !reading) && (
               <div className="pl-jumps">
-                {firstMath > 1 && (
+                {reading && firstMath > 1 && (
                   <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} data-testid="jump-math">
                     See the first math, on page {firstMath}
                   </button>
@@ -1025,6 +1019,7 @@ export function Player() {
                 </p>
               )}
             </div>
+            {many && <PageMap key={docKey} marks={marks} onPick={toPage} testId="map" />}
           </aside>
 
           <div className="pl-pages" aria-label="Your worksheet">
@@ -1074,6 +1069,7 @@ export function Player() {
           caption={caption}
           dock
         />
+        {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
       </div>
     </div>
   );
