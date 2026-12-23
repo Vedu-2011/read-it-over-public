@@ -20,7 +20,9 @@
   container-type: inline-size;
 }
 .pl-head {
-  width: 100%;
+  /* as wide as "worksheet.", so the "a" ends where the period does instead of at the screen edge */
+  width: max-content;
+  max-width: 100%;
   font-size: 18.6cqw;
   font-weight: 600;
   letter-spacing: -0.055em;
@@ -260,7 +262,7 @@
   gap: 48px;
 }
 .pl-more > :not(.pl-finish),
-.pl-finish > :not(.pl-band) {
+.pl-finish > :not(.pl-band, .pl-after) {
   max-width: 760px;
 }
 .pl-top {
@@ -743,10 +745,35 @@
 .pl-page {
   transition: box-shadow 260ms var(--ease-out, ease-out);
 }
+/* Today: the page sits in a wide persimmon wash instead of a thin ring */
 .pl-open[data-mode="today"] .pl-page {
   box-shadow:
-    0 0 0 3px var(--persimmon),
-    0 30px 70px -34px color-mix(in oklab, var(--persimmon) 55%, transparent);
+    0 0 0 14px color-mix(in oklab, var(--persimmon) 22%, transparent),
+    0 30px 80px -30px color-mix(in oklab, var(--persimmon) 70%, transparent);
+}
+
+/* while the page plays, each piece of math wears what it says right now */
+.pl-tag {
+  position: absolute;
+  z-index: 4;
+  padding: 0.18em 0.5em 0.22em;
+  border-radius: 5px;
+  font-size: max(11px, 1.85cqw);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--cobalt-ink);
+  background: color-mix(in oklab, var(--cobalt) 14%, var(--pl-white));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pl-tag[data-mode="today"] {
+  color: var(--night);
+  background: color-mix(in oklab, var(--persimmon) 30%, var(--pl-white));
+}
+.pl-tag[data-mode="today"]::before {
+  content: "says ";
+  font-weight: 500;
 }
 
 /* phone dock */
@@ -1126,6 +1153,25 @@
   font-size: 0.98rem;
 }
 
+/* under the band: the voice setting and "try another" sit together in one quiet row, the privacy line beneath */
+.pl-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 18px clamp(16px, 2.4vw, 28px);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--cobalt) 6%, var(--paper));
+}
+.pl-after .pl-style {
+  margin: 0;
+}
+.pl-after .pl-privacy {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* ---------- a file I can't read ---------- */
 .pl-problem {
   min-height: calc(100svh - var(--pl-head) - 40px);
@@ -1173,17 +1219,19 @@
   }
 }
 
-/* Phone: the headline sits high, not floating in the middle of the screen. */
+/* Phone: the headline stands at the bottom of the screen, by the thumb, with open paper above it. */
 @media (max-width: 699px) {
   .pl-hero {
-    justify-content: flex-start;
-    padding-top: clamp(40px, 12svh, 120px);
+    justify-content: flex-end;
+    padding-bottom: clamp(40px, 9svh, 96px);
   }
 }
 
-/* The rising letters start below their line during the intro; they must never catch a click meant for the link under them. */
+/* The rising letters start below their line during the intro; each word clips them, so they come up out of the line and
+   never overlap the link under it. They must never catch a click meant for that link either. */
 .pl-head [data-split] {
   pointer-events: none;
+  clip-path: inset(-0.4em -0.3em -0.3em -0.3em);
 }
 
 /* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
@@ -1206,5 +1254,12 @@ body:has(.pl-open) .site-head {
   .pl-cam {
     transition: none;
     transform: none !important;
+  }
+}
+
+/* Phone: room under the last page so the dock never sits over its last lines. */
+@media (max-width: 699px) {
+  .pl-top {
+    padding-bottom: 112px;
   }
 }

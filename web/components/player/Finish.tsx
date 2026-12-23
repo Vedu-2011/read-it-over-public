@@ -45,13 +45,13 @@ export function Finish(p: FinishProps) {
         </h2>
         <p className="pl-count" data-testid="count">
           <span className="pl-stat">
-            <span className="pl-count-n tnum">{p.found}</span> math found<span className="pl-sep">,</span>
+            <span className="pl-count-n tnum">{p.found}</span> pieces found<span className="pl-sep">,</span>
           </span>{" "}
           <span className="pl-stat">
-            <span className="pl-count-n tnum">{p.read}</span> math read<span className="pl-sep">,</span>
+            <span className="pl-count-n tnum">{p.read}</span> read out loud<span className="pl-sep">,</span>
           </span>{" "}
           <span className="pl-stat" data-left={p.left > 0 || undefined}>
-            <span className="pl-count-n tnum">{p.left}</span> math left for you<span className="pl-sep">.</span>
+            <span className="pl-count-n tnum">{p.left}</span> left for you<span className="pl-sep">.</span>
           </span>
         </p>
         <div className="pl-downloads">
@@ -90,6 +90,7 @@ export function Finish(p: FinishProps) {
         </ul>
       )}
 
+      <div className="pl-after">
       <fieldset className="pl-style">
         <legend>Fractions are said like</legend>
         {(
@@ -105,10 +106,11 @@ export function Finish(p: FinishProps) {
         ))}
       </fieldset>
 
-      <p className="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
-      <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
-        Try another worksheet
-      </button>
+        <button type="button" className="pl-btn-quiet" onClick={p.onAgain} data-testid="again">
+          Try another worksheet
+        </button>
+        <p className="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
+      </div>
     </section>
   );
 }

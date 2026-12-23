@@ -26,7 +26,7 @@ export const Hero = forwardRef<HTMLButtonElement, HeroProps>(function Hero({ onF
     return () => mq.removeEventListener("change", set);
   }, []);
 
-  // the load: letters rise out of a blur, then the page opens inside the line (transform, blur and clip only, never opacity)
+  // the load: letters rise up out of their own line (each word clips them), then the page opens inside the line (transform and clip only, never opacity)
   useEffect(() => {
     const el = head.current;
     const html = document.documentElement;
@@ -43,12 +43,11 @@ export const Hero = forwardRef<HTMLButtonElement, HeroProps>(function Hero({ onF
     const splits = words.map((w) => SplitText.create(w, { type: "chars", aria: "none" }));
     const tl = g.timeline({ delay: 0.05, onComplete: done });
     tl.from(splits.flatMap((s) => s.chars), {
-      yPercent: 70,
-      filter: "blur(6px)",
-      duration: 0.6,
+      yPercent: 140,
+      duration: 0.7,
       ease: EASE.rise,
-      stagger: 0.026,
-      clearProps: "filter,transform",
+      stagger: 0.028,
+      clearProps: "transform",
     });
     const tile = localTile.current;
     if (tile) {
@@ -111,7 +110,7 @@ export const Hero = forwardRef<HTMLButtonElement, HeroProps>(function Hero({ onF
         </div>
       </div>
       <p className="pl-sample-line" data-intro>
-        <button type="button" className="pl-quiet" onClick={(e) => onSample(e.currentTarget.getBoundingClientRect())} onPointerEnter={onIntent} onFocus={onIntent} data-testid="sample">
+        <button type="button" className="pl-quiet" onClick={(e) => onSample(localTile.current?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect())} onPointerEnter={onIntent} onFocus={onIntent} data-testid="sample">
           or use the New York page
         </button>
       </p>

@@ -68,7 +68,7 @@ export interface Camera {
 }
 export const CAMERA_REST: Camera = { x: 0, y: 0, s: 1 };
 /** The share of the frame width the line being read should fill. */
-const CAMERA_FILL_PCT = 86;
+const CAMERA_FILL_PCT = 94;
 /** Where the line sits from the top of the frame, in %. */
 const CAMERA_EYE_PCT = 40;
 

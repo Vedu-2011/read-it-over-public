@@ -53,7 +53,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 math found, 5 math read, 0 math left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
 
   // Network proof for "Your file stays on this computer": only GET/HEAD with no body, only this site or jsDelivr.
   const origin = new URL(baseURL!).host;
@@ -117,7 +117,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 math found, 4 math read, 1 math left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 read out loud, 1 left for you.");
 
   // Enter on the glowing mark takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
@@ -130,7 +130,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 math found, 5 math read, 0 math left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   expect(await axeViolations(page)).toEqual([]);
 

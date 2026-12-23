@@ -32,6 +32,9 @@ export interface PageViewProps {
   now: NowMark | null;
   explore: { id: string; rect: Rect; say: string } | null;
   cueId: string | null;
+  /** while playing: what each piece of math says in the current mode, by reading id */
+  tags: Record<string, string> | null;
+  tagMode: Mode;
   reduced: boolean;
   onDrawn?: (n: number) => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -51,18 +54,25 @@ function subscribePhone(cb: () => void) {
 }
 const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
-/** Running headers and footers ("GO ON", "Page 8") sit in these bands; on a phone they do not get to set the crop. */
-const FURNITURE_TOP_PCT = 7;
-const FURNITURE_BOTTOM_PCT = 91;
+/** Running headers and footers ("GO ON", "Page 8", "Session 1") sit in these bands. Short words there do not get to set
+ *  the crop; a real sentence in the band still does, so no content is ever cut away. */
+const FURNITURE_TOP_PCT = 9;
+const FURNITURE_BOTTOM_PCT = 84;
+const FURNITURE_MAX_CHARS = 12;
 
-/** The part of the page that has anything on it, as a Box. On a phone the empty margins are cut away so the math is big enough to tap. */
-function contentBox(info: PageInfo, items: TextItem[], readings: Reading[]): Box | null {
+/** The part of the page that has anything on it, as a Box. Empty margins are cut away so the print is as big as it can be. */
+function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], drawings: Drawing[]): Box | null {
   const middle = (b: Box) => b.top + b.height / 2;
   const textBoxes = items
     .filter((it) => it.str.trim())
-    .map((it) => boxOf(info, itemRect(it), CROP_PAD_PT))
-    .filter((b) => middle(b) > FURNITURE_TOP_PCT && middle(b) < FURNITURE_BOTTOM_PCT);
-  const boxes = [...textBoxes, ...readings.map((r) => boxOf(info, r.bbox as Rect, CROP_PAD_PT))];
+    .map((it) => ({ b: boxOf(info, itemRect(it), CROP_PAD_PT), short: it.str.trim().length <= FURNITURE_MAX_CHARS }))
+    .filter(({ b, short }) => !short || (middle(b) > FURNITURE_TOP_PCT && middle(b) < FURNITURE_BOTTOM_PCT))
+    .map(({ b }) => b);
+  const boxes = [
+    ...textBoxes,
+    ...readings.map((r) => boxOf(info, r.bbox as Rect, CROP_PAD_PT)),
+    ...drawings.map((d) => boxOf(info, d.bbox, CROP_PAD_PT)),
+  ];
   if (!boxes.length) return null;
   const left = Math.max(0, Math.min(...boxes.map((b) => b.left)));
   const top = Math.max(0, Math.min(...boxes.map((b) => b.top)));
@@ -72,9 +82,23 @@ function contentBox(info: PageInfo, items: TextItem[], readings: Reading[]): Box
   return { left, top, width: right - left, height: bottom - top };
 }
 
+/** Widens the box being read to the whole printed line it sits on, so the camera never cuts a line off at the frame edge. */
+function wholeLine(f: Box, info: PageInfo, marks: TextItem[]): Box {
+  const lo = f.top;
+  const hi = f.top + f.height;
+  const onLine = marks.map((it) => boxOf(info, itemRect(it), 1)).filter((b) => {
+    const mid = b.top + b.height / 2;
+    return mid > lo && mid < hi;
+  });
+  if (!onLine.length) return f;
+  const left = Math.min(f.left, ...onLine.map((b) => b.left));
+  const right = Math.max(f.left + f.width, ...onLine.map((b) => b.left + b.width));
+  return { ...f, left, width: right - left };
+}
+
 /** How far the camera may zoom in on the line being read. */
 const CAMERA_MAX_PHONE = 2.4;
-const CAMERA_MAX_WIDE = 1.7;
+const CAMERA_MAX_WIDE = 1.3;
 
 const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
 const MATH_PAD_PT = 4;
@@ -94,8 +118,9 @@ export function PageView(p: PageViewProps) {
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const itemCount = p.items.length;
   const readingIds = p.readings.map((r) => r.id).join(",");
+  const drawingCount = p.drawings.length;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const crop = useMemo(() => (phone ? contentBox(info, p.items, p.readings) : null), [phone, info, itemCount, readingIds]);
+  const crop = useMemo(() => contentBox(info, p.items, p.readings, p.drawings), [info, itemCount, readingIds, drawingCount]);
 
   // draw the page at the width it is shown, and again when that width changes
   useLayoutEffect(() => {
@@ -151,7 +176,7 @@ export function PageView(p: PageViewProps) {
   const marks = p.items.filter((it) => it.str.trim());
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
-  const cam = p.focus && !p.reduced ? cameraOn(boxOf(info, p.focus, 6), crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
+  const cam = p.focus && !p.reduced ? cameraOn(wholeLine(boxOf(info, p.focus, 6), info, marks), crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
 
   return (
     <div
@@ -212,6 +237,25 @@ export function PageView(p: PageViewProps) {
               {crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
             </button>
           );
+        })}
+
+        {p.tags &&
+          p.readings.map((r) => {
+            const words = p.tags?.[r.id];
+            if (!words || nowHere?.mathId === r.id) return null;
+            const b = boxOf(info, r.bbox, MATH_PAD_PT);
+            return (
+              <span
+                key={`tag-${r.id}`}
+                className="pl-tag"
+                data-mode={p.tagMode}
+                style={{ left: `${b.left + b.width + 0.8}%`, top: `${b.top + b.height / 2}%` }}
+                aria-hidden="true"
+                data-testid="math-tag"
+              >
+                {words}
+              </span>
+            );
         })}
 
         {nowHere?.mathId && nowHere.words && (

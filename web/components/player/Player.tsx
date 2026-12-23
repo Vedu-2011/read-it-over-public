@@ -89,7 +89,7 @@ export function Player() {
   const [finishInView, setFinishInView] = useState(false);
   useEffect(() => {
     if (!moreEl) return;
-    const io = new IntersectionObserver(([e]) => setFinishInView(e.isIntersecting), { rootMargin: "0px 0px -35% 0px" });
+    const io = new IntersectionObserver(([e]) => setFinishInView(e.isIntersecting), { rootMargin: "0px 0px -4% 0px" });
     io.observe(moreEl);
     return () => io.disconnect();
   }, [moreEl]);
@@ -540,6 +540,20 @@ export function Player() {
     [today],
   );
 
+  // while the page plays, every piece of math wears what it says in the current mode, so a still frame shows Today vs Fixed
+  const tags = useMemo(
+    () =>
+      playing || cursor
+        ? Object.fromEntries(
+            all.map((r) => [
+              r.id,
+              mode === "today" ? ownText(r.id) || "nothing" : fixedWords(r, answers, ownText(r.id)).text,
+            ]),
+          )
+        : null,
+    [playing, cursor, all, mode, ownText, answers],
+  );
+
   const onMathPress = useCallback(
     (r: Reading) => {
       stop();
@@ -792,6 +806,8 @@ export function Player() {
                     : null
                 }
                 cueId={cueId}
+                tags={tags}
+                tagMode={mode}
                 reduced={reduced}
                 onMathKey={onMathKey}
                 onMathPress={onMathPress}
