@@ -63,6 +63,15 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock }
         ))}
       </div>
 
+      {dock && caption && (
+        <p className="pl-caption pl-caption-dock" aria-hidden="true" data-testid="caption-dock">
+          <span className="pl-caption-tag">{mode === "today" ? "The file says" : "Fixed"}</span>
+          {caption.before}
+          <mark className="pl-caption-word">{caption.word}</mark>
+          {caption.after}
+        </p>
+      )}
+
       {!dock && (
         <p className="pl-caption" aria-hidden="true" data-testid="caption">
           {caption ? (

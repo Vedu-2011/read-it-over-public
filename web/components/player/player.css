@@ -260,17 +260,25 @@
   gap: 48px;
   max-width: 760px;
 }
+.pl-top {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
 
 @media (min-width: 1024px) {
+  /* The side column sticks only beside the pages; it lets go before the finish. */
   .pl-grid {
-    display: grid;
-    grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.22fr);
-    grid-template-areas: "side pages" "more more";
-    column-gap: clamp(40px, 5vw, 96px);
-    row-gap: 96px;
+    gap: 96px;
     padding: 28px clamp(24px, 4vw, 72px) 120px;
     max-width: 1600px;
     margin: 0 auto;
+  }
+  .pl-top {
+    display: grid;
+    grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.22fr);
+    grid-template-areas: "side pages";
+    column-gap: clamp(40px, 5vw, 96px);
   }
   .pl-side {
     grid-area: side;
@@ -285,9 +293,6 @@
   }
   .pl-pages {
     grid-area: pages;
-  }
-  .pl-more {
-    grid-area: more;
   }
   .pl-dock {
     display: none;
@@ -738,8 +743,27 @@
 }
 .pl-controls-dock {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+/* Phone: the words being read sit right above the play button, so they are seen next to the marks. */
+.pl-caption-dock {
+  order: -1;
+  flex: 1 0 100%;
+  min-height: 0;
+  max-width: none;
+  padding: 2px 4px 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pl-caption-dock .pl-caption-tag {
+  display: inline;
+  margin: 0 8px 0 0;
 }
 .pl-controls-dock .pl-play {
   flex: none;
@@ -1063,4 +1087,9 @@
 /* The rising letters start below their line during the intro; they must never catch a click meant for the link under them. */
 .pl-head [data-split] {
   pointer-events: none;
+}
+
+/* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
+body:has(.pl-open) .site-head {
+  background: linear-gradient(to bottom, var(--paper) 55%, color-mix(in oklab, var(--paper) 0%, transparent));
 }
