@@ -1812,8 +1812,11 @@ body:has(.pl-open) .site-head {
   margin-top: 4px;
 }
 .pl-open[data-playing] .pl-side .pl-sub,
-.pl-open[data-playing] .pl-side .pl-check,
-.pl-open[data-playing] .pl-side .pl-jumps {
+.pl-open[data-playing] .pl-side .pl-check {
+  display: none;
+}
+/* while the voice reads, the jumps step aside; a pause brings them back */
+.pl-open[data-voice] .pl-side .pl-jumps {
   display: none;
 }
 @media (min-width: 1024px) {
