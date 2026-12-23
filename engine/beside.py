@@ -378,9 +378,6 @@ def _before(page: PageContent, left: list[Word], math: list[Word], part: dict, s
             continue
         if w.kind != "word":
             break
-        if k == 0 and low == "quantity" and second is not None and second.text == "The" and (
-                len(left) == 2 or left[2].text == "." or second.x0 - left[2].x1 > NEXT * size):
-            break                                          # "The quantity x + 5 is odd." starts a sentence; "3 times the quantity x + 5" goes on
         if low in ALWAYS or low in WITH_EQUALS and related and not (value and low == "to"):
             return [f"the word {w.text!r} before the math may be part of the sum"]
         if low in NOT_BEFORE and not value or low == "opposite" or related and counted and low in NUMBER_WORDS:

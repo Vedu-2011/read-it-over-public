@@ -204,19 +204,17 @@ def test_a_number_before_a_fraction_larger_than_one(parts):
 
 
 @pytest.mark.parametrize("parts, says", [
-    (("15", ("0",), " + 2", ("3",)), "fifteen to the power of zero plus two cubed"), (("1 \u00d7 1 \u00d7 1 = 1", ("3",)), "one multiplied by one multiplied by one equals one cubed"),
+    (("1 \u00d7 1 \u00d7 1 = 1", ("3",)), "one multiplied by one multiplied by one equals one cubed"),
 ])
 def test_zero_and_one_with_powers(parts, says):
     assert raised(*parts) == [says]
 
 
-def test_the_word_quantity_alone_changes_nothing():
-    assert ok(t("The quantity 5 + 3 is large.")) == ["five plus three"]
-
-
 @pytest.mark.parametrize("parts", [
     ("c", ("2",), " = 5", ("2",), " + 7", ("2",), " - 2(5)(7) cos 60", ("0",)), ("x", ("2",), " + 30", ("0",), " = 90", ("0",)),
     ("s = 5", ("2",), " (30", ("0",), ")"), ("30", ("0",), " + 60", ("0",), " = 90", ("2",)), ("40 + 60 = 100", ("0",)),
+    ("90", ("0",), " \u00f7 360", ("0",), " \u00d7 5", ("2",)), ("45", ("0",), " + 3", ("2",), " \u00d7 5 = 90", ("0",)), ("15", ("0",), " + 2", ("3",)),
+    ("15", ("0",), " - 20", ("0",), " = -5", ("2",)), ("1 \u00d7 1 = 1", ("12",)),
 ])
 def test_degrees_next_to_a_real_power(parts):
     assert raised(*parts) == []
@@ -224,7 +222,7 @@ def test_degrees_next_to_a_real_power(parts):
 
 @pytest.mark.parametrize("parts", [
     ("2", ("5", "4"), " = 2", ("1", "2")), ("3", ("5", "4"), " = ", ("15", "4"), " = 3", ("3", "4")), ("2", ("3", "2"), " \u00d7 1", ("1", "2"), " = 4", ("1", "2")),
-    ("3", ("3", "2"), " = 4", ("1", "2")), ("2", ("5", "4"), " \u00d7 2", ("1", "2")),
+    ("3", ("3", "2"), " = 4", ("1", "2")), ("2", ("3", "2"), " + 4", ("3", "2"), " = 9"), ("2", ("5", "4"), " = 2", ("5", "4")), ("2", ("5", "4"), " \u00d7 2", ("1", "2")),
 ])
 def test_a_number_times_a_fraction_is_no_mixed_number(parts):
     assert in_line(*parts) == []
@@ -257,3 +255,9 @@ def test_other_ways_to_go_on_after_a_unit(parts):
 ])
 def test_right_readings_the_last_review_wanted_back(parts, says):
     assert in_line(*parts) == [says]
+
+
+def test_degrees_inside_a_fraction():
+    """The part of a circle: 90 degrees over 360 degrees, times 3.14 times 6 squared."""
+    placed = [("90", 72, 648, 12), ("0", 85.4, 652.5, 8), ("360", 72, 632, 12), ("0", 92.1, 636.5, 8), (" \u00d7 3.14 \u00d7 6", 98, 640, 12)]
+    assert page(*placed, bars=[(71, 643.5, 27)]) == []

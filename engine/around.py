@@ -209,11 +209,13 @@ def _regrouped(node: dict, printed: list[dict]) -> bool:
     whole, top, bottom = node["w"].get("v", ""), node["f"]["n"].get("v", ""), node["f"]["d"].get("v", "")
     if not (whole.isdigit() and top.isdigit() and bottom.isdigit() and 0 < int(bottom) <= int(top) < 2 * int(bottom)):
         return False
-    if int(whole) * int(top) == int(whole) * int(bottom) + int(top):
-        return False                                       # 3 3/2: three times three halves is four and a half too
     items = [n for part in printed for n in (part["c"] if part["t"] == "row" else [part])]
     values = [_worth(side) for side in _sides(items)]
-    return len(values) > 1 and values[0] is not None and all(v == values[0] for v in values)
+    if len(values) < 2 or values[0] is None or any(v != values[0] for v in values):
+        return False
+    times = [_worth([part for n in side for part in ((n["w"], {"t": "op", "v": "*"}, n["f"]) if n["t"] == "mixed" and not _true_mixed(n) else (n,))])
+             for side in _sides(items)]
+    return any(v != times[0] for v in times)               # "2 3/2 + 4 3/2 = 9" is true with "times" too
 
 
 def _sides(items: list[dict]) -> list[list[dict]]:
@@ -226,30 +228,29 @@ def _sides(items: list[dict]) -> list[list[dict]]:
     return sides
 
 
-def _about_powers(items: list[dict]) -> bool:
-    """"15 to the 0 + 2 to the 3 = 9" is about powers: only plain numbers, and a real power that is not the last thing after "="."""
-    if not all(n["t"] == "num" or n["t"] == "op" and n["v"] not in ("(", ")") or
-               n["t"] == "sup" and n["b"]["t"] == n["e"]["t"] == "num" for n in items):
-        return False
-    last = len(items) - 1 if len(items) > 1 and items[-2].get("v") in RELATIONS else len(items)
-    return any(n["t"] == "sup" and n["e"]["v"] != "0" for n in items[:last])
+def _degrees_inside(node: dict) -> bool:
+    """90 with a small 0 over 360 with a small 0: the part of a circle, in a fraction or under a root."""
+    return node["t"] in ("frac", "root") and any(
+        n["t"] == "sup" and n["e"].get("v") == "0" and n["b"].get("v", "").isdigit() and len(n["b"]["v"]) > 1 and n["b"]["v"] != "10"
+        for n in _walk(node))
 
 
 def _raised_marks(items: list[dict]) -> list[str]:
     """Footnote numbers, degrees typed as a raised zero, cents typed small: "= 12" with a small 1, "30" with a small 0, "$5" with a small 99."""
-    powers = _about_powers(items)
+    if any(_degrees_inside(n) for n in items):
+        return ["a raised zero may be the sign for degrees"]
     for k, n in enumerate(items):
         if n["t"] != "sup" or n["b"]["t"] != "num" or n["e"]["t"] != "num":
             continue
         base, e, before, after = n["b"]["v"], n["e"]["v"], items[k - 1] if k else {}, items[k + 1:k + 3]
         if before.get("v") == "$":
             return ["small raised numbers after an amount of money may be cents"]
-        if e == "0" and len(base) > 1 and not powers and base != "10" and [x.get("v") for x in after] != ["=", "1"] and \
+        if e == "0" and len(base) > 1 and base != "10" and [x.get("v") for x in after] != ["=", "1"] and \
                 [x.get("v") for x in items[max(k - 2, 0):k]] != ["1", "="]:
             return ["a raised zero may be the sign for degrees"]
         if k == len(items) - 1 and k > 1 and before.get("v") in RELATIONS:
             side = _sides(items[:k - 1])[-1]                 # "x = 6 - 5 = 1" with a small 2
-            same = base in ("0", "1") and all(x.get("v") in (base, "\u00d7", "\u00b7", "\u22c5") for x in side)       # "1 x 1 = 1 squared"
+            same = base in ("0", "1") and e in ("2", "3") and all(x.get("v") in (base, "\u00d7", "\u00b7", "\u22c5") for x in side)       # "1 x 1 = 1 squared"
             if e == "1" or before["v"] == "=" and not same and (value := _worth(side)) is not None and value == _number(base):
                 return ["the small raised number at the end may be the mark of a footnote"]
     return []
