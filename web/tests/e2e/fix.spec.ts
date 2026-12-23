@@ -1,3 +1,4 @@
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
@@ -245,6 +246,8 @@ for (const [width, height] of [
     await page.getByTestId("sample").click();
     await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
     for (const mode of ["fixed", "today"]) {
+      // on a phone the dock with the switch steps aside once the finish is in view: back up to it, as a person would
+      if (mode === "today") await page.evaluate(() => window.scrollTo(0, 0));
       if (mode === "today") await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click();
       for (const math of await page.getByTestId("math").all()) {
         await math.click();
@@ -253,7 +256,38 @@ for (const [width, height] of [
         await page.waitForTimeout(350); // the lit bubble grows in
         expect(await cutOff(page, ".pl-tag, .pl-bubble", ".pl-page")).toEqual([]);
         expect(await onOtherMath(page)).toEqual([]);
+        expect(await page.locator(".pl-page").evaluate((el) => el.scrollTop), "the print never moves inside its frame").toBe(0);
       }
     }
   });
 }
+
+test("math the zoom has moved out of view comes back, and stays, when the keyboard lands on it (375px)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(silentVoice, { pace: "calm" as const });
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/mixed.pdf"));
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await page.getByTestId("play-dock").focus();
+  await page.keyboard.press("Enter");
+
+  /** how far the math is outside the frame of its page, in px: the worst one, or the one with the keyboard on it */
+  const outside = (onlyFocused: boolean) =>
+    page.evaluate((focusedOnly) => {
+      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")].filter((m) => !focusedOnly || m === document.activeElement);
+      const far = marks.map((m) => {
+        const [b, f] = [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()];
+        return { m, px: Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom) };
+      });
+      const worst = far.sort((a, b) => b.px - a.px)[0];
+      if (!focusedOnly && worst.px > 60) worst.m.focus(); // the last key was Enter, so this counts as the keyboard's focus
+      return worst.px;
+    }, onlyFocused);
+  await expect.poll(() => outside(false), { message: "the zoom leaves some math out of view", timeout: 60_000, intervals: [100] }).toBeGreaterThan(60);
+  await page.waitForTimeout(1000); // the camera moves back
+  for (let k = 0; k < 30; k++) {
+    expect(await outside(true), "the math with the keyboard on it stays in view while the voice reads on").toBeLessThanOrEqual(4);
+    await page.waitForTimeout(100);
+  }
+  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // the voice reads on
+});

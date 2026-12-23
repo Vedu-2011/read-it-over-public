@@ -252,6 +252,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   };
   // the buttons move from the page to under it (or back) when the page is resized: keep the keyboard on the same math
   const lastFocus = useRef("");
+  // the keyboard is on math of this page: the camera rests, so that math is never outside the zoomed view
+  const [keyboardHere, setKeyboardHere] = useState(false);
   useLayoutEffect(() => {
     if (!lastFocus.current || document.activeElement !== document.body) return;
     leaf.current?.querySelector<HTMLElement>(`button[data-id="${lastFocus.current}"]`)?.focus({ preventScroll: true });
@@ -270,8 +272,12 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         data-id={r.id}
         onClick={() => p.onMathPress(r)}
         onKeyDown={(e) => p.onMathKey(r, e)}
-        onFocus={() => (lastFocus.current = r.id)}
+        onFocus={(e) => {
+          lastFocus.current = r.id;
+          setKeyboardHere(e.currentTarget.matches(":focus-visible"));
+        }}
         onBlur={(e) => {
+          setKeyboardHere(false);
           if (e.relatedTarget) lastFocus.current = "";
           p.onMathBlur(r);
         }}
@@ -286,7 +292,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const nowHere = p.now;
   const focused = !!p.focus && !reduced;
   const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
-  const cam = p.focus && focused ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
+  const cam = p.focus && focused && !keyboardHere ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
   // the words beside the math measure themselves against what the frame shows right now, so none is cut at its edge
   const view = viewOf(crop, cam);
   const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;

@@ -92,7 +92,8 @@ export function clearBeside(math: Box, sizes: { width: number; height: number }[
     ].filter((part) => part.width > OWN_MARK_PCT);
   });
   // words for math in view stay whole in it from top to bottom too; math outside it is measured again when the camera gets there
-  const inView = math.top >= (view.top ?? 0) && bottom <= (view.bottom ?? 100);
+  // (its middle decides: the last row's box may touch the frame edge and still be on show)
+  const inView = middle >= (view.top ?? 0) && middle <= (view.bottom ?? 100);
   const free = (left: number, top: number, width: number, height: number) => {
     const brush = height * BRUSH;
     return (

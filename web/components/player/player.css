@@ -583,9 +583,6 @@
   position: absolute;
   inset: 0;
 }
-.pl-page[data-cropped] {
-  overflow: hidden;
-}
 .pl-canvas {
   position: absolute;
   inset: 0;
@@ -2029,7 +2026,8 @@ body:has(.pl-open) .site-head {
 
 /* The page camera: while the voice reads, the page zooms to the line being said and follows it down the page. */
 .pl-page {
-  overflow: hidden;
+  /* clip, not hidden: a press on math while the page is zoomed must not scroll the print inside its own frame */
+  overflow: clip;
 }
 .pl-cam {
   position: absolute;
