@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "zip": "node scripts/build.mjs && node scripts/zip.mjs",
     "test": "node scripts/build.mjs && playwright test"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Read It Over",
-  "version": "0.1.0",
-  "description": "Fixes a math worksheet PDF so a screen reader says \"four fourths\". Runs on this computer; nothing is uploaded.",
+  "version": "0.2.0",
+  "description": "Writes the math in a worksheet PDF into the file as words, like \"four fourths\". Runs on this computer; nothing is uploaded.",
   "action": { "default_title": "Read It Over: fix and hear this PDF", "default_popup": "popup.html" },
   "background": { "service_worker": "background.js" },
   "permissions": ["activeTab", "contextMenus"],

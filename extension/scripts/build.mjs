@@ -26,7 +26,10 @@ for (const f of ["lexend/files/lexend-latin-400-normal.woff2", "lexend/files/lex
   cpSync(join(nm, "@fontsource", f), join(dist, "fonts", f.split("/").pop()));
 }
 
-cpSync(join(web, "public", "py"), join(dist, "py"), { recursive: true });
+// Only the two wheels the worker loads (web/public/py also holds the site's own session.py, which the extension never runs).
+export const WHEELS = ["pypdf-7.4.2-py3-none-any.whl", "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl"];
+mkdirSync(join(dist, "py"), { recursive: true });
+for (const f of WHEELS) cpSync(join(web, "public", "py", f), join(dist, "py", f));
 cpSync(join(web, "public", "engine"), join(dist, "engine"), { recursive: true });
 const manifest = JSON.parse(readFileSync(join(dist, "engine", "manifest.json"), "utf8"));
 for (const f of manifest.files) if (!existsSync(join(dist, "engine", f))) throw new Error("missing engine file " + f);
