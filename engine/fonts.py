@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from pypdf.generic import ArrayObject, DictionaryObject, StreamObject
 
-from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS
+from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
@@ -152,14 +152,17 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
     enc = font_obj.get("/Encoding")
     base: dict[int, str] = {}
     differences = None
+    builtin = _builtin_encoding(font_obj)
     if enc is not None:
         enc = enc.get_object()
         if isinstance(enc, DictionaryObject):
             base_name = str(enc.get("/BaseEncoding", ""))[1:]
-            base = dict(STANDARD_ENCODINGS.get(base_name, {}))
+            base = dict(STANDARD_ENCODINGS.get(base_name, {})) if base_name or builtin is None else dict(builtin)
             differences = enc.get("/Differences")
         else:
             base = dict(STANDARD_ENCODINGS.get(str(enc)[1:], {}))
+    elif builtin is not None:
+        base = dict(builtin)
     elif subtype in ("Type1", "TrueType", "MMType1") and not _is_symbolic(font_obj):
         base = dict(STANDARD_ENCODINGS["StandardEncoding"])
     if differences:
@@ -172,6 +175,18 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
                 base[code] = str(item)[1:]
                 code += 1
     return base
+
+
+def _builtin_encoding(font_obj: DictionaryObject) -> dict[int, str] | None:
+    """Symbol and ZapfDingbats carry their own encoding, used when the PDF names none. Symbol's p is \u03c0, so
+    StandardEncoding would read it as a Latin p. ZapfDingbats has no math: its codes stay unknown."""
+    name = str(font_obj.get("/BaseFont", ""))[1:]
+    name = name.split("+", 1)[1] if len(name) > 7 and name[6] == "+" else name
+    if name.startswith("Symbol"):
+        return SYMBOL_ENCODING
+    if name.startswith(("ZapfDingbats", "Dingbats")):
+        return {}
+    return None
 
 
 def _is_symbolic(font_obj: DictionaryObject) -> bool:

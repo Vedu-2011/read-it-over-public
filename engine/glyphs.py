@@ -22,6 +22,7 @@ IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 THIN_MAX = 2.0          # a bar is at most this thick (points)
 BAR_MIN_LENGTH = 3.0    # and at least this long
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
+COVER_MIN = 1.0         # a shape thinner than this (points) cannot hide a glyph
 FAINT = 0.05            # paint fainter than this cannot be seen (hidden machine-read text uses 0)
 MAX_FORM_DEPTH = 8
 # Operand counts fixed by the PDF spec (ISO 32000-1, Annex A). A different count means a broken command.
@@ -116,6 +117,7 @@ class PageContent:
     forms: dict[tuple[str, ...], object] = field(default_factory=dict)  # stream path -> indirect ref of the form
     drawn: list[Line] = field(default_factory=list)  # bigger painted paths (kind "big"): grids, boxes, graph axes
     broken: int = 0                # drawing commands skipped because they were malformed; > 0 means do not trust the page
+    covered: set[int] = field(default_factory=set)   # glyphs with a filled shape or picture painted over their middle
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -148,6 +150,7 @@ class _GState:
     stroke_cs: str = "DeviceGray"
     fill_alpha: float = 1.0
     stroke_alpha: float = 1.0
+    clip: tuple[float, float, float, float] | None = None   # box around the clipping path; nothing outside it shows
 
     def copy(self) -> "_GState":
         return _GState(**self.__dict__)
@@ -256,6 +259,7 @@ class _Walker:
         tm = tlm = IDENTITY
         path: list[list[tuple[float, float]]] = []
         path_start: int | None = None
+        clip_next = False
 
         def current_mcid() -> int | None:
             for m in reversed(mc_stack):
@@ -361,15 +365,20 @@ class _Walker:
                     self._build_path(op, operands, gs.ctm, path)
                 elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
                     self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index)
-                    path, path_start = [], None
+                    self._clip(path, gs, clip_next)
+                    path, path_start, clip_next = [], None, False
                 elif op == b"n":
-                    path, path_start = [], None
+                    self._clip(path, gs, clip_next)
+                    path, path_start, clip_next = [], None, False
+                elif op in (b"W", b"W*"):
+                    clip_next = True          # the path becomes the clip when it is next painted or ended
                 # ---- XObjects and images
                 elif op == b"Do":
                     self._do(operands[0], resources, stream, gs, depth)
                 elif op == b"INLINE IMAGE":
                     corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
                     self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
+                    self._cover(_bbox(corners), gs)
             except (IndexError, KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError, OverflowError):
                 self.out.broken += 1          # an operand of the wrong type: skip it, and say the page is broken
 
@@ -403,7 +412,7 @@ class _Walker:
             return tm
         data = _string_bytes(string)
         size, th = gs.font_size, gs.h_scale
-        visible = gs.render_mode not in (3, 7) and not gs.fill_white and gs.fill_alpha > FAINT
+        visible = _text_shows(gs)
         for char_no, gc in enumerate(font.decode(data)):
             trm = mul(mul((size * th, 0, 0, size, 0, gs.rise), tm), gs.ctm)
             if gc.box is not None:
@@ -411,6 +420,7 @@ class _Walker:
             else:
                 x0, y0, x1, y1 = 0.0, font.descent, gc.width, font.ascent
             corners = [apply(trm, x, y) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+            shows = visible and _inside_clip(_bbox(corners), gs.clip)
             tm_ctm = mul(tm, gs.ctm)
             eff_size = abs(size) * (tm_ctm[2] ** 2 + tm_ctm[3] ** 2) ** 0.5
             origin = apply(trm, 0, 0)
@@ -420,7 +430,7 @@ class _Walker:
                 font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
                 advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
                 op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
-                visible=visible,
+                visible=shows,
                 tight=gc.box is not None,
             ))
             self.glyph_count += 1
@@ -458,7 +468,9 @@ class _Walker:
             x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2
         w, h = x1 - x0, y1 - y0
         visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white)) and \
-            (gs.fill_alpha if filled else gs.stroke_alpha) > FAINT
+            (gs.fill_alpha if filled else gs.stroke_alpha) > FAINT and _inside_clip((x0, y0, x1, y1), gs.clip)
+        if filled:
+            self._cover((x0, y0, x1, y1), gs)
         kind = None
         if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
             kind, thickness = "hbar", h
@@ -478,6 +490,31 @@ class _Walker:
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
                                    points=tuple(points), op=ref, start=start, visible=visible))
 
+    @staticmethod
+    def _clip(path, gs: _GState, clip_next: bool) -> None:
+        points = [p for sub in path for p in sub]
+        if not clip_next or not points:
+            return
+        x0, y0, x1, y1 = _bbox(points)
+        if gs.clip is not None:
+            cx0, cy0, cx1, cy1 = gs.clip
+            x0, y0, x1, y1 = max(x0, cx0), max(y0, cy0), min(x1, cx1), min(y1, cy1)
+        gs.clip = (x0, y0, x1, y1)
+
+    def _cover(self, box: tuple[float, float, float, float], gs: _GState) -> None:
+        """A filled shape or a picture painted after a glyph and over its middle may hide it (a white box over a
+        digit, a picture pasted over an answer). The reader does not trust readings that use such a glyph."""
+        if gs.fill_alpha <= FAINT or not _inside_clip(box, gs.clip):
+            return
+        x0, y0, x1, y1 = box
+        if x1 - x0 < COVER_MIN or y1 - y0 < COVER_MIN:
+            return
+        for g in self.out.glyphs:
+            gx0, gy0, gx1, gy1 = g.bbox
+            cx, cy = (gx0 + gx1) / 2, (gy0 + gy1) / 2
+            if x0 <= cx <= x1 and y0 <= cy <= y1 and x1 - x0 >= 0.5 * (gx1 - gx0) and y1 - y0 >= 0.5 * (gy1 - gy0):
+                self.out.covered.add(g.i)
+
     def _do(self, name, resources, stream, gs: _GState, depth: int) -> None:
         xobjects = resources.get("/XObject") if resources is not None else None
         if xobjects is None:
@@ -490,6 +527,7 @@ class _Walker:
         if subtype == "/Image":
             corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
             self.out.images.append(Image(_bbox(corners), OpRef(stream, -1)))
+            self._cover(_bbox(corners), gs)
             return
         if subtype != "/Form":
             return
@@ -501,6 +539,29 @@ class _Walker:
         path = stream + (str(name),)
         self.out.forms[path] = ref
         self.walk(ContentStream(xobj, self.doc), form_res, path, inner, depth + 1)
+
+
+def _text_shows(gs: _GState) -> bool:
+    """Text paints with its fill colour (modes 0, 4), its outline colour (1, 5), both (2, 6) or not at all (3, 7)."""
+    fill = not gs.fill_white and gs.fill_alpha > FAINT
+    stroke = not gs.stroke_white and gs.stroke_alpha > FAINT
+    mode = gs.render_mode
+    if mode in (0, 4):
+        return fill
+    if mode in (1, 5):
+        return stroke
+    if mode in (2, 6):
+        return fill or stroke
+    return False
+
+
+def _inside_clip(box: tuple[float, float, float, float], clip) -> bool:
+    """False only when the box lies wholly outside the clip's outer box, so it surely cannot show."""
+    if clip is None:
+        return True
+    x0, y0, x1, y1 = box
+    cx0, cy0, cx1, cy1 = clip
+    return x1 >= cx0 and x0 <= cx1 and y1 >= cy0 and y0 <= cy1
 
 
 def read_page(doc, page, page_number: int) -> PageContent:
