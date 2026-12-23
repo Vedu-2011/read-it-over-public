@@ -52,7 +52,7 @@ export interface ControlsProps {
   onPlay: () => void;
   onMode: (m: Mode) => void;
   /** the line being read, split around the current word */
-  caption: { before: string; word: string; after: string; note?: boolean } | null;
+  caption: { before: string; word: string; after: string; note?: boolean; unsure?: boolean } | null;
   dock?: boolean;
   /** says nothing until the voice reads (a long file has its map in that place) */
   quiet?: boolean;
@@ -61,7 +61,7 @@ export interface ControlsProps {
 /** One big play control and the one switch. The switch can flip mid-play and carries on from the same spot. */
 export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, quiet }: ControlsProps) {
   const id = dock ? "dock" : "side";
-  const says = caption?.note ? "My note" : mode === "today" ? "The file says" : "Fixed";
+  const says = caption?.note ? "My note" : mode === "today" ? "The file says" : caption?.unsure ? "Can't tell yet" : "Fixed";
   const fitRef = useFitCaption(caption ? `${says}|${caption.before}${caption.word}${caption.after}|${playing}` : `${mode}|${playing}`);
   return (
     <div className={dock ? "pl-controls pl-controls-dock" : "pl-controls"} data-mode={mode}>

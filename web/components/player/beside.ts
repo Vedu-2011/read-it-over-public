@@ -98,9 +98,8 @@ export function clearBeside(math: Box, sizes: { width: number; height: number }[
     if (free(math.left - gap - width, top, width + gap, height)) return { size, place: { side: "left", x: math.left - gap, maxWidth: null } };
   }
   for (const [size, { width, height }] of sizes.entries()) {
-    // near the right side the words end where the math ends, so they hold still while the camera moves
-    const start = math.left + math.width / 2 > 50 ? end - width : math.left;
-    const x = Math.max(view.left, Math.min(start, view.right - width));
+    // they end where the math ends: the camera keeps the left side of a line in view, so there they are never cut while it moves
+    const x = Math.max(view.left, Math.min(end - width, view.right - width));
     const hung = height * (1 + HANG);
     if (math.top - hung >= (view.top ?? 0) && free(x, math.top - hung, width, height)) return { size, place: { side: "above", x, maxWidth: null } };
     if (bottom + hung <= (view.bottom ?? 100) && free(x, bottom + height * HANG, width, height)) return { size, place: { side: "below", x, maxWidth: null } };

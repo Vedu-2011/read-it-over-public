@@ -86,7 +86,7 @@ async function fresh() {
     await shot(page, `04-sample-today-${i}`);
     await cutOff(page, `sample today ${i}`);
   }
-  await page.getByTestId(play).click().catch(() => {});
+  if (/^Pause/.test((await page.getByTestId(play).getAttribute("aria-label")) ?? "")) await page.getByTestId(play).click();
   await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 90_000 });
   report.steps.push(`sample PDF ready after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.locator("#pl-finish-title").scrollIntoViewIfNeeded();

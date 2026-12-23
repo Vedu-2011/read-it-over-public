@@ -355,6 +355,8 @@ export function Player() {
   }, [cursor, pressed, all, byMode]);
 
   const caption = useMemo(() => {
+    // one piece pressed on the page: its words are here in full, for when the paper has no clear room for them
+    if (!cursor && pressed) return pressed.mode !== mode ? null : { before: "", word: pressed.words, after: "", unsure: pressed.unsure };
     if (!cursor) return null;
     const line = byMode[cursor.mode][cursor.line];
     const piece = line?.pieces[cursor.piece];
@@ -366,8 +368,9 @@ export function Player() {
       word: line.text.slice(a, b),
       after: line.text.slice(b),
       note: line.note,
+      unsure: piece.unsure,
     };
-  }, [cursor, byMode]);
+  }, [cursor, pressed, mode, byMode]);
 
   // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
   // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.

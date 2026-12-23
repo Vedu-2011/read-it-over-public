@@ -100,13 +100,13 @@ describe("words on the paper never cover print", () => {
 
   it("hang over the math in the middle of a line, or under it when the row above is close", () => {
     const line = [box(5, 40.5, 34, 3), box(47, 40.5, 2, 3)]; // "Which fraction is equivalent to" 4/4 "?"
-    expect(clearBeside(math, [slim], line, FULL_VIEW, 2)?.place).toEqual({ side: "above", x: 40, maxWidth: null });
+    expect(clearBeside(math, [slim], line, FULL_VIEW, 2)?.place).toEqual({ side: "above", x: 30, maxWidth: null });
     expect(clearBeside(math, [slim], [...line, box(0, 35, 100, 3)], FULL_VIEW, 2)?.place.side).toBe("below");
-    // at the right edge they start further left, so they stay whole in the frame
-    expect(clearBeside(math, [slim], line, { left: 0, right: 50 }, 2)?.place).toEqual({ side: "above", x: 34, maxWidth: null });
+    // at the left edge they start further right, so they stay whole in the frame
+    expect(clearBeside(math, [slim], line, { left: 33, right: 60 }, 2)?.place).toEqual({ side: "above", x: 33, maxWidth: null });
   });
 
-  it("end where the math ends near the right side of the page, zoomed in or not", () => {
+  it("hold still over the math, zoomed in or not", () => {
     const late = box(80, 40, 6, 4);
     const line = [box(5, 40.5, 74, 3), box(87, 40.5, 2, 3)];
     for (const view of [FULL_VIEW, { left: 20, right: 90 }])

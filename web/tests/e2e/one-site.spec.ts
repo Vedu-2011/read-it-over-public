@@ -159,7 +159,7 @@ test("a voice that breaks: the words keep lighting up one by one and the page sa
   await page.getByTestId("sample").click(); // it plays at once
   await expect(page.getByTestId("no-voice").first()).toBeVisible();
   // word by word along the first line, not racing down the page
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("15 A rule was used to create the number pattern shown below.");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("16 Which fraction is equivalent to four fourths ?"); // the sample starts at Question 16
   expect((await calls(page)).filter((c) => c.startsWith("speak"))).toHaveLength(1);
   // the voice is back: the next press on the math clears the message
   await page.evaluate(() => { window.speechSynthesis.speak = (u) => void setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 20); });

@@ -420,9 +420,11 @@ test("changing my mind while it speaks: the page never keeps the old words, and 
   await need.getByTestId("done-typed").click();
   const same = page.locator(`[data-id="${id}"]`).first();
   await same.evaluate((el: HTMLElement) => el.click());
-  await expect(page.locator(".pl-bubble-words")).toContainText("zebra words");
+  // too long for one clear line on the paper, so they are in the caption, not over the print
+  await expect(page.getByTestId("caption")).toContainText("zebra words");
   await need.getByRole("button", { name: "Change" }).evaluate((el: HTMLElement) => el.click());
   await expect(page.locator(".pl-bubble")).toHaveCount(0);
+  await expect(page.getByTestId("caption").filter({ hasText: "zebra words" })).toHaveCount(0);
 });
 
 test("a page that hangs in one file does not take the next file down with it", async ({ page }) => {
@@ -451,6 +453,7 @@ test("a Can't tell nobody answered is never called fixed: on the page, out loud,
   const mark = page.getByTestId("math-unsure").first();
   await mark.click();
   await expect(page.locator(".pl-bubble-tag").first()).toHaveText("can't tell yet");
+  await expect(page.getByTestId("caption").locator(".pl-caption-tag")).toHaveText("Can't tell yet");
   await expect.poll(async () => (await spoken(page)).at(-1)).toMatch(/^I can't tell yet\. The file says: /);
   const save = async () => {
     const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
