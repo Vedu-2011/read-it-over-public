@@ -148,3 +148,18 @@ def test_a_clip_around_the_whole_page_changes_nothing():
 def test_a_digit_squashed_to_a_hairline_is_never_ok():
     c = PRE + "BT /F1 12 Tf 1 0 0 0.05 168 600 Tm (8) Tj ET\n" + POST
     never_wrong_ok(c, ["three x plus seven equals twenty eight"])
+
+
+# ---- 8: the font's text map says one digit, its own glyph name says another
+def test_a_text_map_that_disagrees_with_the_glyph_name_on_a_digit_is_never_ok():
+    for lie in ({0x38: "3"}, {0x35: " "}):
+        fonts = dict(HF, **{"/F3": lambda w, lie=lie: simple_font(w, width=500, to_unicode=lie)})
+        code = next(iter(lie))
+        c = text("Solve 3x + 7 = 2") + text(chr(code), 158.724, 600, 12, "/F3") + text("for x.", 170)
+        never_wrong_ok(c, ["three x plus seven equals twenty three", "three x plus seven equals two"], fonts)
+
+
+def test_a_text_map_that_agrees_with_the_glyph_name_still_reads():
+    fonts = dict(HF, **{"/F3": lambda w: simple_font(w, width=500, to_unicode={0x38: "8"})})
+    c = text("Solve 3x + 7 = 2") + text("8", 158.724, 600, 12, "/F3") + text("for x.", 170)
+    assert ("ok", "three x plus seven equals twenty eight") in readings(c, fonts)
