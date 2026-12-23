@@ -142,3 +142,6 @@ single variables are not labeled, and neither are table cells or text-only answe
 
 ## Frozen B sampling run (Dec 23, 2026)
 Run with the rule in `bench/sample_pages.py`, committed before any Frozen B label existed. The 17 documents were ny2024g3–g8, ny2025g3–g8, ck7u6, ck7u7, ok2425g6, ok2425g7, ok2425g8. It gave 40 pages. The page list and all labels stay outside git. Labeling goes in sample order and stops at 200 expressions.
+
+## Frozen B pass 1 (Dec 23, 2026)
+Pass 1 was done by Claude (an AI), from rendered page images only, never from PDF text or engine output. All 40 sampled pages were labeled, in sample order, so the 200-expression stop rule never triggered. It gave 74 expressions, labeled with the same rule as DEV-2 (decimals alone, bare whole numbers, single variables, table cells and figure labels are not labeled). Boxes are by eye and good to a few points. The file is `labels/frozen_b/pass1.jsonl` outside git, labeler `claude-pass1-ai`. Pass 2 must be done by a different tool, not Claude, working from the same page images, then a third pass settles disagreements. These are AI labels, not human labels. Frozen content is not quoted anywhere in git.
