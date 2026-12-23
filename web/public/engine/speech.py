@@ -1,12 +1,20 @@
 """Tree -> spoken words, and spoken words -> tree (the checker reads its own speech back).
 
-Style follows the Massachusetts answer-key Alt text ("seven over four", "48 divided by 6 equals n"), written in the
-normal form of docs/CONTRACTS.md: lowercase, numbers as words. A fraction of two plain numbers or letters is read
-"a over b"; anything bigger gets "begin fraction ... over ... end fraction" so the reading is never ambiguous.
+Spoken style (docs/CONTRACTS.md, "Spoken style"): fractions are read the way a teacher reads them. A whole number
+over 2-20 or 100 is said with ordinal words ("four fourths", "one half", "three fourths", never "quarters"); mixed
+numbers are "two and three fourths". Everything else keeps "over" ("two over one", "x over four"). Bigger fractions
+get "begin fraction ... over ... end fraction" so the reading is never ambiguous.
+
+Ordinal words are only used when they can't be heard two ways: "twenty fourths" could be 20/4 or 1/24, "one hundred
+fourths" could be 100/4 or 1/104, and "twenty one hundredths" could be 21/100 or 20 one-hundredths. Those keep "over".
+The parser refuses those same readings, and to_speech reads its own words back: if they don't give the same tree,
+that fraction is said with "over" instead.
+
+fraction_style="over" gives the Massachusetts answer-key wording ("seven over four") for every fraction.
 """
 from __future__ import annotations
 
-from .tree import OP_CANON, leaf, row
+from .tree import OP_CANON, canonical, children, leaf, row
 
 ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
@@ -25,8 +33,57 @@ PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op not in 
                     [(["times"], "\u00d7")], key=lambda p: -len(p[0]))
 
 
+FRACTION_STYLES = ("teacher", "over")
+
+# bottom number -> (singular, plural)
+ORDINALS = {2: ("half", "halves"), 3: ("third", "thirds"), 4: ("fourth", "fourths"), 5: ("fifth", "fifths"),
+            6: ("sixth", "sixths"), 7: ("seventh", "sevenths"), 8: ("eighth", "eighths"), 9: ("ninth", "ninths"),
+            10: ("tenth", "tenths"), 11: ("eleventh", "elevenths"), 12: ("twelfth", "twelfths"),
+            13: ("thirteenth", "thirteenths"), 14: ("fourteenth", "fourteenths"), 15: ("fifteenth", "fifteenths"),
+            16: ("sixteenth", "sixteenths"), 17: ("seventeenth", "seventeenths"),
+            18: ("eighteenth", "eighteenths"), 19: ("nineteenth", "nineteenths"), 20: ("twentieth", "twentieths"),
+            100: ("hundredth", "hundredths")}
+ORDINAL_WORDS = {w: (d, k == 1) for d, pair in ORDINALS.items() for k, w in enumerate(pair)}  # word -> (bottom, plural)
+
+
 class SpeechError(ValueError):
     pass
+
+
+def _whole(v: str) -> int | None:
+    """A whole number written plainly ("0", "12"; not "012", "1,2", "2.5")."""
+    if not v.isdigit() or (len(v) > 1 and v[0] == "0"):
+        return None
+    return int(v)
+
+
+def ordinal_allowed(top: int, bottom: int) -> bool:
+    """Can top/bottom be said with ordinal words without a second meaning?"""
+    if bottom not in ORDINALS:
+        return False
+    try:
+        top_words = _int_words(top)
+    except SpeechError:
+        return False
+    last = top_words[-1]
+    if bottom == 100:
+        # "twenty one hundredths" could be 20 one-hundredths; only one-word tops are safe
+        return len(top_words) == 1
+    if last in ("hundred", "thousand", "million", "billion"):
+        return False          # "one hundred fourths" vs one hundred-fourths (1/104)
+    if last in _TEN and bottom < 10:
+        return False          # "twenty fourths" vs twenty-fourths (1/24)
+    return True
+
+
+def _ordinal_parts(node: dict) -> tuple[int, int] | None:
+    n, d = node["n"], node["d"]
+    if n["t"] != "num" or d["t"] != "num":
+        return None
+    top, bottom = _whole(n["v"]), _whole(d["v"])
+    if top is None or bottom is None or not ordinal_allowed(top, bottom):
+        return None
+    return top, bottom
 
 
 # ------------------------------------------------------------------ numbers
@@ -116,11 +173,43 @@ def read_number(words: list[str], k: int) -> tuple[str, int] | None:
 
 # ------------------------------------------------------------------ tree -> words
 
-def to_speech(node: dict) -> str:
-    return " ".join(_words(node)).strip()
+def to_speech(node: dict, fraction_style: str = "teacher") -> str:
+    """Words for a tree. Teacher style tries ordinal words for every fraction that allows them, reads the words back,
+    and turns fractions back to "over" one at a time (left to right) until the words give the same tree again."""
+    if fraction_style not in FRACTION_STYLES:
+        raise ValueError(f"fraction_style must be one of {FRACTION_STYLES}, not {fraction_style!r}")
+    if fraction_style == "over":
+        return _say(node, None)
+    candidates = [f for f in _walk_fracs(node) if _ordinal_parts(f) is not None]
+    if not candidates:
+        return _say(node, None)
+    target = canonical(node)
+    forced: set[int] = set()
+    for frac in [None] + candidates:
+        if frac is not None:
+            forced.add(id(frac))
+        words = _say(node, forced)
+        try:
+            if canonical(parse_speech(words)) == target:
+                return words
+        except SpeechError:
+            pass
+    return _say(node, None)
 
 
-def _words(node: dict) -> list[str]:
+def _walk_fracs(node: dict) -> list[dict]:
+    out = [node] if node["t"] == "frac" else []
+    for child in children(node):
+        out.extend(_walk_fracs(child))
+    return out
+
+
+def _say(node: dict, forced_over: set[int] | None) -> str:
+    """forced_over None = every fraction says "over"; else the ids of fractions that must say "over"."""
+    return " ".join(_words(node, forced_over)).strip()
+
+
+def _words(node: dict, fo: set[int] | None = None) -> list[str]:
     t = node["t"]
     if t == "num":
         return number_words(node["v"]).split()
@@ -136,17 +225,21 @@ def _words(node: dict) -> list[str]:
     if t == "row":
         out: list[str] = []
         for child in node["c"]:
-            out.extend(_words(child))
+            out.extend(_words(child, fo))
         return out
     if t == "frac":
+        parts = _ordinal_parts(node) if fo is not None and id(node) not in fo else None
+        if parts is not None:
+            top, bottom = parts
+            return number_words(node["n"]["v"]).split() + [ORDINALS[bottom][0 if top == 1 else 1]]
         if _plain(node["n"]) and _plain(node["d"]):
-            return _words(node["n"]) + ["over"] + _words(node["d"])
-        return ["begin", "fraction"] + _words(node["n"]) + ["over"] + _words(node["d"]) + ["end", "fraction"]
+            return _words(node["n"], fo) + ["over"] + _words(node["d"], fo)
+        return ["begin", "fraction"] + _words(node["n"], fo) + ["over"] + _words(node["d"], fo) + ["end", "fraction"]
     if t == "mixed":
-        return _words(node["w"]) + ["and"] + _words(node["f"])
+        return _words(node["w"], fo) + ["and"] + _words(node["f"], fo)
     if t == "sup":
         e = node["e"]
-        base = _words(node["b"])
+        base = _words(node["b"], fo)
         if not _plain(node["b"]) and not _parenthesised(node["b"]):
             base = ["open", "parenthesis"] + base + ["close", "parenthesis"]
         if e["t"] == "num" and e["v"] == "2":
@@ -154,9 +247,9 @@ def _words(node: dict) -> list[str]:
         if e["t"] == "num" and e["v"] == "3":
             return base + ["cubed"]
         tail = [] if _plain(e) else ["end", "power"]
-        return base + ["to", "the", "power", "of"] + _words(e) + tail
+        return base + ["to", "the", "power", "of"] + _words(e, fo) + tail
     if t == "sub":
-        return _words(node["b"]) + ["sub"] + _words(node["s"]) + ([] if _plain(node["s"]) else ["end", "sub"])
+        return _words(node["b"], fo) + ["sub"] + _words(node["s"], fo) + ([] if _plain(node["s"]) else ["end", "sub"])
     if t == "root":
         idx = node.get("i")
         if idx is None:
@@ -164,8 +257,8 @@ def _words(node: dict) -> list[str]:
         elif idx["t"] == "num" and idx["v"] == "3":
             head = ["cube", "root", "of"]
         else:
-            head = ["root", "index"] + _words(idx) + ["of"]
-        return head + _words(node["c"]) + ([] if _plain(node["c"]) else ["end", "root"])
+            head = ["root", "index"] + _words(idx, fo) + ["of"]
+        return head + _words(node["c"], fo) + ([] if _plain(node["c"]) else ["end", "root"])
     raise SpeechError(f"unknown node type {t!r}")
 
 
@@ -277,12 +370,26 @@ class _Parser:
             return {"t": "frac", "n": a, "d": self.atom(), "bar": []}
         return a if a["t"] == "frac" else None
 
+    def _ordinal_fraction(self, top_digits: str) -> dict:
+        bottom, plural = ORDINAL_WORDS[self.w[self.k]]
+        top = _whole(top_digits)
+        if top is None:
+            raise SpeechError(f"{top_digits} {self.w[self.k]}: ordinal fractions need a whole number on top")
+        if plural == (top == 1):
+            raise SpeechError(f"{self.w[self.k]!r} does not agree with {top_digits}")
+        if not ordinal_allowed(top, bottom):
+            raise SpeechError(f"'{number_words(top_digits)} {self.w[self.k]}' could be heard two ways")
+        self.k += 1
+        return {"t": "frac", "n": leaf("num", top_digits, []), "d": leaf("num", str(bottom), []), "bar": []}
+
     def atom(self) -> dict:
         if self.k >= len(self.w):
             raise SpeechError("ran out of words")
         num = read_number(self.w, self.k)
         if num is not None:
             self.k = num[1]
+            if self.k < len(self.w) and self.w[self.k] in ORDINAL_WORDS:
+                return self._ordinal_fraction(num[0])
             return leaf("num", num[0], [])
         if self.take("begin", "fraction"):
             n = self.row(stop={("over",)})

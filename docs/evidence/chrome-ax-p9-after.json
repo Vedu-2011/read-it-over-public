@@ -1,0 +1,473 @@
+{
+ "chrome": "160.0.8195.44",
+ "frames": [
+  {
+   "url": "file://…/ny.fixed.pdf#page=9",
+   "nodes": 5,
+   "named": []
+  },
+  {
+   "url": "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html",
+   "nodes": 288,
+   "named": [
+    [
+     "button",
+     "Toggle sidebar"
+    ],
+    [
+     "StaticText",
+     "2023 NYS Testing Program Grade 3 Mathematics Test Released Questions"
+    ],
+    [
+     "textbox",
+     "Page number"
+    ],
+    [
+     "StaticText",
+     "/"
+    ],
+    [
+     "StaticText",
+     "29"
+    ],
+    [
+     "button",
+     "Zoom out"
+    ],
+    [
+     "textbox",
+     "Zoom level"
+    ],
+    [
+     "button",
+     "Zoom in"
+    ],
+    [
+     "button",
+     "Fit to page"
+    ],
+    [
+     "button",
+     "Rotate counterclockwise"
+    ],
+    [
+     "button",
+     "Add text annotations"
+    ],
+    [
+     "button",
+     "Draw"
+    ],
+    [
+     "button",
+     "Undo"
+    ],
+    [
+     "button",
+     "Redo"
+    ],
+    [
+     "button",
+     "Download"
+    ],
+    [
+     "button",
+     "Print"
+    ],
+    [
+     "button",
+     "More actions"
+    ],
+    [
+     "InlineTextBox",
+     "2023 NYS Testing Program Grade 3 Mathematics Test Released Questions"
+    ],
+    [
+     "InlineTextBox",
+     "2023 NYS Testing Program Grade 3 Mathematics"
+    ],
+    [
+     "InlineTextBox",
+     "…"
+    ],
+    [
+     "InlineTextBox",
+     "/"
+    ],
+    [
+     "InlineTextBox",
+     "29"
+    ],
+    [
+     "StaticText",
+     "9"
+    ],
+    [
+     "StaticText",
+     "91%"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 1"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 2"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 3"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 4"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 5"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 6"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 7"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 8"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 9"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 10"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 11"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 12"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 13"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 14"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 15"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 16"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 17"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 18"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 19"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 20"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 21"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 22"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 23"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 24"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 25"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 26"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 27"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 28"
+    ],
+    [
+     "tab",
+     "Thumbnail for page 29"
+    ],
+    [
+     "InlineTextBox",
+     "9"
+    ],
+    [
+     "InlineTextBox",
+     "91%"
+    ],
+    [
+     "StaticText",
+     "1"
+    ],
+    [
+     "StaticText",
+     "2"
+    ],
+    [
+     "StaticText",
+     "3"
+    ],
+    [
+     "StaticText",
+     "4"
+    ],
+    [
+     "StaticText",
+     "5"
+    ],
+    [
+     "StaticText",
+     "6"
+    ],
+    [
+     "StaticText",
+     "7"
+    ],
+    [
+     "StaticText",
+     "8"
+    ],
+    [
+     "StaticText",
+     "9"
+    ],
+    [
+     "StaticText",
+     "10"
+    ],
+    [
+     "StaticText",
+     "11"
+    ],
+    [
+     "StaticText",
+     "12"
+    ],
+    [
+     "StaticText",
+     "13"
+    ],
+    [
+     "StaticText",
+     "14"
+    ],
+    [
+     "StaticText",
+     "15"
+    ],
+    [
+     "StaticText",
+     "16"
+    ],
+    [
+     "StaticText",
+     "17"
+    ],
+    [
+     "StaticText",
+     "18"
+    ],
+    [
+     "StaticText",
+     "19"
+    ],
+    [
+     "StaticText",
+     "20"
+    ],
+    [
+     "StaticText",
+     "21"
+    ],
+    [
+     "StaticText",
+     "22"
+    ],
+    [
+     "StaticText",
+     "23"
+    ],
+    [
+     "StaticText",
+     "24"
+    ],
+    [
+     "StaticText",
+     "25"
+    ],
+    [
+     "StaticText",
+     "26"
+    ],
+    [
+     "StaticText",
+     "27"
+    ],
+    [
+     "StaticText",
+     "28"
+    ],
+    [
+     "StaticText",
+     "29"
+    ],
+    [
+     "InlineTextBox",
+     "1"
+    ],
+    [
+     "InlineTextBox",
+     "2"
+    ],
+    [
+     "InlineTextBox",
+     "3"
+    ],
+    [
+     "InlineTextBox",
+     "4"
+    ],
+    [
+     "InlineTextBox",
+     "5"
+    ],
+    [
+     "InlineTextBox",
+     "6"
+    ],
+    [
+     "InlineTextBox",
+     "7"
+    ],
+    [
+     "InlineTextBox",
+     "8"
+    ],
+    [
+     "InlineTextBox",
+     "9"
+    ],
+    [
+     "InlineTextBox",
+     "10"
+    ],
+    [
+     "InlineTextBox",
+     "11"
+    ],
+    [
+     "InlineTextBox",
+     "12"
+    ],
+    [
+     "InlineTextBox",
+     "13"
+    ],
+    [
+     "InlineTextBox",
+     "14"
+    ],
+    [
+     "InlineTextBox",
+     "15"
+    ],
+    [
+     "InlineTextBox",
+     "16"
+    ],
+    [
+     "InlineTextBox",
+     "17"
+    ],
+    [
+     "InlineTextBox",
+     "18"
+    ],
+    [
+     "InlineTextBox",
+     "19"
+    ],
+    [
+     "InlineTextBox",
+     "20"
+    ],
+    [
+     "InlineTextBox",
+     "21"
+    ],
+    [
+     "InlineTextBox",
+     "22"
+    ],
+    [
+     "InlineTextBox",
+     "23"
+    ],
+    [
+     "InlineTextBox",
+     "24"
+    ],
+    [
+     "InlineTextBox",
+     "25"
+    ],
+    [
+     "InlineTextBox",
+     "26"
+    ],
+    [
+     "InlineTextBox",
+     "27"
+    ],
+    [
+     "InlineTextBox",
+     "28"
+    ],
+    [
+     "InlineTextBox",
+     "29"
+    ]
+   ]
+  },
+  {
+   "url": "file://…/ny.fixed.pdf#page=9",
+   "nodes": 5,
+   "named": []
+  }
+ ]
+}

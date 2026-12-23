@@ -1,0 +1,473 @@
+"""Glyph reader: walk a page's content stream (and the Form XObjects it draws) and return every glyph
+with its text, box, size, font, matrix and the exact show-operator that drew it, plus thin bars and
+small line paths that could be fraction bars or root signs.
+
+Coordinates are PDF points in the page's default user space (origin bottom-left).
+Pure Python on top of pypdf, so it runs in the browser through Pyodide.
+"""
+from __future__ import annotations
+
+import io
+from dataclasses import asdict, dataclass, field
+
+from pypdf import PdfReader
+from pypdf.generic import ContentStream, DictionaryObject, NameObject
+
+from .fonts import Font, load_font
+
+Matrix = tuple[float, float, float, float, float, float]
+IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+
+THIN_MAX = 2.0          # a bar is at most this thick (points)
+BAR_MIN_LENGTH = 3.0    # and at least this long
+SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
+MAX_FORM_DEPTH = 8
+
+
+def mul(m1: Matrix, m2: Matrix) -> Matrix:
+    """m1 applied first, then m2 (PDF row-vector convention)."""
+    a1, b1, c1, d1, e1, f1 = m1
+    a2, b2, c2, d2, e2, f2 = m2
+    return (
+        a1 * a2 + b1 * c2, a1 * b2 + b1 * d2,
+        c1 * a2 + d1 * c2, c1 * b2 + d1 * d2,
+        e1 * a2 + f1 * c2 + e2, e1 * b2 + f1 * d2 + f2,
+    )
+
+
+def apply(m: Matrix, x: float, y: float) -> tuple[float, float]:
+    return m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]
+
+
+def _bbox(points) -> tuple[float, float, float, float]:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+@dataclass(frozen=True)
+class OpRef:
+    """Where something sits in the content: which stream, which operator, which piece of it."""
+    stream: tuple[str, ...]  # () = the page's own content; ("/Fm0",) = inside Form XObject /Fm0
+    index: int               # position in pypdf ContentStream(...).operations of that stream
+    item: int = 0            # element of a TJ array (0 for Tj, ', ")
+    char: int = 0            # glyph number inside that string
+    code_bytes: int = 1      # bytes per character code in that string (2 for Identity-H fonts)
+
+
+@dataclass(frozen=True)
+class Glyph:
+    i: int
+    ch: str | None
+    code: int
+    bbox: tuple[float, float, float, float]
+    size: float
+    font: str
+    font_resource: str
+    matrix: Matrix
+    origin: tuple[float, float]
+    advance: float
+    op: OpRef
+    mcid: int | None
+    visible: bool
+    tight: bool = False   # True when bbox is the real ink box (Type3 d1); else ascent/descent box
+
+    def to_contract(self) -> dict:
+        return {"i": self.i, "ch": self.ch, "bbox": [round(v, 3) for v in self.bbox],
+                "size": round(self.size, 3), "font": self.font}
+
+
+@dataclass(frozen=True)
+class Line:
+    kind: str          # "hbar" (thin, horizontal), "vbar", "bar" (thin, slanted), "path" (small stroked polyline)
+    bbox: tuple[float, float, float, float]
+    thickness: float
+    points: tuple[tuple[float, float], ...]
+    op: OpRef          # the painting operator (f, S, ...)
+    start: int         # index of the first path-building operator
+    visible: bool
+
+
+@dataclass(frozen=True)
+class Image:
+    bbox: tuple[float, float, float, float]
+    op: OpRef
+
+
+@dataclass
+class PageContent:
+    page: int                      # 1-based
+    mediabox: tuple[float, float, float, float]
+    glyphs: list[Glyph] = field(default_factory=list)
+    lines: list[Line] = field(default_factory=list)
+    images: list[Image] = field(default_factory=list)
+    forms: dict[tuple[str, ...], object] = field(default_factory=dict)  # stream path -> indirect ref of the form
+
+    def text(self) -> str:
+        return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
+
+    def to_dict(self) -> dict:
+        return {
+            "page": self.page,
+            "mediabox": list(self.mediabox),
+            "glyphs": [asdict(g) for g in self.glyphs],
+            "lines": [asdict(ln) for ln in self.lines],
+            "images": [asdict(im) for im in self.images],
+        }
+
+
+@dataclass
+class _GState:
+    ctm: Matrix = IDENTITY
+    line_width: float = 1.0
+    font: Font | None = None
+    font_size: float = 0.0
+    char_space: float = 0.0
+    word_space: float = 0.0
+    h_scale: float = 1.0
+    leading: float = 0.0
+    rise: float = 0.0
+    render_mode: int = 0
+    fill_white: bool = False
+    stroke_white: bool = False
+    fill_cs: str = "DeviceGray"
+    stroke_cs: str = "DeviceGray"
+
+    def copy(self) -> "_GState":
+        return _GState(**self.__dict__)
+
+
+def _num(v) -> float:
+    return float(v)
+
+
+def _string_bytes(s) -> bytes:
+    if isinstance(s, bytes):
+        return bytes(s)
+    original = getattr(s, "original_bytes", None)
+    if original is not None:
+        return bytes(original)
+    return str(s).encode("latin-1", errors="replace")
+
+
+_CS_FOR_OP = {b"g": "DeviceGray", b"G": "DeviceGray", b"rg": "DeviceRGB", b"RG": "DeviceRGB",
+              b"k": "DeviceCMYK", b"K": "DeviceCMYK"}
+
+
+def _colorspace_kind(name, resources) -> str:
+    """DeviceGray / DeviceRGB / DeviceCMYK / Separation / DeviceN / Pattern / Indexed / Other."""
+    name_str = str(name)[1:] if str(name).startswith("/") else str(name)
+    if name_str in ("DeviceGray", "DeviceRGB", "DeviceCMYK", "Pattern", "G", "RGB", "CMYK"):
+        return {"G": "DeviceGray", "RGB": "DeviceRGB", "CMYK": "DeviceCMYK"}.get(name_str, name_str)
+    spaces = resources.get("/ColorSpace") if resources is not None else None
+    cs = spaces.get_object().get(name) if spaces is not None else None
+    if cs is None:
+        return "Other"
+    cs = cs.get_object()
+    if not isinstance(cs, list):
+        return str(cs)[1:]
+    family = str(cs[0])[1:]
+    if family == "ICCBased":
+        n = int(cs[1].get_object().get("/N", 0))
+        return {1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK"}.get(n, "Other")
+    if family == "CalGray":
+        return "DeviceGray"
+    if family in ("CalRGB", "Lab"):
+        return "DeviceRGB" if family == "CalRGB" else "Other"
+    return family
+
+
+def _is_white(op: bytes, operands, cs_kind: str = "DeviceGray") -> bool | None:
+    try:
+        vals = [float(v) for v in operands if not isinstance(v, NameObject)]
+    except (TypeError, ValueError):
+        return None
+    if op in (b"g", b"G"):
+        return len(vals) == 1 and vals[0] >= 0.999
+    if op in (b"rg", b"RG"):
+        return len(vals) == 3 and min(vals) >= 0.999
+    if op in (b"k", b"K"):
+        return len(vals) == 4 and max(vals) <= 0.001
+    if op in (b"sc", b"scn", b"SC", b"SCN"):
+        if cs_kind in ("Separation", "DeviceN"):
+            return bool(vals) and max(vals) <= 0.001  # tint 0 = no ink
+        if cs_kind == "DeviceGray" and len(vals) == 1:
+            return vals[0] >= 0.999
+        if cs_kind == "DeviceRGB" and len(vals) == 3:
+            return min(vals) >= 0.999
+        if cs_kind == "DeviceCMYK" and len(vals) == 4:
+            return max(vals) <= 0.001
+    return None
+
+
+class _Walker:
+    def __init__(self, reader_or_writer, page, page_number: int):
+        self.doc = reader_or_writer
+        self.page = page
+        box = page.mediabox
+        self.out = PageContent(page=page_number, mediabox=tuple(float(v) for v in box))
+        self.font_cache: dict[int, Font] = {}
+        self.glyph_count = 0
+
+    # ------------------------------------------------------------ fonts
+    def _font(self, resources, name) -> Font | None:
+        fonts = resources.get("/Font") if resources is not None else None
+        if fonts is None:
+            return None
+        fonts = fonts.get_object()
+        ref = fonts.get(name)
+        if ref is None:
+            return None
+        key = id(ref.get_object()) if not hasattr(ref, "idnum") else ref.idnum
+        if key not in self.font_cache:
+            self.font_cache[key] = load_font(str(name), ref.get_object())
+        return self.font_cache[key]
+
+    # ------------------------------------------------------------ main walk
+    def walk(self, content, resources, stream: tuple[str, ...], gs: _GState, depth: int = 0) -> None:
+        if content is None or depth > MAX_FORM_DEPTH:
+            return
+        ops = content.operations
+        stack: list[_GState] = []
+        mc_stack: list[int | None] = []
+        tm = tlm = IDENTITY
+        path: list[list[tuple[float, float]]] = []
+        path_start: int | None = None
+
+        def current_mcid() -> int | None:
+            for m in reversed(mc_stack):
+                if m is not None:
+                    return m
+            return None
+
+        for index, (operands, op) in enumerate(ops):
+            # ---- graphics state
+            if op == b"q":
+                stack.append(gs.copy())
+            elif op == b"Q":
+                if stack:
+                    gs = stack.pop()
+            elif op == b"cm":
+                gs.ctm = mul(tuple(_num(v) for v in operands), gs.ctm)
+            elif op == b"w":
+                gs.line_width = _num(operands[0])
+            elif op == b"cs":
+                gs.fill_cs = _colorspace_kind(operands[0], resources)
+                gs.fill_white = False  # cs resets the colour to its initial value, which is never white
+            elif op == b"CS":
+                gs.stroke_cs = _colorspace_kind(operands[0], resources)
+                gs.stroke_white = False
+            elif op in (b"g", b"rg", b"k"):
+                gs.fill_cs = _CS_FOR_OP[op]
+                gs.fill_white = bool(_is_white(op, operands))
+            elif op in (b"G", b"RG", b"K"):
+                gs.stroke_cs = _CS_FOR_OP[op]
+                gs.stroke_white = bool(_is_white(op, operands))
+            elif op in (b"sc", b"scn"):
+                gs.fill_white = bool(_is_white(op, operands, gs.fill_cs))
+            elif op in (b"SC", b"SCN"):
+                gs.stroke_white = bool(_is_white(op, operands, gs.stroke_cs))
+            # ---- marked content
+            elif op == b"BMC":
+                mc_stack.append(None)
+            elif op == b"BDC":
+                mc_stack.append(self._mcid(operands, resources))
+            elif op == b"EMC":
+                if mc_stack:
+                    mc_stack.pop()
+            # ---- text state
+            elif op == b"BT":
+                tm = tlm = IDENTITY
+            elif op == b"Tf":
+                gs.font = self._font(resources, operands[0])
+                gs.font_size = _num(operands[1])
+            elif op == b"Tc":
+                gs.char_space = _num(operands[0])
+            elif op == b"Tw":
+                gs.word_space = _num(operands[0])
+            elif op == b"Tz":
+                gs.h_scale = _num(operands[0]) / 100.0
+            elif op == b"TL":
+                gs.leading = _num(operands[0])
+            elif op == b"Ts":
+                gs.rise = _num(operands[0])
+            elif op == b"Tr":
+                gs.render_mode = int(_num(operands[0]))
+            elif op == b"Td":
+                tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
+                tm = tlm
+            elif op == b"TD":
+                gs.leading = -_num(operands[1])
+                tlm = mul((1, 0, 0, 1, _num(operands[0]), _num(operands[1])), tlm)
+                tm = tlm
+            elif op == b"Tm":
+                tm = tlm = tuple(_num(v) for v in operands)
+            elif op == b"T*":
+                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                tm = tlm
+            # ---- text showing
+            elif op == b"Tj":
+                tm = self._show(operands[0], gs, tm, OpRef(stream, index, 0), current_mcid())
+            elif op == b"'":
+                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                tm = self._show(operands[0], gs, tlm, OpRef(stream, index, 0), current_mcid())
+            elif op == b'"':
+                gs.word_space, gs.char_space = _num(operands[0]), _num(operands[1])
+                tlm = mul((1, 0, 0, 1, 0, -gs.leading), tlm)
+                tm = self._show(operands[2], gs, tlm, OpRef(stream, index, 0), current_mcid())
+            elif op == b"TJ":
+                for item, element in enumerate(operands[0]):
+                    if isinstance(element, (int, float)) or hasattr(element, "as_numeric"):
+                        try:
+                            shift = -_num(element) / 1000.0 * gs.font_size * gs.h_scale
+                        except (TypeError, ValueError):
+                            continue
+                        tm = mul((1, 0, 0, 1, shift, 0), tm)
+                    else:
+                        tm = self._show(element, gs, tm, OpRef(stream, index, item), current_mcid())
+            # ---- paths
+            elif op in (b"m", b"l", b"c", b"v", b"y", b"re", b"h"):
+                if path_start is None:
+                    path_start = index
+                self._build_path(op, operands, gs.ctm, path)
+            elif op in (b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
+                self._paint(op, path, gs, OpRef(stream, index), path_start if path_start is not None else index)
+                path, path_start = [], None
+            elif op == b"n":
+                path, path_start = [], None
+            # ---- XObjects and images
+            elif op == b"Do":
+                self._do(operands[0], resources, stream, gs, depth)
+            elif op == b"INLINE IMAGE":
+                corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
+                self.out.images.append(Image(_bbox(corners), OpRef(stream, index)))
+
+    # ------------------------------------------------------------ helpers
+    def _mcid(self, operands, resources) -> int | None:
+        if len(operands) < 2:
+            return None
+        props = operands[1]
+        if isinstance(props, NameObject) and resources is not None and "/Properties" in resources:
+            props = resources["/Properties"].get_object().get(props)
+            props = props.get_object() if props is not None else None
+        if isinstance(props, DictionaryObject) and "/MCID" in props:
+            return int(props["/MCID"])
+        return None
+
+    def _show(self, string, gs: _GState, tm: Matrix, ref: OpRef, mcid: int | None) -> Matrix:
+        font = gs.font
+        if font is None:
+            return tm
+        data = _string_bytes(string)
+        size, th = gs.font_size, gs.h_scale
+        visible = gs.render_mode not in (3, 7) and not gs.fill_white
+        for char_no, gc in enumerate(font.decode(data)):
+            trm = mul(mul((size * th, 0, 0, size, 0, gs.rise), tm), gs.ctm)
+            if gc.box is not None:
+                x0, y0, x1, y1 = gc.box
+            else:
+                x0, y0, x1, y1 = 0.0, font.descent, gc.width, font.ascent
+            corners = [apply(trm, x, y) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+            tm_ctm = mul(tm, gs.ctm)
+            eff_size = abs(size) * (tm_ctm[2] ** 2 + tm_ctm[3] ** 2) ** 0.5
+            origin = apply(trm, 0, 0)
+            end = apply(trm, gc.width, 0)
+            self.out.glyphs.append(Glyph(
+                i=self.glyph_count, ch=gc.ch, code=gc.code, bbox=_bbox(corners), size=eff_size,
+                font=font.name, font_resource=font.resource, matrix=trm, origin=origin,
+                advance=((end[0] - origin[0]) ** 2 + (end[1] - origin[1]) ** 2) ** 0.5,
+                op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
+                visible=visible,
+                tight=gc.box is not None,
+            ))
+            self.glyph_count += 1
+            tx = (gc.width * size + gs.char_space + (gs.word_space if gc.is_space else 0.0)) * th
+            tm = mul((1, 0, 0, 1, tx, 0), tm)
+        return tm
+
+    @staticmethod
+    def _build_path(op: bytes, operands, ctm: Matrix, path: list) -> None:
+        vals = [_num(v) for v in operands]
+        if op == b"m":
+            path.append([apply(ctm, vals[0], vals[1])])
+        elif op == b"re":
+            x, y, w, h = vals
+            path.append([apply(ctm, x, y), apply(ctm, x + w, y), apply(ctm, x + w, y + h), apply(ctm, x, y + h)])
+        elif op == b"h":
+            if path and path[-1]:
+                path[-1].append(path[-1][0])
+        else:
+            if not path:
+                path.append([])
+            pts = [apply(ctm, vals[k], vals[k + 1]) for k in range(0, len(vals), 2)]
+            path[-1].extend(pts)
+
+    def _paint(self, op: bytes, path, gs: _GState, ref: OpRef, start: int) -> None:
+        points = [p for sub in path for p in sub]
+        if not points:
+            return
+        stroked = op in (b"S", b"s", b"B", b"B*", b"b", b"b*")
+        filled = op not in (b"S", b"s")
+        x0, y0, x1, y1 = _bbox(points)
+        scale = (abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2])) ** 0.5
+        pen = gs.line_width * scale if stroked else 0.0
+        if stroked:
+            x0, y0, x1, y1 = x0 - pen / 2, y0 - pen / 2, x1 + pen / 2, y1 + pen / 2
+        w, h = x1 - x0, y1 - y0
+        visible = not ((filled and gs.fill_white) or (not filled and gs.stroke_white))
+        kind = None
+        if h <= THIN_MAX and w >= BAR_MIN_LENGTH:
+            kind, thickness = "hbar", h
+        elif w <= THIN_MAX and h >= BAR_MIN_LENGTH:
+            kind, thickness = "vbar", w
+        elif stroked and len(points) >= 2 and max(w, h) <= SMALL_PATH_MAX:
+            if len(points) == 2:
+                kind, thickness = "bar", pen
+            else:
+                kind, thickness = "path", pen
+        if kind is None:
+            return
+        self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
+                                   points=tuple(points), op=ref, start=start, visible=visible))
+
+    def _do(self, name, resources, stream, gs: _GState, depth: int) -> None:
+        xobjects = resources.get("/XObject") if resources is not None else None
+        if xobjects is None:
+            return
+        ref = xobjects.get_object().get(name)
+        if ref is None:
+            return
+        xobj = ref.get_object()
+        subtype = xobj.get("/Subtype")
+        if subtype == "/Image":
+            corners = [apply(gs.ctm, x, y) for x, y in ((0, 0), (1, 0), (0, 1), (1, 1))]
+            self.out.images.append(Image(_bbox(corners), OpRef(stream, -1)))
+            return
+        if subtype != "/Form":
+            return
+        inner = gs.copy()
+        matrix = tuple(_num(v) for v in xobj.get("/Matrix", IDENTITY))
+        inner.ctm = mul(matrix, gs.ctm)
+        form_res = xobj.get("/Resources")
+        form_res = form_res.get_object() if form_res is not None else resources
+        path = stream + (str(name),)
+        self.out.forms[path] = ref
+        self.walk(ContentStream(xobj, self.doc), form_res, path, inner, depth + 1)
+
+
+def read_page(doc, page, page_number: int) -> PageContent:
+    walker = _Walker(doc, page, page_number)
+    resources = page.get("/Resources")
+    resources = resources.get_object() if resources is not None else DictionaryObject()
+    content = page.get_contents()
+    if content is not None and not isinstance(content, ContentStream):
+        content = ContentStream(content, doc)
+    walker.walk(content, resources, (), _GState())
+    return walker.out
+
+
+def read_pages(pdf_bytes: bytes, pages: list[int] | None = None) -> list[PageContent]:
+    """Read glyphs and lines for the given 1-based pages (all pages if None)."""
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    numbers = pages or list(range(1, len(reader.pages) + 1))
+    return [read_page(reader, reader.pages[n - 1], n) for n in numbers]

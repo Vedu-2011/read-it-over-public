@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Read It Over: browser check</title></head>
+<body>
+<h1>Browser check</h1>
+<pre id="log">starting</pre>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+const log = (m) => { document.getElementById('log').textContent += '\n' + m; };
+window.result = null;
+(async () => {
+  const t0 = performance.now();
+  try {
+    const pyodide = await loadPyodide();
+    const tLoaded = performance.now();
+    await pyodide.loadPackage(['numpy', 'micropip']);
+    const micropip = pyodide.pyimport('micropip');
+    await micropip.install('pypdf==7.4.2');
+    const tPkgs = performance.now();
+    const probeSrc = await (await fetch('probe.py')).text();
+    pyodide.FS.writeFile('/home/pyodide/probe.py', probeSrc);
+    const pdf = new Uint8Array(await (await fetch('input.pdf')).arrayBuffer());
+    pyodide.globals.set('pdf_js', pdf);
+    const out = await pyodide.runPythonAsync(`
+import sys, json, numpy, pypdf
+sys.path.insert(0, '/home/pyodide')
+import probe
+data = bytes(pdf_js.to_py())
+ops = probe.page_operators(data, 8)
+fixed, info = probe.wrap_first_block(data, 8)
+info.update(python=sys.version.split()[0], numpy=numpy.__version__, pypdf=pypdf.__version__, n_ops_read=len(ops), out_len=len(fixed))
+json.dumps(info), fixed
+`);
+    const [infoJson, fixedProxy] = out.toJs();
+    const fixed = fixedProxy;  // Uint8Array
+    const tDone = performance.now();
+    const info = JSON.parse(infoJson);
+    info.seconds_pyodide_core = +((tLoaded - t0) / 1000).toFixed(2);
+    info.seconds_packages = +((tPkgs - tLoaded) / 1000).toFixed(2);
+    info.seconds_total = +((tDone - t0) / 1000).toFixed(2);
+    info.pyodide = pyodide.version;
+    let b64 = '';
+    for (let i = 0; i < fixed.length; i += 0x8000) b64 += String.fromCharCode.apply(null, fixed.subarray(i, i + 0x8000));
+    window.fixedB64 = btoa(b64);
+    window.result = info;
+    log(JSON.stringify(info, null, 2));
+  } catch (e) {
+    window.result = { error: String(e) };
+    log('ERROR ' + e);
+  }
+})();
+</script>
+</body>
+</html>

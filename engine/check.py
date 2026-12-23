@@ -1,0 +1,277 @@
+"""Self-checks for every expression. If any check fails the reading is "cant_tell" with the reason.
+
+1. Every glyph used exactly once: each visible mark inside the expression's box is in the tree once, no glyph twice,
+   and every fraction bar in the box belongs to a fraction.
+2. Layout: each node's placement is derived again from its parent's rule (numerator above its bar, power raised
+   and smaller, row items left to right on one line, ...) and compared with where the glyphs really are, within
+   the tolerances below (in font sizes, "em").
+3. Speech read-back: the speech is parsed back into a tree, which must equal the tree it came from.
+"""
+from __future__ import annotations
+
+import statistics
+from dataclasses import dataclass, field
+
+from .glyphs import PageContent
+from .rules import SUP_RAISE, SUP_RATIO, Box, vbox
+from .speech import SpeechError, parse_speech, to_speech
+from .tree import LEAF_TYPES, canonical, children, glyph_ids
+
+TOL_V = 0.35       # vertical tolerance, em
+TOL_H = 0.5        # horizontal tolerance, em
+TOL_OVERLAP = 0.15  # row items may overlap this much sideways (kerning), em
+INSIDE_MARGIN = 0.5  # a mark counts as inside the expression box if its centre is this far inside, points
+
+
+@dataclass
+class CheckResult:
+    status: str                       # "ok" | "cant_tell"
+    why: str | None
+    problems: list[str] = field(default_factory=list)
+    speech: str | None = None
+
+
+def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: dict, bbox: Box,
+          fraction_style: str = "teacher") -> CheckResult:
+    problems: list[tuple[str, str]] = []
+    problems += _check_symbols(page, glyph_list, tree)
+    problems += _check_glyph_use(page, glyph_list, line_list, tree, bbox)
+    if not any(kind == "glyph_unused" for kind, _ in problems):
+        problems += [("layout_mismatch", msg) for msg in Layout(page).problems(tree)]
+    speech = None
+    try:
+        speech = to_speech(tree, fraction_style)
+        if canonical(parse_speech(speech)) != canonical(tree):
+            problems.append(("low_confidence", f"the words {speech!r} read back as a different expression"))
+    except SpeechError as err:
+        problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
+    if not problems:
+        return CheckResult("ok", None, [], speech)
+    order = ["unknown_symbol", "glyph_unused", "layout_mismatch", "low_confidence"]
+    why = min((kind for kind, _ in problems), key=order.index)
+    return CheckResult("cant_tell", why, [f"{kind}: {msg}" for kind, msg in problems], speech)
+
+
+# ------------------------------------------------------------------ 0. symbols
+
+def _check_symbols(page: PageContent, glyph_list: list[int], tree: dict) -> list[tuple[str, str]]:
+    out = []
+    for i in glyph_list:
+        if page.glyphs[i].ch is None:
+            out.append(("unknown_symbol", f"glyph {i} has no character in the font (font {page.glyphs[i].font})"))
+    for node in _walk(tree):
+        if node["t"] in LEAF_TYPES and "\ufffd" in node.get("v", ""):
+            out.append(("unknown_symbol", "the tree holds a symbol with no character"))
+            break
+    return out
+
+
+# ------------------------------------------------------------------ 1. every glyph once
+
+def _check_glyph_use(page: PageContent, glyph_list: list[int], line_list: list[int], tree: dict,
+                     bbox: Box) -> list[tuple[str, str]]:
+    out = []
+    used = glyph_ids(tree)
+    seen: set[int] = set()
+    for i in used:
+        if i in seen:
+            out.append(("glyph_unused", f"glyph {i} is used twice"))
+        seen.add(i)
+    for i in sorted(set(glyph_list) - seen):
+        out.append(("glyph_unused", f"glyph {i} ({page.glyphs[i].ch!r}) is in the region but not in the tree"))
+    for i in sorted(seen - set(glyph_list)):
+        out.append(("glyph_unused", f"glyph {i} is in the tree but not in the region"))
+    inner = Box(bbox.x0 + INSIDE_MARGIN, bbox.y0 + INSIDE_MARGIN, bbox.x1 - INSIDE_MARGIN, bbox.y1 - INSIDE_MARGIN)
+    for g in page.glyphs:
+        if not g.visible or g.i in seen or (g.ch is not None and not g.ch.strip()):
+            continue
+        b = vbox(g)
+        if inner.x0 <= b.cx <= inner.x1 and inner.y0 <= b.cy <= inner.y1:
+            out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits inside the expression but is not in the tree"))
+    bars = [n["line"] for n in _walk(tree) if n["t"] == "frac" and "line" in n]
+    for k in set(bars):
+        if bars.count(k) > 1:
+            out.append(("glyph_unused", f"bar {k} is used by two fractions"))
+    for k in sorted(set(line_list) - set(bars) - _root_bars(page, tree)):
+        out.append(("glyph_unused", f"bar {k} is in the region but no fraction uses it"))
+    for k, ln in enumerate(page.lines):
+        if k in bars or k in line_list or not ln.visible or ln.kind != "hbar":
+            continue
+        lb = Box(*ln.bbox)
+        if inner.x0 <= lb.cx <= inner.x1 and inner.y0 <= lb.cy <= inner.y1:
+            out.append(("glyph_unused", f"bar {k} sits inside the expression but is not in the tree"))
+    return out
+
+
+def _root_bars(page: PageContent, tree: dict) -> set[int]:
+    out = set()
+    for n in _walk(tree):
+        if n["t"] == "root" and n.get("bar"):
+            for k, ln in enumerate(page.lines):
+                if [round(v, 2) for v in ln.bbox] == [round(v, 2) for v in n["bar"]]:
+                    out.add(k)
+    return out
+
+
+def _walk(node: dict):
+    yield node
+    for c in children(node):
+        yield from _walk(c)
+
+
+# ------------------------------------------------------------------ 2. layout
+
+class Layout:
+    """Derive where each node should be from its parent's rule and report every place it is not."""
+
+    def __init__(self, page: PageContent):
+        self.page = page
+
+    def box(self, node: dict) -> Box:
+        ids = glyph_ids(node)
+        boxes = [vbox(self.page.glyphs[i]) for i in ids]
+        if node["t"] == "frac" and node.get("bar"):
+            boxes.append(Box(*node["bar"]))
+        if node["t"] == "root" and node.get("bar"):
+            boxes.append(Box(*node["bar"]))
+        if not boxes:
+            return Box(0, 0, 0, 0)
+        out = boxes[0]
+        for b in boxes[1:]:
+            out = out.union(b)
+        return out
+
+    def size(self, node: dict) -> float:
+        ids = glyph_ids(node)
+        return max(self.page.glyphs[i].size for i in ids) if ids else 12.0
+
+    def baseline(self, node: dict) -> float:
+        """Baseline of the node's main line (for a fraction: the math axis minus a little)."""
+        if node["t"] in LEAF_TYPES:
+            return statistics.median(self.page.glyphs[i].origin[1] for i in node["g"])
+        if node["t"] == "frac":
+            return Box(*node["bar"]).cy - 0.3 * self.size(node) if node.get("bar") else self.box(node).y0
+        if node["t"] in ("sup", "sub"):
+            return self.baseline(node["b"])
+        if node["t"] == "mixed":
+            return self.baseline(node["w"])
+        if node["t"] == "root":
+            return self.baseline(node["c"])
+        main = [c for c in node["c"] if c["t"] not in ("frac",)] or node["c"]
+        return statistics.median(self.baseline(c) for c in main)
+
+    def problems(self, node: dict) -> list[str]:
+        t = node["t"]
+        out: list[str] = []
+        if t in ("num", "id", "text") and len(node["g"]) > 1:
+            out += self._leaf_run(node)
+        elif t == "frac":
+            out += self._frac(node)
+        elif t == "sup":
+            out += self._script(node, node["e"], up=True)
+        elif t == "sub":
+            out += self._script(node, node["s"], up=False)
+        elif t == "mixed":
+            out += self._mixed(node)
+        elif t == "root":
+            out += self._root(node)
+        elif t == "row":
+            out += self._row(node)
+        for c in children(node):
+            out += self.problems(c)
+        return out
+
+    def _leaf_run(self, node: dict) -> list[str]:
+        out = []
+        gs = [self.page.glyphs[i] for i in node["g"]]
+        size = max(g.size for g in gs)
+        for a, b in zip(gs, gs[1:]):
+            if abs(a.origin[1] - b.origin[1]) > TOL_V * size:
+                out.append(f"{node['v']!r}: characters not on one baseline")
+            gap = vbox(b).x0 - vbox(a).x1
+            if not -TOL_OVERLAP * size <= gap <= TOL_H * size:
+                out.append(f"{node['v']!r}: characters not side by side (gap {gap:.1f} pt)")
+        return out
+
+    def _frac(self, node: dict) -> list[str]:
+        if not node.get("bar"):
+            return ["fraction without a bar"]
+        bar = Box(*node["bar"])
+        out = []
+        for part, side in ((node["n"], "top"), (node["d"], "bottom")):
+            pb, size = self.box(part), self.size(part)
+            if side == "top":
+                gap = pb.y0 - bar.y1
+            else:
+                gap = bar.y0 - pb.y1
+            if not -TOL_V * size * 0.5 <= gap <= (0.6 + TOL_V) * size:
+                out.append(f"fraction {side} is not right {'above' if side == 'top' else 'below'} its bar "
+                           f"(gap {gap:.1f} pt)")
+            if pb.x0 < bar.x0 - TOL_H * size or pb.x1 > bar.x1 + TOL_H * size:
+                out.append(f"fraction {side} sticks out past its bar")
+            if abs(pb.cx - bar.cx) > TOL_H * size + 0.25 * bar.w:
+                out.append(f"fraction {side} is not centred on its bar")
+        return out
+
+    def _script(self, node: dict, script: dict, up: bool) -> list[str]:
+        base = node["b"]
+        bsize, ssize = self.size(base), self.size(script)
+        out = []
+        if ssize > SUP_RATIO * bsize + 0.01:
+            out.append(f"{'power' if up else 'subscript'} is not smaller than its base")
+        shift = self.baseline(script) - self.baseline(base)
+        lo, hi = (SUP_RAISE[0] - TOL_V / 2) * bsize, (SUP_RAISE[1] + TOL_V) * bsize
+        if up and not lo <= shift <= hi:
+            out.append(f"power is not raised the right amount (shift {shift:.1f} pt)")
+        if not up and not -hi <= shift <= -0.1 * bsize:
+            out.append(f"subscript is not lowered the right amount (shift {shift:.1f} pt)")
+        gap = self.box(script).x0 - self.box(base).x1
+        if not -TOL_OVERLAP * bsize <= gap <= TOL_H * bsize:
+            out.append(f"{'power' if up else 'subscript'} is not right after its base (gap {gap:.1f} pt)")
+        return out
+
+    def _mixed(self, node: dict) -> list[str]:
+        w, f = self.box(node["w"]), self.box(node["f"])
+        size = self.size(node["w"])
+        out = []
+        gap = f.x0 - w.x1
+        if not -TOL_OVERLAP * size <= gap <= (0.8 + TOL_H) * size:
+            out.append(f"whole number is not right before its fraction (gap {gap:.1f} pt)")
+        if not f.y0 - TOL_V * size <= w.cy <= f.y1 + TOL_V * size:
+            out.append("whole number is not level with its fraction")
+        return out
+
+    def _root(self, node: dict) -> list[str]:
+        rad = vbox(self.page.glyphs[node["g"][0]]) if node.get("g") else None
+        c = self.box(node["c"])
+        size = self.size(node["c"])
+        out = []
+        if rad is not None and c.x0 < rad.x1 - TOL_H * size:
+            out.append("root contents start before the root sign")
+        if node.get("bar"):
+            bar = Box(*node["bar"])
+            if c.y1 > bar.y1 + TOL_V * size or c.x1 > bar.x1 + TOL_H * size:
+                out.append("root contents are not under the root's bar")
+        return out
+
+    def _row(self, node: dict) -> list[str]:
+        out = []
+        items = node["c"]
+        if not items:
+            return ["empty row"]
+        size = max(self.size(c) for c in items)
+        base = self.baseline(node)
+        for a, b in zip(items, items[1:]):
+            ab, bb = self.box(a), self.box(b)
+            if bb.x0 < ab.x1 - TOL_OVERLAP * size:
+                out.append("row items overlap or are out of left-to-right order")
+            if bb.x0 - ab.x1 > 2.0 * size:
+                out.append(f"row items far apart (gap {bb.x0 - ab.x1:.1f} pt)")
+        for c in items:
+            if c["t"] == "frac":
+                cb = self.box(c)
+                if not cb.y0 - TOL_V * size <= base + 0.3 * size <= cb.y1 + TOL_V * size:
+                    out.append("fraction is not level with the rest of its line")
+            elif abs(self.baseline(c) - base) > TOL_V * size:
+                out.append(f"row item not on the line's baseline (off by {self.baseline(c) - base:.1f} pt)")
+        return out
