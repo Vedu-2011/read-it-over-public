@@ -310,7 +310,8 @@ def scan_marked(ops: list) -> MarkedPage:
             pieces.append(MarkedPiece(i, match.get(i, -1), mcid, False, False))
         elif isinstance(props, NameObject) and str(operands[0]) not in ("/OC", "/Artifact"):
             pieces.append(MarkedPiece(i, match.get(i, -1), None, True, False))
-    piece_of = [-1] * len(ops)
+    pieces = [p for p in pieces if p.mcid is not None or not _inside_any(p, pieces)]   # a named group inside a
+    piece_of = [-1] * len(ops)                                                          # tagged piece is kept whole
     nested = set()
     for n, p in enumerate(pieces):
         end = p.end if p.end >= 0 else len(ops) - 1
@@ -320,6 +321,10 @@ def scan_marked(ops: list) -> MarkedPage:
             piece_of[i] = n
     pieces = [MarkedPiece(p.start, p.end, p.mcid, p.named, n in nested) for n, p in enumerate(pieces)]
     return MarkedPage(pieces, piece_of, match, q_depth, bt_depth, mcids)
+
+
+def _inside_any(p: MarkedPiece, pieces: list) -> bool:
+    return any(o.mcid is not None and o.start < p.start and (o.end < 0 or p.start < o.end) for o in pieces)
 
 
 def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[int, int],
@@ -335,6 +340,12 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
     for g in page.glyphs:
         if g.i in owners and g.op.stream == ():
             touched.setdefault(marked.piece_of[g.op.index], set()).add(owners[g.i])
+    with_text = {marked.piece_of[g.op.index] for g in page.glyphs if g.op.stream == ()}
+    for start, (paint, f) in bars.items():        # a bar in a piece of its own (no text) belongs with its formula
+        n = marked.piece_of[paint]
+        if n != -1 and marked.piece_of[start] == n and n not in with_text:
+            touched.setdefault(n, set()).add(f)
+    owners = _bridge_spaces(page, marked, owners)
     bar_label = {}
     for start, (paint, f) in bars.items():
         n = marked.piece_of[paint]
@@ -362,6 +373,29 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
     if failed:
         return ops, {}, failed
     return _apply_cuts(ops, marked, plans, next_mcid), _segments(marked, plans, next_mcid), {}
+
+
+def _bridge_spaces(page: PageContent, marked: MarkedPage, owners: dict[int, int]) -> dict[int, int]:
+    """A space drawn on its own between two glyphs of the same formula, inside one marked piece, joins that formula
+    (the same rule _glyph_owners applies inside one text command)."""
+    by_piece: dict[int, list] = {}
+    for g in page.glyphs:
+        if g.op.stream == () and g.ch is not None:
+            by_piece.setdefault(marked.piece_of[g.op.index], []).append(g)
+    out = dict(owners)
+    for n, glyphs in by_piece.items():
+        if n == -1:
+            continue
+        glyphs.sort(key=lambda g: (g.op.index, g.op.item, g.op.char))
+        inked = [k for k, g in enumerate(glyphs) if g.ch.strip()]
+        for a, b in zip(inked, inked[1:]):
+            fa, fb = owners.get(glyphs[a].i), owners.get(glyphs[b].i)
+            if fa is None or fa != fb:
+                continue
+            for g in glyphs[a + 1:b]:
+                if g.i not in owners:
+                    out[g.i] = fa
+    return out
 
 
 def _not_together(labels: list) -> dict[int, str]:
@@ -485,10 +519,13 @@ def _tokens(ops, lo, hi, marked, by_op, owners, bar_label, in_block: bool) -> li
                 j += 1
             if j >= hi or ops[j][1] not in PAINT:
                 raise CannotSplit("drawing_cut_in_half")
-            out.append(("atom", bar_label.get(j), [ops[k] for k in range(i, j + 1)]))
+            if ops[j][1] == b"n":                  # a clip or an unpainted path draws nothing
+                out.extend(("glue", ops[k]) for k in range(i, j + 1))
+            else:
+                out.append(("atom", bar_label.get(j), [ops[k] for k in range(i, j + 1)]))
             i = j + 1
         elif op in PAINT:
-            out.append(("atom", bar_label.get(i), [ops[i]]))
+            out.append(("glue", ops[i]) if op == b"n" else ("atom", bar_label.get(i), [ops[i]]))
             i += 1
         elif op in SHOW_OPS and i in by_op:
             text_owner = {g.i: WORDS for g in by_op[i] if g.i not in owners}
