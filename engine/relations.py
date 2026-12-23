@@ -351,13 +351,14 @@ class ModelParser:
             self.decisions.append(p)
         # break cycles (a claims b and b claims a): the mark that claims more stays outside
         for m in range(len(marks)):
-            seen, cur = set(), m
+            path, cur = [], m
             while parent[cur] is not None:
-                if cur in seen:
-                    worst = max(seen, key=lambda x: count.get(x, 0))
+                if cur in path:           # only marks ON the cycle may be cut loose, not the ones leading into it
+                    cycle = path[path.index(cur):]
+                    worst = max(cycle, key=lambda x: count.get(x, 0))
                     parent[worst] = None
                     break
-                seen.add(cur)
+                path.append(cur)
                 cur = parent[cur][0]
         return parent
 

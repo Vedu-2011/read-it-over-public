@@ -64,8 +64,8 @@ On 108 DEV expressions (MA 2024 grade 10 + NY Q16), the rules and the model **ti
 (wording-tolerant scorer; 59/108 on the strict official scorer). With the checker and
 the cut, the model answers fewer (86) and is wrong less often (7) than rules + checker (95 answered, 15 wrong). The
 cut was picked on these same DEV files, so that last number is optimistic, and DEV has only 2 documents, so the
-intervals are rough. Stored text and layout text get 32/108 and 0 of the 37 hard ones. On made-up test pages the
-model is much better (97.6% vs 86.9% of trees exact), but made-up pages are not a real-world result.
+intervals are rough. Stored text and layout text get 36/108 (32 on the official scorer) and 0 of the 37 hard ones. On made-up test pages the
+model is much better (97.5% vs 86.9% of trees exact), but made-up pages are not a real-world result.
 
 The whole engine (both modes, with the model weights) runs in the browser through Pyodide: NY file read + fixed in
 about 3.6 s per mode, output byte-identical to the Mac (`docs/BROWSER-CHECK.md`).

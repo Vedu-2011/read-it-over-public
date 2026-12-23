@@ -3980,11 +3980,11 @@
    ]
   },
   "model": {
-   "right": 1194,
+   "right": 1193,
    "of": 1223,
    "ci95": [
-    0.9668,
-    0.9845
+    0.9651,
+    0.9843
    ]
   },
   "model_checker_answered": {
@@ -4006,7 +4006,7 @@
   "documents": 80,
   "expressions": 1223
  },
- "verdict": "- Official scorer, answering everything: rules and model TIE (59 exact each of 108). With the checker: rules 59 exact of 95 answered (36 wrong at \u22650.9), model 58 exact of 86 answered (28 wrong at \u22650.9).\n- Wording-tolerant, answering everything: rules and model TIE (80 exact each of 108). With the checker: rules 80 exact of 95 answered (15 wrong at \u22650.9), model 79 exact of 86 answered (7 wrong at \u22650.9).",
+ "verdict": "- Official scorer, answering everything: rules and model TIE (59 exact each of 108). With the checker: rules 59 exact of 95 answered (36 wrong), model 58 exact of 86 answered (28 wrong).\n- Wording-tolerant, answering everything: rules and model TIE (80 exact each of 108). With the checker: rules 80 exact of 95 answered (15 wrong), model 79 exact of 86 answered (7 wrong).",
  "per_expression_model": [
   {
    "doc": "ma2024g10",

@@ -35,6 +35,8 @@ def read(pdf_bytes: bytes, doc: str = "", pages: list[int] | None = None,
                 tree, confidence = got.tree, got.confidence
             result = check(page, expr.glyphs, expr.lines, tree, expr.bbox, fraction_style)
             if confidence is not None:
+                if result.status != "ok":   # the checker found a problem: the model's own score no longer counts
+                    confidence = min(confidence, CONFIDENCE_FAILED)
                 result = _apply_cut(result, confidence, parser.model.cant_tell_cut)
             try:
                 mathml = to_mathml(tree)

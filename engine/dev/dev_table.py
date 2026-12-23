@@ -215,7 +215,7 @@ def fmt_ci(rec: dict) -> str:
 
 
 def table(res: dict, stratum: str) -> list[str]:
-    lines = ["| Method | Answered / eligible | Exact / answered (accuracy) | Exact / eligible | Wrong at ≥0.9 confidence |",
+    lines = ["| Method | Answered / eligible | Exact / answered (accuracy) | Exact / eligible | Wrong (answered, not exact) |",
              "|---|---|---|---|---|"]
     for m in METHODS:
         s = res[m]["strata"][stratum]
@@ -223,7 +223,7 @@ def table(res: dict, stratum: str) -> list[str]:
             continue
         lines.append(f"| {NAMES[m]} | {s['answered']}/{s['eligible']} = {fmt_ci(s['coverage'])} | "
                      f"{s['exact']}/{s['answered']} = {fmt_ci(s['accuracy_on_answered'])} | "
-                     f"{s['exact']}/{s['eligible']} | {s['wrong_confident_count']} |")
+                     f"{s['exact']}/{s['eligible']} | {s['answered'] - s['exact']} |")
     return lines
 
 
@@ -288,7 +288,7 @@ def write_report(result: dict) -> None:
 def verdict(off: dict, tol: dict) -> str:
     def ex(res, m):
         s = res[m]["strata"]["overall"]
-        return s["exact"], s["answered"], s["eligible"], s["wrong_confident_count"]
+        return s["exact"], s["answered"], s["eligible"], s["answered"] - s["exact"]
     lines = []
     for label, res in (("Official scorer", off), ("Wording-tolerant", tol)):
         r, mo, rc, mc = ex(res, "rules_only"), ex(res, "model_only"), ex(res, "rules_checker"), ex(res, "model_checker")
@@ -299,7 +299,7 @@ def verdict(off: dict, tol: dict) -> str:
         else:
             head = f"the rules WIN ({r[0]} vs {mo[0]} exact of {r[2]})"
         lines.append(f"- {label}, answering everything: {head}. With the checker: rules {rc[0]} exact of {rc[1]} "
-                     f"answered ({rc[3]} wrong at ≥0.9), model {mc[0]} exact of {mc[1]} answered ({mc[3]} wrong at ≥0.9).")
+                     f"answered ({rc[3]} wrong), model {mc[0]} exact of {mc[1]} answered ({mc[3]} wrong).")
     return "\n".join(lines)
 
 
