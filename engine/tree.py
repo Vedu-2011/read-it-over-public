@@ -88,6 +88,9 @@ def canonical(node: dict):
                 flat.extend(c[1])
             else:
                 flat.append(c)
+        for k in range(1, len(flat)):         # "5 dollars" and "$5" mean the same
+            if flat[k] == ("op", "$") and flat[k - 1][0] in ("num", "mixed") and flat[k - 2:k - 1] != [("op", "$")]:
+                flat[k - 1:k + 1] = [flat[k], flat[k - 1]]
         return flat[0] if len(flat) == 1 else ("row", tuple(flat))
     if t == "root":
         return ("root", canonical(node["c"]), canonical(node["i"]) if node.get("i") else None)

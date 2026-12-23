@@ -15,6 +15,8 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 """
 from __future__ import annotations
 
+import re
+
 from .answers import blank_lines
 from .glyphs import PageContent
 from .rules import DIGITS, Box, vbox
@@ -22,6 +24,7 @@ from .tree import BLANK, children, glyph_ids, printed_lines
 
 NUMBER_SPACE = 0.2    # digits of one number this far apart (em) may be two numbers split by a word space (Times 0.25,
                       # Helvetica 0.278; real digits in DEV and TRAIN sit at most 0.146 apart)
+ROW_REACH = 0.65      # marks this close (em) on one baseline are one printed piece of text
 COLUMN_REACH = 1.0    # a digit this close above a fraction's top (em) stacks it into a column sum
 DENOMINATOR_GAP = 0.6  # a bar this close above a digit (em) makes the digit the bottom of a fraction
 COLUMN_SIDE = 0.2     # how far past the bar's ends the column may reach, em
@@ -56,6 +59,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += _line_wrap(page, used, [set(glyph_ids(t)) for t in printed_lines(tree)])
     out += _odd_widths(page, used)
     out += sorted({why for i, why in page.maybe_labels.items() if i in used})
+    in_a_sum = _in_a_sum(tree)
     for node in _walk(tree):
         if node["t"] == "num":
             out += _number_gaps(page, node)
@@ -63,7 +67,7 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
             out += _numbers_side_by_side(node)
             out += _blank_touches(page, node)
         elif node["t"] == "frac" and node["bar"]:
-            out += _column_above(page, node, used)
+            out += _column_above(page, node, used, id(node) in in_a_sum)
             out += _segmented_bar(page, node)
     return out
 
@@ -137,7 +141,38 @@ def _top(page: PageContent, node: dict) -> float | None:
     return max((vbox(page.glyphs[i]).y1 for i in ids), default=None)
 
 
-def _column_above(page: PageContent, node: dict, used: set[int]) -> list[str]:
+def own_line_above(page: PageContent, g, bbox: Box, size: float) -> bool:
+    """The number above stands in a printed line with words, "a denominator of 100", or in a point, "(0, 30)": that is
+    the line before, not the top of a column sum ("47" over "+15") or of a fraction whose bar cannot be seen."""
+    row = [h for h in page.glyphs if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
+    row.sort(key=lambda h: vbox(h).x0)
+    at = next(k for k, h in enumerate(row) if h.i == g.i)
+    run = [g]
+    for step in (-1, 1):
+        k = at + step
+        while 0 <= k < len(row):
+            a, b = (row[k], run[0]) if step < 0 else (run[-1], row[k])
+            if vbox(b).x0 - vbox(a).x1 > ROW_REACH * size:
+                break
+            run = [row[k]] + run if step < 0 else run + [row[k]]
+            k += step
+    text = "".join(h.ch or "\ufffd" for h in run)
+    return re.search(r"[^\W\d_]{2}", text) is not None or \
+        re.fullmatch(r"\([-\u2212\u2013]?[\d.]+,[-\u2212\u2013]?[\d.]+\)", text) is not None
+
+
+def _in_a_sum(tree: dict) -> set[int]:
+    """Fractions with a sign right beside them on the bar's height: "y = 3/4 x". A column of numbers has none there."""
+    out = set()
+    for node in _walk(tree):
+        kids = node.get("c", []) if node["t"] == "row" else []
+        for a, b in zip(kids, kids[1:]):
+            if "op" in (a["t"], b["t"]):
+                out |= {id(a), id(b)}
+    return out
+
+
+def _column_above(page: PageContent, node: dict, used: set[int], in_a_sum: bool) -> list[str]:
     bar = Box(*node["bar"])
     ids = glyph_ids(node)
     if not ids:
@@ -151,7 +186,8 @@ def _column_above(page: PageContent, node: dict, used: set[int]) -> list[str]:
         if g.i in used or not g.visible or g.ch not in DIGITS:
             continue
         b = vbox(g)
-        if lo <= b.cx <= hi and 0 <= b.y0 - top <= COLUMN_REACH * size and not _under_a_bar(page, b, size):
+        if lo <= b.cx <= hi and 0 <= b.y0 - top <= COLUMN_REACH * size and not _under_a_bar(page, b, size) and \
+                not (in_a_sum and own_line_above(page, g, bar, max(size, g.size))):
             return ["the number above the top of this fraction makes it look like a column sum"]
     return []
 

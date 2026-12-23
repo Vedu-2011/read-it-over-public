@@ -233,3 +233,34 @@ def test_a_root_sign_that_hangs_from_its_baseline():
 ], ids=["a line to write on with text under it", "a fraction bar after a root sign"])
 def test_a_line_at_the_foot_of_a_root_sign_is_not_its_top(parts):
     assert [s for s in said(*parts) if s[0] == "ok" and "root" in s[1]] == []
+
+
+@pytest.mark.parametrize("parts, spoken", [
+    ([t(72, 600, 12, "cost $20.50 - $3 = $17.50.")],
+     "twenty point five zero dollars minus three dollars equals seventeen point five zero dollars"),
+    ([t(72, 600, 12, "Evaluate 5B + 10A for B")], "five B plus ten A"),
+    ([t(72, 600, 12, "(For example: 23 + 34 = 57)")], "twenty three plus thirty four equals fifty seven"),
+    ([t(72, 614, 12, "(For example, we know"), t(72, 600, 12, "23 + 34 = 57).")], "twenty three plus thirty four equals fifty seven"),
+    ([t(72, 612, 12, "a denominator of 100,"), t(150, 595, 12, "y ="), t(172, 602, 9, "12"), bar(171, 598.5, 12), t(174, 591, 9, "5"),
+      t(184, 595, 12, "x")], "y equals twelve fifths x"),
+], ids=["dollars at the start", "a capital after a number", "a bracket of the sentence", "one opened a line above",
+        "a sentence over a fraction in a sum"])
+def test_marks_beside_a_sum_that_can_be_placed(parts, spoken):
+    got = said(*parts)
+    assert got and got[0][0] == "ok" and got[0][1].lower() == spoken.lower()
+
+
+@pytest.mark.parametrize("parts", [
+    [t(72, 600, 12, "(For example: 23 + 34 = 57)2")],
+    [t(72, 600, 12, "(the sum 23 + 34) x 2")],
+    [t(72, 600, 12, "(the sum 23 + 34)"), t(174, 606, 7, "2")],
+    [t(72, 600, 12, "2(each 23 + 34)")],
+    [t(72, 600, 12, "(cm 23 + 34)")],
+    [t(72, 600, 12, "(x + 23 + 34 = 57))")],
+    [t(100, 612, 12, "47"), t(99, 602, 9, "12"), bar(98, 598.5, 12), t(101, 591, 9, "5")],
+    [t(66, 612, 12, "Sum of 47"), t(99, 602, 9, "12"), bar(98, 598.5, 12), t(101, 591, 9, "5")],
+    [t(100, 612, 12, "47"), t(80, 595, 12, "y ="), t(102, 602, 9, "12"), bar(101, 598.5, 12), t(104, 591, 9, "5")],
+], ids=["a number behind", "times two behind", "a power behind", "a number in front", "a unit in front", "one too many",
+        "a column", "a column with words", "a column beside a sign"])
+def test_marks_beside_a_sum_that_carry_it_on_are_never_ok(parts):
+    assert [s for s in said(*parts) if s[0] == "ok"] == []

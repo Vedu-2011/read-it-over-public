@@ -34,7 +34,7 @@ OP_WORDS = {
 BAR_OPEN, BAR_CLOSE = "absolute value of", "end absolute value"
 # reading back: longest phrases first; "times" is an accepted synonym of "multiplied by"
 PHRASE_OPS = sorted([(w.split(), op) for op, w in OP_WORDS.items() if op != "."] +
-                    [(["times"], "\u00d7"), (BAR_OPEN.split(), "|"), (BAR_CLOSE.split(), "|")],
+                    [(["times"], "\u00d7"), (["dollar"], "$"), (BAR_OPEN.split(), "|"), (BAR_CLOSE.split(), "|")],
                     key=lambda p: -len(p[0]))
 # A unit right after a number is said the way a teacher says it: "12 cm" is "twelve centimeters". (UNIT_WORDS)
 
@@ -273,7 +273,14 @@ def _words(node: dict, fo: set[int] | None = None) -> list[str]:
 def _row_words(kids: list[dict], fo: set[int] | None) -> list[str]:
     out: list[str] = []
     opened = None                         # index of the absolute value bar that is open
+    said = -1                             # an amount already said together with the dollar sign before it
     for k, child in enumerate(kids):
+        if k == said:
+            continue
+        if _amount_after(kids, k):            # "$339" is "three hundred thirty nine dollars"
+            out += _words(kids[k + 1], fo) + ["dollar" if kids[k + 1].get("v") == "1" else "dollars"]
+            said = k + 1
+            continue
         if child["t"] == "op" and child["v"] == "|":
             if opened is None:
                 if k + 1 >= len(kids) or _is_bar(kids[k + 1]):
@@ -303,6 +310,15 @@ def _row_words(kids: list[dict], fo: set[int] | None) -> list[str]:
     if opened is not None:
         raise SpeechError("an absolute value bar has no partner")
     return out
+
+
+def _amount_after(kids: list[dict], k: int) -> bool:
+    """A dollar sign, one number, and then a sign or the end. "$5x" keeps the printed order."""
+    if kids[k]["t"] != "op" or kids[k]["v"] != "$" or k + 1 >= len(kids) or kids[k + 1]["t"] not in ("num", "mixed"):
+        return False
+    if k and (kids[k - 1]["t"] != "op" or kids[k - 1]["v"] in ")]}|%$"):
+        return False
+    return k + 2 >= len(kids) or kids[k + 2]["t"] == "op" and kids[k + 2]["v"] not in "([{|$%\u00b0!"
 
 
 def _open_tail(node: dict) -> list[str]:

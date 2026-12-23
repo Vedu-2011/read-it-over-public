@@ -991,6 +991,10 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
                 gl |= more
                 done |= more
 
+    done = set().union(*(g[0] for g in groups)) if groups else set()
+    for gl, ln, _rt, _kinds in groups:
+        gl |= _money_before(pm, gl, ln) - done
+
     parser = RegionParser(pm)
     every_box = {**pm.box, **pm.dash_bars}
 
@@ -1015,6 +1019,17 @@ def find_expressions(page: PageContent, pm: PageMath | None = None, extra: list[
     for n, e in enumerate(expressions, start=1):
         e.id = f"p{page.page}-e{n}"
     return expressions
+
+
+def _money_before(pm: PageMath, glyph_ids: set[int], line_ids: set[int]) -> set[int]:
+    """The dollar sign that touches the first number of a sum: "$2203.50 - $339"."""
+    first = min(glyph_ids, key=lambda i: pm.box[i].x0, default=None)
+    if first is None or pm.g(first).ch not in DIGITS or any(pm.bar_box(k).x0 < pm.box[first].x0 for k in line_ids) or \
+            not any(pm.g(i).ch in OPERATORS for i in glyph_ids):
+        return set()
+    b, size = pm.box[first], pm.g(first).size
+    return {j for j in pm.atoms if pm.g(j).ch == "$" and -0.05 * size <= b.x0 - pm.box[j].x1 <= 0.12 * size and
+            abs(pm.g(j).origin[1] - pm.g(first).origin[1]) <= 0.05 * size and abs(pm.g(j).size - size) <= 0.05 * size}
 
 
 def _named(pm: PageMath, bar: int) -> set[int]:

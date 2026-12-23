@@ -14,7 +14,7 @@ import statistics
 from dataclasses import dataclass, field, replace
 
 from .answers import BESIDE, FOOT, SHORTEST, WRITING, blank_lines, is_blank_line
-from .doubts import doubts
+from .doubts import doubts, own_line_above
 from .glyphs import PageContent
 from .rules import FUNCTION_NAMES, MIXED_LOW, ORDINALS, POWER_HIGH, RADICAL, SUP_RAISE, SUP_RATIO, WHOLE_WORDS, Box, vbox
 from .units import KNOWN
@@ -166,10 +166,12 @@ def _check_edges(page: PageContent, glyph_list: list[int], used_lines: set[int],
         if g.ch.isalpha() and any(page.lines[k].bbox[2] >= bbox.x1 - 0.01 and b.x0 >= bbox.x1 - 0.5 for k in blanks) \
                 and len(_word_from(page, g, +1)) >= 3:
             continue                       # the next item's name right after an answer line: "____ Median ="
+        if g.ch == ")" and b.x0 >= bbox.x1 - 0.5 and glyph_list and _closes_a_sentence(page, g, first):
+            continue                       # "(For example: 3 + 4 = 7)"
         side = max(b.x0 - bbox.x1, bbox.x0 - b.x1)
         stacked = max(b.y0 - bbox.y1, bbox.y0 - b.y1)
         if g.ch.isdigit() and b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and 0 <= b.y0 - bbox.y1 <= 0.45 * size \
-                and not _own_line_above(page, g, bbox, size):
+                and not own_line_above(page, g, bbox, size):
             out.append(("glyph_unused", f"glyph {g.i} ({g.ch!r}) sits right on top, like a column of numbers"))
         elif bbox.y0 <= b.cy <= bbox.y1 and side <= EDGE_GAP * size or \
                 b.x0 >= bbox.x0 - 1 and b.x1 <= bbox.x1 + 1 and -0.1 * size <= stacked <= EDGE_GAP * g.size:
@@ -234,24 +236,37 @@ def _open_blank_beside(page: PageContent, ln, glyph_list: list[int], bbox: Box, 
                    and b.y1 > y0 - 0.1 * size and b.y0 < y1 + WRITING * size for g in page.glyphs for b in (vbox(g),))
 
 
-def _own_line_above(page: PageContent, g, bbox: Box, size: float) -> bool:
-    """The number above stands in a printed line with words, "a denominator of 100", or in a point, "(0, 30)": that is
-    the line before, not the top of a column sum ("47" over "+15") or of a fraction whose bar cannot be seen."""
-    row = [h for h in page.glyphs if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.1 * g.size]
-    row.sort(key=lambda h: vbox(h).x0)
-    at = next(k for k, h in enumerate(row) if h.i == g.i)
-    run = [g]
-    for step in (-1, 1):
-        k = at + step
-        while 0 <= k < len(row):
-            a, b = (row[k], run[0]) if step < 0 else (run[-1], row[k])
-            if vbox(b).x0 - vbox(a).x1 > REACH * size:
-                break
-            run = [row[k]] + run if step < 0 else run + [row[k]]
-            k += step
-    text = "".join(h.ch or "\ufffd" for h in run)
-    return re.search(r"[^\W\d_]{2}", text) is not None or \
-        re.fullmatch(r"\([-\u2212\u2013]?[\d.]+,[-\u2212\u2013]?[\d.]+\)", text) is not None
+def _closes_a_sentence(page: PageContent, close, first: int) -> bool:
+    """The bracket was opened before a word ("(For example: 23 + 34 = 57)") and nothing it could be multiplied by or
+    raised to follows, so it belongs to the sentence, not to the sum."""
+    k, depth = page.glyphs.index(close), 0
+    if not first < k:
+        return False
+    at = None
+    for q in range(k - 1, max(-1, k - 400), -1):
+        ch = page.glyphs[q].ch
+        depth += (ch == ")") - (ch == "(")
+        if depth < 0:
+            at = q
+            break
+    if at is None or at >= first or not page.glyphs[at].visible:
+        return False
+    opened = page.glyphs[at]
+    if any((h.ch or "").isalnum() and abs(h.origin[1] - opened.origin[1]) <= 0.3 * opened.size and
+           -0.2 * opened.size <= vbox(opened).x0 - vbox(h).x1 <= 0.12 * opened.size for h in page.glyphs[max(0, at - 3):at]):
+        return False                       # "2(each 3 + 4)"
+    word = _word_from(page, page.glyphs[at + 1], +1) if (page.glyphs[at + 1].ch or "").isalpha() else ""
+    if len(word) < 3 or word.lower() in KNOWN or word.lower() in FUNCTION_NAMES or at + 1 + len(word) >= first:
+        return False
+    edge = vbox(close)
+    for h in page.glyphs:
+        b = vbox(h)
+        if h.i == close.i or not h.visible or not (h.ch or "\ufffd").strip() or b.cx <= edge.cx:
+            continue
+        if b.x0 - edge.x1 <= 1.5 * close.size and b.y1 >= edge.y0 and b.y0 <= edge.y1 and \
+                not (h.ch in ".,;" and b.x0 - edge.x1 <= 0.2 * close.size):
+            return False                   # anything else beside it could carry the sum on
+    return True
 
 
 def _row_neighbours(page: PageContent, inside: set[int], bbox: Box, size: float) -> tuple[list, list]:
