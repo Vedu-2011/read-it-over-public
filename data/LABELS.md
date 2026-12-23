@@ -165,3 +165,19 @@ engine output.
 - FROZEN C: labeler 1 is this Claude session; labeler 2 is a fresh Claude session that has not seen labeler 1's file; a third fresh
   session looks only at the expressions where the two differ and settles them. Agreement between 1 and 2 is written down.
   Raw labels from all three are kept in ~/Hackathons/_data/forge/frozen/C/labels/.
+
+### FROZEN C results (Dec 23, 2026). Counts only; no frozen expression or reading is written in this repo.
+- Box snapping also keeps thin drawn rules (fraction bars) that sit inside the drawn box, so a stacked fraction's box covers its bar.
+- AI labeler 1: 208 expressions. AI labeler 2: 208 expressions. Both found 17 of the 40 pages had no math they would label.
+- Paired by box (`python3 -m bench.label_agree`, same pairing as the scorer, overlap at least 0.5): 183 pairs, so 25 expressions only
+  labeler 1 marked and 25 only labeler 2 marked. Of the 183 pairs, 182 had the same kind, 142 had the same speech after the
+  scorer's normaliser, and 155 had the same speech once grouping words (open, close, parenthesis, quantity, of, and) were ignored.
+  Full agreement (same box, kind and loose speech): 155 of 233 distinct expressions, 67%. 78 cases went to the third session.
+- Third AI session (settler, page pictures and the two rows only): kept labeler 1's row 22 times, labeler 2's row 17 times, kept a
+  box and rewrote the speech 14 times, dropped 25 (mostly the worse of two boxes on one expression, where the box cut off part of it or took in words, and the other row was kept).
+- Final file `frozen/C/labels/final.jsonl`: 208 expressions on 23 pages (17 pages with no math), none over the 15-per-page cap.
+  It passes `bench.score.read_jsonl(..., frozen=True)`.
+- From the PDF tags alone (`python3 -m data.spoken_tags`, no engine, no finder, no model): 122 of the 208 expressions sit in PDFs
+  with a structure tree, and 0 of 208 are covered by a tag whose Alt or ActualText holds spoken math words. Rows stay outside git
+  in `frozen/C/labels/spoken-tags.jsonl`.
+- Nothing ran the engine, the finder or plain_ai on FROZEN C. The planner orders one scored run after the engine freezes.
