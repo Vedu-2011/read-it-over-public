@@ -381,25 +381,20 @@ def split_marked(ops: list, page: PageContent, marked: MarkedPage, owners: dict[
 
 
 def _bridge_spaces(page: PageContent, marked: MarkedPage, owners: dict[int, int]) -> dict[int, int]:
-    """A space drawn on its own between two glyphs of the same formula, inside one marked piece, joins that formula
-    (the same rule _glyph_owners applies inside one text command)."""
-    by_piece: dict[int, list] = {}
-    for g in page.glyphs:
-        if g.op.stream == () and g.ch is not None:
-            by_piece.setdefault(marked.piece_of[g.op.index], []).append(g)
+    """A space drawn on its own between two glyphs of the same formula joins that formula (the same rule
+    _glyph_owners applies inside one text command). Content order, across marked pieces: the math in "3/100 = 3%" can
+    sit in two pieces with the space before "=" opening the second one. A space outside every tag is left alone."""
+    glyphs = sorted((g for g in page.glyphs if g.op.stream == () and g.ch is not None),
+                    key=lambda g: (g.op.index, g.op.item, g.op.char))
     out = dict(owners)
-    for n, glyphs in by_piece.items():
-        if n == -1:
+    inked = [k for k, g in enumerate(glyphs) if g.ch.strip()]
+    for a, b in zip(inked, inked[1:]):
+        fa, fb = owners.get(glyphs[a].i), owners.get(glyphs[b].i)
+        if fa is None or fa != fb:
             continue
-        glyphs.sort(key=lambda g: (g.op.index, g.op.item, g.op.char))
-        inked = [k for k, g in enumerate(glyphs) if g.ch.strip()]
-        for a, b in zip(inked, inked[1:]):
-            fa, fb = owners.get(glyphs[a].i), owners.get(glyphs[b].i)
-            if fa is None or fa != fb:
-                continue
-            for g in glyphs[a + 1:b]:
-                if g.i not in owners:
-                    out[g.i] = fa
+        for g in glyphs[a + 1:b]:
+            if g.i not in owners and marked.piece_of[g.op.index] != -1:
+                out[g.i] = fa
     return out
 
 

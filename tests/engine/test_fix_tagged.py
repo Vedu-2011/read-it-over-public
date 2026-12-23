@@ -283,3 +283,16 @@ def test_cut_that_could_move_a_glyph_on_a_pixel_edge_is_skipped(tmp_path):
     assert report["formulas_written"] == []
     assert [e.get("tag_why") for e in report["formulas_skipped"]] == ["cut_on_a_pixel_edge"]
     assert report["pages_already_tagged"] == [1]
+
+
+def test_space_opening_the_next_piece_inside_the_math_joins_it(tmp_path):
+    # "3" in a piece of its own, " + 4 = 7 true?" in the next: the space before "+" sits between two parts of the math
+    content = (b"/Span <</MCID 0>> BDC BT /F1 12 Tf 72.1 600 Td (Is ) Tj ET EMC\n"
+               b"/Span <</MCID 1>> BDC BT /F1 12 Tf 90.1 600 Td (3) Tj ET EMC\n"
+               b"/Span <</MCID 2>> BDC BT /F1 12 Tf 96.1 600 Td ( + 4 = 7 true?) Tj ET EMC\n")
+    out, report, readings, path = run(tmp_path, content, [("P", [0, 1, 2])])
+    assert [r["speech"] for r in readings] == ["three plus four equals seven"]
+    assert report["formulas_written"] == ["p1-e1"]
+    (f,) = formulas(path)
+    assert f["parent"] == "/P"
+    assert report["pages_written_into_tags"] == [{"page": 1, "written": 1, "already_spoken": 0, "left": 0}]

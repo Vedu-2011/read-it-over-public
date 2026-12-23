@@ -99,6 +99,32 @@ words, tables of plain words, answer-bubble grids, logos and pictures with no te
 eye on 80 TRAIN/DEV pages (numbers in docs/PROGRESS.md). Known gap: a second drawing beside a flagged one on the same page can be
 missed, so read it as "this page has at least these".
 
+**Pages that already have tags (fh4, job 040; `FIX_VERSION` "rules-2").** The fixer now also writes the math words into pages that
+already have accessibility tags. It keeps every tag, Alt and ActualText the file has. It cuts the marked piece that holds the math
+(words before, math, words after), gives the math its own MCID, and adds a `Formula` element with `Alt` inside the same parent tag,
+with the ParentTree updated. Anything it cannot prove safe is left as it was. Existing fields keep their meaning, with one change:
+- `report["pages_already_tagged"]`: tagged pages with math where **nothing** was written (before this job: every tagged page with math).
+  A page where only some of the math was written is no longer listed here.
+- NEW `report["pages_written_into_tags"]`: `[{"page": n, "written": k, "already_spoken": s, "left": l}]`, one entry per tagged page with
+  math. `written` = Formula tags added, `already_spoken` = math the file already says in words (its own Alt/ActualText), left alone on
+  purpose, `left` = math that was read but not written (sure or not). `written + already_spoken + left` = all math read on that page.
+- `report["formulas_written"]` now also holds the ids written into tagged pages.
+- `report["formulas_skipped"]` entries on tagged pages keep `"why": "page_already_tagged"` (so the extension's COVERED list still
+  works) and add `"tag_why"`, the plain reason:
+  `already_spoken` (the file already says it in words) · `tag_has_its_own_words` (its tag has an Alt/ActualText that is not this math) ·
+  `already_in_a_formula_tag` · `math_marked_as_decoration` (inside an Artifact) · `math_outside_every_tag` · `inside_form_xobject` ·
+  `page_has_no_tag_list` · `two_pages_share_a_tag_list` · `tags_do_not_match` (content and tag list disagree) · `tags_not_nested_properly` ·
+  `tag_details_kept_elsewhere` (a named property list) · `text_block_crosses_the_tag` · `text_block_inside_text_block` ·
+  `text_outside_a_text_block` · `drawing_state_crosses_the_cut` (a q/Q or colour change would be split) · `drawing_cut_in_half` ·
+  `words_inside_the_math` · `math_crosses_two_tags` · `inside_a_figure` (a Figure that also holds words) · `marked_piece_inside_is_cut` ·
+  `nothing_drawn_in_the_tag` · `glyph_in_two_formulas` · `cut_on_a_pixel_edge` (cutting one text command could move a glyph that sits
+  exactly on a pixel edge at 150 dpi by one pixel) · or the reading's own reason when the reading was not sure.
+- For fh2: the site message for `pages_already_tagged` ("already had accessibility tags, so this version left it alone") is still true
+  for the pages listed there. `pages_written_into_tags` can show "added k math descriptions to this page's existing tags".
+- Checked by `engine/dev/tag_walk.py` (pikepdf, written apart from the fixer) and `engine/dev/tagged_check.py` on every practice file:
+  text and order reached through the tag tree are the same, every old tag kept, each piece reached once, pictures the same at 150 dpi,
+  fixing twice changes nothing, untagged files byte-identical to before. Numbers: docs/evidence/TAGGED-PAGES.md.
+
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).
 - DEV: MCAS 2024 Grade 10 (the grades 3–8 files that year are information sheets) + the five Q16 fractions in NY 2023 Grade 3. Tune only here.

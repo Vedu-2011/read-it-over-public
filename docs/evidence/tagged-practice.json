@@ -1,0 +1,2120 @@
+{
+ "total": {
+  "labels": 201,
+  "on_tagged_pages": 144,
+  "written_before": 42,
+  "written_after": 123,
+  "on_tagged_pages_written_before": 0,
+  "on_tagged_pages_written_after": 81,
+  "lost": 0,
+  "left_because": {
+   "not_found": 35,
+   "words_inside_the_math": 21,
+   "cut_on_a_pixel_edge": 8,
+   "math_crosses_two_tags": 6,
+   "unknown_symbol": 3,
+   "layout_mismatch": 2,
+   "math_marked_as_decoration": 2,
+   "glyph_unused": 1
+  },
+  "left_because_on_tagged_pages": {
+   "words_inside_the_math": 21,
+   "not_found": 20,
+   "cut_on_a_pixel_edge": 8,
+   "math_crosses_two_tags": 6,
+   "unknown_symbol": 3,
+   "layout_mismatch": 2,
+   "math_marked_as_decoration": 2,
+   "glyph_unused": 1
+  },
+  "by_doc": {
+   "amsi-decimals": {
+    "labels": 10,
+    "before": 0,
+    "after": 6
+   },
+   "amsi-fractions": {
+    "labels": 6,
+    "before": 0,
+    "after": 3
+   },
+   "amsi-lineq": {
+    "labels": 13,
+    "before": 0,
+    "after": 3
+   },
+   "amsi-percent": {
+    "labels": 24,
+    "before": 0,
+    "after": 4
+   },
+   "orcca-p1": {
+    "labels": 29,
+    "before": 24,
+    "after": 24
+   },
+   "sis-em7": {
+    "labels": 3,
+    "before": 0,
+    "after": 0
+   },
+   "sis-mm5": {
+    "labels": 10,
+    "before": 0,
+    "after": 4
+   },
+   "sm35-4p50": {
+    "labels": 3,
+    "before": 0,
+    "after": 1
+   },
+   "sm35-5p23": {
+    "labels": 7,
+    "before": 0,
+    "after": 3
+   },
+   "sm35-p9": {
+    "labels": 15,
+    "before": 0,
+    "after": 15
+   },
+   "sm67-7p76": {
+    "labels": 11,
+    "before": 0,
+    "after": 4
+   },
+   "umsmp-6ch6": {
+    "labels": 15,
+    "before": 0,
+    "after": 13
+   },
+   "umsmp-8ch1": {
+    "labels": 8,
+    "before": 0,
+    "after": 6
+   },
+   "umsmp-8ch7": {
+    "labels": 19,
+    "before": 0,
+    "after": 19
+   },
+   "wallace-algebra": {
+    "labels": 28,
+    "before": 18,
+    "after": 18
+   }
+  }
+ },
+ "rows": [
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e1",
+   "tagged_page": true,
+   "reading": "p8-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e2",
+   "tagged_page": true,
+   "reading": "p8-e2",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e3",
+   "tagged_page": true,
+   "reading": "p8-e3",
+   "before": false,
+   "after": false,
+   "left_because": "glyph_unused"
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e4",
+   "tagged_page": true,
+   "reading": "p8-e4",
+   "before": false,
+   "after": false,
+   "left_because": "unknown_symbol"
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e5",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e6",
+   "tagged_page": true,
+   "reading": "p8-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e7",
+   "tagged_page": true,
+   "reading": "p8-e7",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e8",
+   "tagged_page": true,
+   "reading": "p8-e8",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e9",
+   "tagged_page": true,
+   "reading": "p8-e9",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-decimals",
+   "page": 8,
+   "label": "p8-e10",
+   "tagged_page": true,
+   "reading": "p8-e10",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e1",
+   "tagged_page": true,
+   "reading": "p4-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e2",
+   "tagged_page": true,
+   "reading": "p4-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e3",
+   "tagged_page": true,
+   "reading": "p4-e3",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e4",
+   "tagged_page": true,
+   "reading": "p4-e4",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e5",
+   "tagged_page": true,
+   "reading": "p4-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-fractions",
+   "page": 4,
+   "label": "p4-e6",
+   "tagged_page": true,
+   "reading": "p4-e6",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e1",
+   "tagged_page": true,
+   "reading": "p12-e1",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e2",
+   "tagged_page": true,
+   "reading": "p12-e2",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e3",
+   "tagged_page": true,
+   "reading": "p12-e3",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e4",
+   "tagged_page": true,
+   "reading": "p12-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e5",
+   "tagged_page": true,
+   "reading": "p12-e5",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e6",
+   "tagged_page": true,
+   "reading": "p12-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e7",
+   "tagged_page": true,
+   "reading": "p12-e7",
+   "before": false,
+   "after": false,
+   "left_because": "unknown_symbol"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e8",
+   "tagged_page": true,
+   "reading": "p12-e8",
+   "before": false,
+   "after": false,
+   "left_because": "layout_mismatch"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e9",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e10",
+   "tagged_page": true,
+   "reading": "p12-e9",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e11",
+   "tagged_page": true,
+   "reading": "p12-e10",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e12",
+   "tagged_page": true,
+   "reading": "p12-e11",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-lineq",
+   "page": 12,
+   "label": "p12-e13",
+   "tagged_page": true,
+   "reading": "p12-e12",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e1",
+   "tagged_page": true,
+   "reading": "p6-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e2",
+   "tagged_page": true,
+   "reading": "p6-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e3",
+   "tagged_page": true,
+   "reading": "p6-e3",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e4",
+   "tagged_page": true,
+   "reading": "p6-e4",
+   "before": false,
+   "after": false,
+   "left_because": "math_crosses_two_tags"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e5",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e6",
+   "tagged_page": true,
+   "reading": "p6-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e7",
+   "tagged_page": true,
+   "reading": "p6-e6",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e8",
+   "tagged_page": true,
+   "reading": "p6-e7",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e9",
+   "tagged_page": true,
+   "reading": "p6-e8",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e10",
+   "tagged_page": true,
+   "reading": "p6-e9",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e11",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e12",
+   "tagged_page": true,
+   "reading": "p6-e10",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e13",
+   "tagged_page": true,
+   "reading": "p6-e11",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e14",
+   "tagged_page": true,
+   "reading": "p6-e12",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 6,
+   "label": "p6-e15",
+   "tagged_page": true,
+   "reading": "p6-e13",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e1",
+   "tagged_page": true,
+   "reading": "p5-e1",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e2",
+   "tagged_page": true,
+   "reading": "p5-e2",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e3",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e4",
+   "tagged_page": true,
+   "reading": "p5-e4",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e5",
+   "tagged_page": true,
+   "reading": "p5-e5",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e6",
+   "tagged_page": true,
+   "reading": "p5-e6",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e7",
+   "tagged_page": true,
+   "reading": "p5-e7",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e8",
+   "tagged_page": true,
+   "reading": "p5-e8",
+   "before": false,
+   "after": false,
+   "left_because": "layout_mismatch"
+  },
+  {
+   "doc": "amsi-percent",
+   "page": 5,
+   "label": "p5-e9",
+   "tagged_page": true,
+   "reading": "p5-e9",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 169,
+   "label": "p169-e1",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 169,
+   "label": "p169-e2",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 169,
+   "label": "p169-e3",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e1",
+   "tagged_page": false,
+   "reading": "p219-e1",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e2",
+   "tagged_page": false,
+   "reading": "p219-e2",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e3",
+   "tagged_page": false,
+   "reading": "p219-e3",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e4",
+   "tagged_page": false,
+   "reading": "p219-e4",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e5",
+   "tagged_page": false,
+   "reading": "p219-e5",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e6",
+   "tagged_page": false,
+   "reading": "p219-e6",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e7",
+   "tagged_page": false,
+   "reading": "p219-e7",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e8",
+   "tagged_page": false,
+   "reading": "p219-e8",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e9",
+   "tagged_page": false,
+   "reading": "p219-e9",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e10",
+   "tagged_page": false,
+   "reading": "p219-e10",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e11",
+   "tagged_page": false,
+   "reading": "p219-e11",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e12",
+   "tagged_page": false,
+   "reading": "p219-e12",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e13",
+   "tagged_page": false,
+   "reading": "p219-e13",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e14",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 219,
+   "label": "p219-e15",
+   "tagged_page": false,
+   "reading": "p219-e15",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e1",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e2",
+   "tagged_page": false,
+   "reading": "p74-e1",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e3",
+   "tagged_page": false,
+   "reading": "p74-e2",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e4",
+   "tagged_page": false,
+   "reading": "p74-e3",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e5",
+   "tagged_page": false,
+   "reading": "p74-e4",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e6",
+   "tagged_page": false,
+   "reading": "p74-e5",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e7",
+   "tagged_page": false,
+   "reading": "p74-e6",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e8",
+   "tagged_page": false,
+   "reading": "p74-e7",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e9",
+   "tagged_page": false,
+   "reading": "p74-e8",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e10",
+   "tagged_page": false,
+   "reading": "p74-e9",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "orcca-p1",
+   "page": 74,
+   "label": "p74-e11",
+   "tagged_page": false,
+   "reading": "p74-e10",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sis-em7",
+   "page": 3,
+   "label": "p3-e1",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sis-em7",
+   "page": 3,
+   "label": "p3-e2",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sis-em7",
+   "page": 3,
+   "label": "p3-e3",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 3,
+   "label": "p3-e1",
+   "tagged_page": true,
+   "reading": "p3-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 3,
+   "label": "p3-e2",
+   "tagged_page": true,
+   "reading": "p3-e2",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 3,
+   "label": "p3-e3",
+   "tagged_page": true,
+   "reading": "p3-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 3,
+   "label": "p3-e4",
+   "tagged_page": true,
+   "reading": "p3-e4",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 3,
+   "label": "p3-e5",
+   "tagged_page": true,
+   "reading": "p3-e5",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 2,
+   "label": "p2-e1",
+   "tagged_page": true,
+   "reading": "p2-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 2,
+   "label": "p2-e2",
+   "tagged_page": true,
+   "reading": "p2-e2",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 2,
+   "label": "p2-e3",
+   "tagged_page": true,
+   "reading": "p2-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 2,
+   "label": "p2-e4",
+   "tagged_page": true,
+   "reading": "p2-e4",
+   "before": false,
+   "after": false,
+   "left_because": "words_inside_the_math"
+  },
+  {
+   "doc": "sis-mm5",
+   "page": 2,
+   "label": "p2-e5",
+   "tagged_page": true,
+   "reading": "p2-e5",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "sm35-4p50",
+   "page": 2,
+   "label": "p2-e1",
+   "tagged_page": true,
+   "reading": "p2-e1",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "sm35-4p50",
+   "page": 2,
+   "label": "p2-e2",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm35-4p50",
+   "page": 2,
+   "label": "p2-e3",
+   "tagged_page": true,
+   "reading": "p2-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e1",
+   "tagged_page": true,
+   "reading": "p2-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e2",
+   "tagged_page": true,
+   "reading": "p2-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e3",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e4",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e5",
+   "tagged_page": true,
+   "reading": "p2-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e6",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm35-5p23",
+   "page": 2,
+   "label": "p2-e7",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e1",
+   "tagged_page": true,
+   "reading": "p2-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e2",
+   "tagged_page": true,
+   "reading": "p2-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e3",
+   "tagged_page": true,
+   "reading": "p2-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e4",
+   "tagged_page": true,
+   "reading": "p2-e7",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e5",
+   "tagged_page": true,
+   "reading": "p2-e9",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e6",
+   "tagged_page": true,
+   "reading": "p2-e11",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e7",
+   "tagged_page": true,
+   "reading": "p2-e13",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e8",
+   "tagged_page": true,
+   "reading": "p2-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e9",
+   "tagged_page": true,
+   "reading": "p2-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e10",
+   "tagged_page": true,
+   "reading": "p2-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e11",
+   "tagged_page": true,
+   "reading": "p2-e8",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e12",
+   "tagged_page": true,
+   "reading": "p2-e10",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e13",
+   "tagged_page": true,
+   "reading": "p2-e12",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e14",
+   "tagged_page": true,
+   "reading": "p2-e14",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm35-p9",
+   "page": 2,
+   "label": "p2-e15",
+   "tagged_page": true,
+   "reading": "p2-e15",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e1",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e2",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e3",
+   "tagged_page": true,
+   "reading": "p2-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e4",
+   "tagged_page": true,
+   "reading": "p2-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e5",
+   "tagged_page": true,
+   "reading": "p2-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e6",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e7",
+   "tagged_page": true,
+   "reading": "p2-e6",
+   "before": false,
+   "after": false,
+   "left_because": "math_marked_as_decoration"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e8",
+   "tagged_page": true,
+   "reading": "p2-e7",
+   "before": false,
+   "after": false,
+   "left_because": "math_marked_as_decoration"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e9",
+   "tagged_page": true,
+   "reading": "p2-e8",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e10",
+   "tagged_page": true,
+   "reading": "p2-e9",
+   "before": false,
+   "after": false,
+   "left_because": "cut_on_a_pixel_edge"
+  },
+  {
+   "doc": "sm67-7p76",
+   "page": 2,
+   "label": "p2-e11",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e1",
+   "tagged_page": true,
+   "reading": "p124-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e2",
+   "tagged_page": true,
+   "reading": "p124-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e3",
+   "tagged_page": true,
+   "reading": "p124-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e4",
+   "tagged_page": true,
+   "reading": "p124-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e5",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e6",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e7",
+   "tagged_page": true,
+   "reading": "p124-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e8",
+   "tagged_page": true,
+   "reading": "p124-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e9",
+   "tagged_page": true,
+   "reading": "p124-e7",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e10",
+   "tagged_page": true,
+   "reading": "p124-e8",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e11",
+   "tagged_page": true,
+   "reading": "p124-e9",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e12",
+   "tagged_page": true,
+   "reading": "p124-e10",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e13",
+   "tagged_page": true,
+   "reading": "p124-e11",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e14",
+   "tagged_page": true,
+   "reading": "p124-e12",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-6ch6",
+   "page": 124,
+   "label": "p124-e15",
+   "tagged_page": true,
+   "reading": "p124-e13",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e1",
+   "tagged_page": true,
+   "reading": "p60-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e2",
+   "tagged_page": true,
+   "reading": "p60-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e3",
+   "tagged_page": true,
+   "reading": "p60-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e4",
+   "tagged_page": true,
+   "reading": "p60-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e5",
+   "tagged_page": true,
+   "reading": "p60-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 60,
+   "label": "p60-e6",
+   "tagged_page": true,
+   "reading": "p60-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 45,
+   "label": "p45-e1",
+   "tagged_page": true,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "umsmp-8ch1",
+   "page": 35,
+   "label": "p35-e1",
+   "tagged_page": true,
+   "reading": "p35-e1",
+   "before": false,
+   "after": false,
+   "left_because": "unknown_symbol"
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e1",
+   "tagged_page": true,
+   "reading": "p31-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e2",
+   "tagged_page": true,
+   "reading": "p31-e5",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e3",
+   "tagged_page": true,
+   "reading": "p31-e7",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e4",
+   "tagged_page": true,
+   "reading": "p31-e8",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e5",
+   "tagged_page": true,
+   "reading": "p31-e10",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e6",
+   "tagged_page": true,
+   "reading": "p31-e11",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e7",
+   "tagged_page": true,
+   "reading": "p31-e13",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e8",
+   "tagged_page": true,
+   "reading": "p31-e15",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e9",
+   "tagged_page": true,
+   "reading": "p31-e17",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e10",
+   "tagged_page": true,
+   "reading": "p31-e6",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e11",
+   "tagged_page": true,
+   "reading": "p31-e9",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e12",
+   "tagged_page": true,
+   "reading": "p31-e12",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e13",
+   "tagged_page": true,
+   "reading": "p31-e14",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e14",
+   "tagged_page": true,
+   "reading": "p31-e16",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 31,
+   "label": "p31-e15",
+   "tagged_page": true,
+   "reading": "p31-e18",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 64,
+   "label": "p64-e1",
+   "tagged_page": true,
+   "reading": "p64-e1",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 64,
+   "label": "p64-e2",
+   "tagged_page": true,
+   "reading": "p64-e2",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 64,
+   "label": "p64-e3",
+   "tagged_page": true,
+   "reading": "p64-e3",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "umsmp-8ch7",
+   "page": 64,
+   "label": "p64-e4",
+   "tagged_page": true,
+   "reading": "p64-e4",
+   "before": false,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e1",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e2",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e3",
+   "tagged_page": false,
+   "reading": "p391-e3",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e4",
+   "tagged_page": false,
+   "reading": "p391-e4",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e5",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e6",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e7",
+   "tagged_page": false,
+   "reading": "p391-e7",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e8",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e9",
+   "tagged_page": false,
+   "reading": "p391-e9",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e10",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e11",
+   "tagged_page": false,
+   "reading": "p391-e11",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e12",
+   "tagged_page": false,
+   "reading": "p391-e12",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 391,
+   "label": "p391-e13",
+   "tagged_page": false,
+   "reading": "p391-e13",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e1",
+   "tagged_page": false,
+   "reading": "p450-e1",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e2",
+   "tagged_page": false,
+   "reading": "p450-e4",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e3",
+   "tagged_page": false,
+   "reading": "p450-e7",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e4",
+   "tagged_page": false,
+   "reading": "p450-e10",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e5",
+   "tagged_page": false,
+   "reading": "p450-e13",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e6",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e7",
+   "tagged_page": false,
+   "reading": "p450-e18",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e8",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e9",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e10",
+   "tagged_page": false,
+   "reading": null,
+   "before": false,
+   "after": false,
+   "left_because": "not_found"
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e11",
+   "tagged_page": false,
+   "reading": "p450-e30",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e12",
+   "tagged_page": false,
+   "reading": "p450-e32",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e13",
+   "tagged_page": false,
+   "reading": "p450-e35",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e14",
+   "tagged_page": false,
+   "reading": "p450-e38",
+   "before": true,
+   "after": true,
+   "left_because": null
+  },
+  {
+   "doc": "wallace-algebra",
+   "page": 450,
+   "label": "p450-e15",
+   "tagged_page": false,
+   "reading": "p450-e42",
+   "before": true,
+   "after": true,
+   "left_because": null
+  }
+ ]
+}
