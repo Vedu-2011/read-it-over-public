@@ -126,7 +126,8 @@ For FROZEN A, baseline 1 must have the Alt text removed (it IS the answer key); 
   differences is fixed: `engine/dev/wording.py` plus `loose` in `bench/worksheets_report.py`. It may not change after the first frozen run.
 - "Right word for word" means what it always meant in `bench/score.py`. Four DEV-3 practice labels leave out "end root"; they stay as they are and count as wrong.
 - Shares are of all labels, so what the app misses or can't tell counts against it. Right out of the answers it gave is printed as an extra line.
-- One run per set and engine commit, logged in `bench/RUNS.md`. Command: `bench/run_frozen.py`.
+- Labels on a page that is only a picture (no text in the file) count as missed. The report says how many there are.
+- One run per set and engine commit, logged in `bench/RUNS.md`. Command: `bench/run_frozen.py`. Try it on practice files: `python -m bench.run_frozen --rehearse`.
 
 ## Fixed PDF: done means
 Pixels identical before/after at 150 dpi · opens in Chrome, Preview, Acrobat Reader if present · every "ok" expression is a Formula element with Alt = speech, in reading order ·

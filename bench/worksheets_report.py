@@ -113,8 +113,8 @@ RATES = {  # name: (numerator field, denominator field)
 }
 
 
-def rate(total: dict, name: str):
-    top, bottom = RATES[name]
+def rate(total: dict, name: str, rates: dict = RATES):
+    top, bottom = rates[name]
     denominator = total["right"] + total["wrong_ok"] if bottom == "answered" else total[bottom]
     return total[top] / denominator if denominator else None
 
@@ -123,17 +123,17 @@ def add(parts: list[dict]) -> dict:
     return {f: sum(p[f] for p in parts) for f in FIELDS}
 
 
-def intervals(by_doc: dict[str, dict]) -> dict:
+def intervals(by_doc: dict[str, dict], rates: dict = RATES) -> dict:
     """Document-grouped bootstrap (same seed and resample count as bench.score): whole documents are redrawn."""
     docs = sorted(d for d, c in by_doc.items() if c["labels"])
     rng = random.Random(SEED)
     draws = [add([by_doc[d] for d in rng.choices(docs, k=len(docs))]) for _ in range(RESAMPLES)]
     total = add([by_doc[d] for d in docs])
     out = {}
-    for name in RATES:
-        values = sorted(v for v in (rate(d, name) for d in draws) if v is not None)
+    for name in rates:
+        values = sorted(v for v in (rate(d, name, rates) for d in draws) if v is not None)
         ci = [values[int(.025 * (len(values) - 1))], values[int(.975 * (len(values) - 1))]] if values else None
-        out[name] = {"estimate": rate(total, name), "ci95": ci}
+        out[name] = {"estimate": rate(total, name, rates), "ci95": ci}
     return out
 
 
