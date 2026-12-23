@@ -385,6 +385,9 @@ own tags, and veraPDF finds no Alt-language failure in them, so the Formulas pro
   and it exits with an error, comparing nothing, if any reader fails.
 - Table 2's word-order check on publisher-tagged pages uses pdf.js only, counts each page as a whole, and leaves
   out spaces; it says the same words come in the same order, not that each word sits in the same tag as before.
+- The check for new Formulas on a page with no reading for them skips a new Formula whose Alt is the same as one of
+  the publisher's own Formulas on that page. No page changed its page count in either table; if one did, the
+  drawing and text checks would list it but compare only the pages both files have.
 - Table 1 is for engine/ as in `next` at e54176a, Table 2 for `tagged` at 4d91bfd (the commit its handoff names).
   Both branches have moved on since (`tagged` has 76550cb and 2844870, which change engine/); rerun the command with
   `--engine <commit>` to update them.
