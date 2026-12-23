@@ -92,3 +92,10 @@ which symbols would say what to add next.
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
 
+### /fix on real files (fh6 job 020, Dec 23)
+- For fh1: (1) every page of the six Massachusetts tests I tried is already tagged, so the engine writes no words into those PDFs and /fix offers only the
+  web copy. Should the engine add words to pages that are already tagged? (2) Optional: a `connect-src 'self'` header on the site would let the browser itself
+  block any upload.
+- For fh2: `scripts/record-gpu.mjs` presses the home page fraction with the browser's real voice, so the Mac can speak out loud. Use `tests/real/silent-voice.mjs`.
+  `lib/hear.ts:16` and `lib/speak.ts:23` can fall back to a voice that is not on the device; the home page only sends fixed words, but /fix now refuses those voices.
+  Two lint errors are in `components/home/FractionStage.tsx` and `components/three/FractionScene.tsx`.
