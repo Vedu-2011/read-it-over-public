@@ -13,7 +13,7 @@ import json
 import re
 import statistics
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -497,6 +497,60 @@ def _leading_sign(part: list[int], pt: PageTokens) -> list[int]:
     return part
 
 
+POINT_GAP = 0.6     # most space between the marks of a typed point "(–4, 8)", in font sizes
+SIGNS = {TYPE["minus"], TYPE["hyphen"]}
+_TIGHT_PAIR = re.compile(r"\d+(\.\d+)?,\d+(\.\d+)?")
+
+
+def point_runs(pt: PageTokens) -> list[set[int]]:
+    """Glyph ids of every typed point: "(", a number, a comma, a number, ")" on one line, close together, each
+    number with an optional minus sign touching it. A pair of numbers in brackets is a point or a pair, never prose."""
+    toks, out = pt.tokens, []
+    for k, t in enumerate(toks):
+        if t.text != "(":
+            continue
+        line = sorted((j for j in pt._window(t.box.cy - 0.3 * t.size, t.box.cy + 0.3 * t.size)
+                       if toks[j].box.x0 >= t.box.x1 - 0.1 * t.size and abs(toks[j].base - t.base) <= 0.2 * t.size
+                       and abs(toks[j].size - t.size) <= 0.2 * t.size), key=lambda j: toks[j].box.x0)
+        run, edge = [k], t.box.x1
+        for j in line[:8]:
+            if toks[j].box.x0 - edge > POINT_GAP * t.size:
+                break
+            run.append(j)
+            edge = toks[j].box.x1
+            if toks[j].text == ")":
+                break
+        if _is_point([toks[j] for j in run]):
+            out.append({i for j in run for i in toks[j].glyphs})
+    return out
+
+
+def _is_point(run: list[Token]) -> bool:
+    if len(run) < 3 or run[-1].text != ")":
+        return False
+    parts, part = [], []
+    for t in run[1:-1]:
+        if t.text == ",":
+            parts.append(part)
+            part = []
+        elif _TIGHT_PAIR.fullmatch(t.text) and not _DECIMAL.fullmatch(t.text):
+            # "3,4" typed with no space is one token; "1,800" is a number, not a pair
+            left, right = t.text.split(",")
+            parts.append(part + [replace(t, text=left, type=token_type(left))])
+            part = [replace(t, text=right, type=token_type(right))]
+        else:
+            part.append(t)
+    parts.append(part)
+    if len(parts) != 2:
+        return False
+    for part in parts:
+        if not part or part[-1].type not in NUMBERS or len(part) > 2:
+            return False
+        if len(part) == 2 and (part[0].type not in SIGNS or part[1].box.x0 - part[0].box.x1 > 0.15 * part[0].size):
+            return False
+    return True
+
+
 def _is_minus(part: list[int], q: int, toks: list[Token]) -> bool:
     """A typed hyphen counts as minus only between two marks on its own line, and "3\u201312" with no gaps is a range."""
     a, h, b = toks[part[q - 1]], toks[part[q]], toks[part[q + 1]]
@@ -516,7 +570,7 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     model = model or default_finder()
     pt = PageTokens(PageMath(page))
     probs = model.probs(*pt.features())
-    runs = math_runs(pt, probs, model.cut)
+    runs = math_runs(pt, probs, model.cut) + point_runs(pt)
     agree = None
     if finder == "trained":
         agree = {i for t, p in zip(pt.tokens, probs) if p >= model.cut for i in t.glyphs}

@@ -18,6 +18,8 @@ A power typed with a caret (`x^2`) is `{"t":"sup","b":..,"e":..,"g":[caret]}`. A
 New spoken words: "absolute value of .. end absolute value", "factorial", "1:2" = "one to two", "25%" = "twenty five percent",
 units after a number ("twelve centimeters", "one centimeter"). After a plain power, root or small number below, the speech adds
 "end power" / "end root" / "end sub" when the next part of the row would sound like it is still inside ("x to the power of twelve end power y").
+A typed ">=" or "<=" whose two signs touch is one op leaf "≥"/"≤" with both glyph ids in "g". Typed points "(–4, 8)", "(0, 0)", "(3,4)"
+are found by their own finder rule (engine/finder.py point_runs) and read "open parenthesis minus four comma eight close parenthesis".
 `"finder": "both" | "trained" | "rules"` (Dec 22) says how the math was found. Run time needs `engine/model/finder.json`
 and numpy in every mode except `finder="rules"`, so the browser bundle must ship both.
 

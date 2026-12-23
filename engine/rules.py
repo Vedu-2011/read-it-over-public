@@ -577,6 +577,10 @@ class RegionParser:
                     out[-1] = (prev[0].union(box), leaf("text", p["v"] + ch, p["g"] + [node["i"]]))
                 elif ch.isalpha():
                     out.append((box, leaf("id", ch, [node["i"]])))
+                elif ch == "=" and prev is not None and prev[1]["t"] == "op" and prev[1]["v"] in TYPED_COMPARE \
+                        and box.x0 - prev[0].x1 <= 0.2 * g.size and _same_line(prev[0], box):
+                    # ">=" typed as two touching signs is the one sign ≥
+                    out[-1] = (prev[0].union(box), leaf("op", TYPED_COMPARE[prev[1]["v"]], prev[1]["g"] + [node["i"]]))
                 else:
                     out.append((box, leaf("op", ch, [node["i"]])))
                 continue
@@ -621,6 +625,9 @@ class RegionParser:
         if node["t"] == "_glyph":
             return self.tokens([(self.pm.box[node["i"]], node)])[0]
         return node
+
+
+TYPED_COMPARE = {"<": "\u2264", ">": "\u2265"}
 
 
 def _typed_times(nodes: list[dict]) -> list[dict]:
