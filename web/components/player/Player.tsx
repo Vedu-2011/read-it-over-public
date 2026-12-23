@@ -411,6 +411,7 @@ export function Player() {
   const startFile = useCallback(
     async (file: File, from: DOMRect | null) => {
       clean();
+      e.newer();
       const mine = ticket.current;
       flipFrom.current = from;
       setLive(`Opening ${file.name}.`);
@@ -607,7 +608,7 @@ export function Player() {
   }, [fixKey]);
   // ---- the fixed PDF is written as soon as every page is read, and again after each answer; never two at once ----
   useEffect(() => {
-    if (!doc || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
+    if (!doc || e.coming || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
     const t = setTimeout(() => {
       const skip = pages.flatMap((p, i) => (p?.failed ? [i + 1] : []));
       setFixing(true);
@@ -626,7 +627,7 @@ export function Player() {
     }, FIX_DEBOUNCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docKey, engine, fixing, fixed, failedKey, fixKey]);
+  }, [docKey, e.coming, engine, fixing, fixed, failedKey, fixKey]);
 
   const onPdf = useCallback(() => {
     if (!doc || !fixed) return;

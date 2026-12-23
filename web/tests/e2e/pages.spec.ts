@@ -207,6 +207,25 @@ test("the New York page fails to load after I dropped my own file: my file stays
   await expect(page.locator(".pl-file")).toHaveText("crowded.pdf");
 });
 
+test("a file that is refused while the New York page is still loading: the refusal stays, no other page appears", async ({ page }) => {
+  await page.route("**/samples/*.pdf", async (route) => { // SAMPLE: slow internet
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.continue();
+  });
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await page.evaluate(() => {
+    const big = new File([new Uint8Array(26 * 1024 * 1024)], "big.pdf", { type: "application/pdf" });
+    const dt = new DataTransfer();
+    dt.items.add(big);
+    window.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(page.getByTestId("problem")).toContainText("25 MB");
+  await page.waitForTimeout(5000);
+  await expect(page.getByTestId("problem")).toContainText("25 MB");
+  await expect(page.getByTestId("headline")).toHaveCount(0);
+});
+
 test("changing my mind while it speaks: the page never keeps the old words, and the card shows what is printed next to the math (SAMPLE: first reading forced)", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);

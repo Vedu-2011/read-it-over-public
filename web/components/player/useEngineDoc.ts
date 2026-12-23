@@ -83,6 +83,7 @@ export function useEngineDoc() {
   const asks = useRef(0); // counts the files asked for, so an older one that comes in late never wins
   const opening = useRef(0); // the run that is opening a new file right now
   const spoken = useRef<FractionStyle>("teacher"); // how fractions are said, as last picked
+  const [coming, setComing] = useState(false); // a new file is on its way in: the old one is done with
   const baked = useRef<Baked | null>(null);
 
   /** The visitor moved toward the tool: start the reader and the page library now, so the drop feels instant. */
@@ -100,6 +101,7 @@ export function useEngineDoc() {
   const fail = useCallback((p: Problem) => {
     run.current++;
     openId = 0;
+    setComing(false);
     setProblem(p);
     setCheck(null);
     setDoc((old) => {
@@ -251,6 +253,7 @@ export function useEngineDoc() {
         fail(wrong);
         return false;
       }
+      setComing(true);
       let pdf: PdfDoc | null = null;
       const infos: PageInfo[] = [];
       const texts: PageText[] = [];
@@ -287,6 +290,7 @@ export function useEngineDoc() {
       const d: Doc = { id, name, bytes, pdf, count: pdf.numPages, infos, texts, sample };
       baked.current = b;
       openId = id;
+      setComing(false);
       setProblem(null);
       setCheck(b ? "Read ahead of time by this same reader. Checking it again here…" : null);
       setPages(b ? [bakedPage(b, style)] : Array(d.count).fill(null));
@@ -331,10 +335,16 @@ export function useEngineDoc() {
     [doc, readAll],
   );
 
+  /** Something else was just picked: a New York page still on its way must not land on top of it. */
+  const newer = useCallback(() => {
+    asks.current++;
+  }, []);
+
   const reset = useCallback(() => {
     asks.current++;
     run.current++;
     openId = 0;
+    setComing(false);
     setDoc((old) => {
       void old?.pdf.loadingTask.destroy();
       return null;
@@ -345,5 +355,5 @@ export function useEngineDoc() {
     setEngine("idle");
   }, []);
 
-  return { doc, pages, engine, readingPage, progress, problem, check, warm, open, openSample, restyle, reset, fail };
+  return { doc, pages, engine, coming, readingPage, progress, problem, check, warm, open, openSample, restyle, reset, fail, newer };
 }

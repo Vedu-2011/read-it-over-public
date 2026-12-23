@@ -26,8 +26,7 @@ const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawin
 export function statement(found: number, left: number, pages = 1): string {
   if (found === 0) return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
   if (left > 0) return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
-  if (pages > 1) return "Every piece of math I found reads out loud now.";
-  return found === 1 ? "The math on this page reads out loud now." : "Every piece of math on this page reads out loud now.";
+  return found === 1 ? "The one piece of math I found reads out loud now." : "Every piece of math I found reads out loud now."; // found, not "on this page"
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */

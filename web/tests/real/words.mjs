@@ -18,4 +18,5 @@ for (const file of process.argv.slice(2)) {
 }
 console.log(`${same} the same, ${different.length} different`);
 console.log(different.slice(0, 40).join("\n"));
-process.exit(different.length ? 1 : 0);
+if (!same) console.log("nothing was compared: give it a readings file");
+process.exit(different.length || !same ? 1 : 0);

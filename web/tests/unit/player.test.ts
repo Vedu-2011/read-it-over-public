@@ -3,6 +3,7 @@ import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
 import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cropBox } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
 
@@ -128,6 +129,10 @@ describe("explore by keyboard", () => {
     expect(sayNode(row(num("5"), text("km/hr")))).toBe("five kilometers per hour");
     expect(sayNode(row(num("1"), text("cm"), op("+"), num("12"), text("cm")))).toBe("one centimeter plus twelve centimeters");
     expect(sayNode(row(num("3"), op("+"), text("blank")))).toBe("three plus blank");
+    // the same words the engine writes into the PDF for these
+    expect(sayNode(row(num("60"), text("miles/hour")))).toBe("sixty miles per hour");
+    expect(sayNode(row(op("$"), num("5"), { t: "id", v: "x" }))).toBe("dollars five x");
+    expect(sayNode(row({ t: "frac", n: num("3"), d: num("4") }, text("cm")))).toBe("three fourths cm");
     // two different expressions never sound the same
     const x: MathNode = { t: "id", v: "x" };
     const half: MathNode = { t: "frac", n: num("1"), d: num("2") };
@@ -159,9 +164,24 @@ describe("page camera", () => {
 describe("finish statement", () => {
   it("says plainly where the page stands", async () => {
     const { statement } = await import("../../components/player/Finish");
-    expect(statement(5, 0)).toBe("Every piece of math on this page reads out loud now.");
+    expect(statement(5, 0)).toBe("Every piece of math I found reads out loud now.");
     expect(statement(5, 1)).toBe("One piece of math still needs you.");
     expect(statement(5, 3)).toBe("3 pieces of math still need you.");
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+});
+
+describe("the picture on a can't tell card", () => {
+  it("shows more to the left and right than above and below, with the frame around the marks", () => {
+    const { left, top, w, h, frame } = cropBox([300, 420, 600, 390], 1800, 2400, 64);
+    expect([left, w]).toEqual([300 - 69 * 3, 300 + 2 * 69 * 3]);
+    expect([top, h]).toEqual([390 - 13 * 3, 30 + 2 * 13 * 3]);
+    expect(frame).toEqual([300 - 9 - left, 390 - 9 - top, 318, 48]);
+  });
+  it("does the same when the page is stored sideways and the corners come in another order, and stops at the edge of the page", () => {
+    const flat = cropBox([300, 420, 600, 390], 1800, 2400, 64);
+    expect(cropBox([600, 390, 300, 420], 1800, 2400, 64)).toEqual(flat);
+    const edge = cropBox([30, 12, 1790, 40], 1800, 2400, 64);
+    expect([edge.left, edge.top, edge.w]).toEqual([0, 0, 1800]);
   });
 });

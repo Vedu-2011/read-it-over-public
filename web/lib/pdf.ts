@@ -62,6 +62,21 @@ export async function pageTexts(doc: PdfDoc): Promise<PageText[]> {
 const CROP_SCALE = 3;
 const PAD_PT = 5;
 
+/** What to cut out, in dots of the drawn page. Worked out after the page has been turned, so "both sides" means left and right
+ *  as the teacher sees the page, also on a page that is stored sideways. `frame` is around the marks, inside the cut. */
+export function cropBox([ax, ay, bx, by]: number[], width: number, height: number, aroundPt = 0, scale = CROP_SCALE) {
+  const [x0, x1, y0, y1] = [Math.min(ax, bx), Math.max(ax, bx), Math.min(ay, by), Math.max(ay, by)];
+  const padX = (PAD_PT + aroundPt) * scale;
+  const padY = (PAD_PT + aroundPt / 8) * scale;
+  const left = Math.max(0, Math.floor(x0 - padX));
+  const top = Math.max(0, Math.floor(y0 - padY));
+  const w = Math.min(width, Math.ceil(x1 + padX)) - left;
+  const h = Math.min(height, Math.ceil(y1 + padY)) - top;
+  const near = 3 * scale;
+  const frame: [number, number, number, number] = [x0 - near - left, y0 - near - top, x1 - x0 + 2 * near, y1 - y0 + 2 * near];
+  return { left, top, w, h, frame };
+}
+
 // One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).
 // `aroundPt` also shows that much of the page on both sides, with a frame around the marks that were read. Someone who has
 // to say the math needs what is printed next to it, like the blank in "__?__ x 3/6 = 15 x 1/6".
@@ -80,13 +95,8 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 
     await page.render({ canvas, canvasContext: ctx, viewport }).promise;
     for (const r of readings.filter((x) => x.page === n)) {
       const [x0, y0, x1, y1] = r.bbox;
-      const [ax, ay] = viewport.convertToViewportPoint(x0 - PAD_PT - aroundPt, y0 - PAD_PT - aroundPt / 8) as number[];
-      const [bx, by] = viewport.convertToViewportPoint(x1 + PAD_PT + aroundPt, y1 + PAD_PT + aroundPt / 8) as number[];
-      const rect = [ax, ay, bx, by];
-      const left = Math.max(0, Math.floor(Math.min(rect[0], rect[2])));
-      const top = Math.max(0, Math.floor(Math.min(rect[1], rect[3])));
-      const w = Math.min(canvas.width - left, Math.ceil(Math.abs(rect[2] - rect[0])));
-      const h = Math.min(canvas.height - top, Math.ceil(Math.abs(rect[3] - rect[1])));
+      const marks = [...viewport.convertToViewportPoint(x0, y0), ...viewport.convertToViewportPoint(x1, y1)] as number[];
+      const { left, top, w, h, frame } = cropBox(marks, canvas.width, canvas.height, aroundPt);
       if (w <= 0 || h <= 0) continue;
       const c = document.createElement("canvas");
       c.width = w;
@@ -94,11 +104,9 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 
       const cut = c.getContext("2d");
       cut?.drawImage(canvas, left, top, w, h, 0, 0, w, h);
       if (cut && aroundPt) {
-        const [px, py] = viewport.convertToViewportPoint(x0 - 3, y0 - 3) as number[];
-        const [qx, qy] = viewport.convertToViewportPoint(x1 + 3, y1 + 3) as number[];
         cut.strokeStyle = "#ff5a1f";
         cut.lineWidth = 1.2 * CROP_SCALE;
-        cut.strokeRect(Math.min(px, qx) - left, Math.min(py, qy) - top, Math.abs(qx - px), Math.abs(qy - py));
+        cut.strokeRect(...frame);
       }
       crops[r.id] = c.toDataURL("image/png");
     }

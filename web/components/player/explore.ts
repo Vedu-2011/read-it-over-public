@@ -50,13 +50,15 @@ const UNITS: Record<string, [string, string]> = {
   yd: ["yard", "yards"], mi: ["mile", "miles"], lb: ["pound", "pounds"], oz: ["ounce", "ounces"], hr: ["hour", "hours"],
 };
 
-/** "cm" → "centimeters", "km/hr" → "kilometers per hour". Any other text is said as written. */
-function sayText(v: string, one = false): string {
-  const [top, bottom, more] = v.toLowerCase().split("/");
-  if (more !== undefined || !UNITS[top]) return v.toLowerCase();
-  const said = UNITS[top][one ? 0 : 1];
-  if (bottom === undefined) return said;
-  return bottom ? `${said} per ${UNITS[bottom]?.[0] ?? bottom}` : v.toLowerCase();
+/** Words in a row, after what stands before them: "5 cm" is "five centimeters", "60 miles/hour" is "sixty miles per hour".
+ *  A short unit after anything but a number is said as written, because the engine writes it that way too. */
+function sayText(v: string, before?: MathNode | null): string {
+  const text = v.toLowerCase();
+  const which = before?.v === "1" ? 0 : 1;
+  if (before?.t === "num" && UNITS[text]) return UNITS[text][which];
+  const [top, bottom, more] = text.split("/");
+  if (!top || !bottom || more !== undefined) return text;
+  return `${UNITS[top]?.[which] ?? top} per ${UNITS[bottom]?.[0] ?? bottom}`;
 }
 
 function under1000(n: number): string {
@@ -136,7 +138,8 @@ function sayRow(kids: MathNode[], style: "teacher" | "over"): string {
     } else if (isOp(node, "|")) {
       barOpen = !barOpen;
       out.push(barOpen ? "absolute value of" : "end absolute value");
-    } else if (node.t === "text") out.push(sayText(node.v ?? "", isNum(before, "1")));
+    } else if (isOp(node, "$")) out.push("dollars"); // "$5x" keeps the printed order
+    else if (node.t === "text") out.push(sayText(node.v ?? "", before));
     else {
       out.push(sayNode(node, style));
       if (next && (next.t !== "op" || isOp(next, "([{|"))) out.push(openTail(node));
@@ -156,7 +159,7 @@ export function sayNode(node: MathNode | null | undefined, style: "teacher" | "o
     case "id":
       return (node.v ?? "").toLowerCase();
     case "text":
-      return sayText(node.v ?? "");
+      return (node.v ?? "").toLowerCase();
     case "row":
       return sayRow(kidsOf(node), style);
     case "frac": {
