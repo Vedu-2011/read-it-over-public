@@ -65,6 +65,21 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
 - Next: roots with a typed top line.
 
+### For fh1: what the new /fix player saw on 7 other files (fh6, Dec 23)
+Browser engine b7758fa, Playwright Chromium, files from `_data/forge` (not frozen) plus one Google-Docs-style worksheet I made.
+None crashed, no page errors. Time to the first page on screen: 0.3–0.9 s. Time to all readings: 5–16 s.
+| file | pages | found | read | Can't tell (why) |
+|---|---|---|---|---|
+| gdocs-fractions (made by me, Arial, stacked fractions, a table) | 1 | 9 | 8 | 1: unknown symbol (the `1/4 + 2/4 = ____` line) |
+| ma2021g4 | 30 | 31 | 30 | 1 |
+| ma2023g6 | 26 | 48 | 37 | 11: 4 unknown symbol, 4 marks left over, 3 not sure how marks fit |
+| ma2024g8 | 8 | 2 | 2 | 0. **Only 2 finds in 8 pages** (both "x cubed equals p"). Worth a look: likely misses. |
+| ma2022g10 | 52 | 136 | 97 | 39: 20 unknown symbol, 17 marks left over, 1 fit, 1 position mismatch |
+| ny2023g5 | 32 | 34 | 34 | 0 (pages 4, 7, 17, 30 reported as pictures) |
+| ny2023g8 | 36 | 35 | 35 | 0 (page 18 reported as a picture) |
+Engine asks: (1) ma2024g8 finder recall; (2) the most common Can't tell on grade 10 is "a symbol I don't know yet" — a list of
+which symbols would say what to add next.
+
 ### Job 050, real worksheets (fh1)
 - (fh1, Dec 23) Tell fh2 and fh6: a typed fraction ("1/2") is now a `frac` node with an empty `bar` and `"g": [slash]`. Anything that draws the bar must
   skip an empty one. See docs/CONTRACTS.md. The browser copy of the engine needs `engine/labels.py` too.
@@ -85,3 +100,11 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
+
+### /fix on real files (fh6 job 020, Dec 23)
+- For fh1: (1) every page of the six Massachusetts tests I tried is already tagged, so the engine writes no words into those PDFs and /fix offers only the
+  web copy. Should the engine add words to pages that are already tagged? (2) Optional: a `connect-src 'self'` header on the site would let the browser itself
+  block any upload.
+- For fh2: `scripts/record-gpu.mjs` presses the home page fraction with the browser's real voice, so the Mac can speak out loud. Use `tests/real/silent-voice.mjs`.
+  `lib/hear.ts:16` and `lib/speak.ts:23` can fall back to a voice that is not on the device; the home page only sends fixed words, but /fix now refuses those voices.
+  Two lint errors are in `components/home/FractionStage.tsx` and `components/three/FractionScene.tsx`.

@@ -1,0 +1,446 @@
+"use client";
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { Reading } from "@/lib/types";
+import type { TextItem } from "@/lib/webcopy";
+import { kindOf, type MathNode } from "./explore";
+import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, cropBox, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { itemRect, type Mode, type Rect } from "./script";
+
+export interface Drawing {
+  bbox: Rect;
+  kind: string;
+}
+
+export interface NowMark {
+  /** the word being said, on this page */
+  rect: Rect;
+  /** my own words about the page, not a word printed on it: nothing to light up */
+  note?: boolean;
+  mathId?: string;
+  words?: string;
+  /** a "Can't tell" nobody has answered: the words are the file's own, and I say so */
+  unsure?: boolean;
+  mode: Mode;
+}
+
+/** waiting = the reader has not reached this page; failed = it stopped here; blank = nothing is printed on it */
+export type PageState = "waiting" | "read" | "picture" | "failed" | "blank";
+
+export interface PageViewProps {
+  state: PageState;
+  /** the file has more than one page, so each page wears its number */
+  numbered: boolean;
+  pdf: PdfDoc;
+  info: PageInfo;
+  /** the line being read on this page, while the voice plays: the page camera follows it */
+  focus: Rect | null;
+  items: TextItem[];
+  readings: Reading[];
+  answers: Record<string, string>;
+  drawings: Drawing[];
+  now: NowMark | null;
+  explore: { id: string; rect: Rect; say: string } | null;
+  cueId: string | null;
+  /** while playing: what each piece of math says in the current mode, by reading id */
+  tags: Record<string, string> | null;
+  tagMode: Mode;
+  reduced: boolean;
+  onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  onMathPress: (r: Reading) => void;
+  onMathBlur: (r: Reading) => void;
+}
+
+const PHONE_QUERY = "(max-width: 699px)";
+const CROP_PAD_PT = 6;
+/** Crop only when the margins are worth taking away (the content uses less than this share of the page width). */
+const CROP_MIN_GAIN = 0.92;
+
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
+
+/** Running headers and footers ("GO ON", "Page 8", "Session 1") sit in these bands. Short words there do not get to set
+ *  the crop; a real sentence in the band still does, so no content is ever cut away. */
+const FURNITURE_TOP_PCT = 9;
+const FURNITURE_BOTTOM_PCT = 84;
+const FURNITURE_MAX_CHARS = 12;
+
+/** The part of the page that has anything on it, as a Box. Empty margins are cut away so the print is as big as it can be. */
+function contentBox(info: PageInfo, items: TextItem[], readings: Reading[], drawings: Drawing[]): Box | null {
+  const middle = (b: Box) => b.top + b.height / 2;
+  const textBoxes = items
+    .filter((it) => it.str.trim())
+    .map((it) => ({ b: boxOf(info, itemRect(it), CROP_PAD_PT), short: it.str.trim().length <= FURNITURE_MAX_CHARS }))
+    .filter(({ b, short }) => !short || (middle(b) > FURNITURE_TOP_PCT && middle(b) < FURNITURE_BOTTOM_PCT))
+    .map(({ b }) => b);
+  const boxes = [
+    ...textBoxes,
+    ...readings.map((r) => boxOf(info, r.bbox as Rect, CROP_PAD_PT)),
+    ...drawings.map((d) => boxOf(info, d.bbox, CROP_PAD_PT)),
+  ];
+  if (!boxes.length) return null;
+  const left = Math.max(0, Math.min(...boxes.map((b) => b.left)));
+  const top = Math.max(0, Math.min(...boxes.map((b) => b.top)));
+  const right = Math.min(100, Math.max(...boxes.map((b) => b.left + b.width)));
+  const bottom = Math.min(100, Math.max(...boxes.map((b) => b.top + b.height)));
+  if (right - left < 1 || bottom - top < 1) return null;
+  if ((right - left) / 100 > CROP_MIN_GAIN && (bottom - top) / 100 > CROP_MIN_GAIN) return null;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+const CAMERA_STEP = 0.1;
+const FULL_FRAME: Box = { left: 0, top: 0, width: 100, height: 100 };
+
+/** The biggest zoom on the line being read that still shows every printed word in view whole: nothing is ever cut at
+ *  the frame edge. Short lines (answer choices, a number pattern) get close; a long question line stays at full width. */
+function safeCamera(f: Box, words: Box[], crop: Box | null, maxScale: number): Camera {
+  const c = crop ?? FULL_FRAME;
+  const inFrame = words.map((b) => {
+    const left = ((b.left - c.left) / c.width) * 100;
+    const top = ((b.top - c.top) / c.height) * 100;
+    return { left, top, right: left + (b.width / c.width) * 100, bottom: top + (b.height / c.height) * 100 };
+  });
+  for (let s = maxScale; s > 1 + CAMERA_STEP / 2; s -= CAMERA_STEP) {
+    const cam = cameraOn(f, crop, s);
+    const [x0, x1] = [-cam.x / cam.s, (100 - cam.x) / cam.s];
+    const [y0, y1] = [-cam.y / cam.s, (100 - cam.y) / cam.s];
+    const whole = inFrame.every((w) => w.bottom <= y0 || w.top >= y1 || (w.left >= x0 - 0.5 && w.right <= x1 + 0.5));
+    if (whole) return cam;
+  }
+  return CAMERA_REST;
+}
+
+/** How far the camera may zoom in on the line being read. */
+const CAMERA_MAX_PHONE = 2.4;
+const CAMERA_MAX_WIDE = 1.6;
+
+const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
+const MATH_PAD_PT = 2.5;
+
+function mathLabel(r: Reading, answer?: string): string {
+  if (r.status !== "ok" && !answer) return `Can't tell, page ${r.page}. I need your choice. Press Enter to choose.`;
+  if (r.status !== "ok") return `Math: ${answer}`; // the teacher's words, not my shape of it
+  return `${kindOf(r.tree as MathNode)}: ${r.speech}`;
+}
+
+/** How far outside the screen a page starts to be drawn. Pages further away hold no pixels, so 60 pages stay light. */
+const DRAW_AHEAD = "1200px 0px";
+
+const LABEL_NOTE: Record<PageState, string> = { waiting: ", not read yet", read: "", picture: "", failed: "", blank: ", nothing on it" };
+
+export const PageView = memo(function PageView(p: PageViewProps) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawnWidth, setDrawnWidth] = useState(0);
+  const [crops, setCrops] = useState<Record<string, string>>({});
+  // bumps each time a draw of this page lands on the canvas, so math pictures are cut from real pixels
+  const [drawnVersion, setDrawnVersion] = useState(0);
+  const [near, setNear] = useState(false);
+  const { pdf, info, reduced } = p;
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const itemCount = p.items.length;
+  const readingIds = p.readings.map((r) => r.id).join(",");
+  const drawingCount = p.drawings.length;
+  // a page I can't read is shown whole, so nothing on it is cut away unseen
+  const whole = p.state === "picture" || p.state === "failed";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, p.drawings)), [whole, info, itemCount, readingIds, drawingCount]);
+
+  // draw the page at the width it is shown, and again when that width changes
+  useLayoutEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setDrawnWidth((old) => (Math.abs(old - w) > 24 || !old ? w : old)), drawnWidth ? 180 : 0);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (timer) clearTimeout(timer);
+    };
+  }, [drawnWidth]);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: DRAW_AHEAD });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // extra pixels only where the camera may zoom: a one-page file, or the page being read
+  const zoomed = !reduced && (!p.numbered || !!p.focus);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !drawnWidth || !near) return;
+    const off = new AbortController();
+    drawPage(pdf, info.n, c, drawnWidth, zoomed ? (phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : 1, off.signal)
+      .then((drawn) => drawn && setDrawnVersion((v) => v + 1))
+      .catch((err) => !off.signal.aborted && console.error("Could not draw page", info.n, err));
+    return () => off.abort();
+  }, [pdf, info.n, drawnWidth, zoomed, phone, near]);
+
+  // far from the screen: give the pixels back
+  useEffect(() => {
+    const c = canvas.current;
+    if (near || !c) return;
+    c.width = c.height = 0;
+  }, [near]);
+
+  // pictures of each expression's marks, so they can lift off the page while they are read
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !drawnVersion || !near) return;
+    let live = true;
+    const run = () => {
+      if (!live || !c.width) return;
+      const out: Record<string, string> = {};
+      for (const r of p.readings) {
+        const src = cropBox(c, boxOf(info, r.bbox, MATH_PAD_PT));
+        if (src) out[r.id] = src;
+      }
+      setCrops(out);
+    };
+    const t = setTimeout(run, 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readingIds, drawnVersion, info, near]);
+
+  const sheetH = (drawnWidth * info.h) / info.w;
+  const mathBoxes = useMemo(() => p.readings.map((r) => boxOf(info, r.bbox, MATH_PAD_PT)), [p.readings, info]);
+  const { nudges, crowded } = useMemo(
+    () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
+    [mathBoxes, drawnWidth, sheetH, crop],
+  );
+  /** Crowded page: the marks are too close for a finger, so the big buttons sit under the page. */
+  const onPaperTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const at = e.currentTarget.getBoundingClientRect();
+    const k = nearestTap(mathBoxes, ((e.clientX - at.left) / at.width) * 100, ((e.clientY - at.top) / at.height) * 100, at.width, at.height);
+    if (k >= 0) p.onMathPress(p.readings[k]);
+  };
+  // the buttons move from the page to under it (or back) when the page is resized: keep the keyboard on the same math
+  const lastFocus = useRef("");
+  useLayoutEffect(() => {
+    if (!lastFocus.current || document.activeElement !== document.body) return;
+    leaf.current?.querySelector<HTMLElement>(`button[data-id="${lastFocus.current}"]`)?.focus({ preventScroll: true });
+  }, [crowded]);
+  const mathButton = (r: Reading, look: { className: string; style?: React.CSSProperties }, inside?: React.ReactNode) => {
+    const unsure = r.status !== "ok" && !p.answers[r.id];
+    return (
+      <button
+        type="button"
+        {...look}
+        data-now={p.now?.mathId === r.id || undefined}
+        data-unsure={unsure || undefined}
+        aria-label={mathLabel(r, p.answers[r.id])}
+        aria-describedby="pl-math-hint"
+        data-testid={unsure ? "math-unsure" : "math"}
+        data-id={r.id}
+        onClick={() => p.onMathPress(r)}
+        onKeyDown={(e) => p.onMathKey(r, e)}
+        onFocus={() => (lastFocus.current = r.id)}
+        onBlur={(e) => {
+          if (e.relatedTarget) lastFocus.current = "";
+          p.onMathBlur(r);
+        }}
+      >
+        {inside}
+      </button>
+    );
+  };
+
+  const marks = useMemo(() => p.items.filter((it) => it.str.trim()), [p.items]);
+  const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
+  const nowHere = p.now;
+  const focused = !!p.focus && !reduced;
+  const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
+  const cam = p.focus && focused ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
+
+  return (
+    <div ref={leaf} className="pl-leaf" data-leaf={info.n} data-state={p.state} role={p.numbered ? "group" : undefined} aria-label={p.numbered ? `Page ${info.n}` : undefined}>
+    {p.numbered && (
+      <p id={`pl-page-${info.n}`} tabIndex={-1} className="pl-leaf-label" data-testid="page-label">
+        Page {info.n}
+        {LABEL_NOTE[p.state]}
+      </p>
+    )}
+    {p.state === "picture" && (
+      <div className="pl-picture" data-testid="picture-only">
+        <p className="pl-picture-title">This page is a picture.</p>
+        <p>I could not read it. A person needs to check this page.</p>
+      </div>
+    )}
+    {p.state === "failed" && (
+      <div className="pl-picture" data-testid="page-failed">
+        <p className="pl-picture-title">I could not read this page.</p>
+        <p>Nothing on it was changed. A person needs to check it.</p>
+      </div>
+    )}
+    <div
+      ref={wrap}
+      className="pl-page"
+      style={{ aspectRatio: crop ? `${info.w * crop.width} / ${info.h * crop.height}` : `${info.w} / ${info.h}` }}
+      data-page={info.n}
+      data-cropped={crop ? true : undefined}
+      data-testid="page"
+    >
+      <div
+        className="pl-cam"
+        data-on={cam.s > 1 || undefined}
+        style={{ transform: cam.s > 1 ? `translate(${cam.x}%, ${cam.y}%) scale(${cam.s})` : undefined }}
+      >
+      <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
+      <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
+      <div className="pl-overlay" onClick={crowded ? onPaperTap : undefined} data-crowded={crowded || undefined}>
+        {!reduced && info.n === 1 && (
+          <div className="pl-marks" aria-hidden="true">
+            {marks.map((it, k) => (
+              <span key={k} className="pl-mark" style={{ ...boxStyle(boxOf(info, itemRect(it), 1)), animationDelay: `${Math.round(k * step)}ms` }} />
+            ))}
+          </div>
+        )}
+
+        {p.drawings.map((d, k) => (
+          <div key={k} className="pl-drawing" style={boxStyle(boxOf(info, d.bbox, 6))} data-testid="drawing">
+            <span className="pl-drawing-tag">A person needs to describe this {d.kind === "table" ? "table" : d.kind === "picture" ? "picture" : "drawing"}</span>
+          </div>
+        ))}
+
+        {nowHere && !nowHere.mathId && !nowHere.note && <span className="pl-now" style={boxStyle(boxOf(info, nowHere.rect, 1.5))} aria-hidden="true" />}
+
+        {p.readings.map((r, k) => {
+          const answer = p.answers[r.id];
+          const unsure = r.status !== "ok" && !answer;
+          const isNow = nowHere?.mathId === r.id;
+          const box = mathBoxes[k];
+          return (
+            <Fragment key={r.id}>
+              {/* the tap area: at least 24 px and never on top of its neighbour. The box you see is the next element. */}
+              {!crowded && mathButton(r, { className: "pl-math", style: tapStyle(box, MIN_TAP_PX, nudges[k]) })}
+              <span
+                className="pl-math-box"
+                data-box={r.id}
+                data-unsure={unsure || undefined}
+                data-now={isNow || undefined}
+                data-mode={isNow ? nowHere?.mode : undefined}
+                style={{ ...boxStyle(box), animationDelay: `${k * 90}ms` }}
+                aria-hidden="true"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {near && crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
+              </span>
+            </Fragment>
+          );
+        })}
+
+        {p.tags &&
+          p.readings.map((r) => {
+            const words = p.tags?.[r.id];
+            if (!words || nowHere?.mathId === r.id) return null;
+            const b = boxOf(info, r.bbox, MATH_PAD_PT);
+            return (
+              <span
+                key={`tag-${r.id}`}
+                className="pl-tag"
+                data-mode={p.tagMode}
+                data-unsure={(p.tagMode === "fixed" && r.status !== "ok" && !p.answers[r.id]) || undefined}
+                style={{ left: `${b.left + b.width + 2.4}%`, top: `${b.top + b.height / 2}%` }}
+                aria-hidden="true"
+                data-testid="math-tag"
+              >
+                {words}
+              </span>
+            );
+        })}
+
+        {nowHere?.mathId && nowHere.words && (
+          <Bubble info={info} rect={p.readings.find((r) => r.id === nowHere.mathId)?.bbox ?? nowHere.rect} mode={nowHere.mode} words={nowHere.words} unsure={nowHere.unsure} />
+        )}
+
+        {p.explore && (
+          <>
+            <span className="pl-part" style={boxStyle(boxOf(info, p.explore.rect, 1.5))} aria-hidden="true" />
+            <Bubble info={info} rect={p.readings.find((r) => r.id === p.explore?.id)?.bbox ?? p.explore.rect} mode="fixed" words={p.explore.say} explore />
+          </>
+        )}
+
+        {p.cueId && !nowHere && !p.explore && (() => {
+          const r = p.readings.find((x) => x.id === p.cueId);
+          if (!r) return null;
+          const b = boxOf(info, r.bbox, MATH_PAD_PT);
+          return (
+            <span className="pl-cue" style={{ left: `${b.left + b.width + 1.2}%`, top: `${b.top + b.height / 2}%` }} aria-hidden="true">
+              Press to hear
+            </span>
+          );
+        })()}
+      </div>
+      </div>
+      </div>
+    </div>
+    {crowded && (
+      <div className="pl-taps" data-testid="crowded-math">
+        <p>The math on this page is printed close together. Tap it here.</p>
+        <ul>
+          {p.readings.map((r) => (
+            <li key={r.id}>
+              {mathButton(
+                r,
+                { className: "pl-tap" },
+                // the same size before and after the picture is ready, so nothing below it jumps
+                <span className="pl-tap-marks" style={tapMarksStyle(r)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {crops[r.id] && <img src={crops[r.id]} alt="" draggable={false} />}
+                </span>,
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    </div>
+  );
+});
+
+const TAP_MARKS_PX = 26;
+/** One line of marks at reading size; a very wide formula shrinks to fit the screen. */
+function tapMarksStyle(r: Reading): React.CSSProperties {
+  const ratio = (r.bbox[2] - r.bbox[0] + 2 * MATH_PAD_PT) / (r.bbox[3] - r.bbox[1] + 2 * MATH_PAD_PT);
+  return { aspectRatio: ratio, width: `min(${Math.round(TAP_MARKS_PX * ratio)}px, 100%)` };
+}
+
+/** Places the full page so only the cropped part shows through the frame. */
+function sheetStyle(c: Box): React.CSSProperties {
+  return {
+    width: `${(100 / c.width) * 100}%`,
+    height: `${(100 / c.height) * 100}%`,
+    left: `${(-c.left / c.width) * 100}%`,
+    top: `${(-c.top / c.height) * 100}%`,
+  };
+}
+
+function Bubble({ info, rect, mode, words, explore, unsure }: { info: PageInfo; rect: Rect; mode: Mode; words: string; explore?: boolean; unsure?: boolean }) {
+  const b = boxOf(info, rect, MATH_PAD_PT);
+  const right = b.left + b.width;
+  const flip = right > 62; // near the right edge: put the words on the left
+  const style: React.CSSProperties = flip
+    ? { right: `${100 - b.left + 1.4}%`, top: `${b.top + b.height / 2}%` }
+    : { left: `${right + 1.4}%`, top: `${b.top + b.height / 2}%` };
+  return (
+    <span className="pl-bubble" data-mode={mode} data-unsure={unsure || undefined} data-explore={explore || undefined} style={style} aria-hidden="true" key={words}>
+      <span className="pl-bubble-tag">{explore ? "inside" : mode === "today" ? "the file says" : unsure ? "can't tell yet" : "fixed"}</span>
+      <span className="pl-bubble-words">{words}</span>
+    </span>
+  );
+}

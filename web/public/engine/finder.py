@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .glyphs import PageContent
+from .labels import find_labels, take_out
 from .speech import UNIT_WORDS
 from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
 
@@ -52,6 +53,7 @@ WORD_IDS = {TYPE["word"], TYPE["word2"], TYPE["article"]}
 SHORT_WORDS = set("an as at be by do go he if in is it me my no of oh on or so to up us we".split())
 TOUCHING = {TYPE[t] for t in ("digit", "integer", "decimal", "var", "greek")}
 BEHIND = TOUCHING | {TYPE["capital"], TYPE["capital_choice"], TYPE["article"], TYPE["blank"], TYPE["question"]}
+BEHIND_LEFT = TOUCHING | {TYPE["close"]}      # what can stand on the left side of a minus
 CARRIES = OPERATOR_IDS | {TYPE["slash"], TYPE["hyphen"]}
 UNITS = set(UNIT_WORDS)
 NUMBERS = {TYPE["integer"], TYPE["digit"], TYPE["decimal"]}
@@ -273,10 +275,11 @@ def default_finder() -> FinderModel:
 
 # ------------------------------------------------------------------ tokens -> regions
 
-def math_runs(pt: PageTokens, probs: np.ndarray, cut: float) -> list[set[int]]:
-    """Sets of glyph ids: likely math tokens joined to the likely math token right beside them, then trimmed."""
+def math_runs(pt: PageTokens, probs: np.ndarray, cut: float, labels: set[int] = frozenset()) -> list[set[int]]:
+    """Sets of glyph ids: likely math tokens joined to the likely math token right beside them, then trimmed.
+    labels: tokens that number a problem ("4)"), which never belong to the math (engine/labels.py)."""
     toks = pt.tokens
-    chosen = {k for k in np.nonzero(probs >= cut)[0].tolist() if not _is_word(toks[k])}
+    chosen = {k for k in np.nonzero(probs >= cut)[0].tolist() if not _is_word(toks[k]) and k not in labels}
     parent = {k: k for k in chosen}
 
     def find(k):
@@ -406,11 +409,16 @@ def _touching(part: list[int], pt: PageTokens) -> list[int]:
             end = pt.tokens[part[-1 if right else 0]]
             near = (pt.right if right else pt.left)[part[-1 if right else 0]][:1]
             t = pt.tokens[near[0]] if near else None
-            if t is None or near[0] in part or t.type not in TOUCHING or abs(t.base - end.base) > 0.1 * t.size or \
+            if t is None or near[0] in part or t.type not in TOUCHING and not (right and _capital_after(end, t)) or abs(t.base - end.base) > 0.1 * t.size or \
                     (t.box.x0 - end.box.x1 if right else end.box.x0 - t.box.x1) > 0.12 * t.size:
                 break
             part = part + near if right else near + part
     return part
+
+
+def _capital_after(end: Token, t: Token) -> bool:
+    """The A in "5B + 10A": a capital right against a number, never the word "a"."""
+    return end.type in NUMBERS and t.text.isupper() and len(t.text) == 1 and t.box.x0 - end.box.x1 <= 0.05 * t.size
 
 
 def letters_after(pt: PageTokens, box: Box, size: float) -> list[int]:
@@ -433,6 +441,9 @@ def _whole(part: list[int], pt: PageTokens) -> list[int]:
             if not chain or chain[0] in part or not _within(toks[edge], toks[chain[0]], right):
                 break
             sign = toks[chain[0]]
+            if not right and toks[edge].type in SIGNS | {TYPE["plus"]} and sign.type in BEHIND_LEFT:
+                part = [chain[0]] + part            # the run began at the minus of "2203.50 - $339": take its left part
+                continue
             if sign.type == TYPE["function"] and not right:
                 part = [chain[0]] + part
                 continue
@@ -487,7 +498,8 @@ def _within(a: Token, b: Token, right: bool) -> bool:
 
 
 def _leading_sign(part: list[int], pt: PageTokens) -> list[int]:
-    """Never lose a minus in front: "-2(3x + 1)". A dash with something close on its other side is not a sign."""
+    """Never lose a sign in front: "-2(3x + 1)", "+5 - 3". A dash with something close on its other side is not a
+    sign, and a plus counts only when nothing at all stands before it, or only the problem's label ("e)  + 2 - 3")."""
     first = pt.tokens[part[0]]
     for j in pt.left[part[0]][:1]:
         t = pt.tokens[j]
@@ -496,9 +508,23 @@ def _leading_sign(part: list[int], pt: PageTokens) -> list[int]:
         if TYPES[t.type] in ("minus", "hyphen") and alone and first.box.x0 - t.box.x1 <= 0.5 * t.size \
                 and abs(t.base - first.base) <= 0.2 * t.size:
             return [j] + part
+        gap = first.box.x0 - t.box.x1
+        if t.type == TYPE["plus"] and t.text == "+" and abs(t.base - first.base) <= 0.1 * t.size and \
+                not (before and t.box.x0 - pt.tokens[before[0]].box.x1 <= PLUS_ALONE * t.size) and \
+                gap <= (0.5 if _after_label(pt, j) else 0.15) * t.size:
+            return [j] + part
     return part
 
 
+def _after_label(pt: PageTokens, k: int) -> bool:
+    """The list label of this problem ("e)") is right before token k: the problem starts here."""
+    t = pt.tokens[k]
+    return any(0 <= t.box.x0 - o.box.x1 <= AFTER_LABEL * t.size and abs(o.base - t.base) <= 0.2 * t.size
+               for o in pt.tokens if o.glyphs[0] in pt.pm.labels)
+
+
+AFTER_LABEL = 5.0   # a label stands at most this far before its problem (em)
+PLUS_ALONE = 1.0    # nothing this close before a leading plus (em), or it joins two parts
 POINT_GAP = 0.6     # most space between the marks of a typed point "(–4, 8)", in font sizes
 SIGNS = {TYPE["minus"], TYPE["hyphen"]}
 _TIGHT_PAIR = re.compile(r"\d+(\.\d+)?,\d+(\.\d+)?")
@@ -567,12 +593,18 @@ def _is_minus(part: list[int], q: int, toks: list[Token]) -> bool:
 def find_math(page: PageContent, finder: str = "both", model: FinderModel | None = None) -> list[Expression]:
     """finder: "rules" (bars, powers and roots only), "trained" (rule regions count only when the network agrees)
     or "both" (every rule region, plus the regions the network adds)."""
-    if finder == "rules":
-        return find_expressions(page)
-    model = model or default_finder()
     pt = PageTokens(PageMath(page))
-    probs = model.probs(*pt.features())
-    runs = math_runs(pt, probs, model.cut) + point_runs(pt)
+    probs = None
+    if finder != "rules":
+        model = model or default_finder()
+        probs = model.probs(*pt.features())           # the network looks at the whole page, labels included
+    sure, maybe = find_labels(pt)
+    take_out(pt, sure)
+    page.labels = pt.pm.labels = {i for k in sure for i in pt.tokens[k].glyphs}
+    page.maybe_labels = {i: why for k, why in maybe.items() for i in pt.tokens[k].glyphs}
+    if probs is None:
+        return find_expressions(page, pm=pt.pm)
+    runs = math_runs(pt, probs, model.cut, sure) + [r for r in point_runs(pt) if not r & page.labels]
     agree = None
     if finder == "trained":
         agree = {i for t, p in zip(pt.tokens, probs) if p >= model.cut for i in t.glyphs}

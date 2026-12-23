@@ -6,13 +6,11 @@ link: How it works
 link: Home
 link: Fix a worksheet
 main: 
-heading 1: Fix a worksheet
 status: 
-region: Choose a worksheet
-heading 2: Choose a worksheet
-button: Choose a PDF
-button: Use the New York page
-radio: Say “four fourths” (the way a teacher says it)
-radio: Say “four over four” (the way Massachusetts writes its tests)
+status: 
+region: Drop a worksheet.
+heading 1: Drop a worksheet.
+button: Choose a PDF, or drop it anywhere
+button: or use the New York page
 contentinfo: 
 link: What it can’t do yet

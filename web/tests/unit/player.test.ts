@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
+import manifest from "../../public/engine/manifest.json";
+import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
+import { cueTarget, fixedScript, matchSpot, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cropBox } from "../../lib/pdf";
+import type { Reading } from "../../lib/types";
+import type { PageText } from "../../lib/webcopy";
+
+const readings = baked.readings.teacher as unknown as Reading[];
+const q16 = readings[0];
+
+// The stored text of Question 16 in its own order (docs/evidence/reading-order-p9-before.txt), at the real positions.
+const page: PageText = {
+  page: 1,
+  items: [
+    { str: "Which fraction is equivalent to", x: 60, y: 480, w: 180, h: 12 },
+    { str: "?", x: 262, y: 480, w: 6, h: 12 },
+    { str: "4", x: 252, y: 487, w: 6, h: 10 },
+    { str: "4", x: 252, y: 475, w: 6, h: 10 },
+    { str: "A", x: 60, y: 440, w: 8, h: 12 },
+    { str: "2", x: 106, y: 446, w: 6, h: 10 },
+    { str: "1", x: 106, y: 433, w: 6, h: 10 },
+  ],
+};
+
+describe("baked New York result", () => {
+  it("was made by the engine this site ships", () => {
+    expect(baked.engine).toBe(manifest.sha);
+  });
+  it("holds both spoken styles", () => {
+    expect(baked.readings.teacher.map((r) => r.speech)).toEqual(["four fourths", "two over one", "two halves", "four over one", "four halves"]);
+    expect(baked.readings.over.map((r) => r.speech)[0]).toBe("four over four");
+  });
+});
+
+describe("scripts", () => {
+  it("today keeps the stored order and joins the marks of one fraction", () => {
+    const lines = todayScript([page], readings);
+    expect(lines.map((l) => l.text).join(" | ")).toBe("Which fraction is equivalent to ? 4 4 | A 2 1");
+    const math = lines[0].pieces.find((p) => p.mathId === "p1-e1");
+    expect(math?.text).toBe("4 4");
+  });
+  it("fixed reads top to bottom with the engine's words where the math sits", () => {
+    const lines = fixedScript([page], readings.slice(0, 2));
+    expect(lines.map((l) => l.text)).toEqual(["Which fraction is equivalent to four fourths ?", "A two over one"]);
+    expect(fixedScript([page], readings).length).toBe(5); // math with no text item around it is still read
+  });
+  it("a teacher's answer replaces the words, and an unanswered Can't tell keeps the file's text", () => {
+    const unsure = readings.map((r, i) => (i === 0 ? { ...r, status: "cant_tell" as const } : r));
+    expect(fixedScript([page], unsure)[0].text).toBe("Which fraction is equivalent to 4 4 ?");
+    expect(fixedScript([page], unsure)[0].pieces[1].unsure).toBe(true);
+    expect(fixedScript([page], unsure, { "p1-e1": "four out of four" })[0].text).toContain("four out of four");
+  });
+  it("the switch carries on at the same fraction", () => {
+    const today = todayScript([page], readings);
+    const fixed = fixedScript([page], readings);
+    const at = { line: 0, piece: today[0].pieces.findIndex((p) => p.mathId === "p1-e1") };
+    const to = matchSpot(today, at, fixed);
+    expect(fixed[to.line].pieces[to.piece].text).toBe("four fourths");
+    const back = matchSpot(fixed, to, today);
+    expect(today[back.line].pieces[back.piece].text).toBe("4 4");
+  });
+  it("finds the piece and word box for a character", () => {
+    const line = fixedScript([page], readings)[0];
+    expect(line.pieces[pieceAt(line, line.text.indexOf("four"))].mathId).toBe("p1-e1");
+    const r = wordRect(line.pieces[0], 0, 5);
+    expect(r[0]).toBe(60);
+    expect(r[2]).toBeCloseTo(60 + 180 * (5 / 31));
+  });
+  it("places a word by measured width, not by character count", () => {
+    const line = fixedScript([page], readings)[0];
+    const p = line.pieces[0];
+    // every "W" is three times as wide as anything else
+    const measure = (s: string) => [...s].reduce((n, c) => n + (c === "W" ? 3 : 1), 0);
+    const plain = wordRect(p, 0, 5);
+    const measured = wordRect({ ...p, text: "WWWWW" + p.text.slice(5) }, 0, 5, measure);
+    expect(measured[2]).toBeGreaterThan(plain[2]);
+  });
+});
+
+describe("Press to hear cue", () => {
+  it("sits on the first math with room to its right (a closing ? is fine)", () => {
+    expect(cueTarget([page], readings)).toBe("p1-e1");
+  });
+  it("skips math with an answer choice right next to it, and gives up rather than cover marks", () => {
+    const b = q16.bbox as number[];
+    const crowded: PageText = { page: 1, items: [...page.items, { str: "A. 2/4", x: b[2] + 12, y: b[1], w: 30, h: 12 }] };
+    const onlyFirst = [q16];
+    expect(cueTarget([crowded], onlyFirst)).toBeNull();
+    const unsure = readings.map((r, i) => (i === 0 ? { ...r, status: "cant_tell" as const } : r));
+    expect(cueTarget([page], unsure)).not.toBe("p1-e1");
+  });
+});
+
+describe("explore by keyboard", () => {
+  const tree = q16.tree as MathNode;
+  it("goes in, moves top to bottom, and comes out", () => {
+    let s = step(tree, null, "Enter");
+    expect(s.say).toBe("Inside the fraction. top: four");
+    s = step(tree, s.path, "ArrowDown");
+    expect(s.say).toBe("bottom: four");
+    s = step(tree, s.path, "ArrowDown");
+    expect(s.say).toContain("last part");
+    s = step(tree, s.path, "ArrowUp");
+    expect(s.say).toBe("top: four");
+    s = step(tree, s.path, "Escape");
+    expect(s.path).toBeNull();
+    expect(s.say).toBe("Out of the fraction. four fourths");
+  });
+  it("lights only the marks of the part", () => {
+    const top = partRect(q16, [0]);
+    expect(top[1]).toBeGreaterThan((q16.tree as MathNode).bar![1]);
+    expect(partRect(q16, null)).toEqual(q16.bbox);
+  });
+  it("says numbers and nested parts plainly", () => {
+    expect(numberWords("1,250")).toBe("one thousand two hundred fifty");
+    expect(numberWords("3.05")).toBe("three point zero five");
+    const mixed: MathNode = { t: "mixed", w: { t: "num", v: "2" }, f: { t: "frac", n: { t: "num", v: "3" }, d: { t: "num", v: "4" } } };
+    expect(sayNode(mixed)).toBe("two and three fourths");
+    expect(sayNode(mixed, "over")).toBe("two and three over four");
+    expect(announce(mixed, [1])).toBe("fraction: three fourths, a fraction. Enter to go inside");
+    const pow: MathNode = { t: "sup", b: { t: "id", v: "x" }, e: { t: "num", v: "2" } };
+    expect(sayNode(pow)).toBe("x squared");
+    const row = (...c: MathNode[]): MathNode => ({ t: "row", c });
+    const [num, op, text] = ["num", "op", "text"].map((t) => (v: string): MathNode => ({ t, v }));
+    expect(sayNode(row(op("$"), num("339")))).toBe("three hundred thirty nine dollars");
+    expect(sayNode(op("$"))).toBe("dollar sign");
+    expect(sayNode(row(num("5"), text("km/hr")))).toBe("five kilometers per hour");
+    expect(sayNode(row(num("1"), text("cm"), op("+"), num("12"), text("cm")))).toBe("one centimeter plus twelve centimeters");
+    expect(sayNode(row(num("3"), op("+"), text("blank")))).toBe("three plus blank");
+    // the same words the engine writes into the PDF for these
+    expect(sayNode(row(num("60"), text("miles/hour")))).toBe("sixty miles per hour");
+    expect(sayNode(row(op("$"), num("5"), { t: "id", v: "x" }))).toBe("dollars five x");
+    expect(sayNode(row({ t: "frac", n: num("3"), d: num("4") }, text("cm")))).toBe("three fourths cm");
+    // two different expressions never sound the same
+    const x: MathNode = { t: "id", v: "x" };
+    const half: MathNode = { t: "frac", n: num("1"), d: num("2") };
+    const all: MathNode = { t: "frac", n: row(x, op("+"), num("1")), d: num("2") };
+    expect(sayNode(all, "over")).toBe("begin fraction x plus one over two end fraction");
+    expect(sayNode(row(x, op("+"), half), "over")).toBe("x plus one over two");
+    expect(sayNode({ t: "root", c: row(x, op("+"), num("1")) })).toBe("square root of x plus one end root");
+    expect(sayNode({ t: "root", c: num("8"), i: num("3") })).toBe("cube root of eight");
+    expect(sayNode(row(op("|"), x, op("|"), op("+"), num("1")))).toBe("absolute value of x end absolute value plus one");
+    expect(sayNode({ t: "frac", n: num("20"), d: num("4") })).toBe("twenty over four");
+  });
+});
+
+describe("page camera", () => {
+  it("rests at the whole page when the line already fills it", async () => {
+    const { cameraOn } = await import("../../components/player/pages");
+    expect(cameraOn({ left: 0, top: 10, width: 100, height: 5 }, null, 2)).toEqual({ x: 0, y: 0, s: 1 });
+  });
+  it("zooms on a short line but never shows past the page edge", async () => {
+    const { cameraOn } = await import("../../components/player/pages");
+    const c = cameraOn({ left: 5, top: 80, width: 20, height: 3 }, null, 2);
+    expect(c.s).toBe(2);
+    expect(c.x).toBe(0); // pinned to the left edge
+    expect(c.y).toBeGreaterThanOrEqual(100 - 100 * c.s);
+    expect(c.y).toBeLessThanOrEqual(0);
+  });
+});
+
+describe("finish statement", () => {
+  it("says plainly where the page stands", async () => {
+    const { statement } = await import("../../components/player/Finish");
+    expect(statement(5, 0)).toBe("Every piece of math I found reads out loud now.");
+    expect(statement(5, 1)).toBe("One piece of math still needs you.");
+    expect(statement(5, 3)).toBe("3 pieces of math still need you.");
+    expect(statement(0, 0)).toBe("I found no math to read on this page.");
+  });
+});
+
+describe("the picture on a can't tell card", () => {
+  it("shows more to the left and right than above and below, with the frame around the marks", () => {
+    const { left, top, w, h, frame } = cropBox([300, 420, 600, 390], 1800, 2400, 64);
+    expect([left, w]).toEqual([300 - 69 * 3, 300 + 2 * 69 * 3]);
+    expect([top, h]).toEqual([390 - 13 * 3, 30 + 2 * 13 * 3]);
+    expect(frame).toEqual([300 - 9 - left, 390 - 9 - top, 318, 48]);
+  });
+  it("does the same when the corners come in another order, shows all four sides on a turned page, and stops at the edge of the page", () => {
+    const flat = cropBox([300, 420, 600, 390], 1800, 2400, 64);
+    expect(cropBox([600, 390, 300, 420], 1800, 2400, 64)).toEqual(flat);
+    const turned = cropBox([300, 390, 600, 420], 1800, 2400, 64, true);
+    expect([turned.top, turned.h, turned.w]).toEqual([390 - 69 * 3, 30 + 2 * 69 * 3, flat.w]);
+    const edge = cropBox([30, 12, 1790, 40], 1800, 2400, 64);
+    expect([edge.left, edge.top, edge.w]).toEqual([0, 0, 1800]);
+  });
+});

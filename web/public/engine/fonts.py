@@ -10,12 +10,15 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from pypdf.generic import ArrayObject, DictionaryObject, StreamObject
+from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, StreamObject
 
+from .fontfile import own_encoding
 from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
+ASCENT_RANGE = (0.7, 1.3)   # a text font's ascent, em; digits reach about 0.72
+DESCENT_FLOOR = -0.6
 # Digits and signs whose meaning changes a number or a sum. When the font's text map and its own glyph name
 # disagree on one of these (the shape is an 8, the map says 3), the engine cannot know which is drawn.
 CHECKED_CHARS = frozenset("0123456789+-=<>().,/%\u2212\u00d7\u00f7")
@@ -45,6 +48,9 @@ class Font:
     type3_boxes: dict[int, tuple[float, float, float, float]] = field(default_factory=dict)
     has_unicode_map: bool = False
     disputed: frozenset[int] = frozenset()   # codes whose text map and glyph name disagree on a digit or sign
+    no_text: bool = False         # a picture font (Wingdings and the like) the viewer supplies: no code is a character
+    unfollowed: frozenset[int] = frozenset()  # Type3 codes whose drawing the reader cannot follow (text or a picture)
+    turned: bool = False          # a Type3 FontMatrix that turns or mirrors every letter left to right
 
     def decode(self, data: bytes) -> list[GlyphCode]:
         out: list[GlyphCode] = []
@@ -61,7 +67,7 @@ class Font:
         return out
 
     def unicode_for(self, code: int) -> str | None:
-        if code in self.disputed:
+        if self.no_text or code in self.disputed:
             return None
         if code in self.to_unicode:
             text = self.to_unicode[code]
@@ -89,7 +95,9 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     widths = _parse_cid_widths(descendant.get("/W"))
     default_width = float(descendant.get("/DW", 1000)) / 1000.0
     ascent, descent = _ascent_descent(descendant.get("/FontDescriptor"), 0.001)
-    to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
+    to_unicode = _no_private_marks(_parse_to_unicode(font_obj.get("/ToUnicode")), font_obj, {})
+    encoding = font_obj.get("/Encoding")
+    encoding = encoding.get_object() if encoding is not None else None
     return Font(
         resource=resource,
         name=str(font_obj.get("/BaseFont", resource))[1:],
@@ -102,6 +110,9 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         ascent=ascent,
         descent=descent,
         has_unicode_map=bool(to_unicode),
+        # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
+        # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.
+        no_text=not (isinstance(encoding, NameObject) and str(encoding) == "/Identity-H"),
     )
 
 
@@ -111,15 +122,16 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
     x_scale = font_matrix[0] if is_type3 else 0.001
     first_char = int(font_obj.get("/FirstChar", 0))
     widths = {first_char + i: float(w) * x_scale for i, w in enumerate(font_obj.get("/Widths", []) or [])}
-    encoding = _simple_encoding(font_obj, subtype)
-    to_unicode = _parse_to_unicode(font_obj.get("/ToUnicode"))
+    own = own_encoding(font_obj) if subtype in ("Type1", "MMType1") else None
+    encoding = _simple_encoding(font_obj, subtype, own[0] if own else None)
+    to_unicode = _no_private_marks(_parse_to_unicode(font_obj.get("/ToUnicode")), font_obj, encoding)
     if is_type3:
-        boxes = _type3_boxes(font_obj, encoding, font_matrix)
+        boxes, unfollowed, painting = _type3_boxes(font_obj, encoding, font_matrix)
         ys = [b[1] for b in boxes.values()] + [b[3] for b in boxes.values()]
         ascent = max(ys) if ys else DEFAULT_ASCENT
         descent = min(ys) if ys else DEFAULT_DESCENT
     else:
-        boxes = {}
+        boxes, unfollowed, painting = {}, frozenset(), frozenset()
         ascent, descent = _ascent_descent(font_obj.get("/FontDescriptor"), 0.001)
     name = str(font_obj.get("/BaseFont", font_obj.get("/Name", resource)))
     return Font(
@@ -128,34 +140,132 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         kind=subtype,
         two_byte=False,
         widths=widths,
-        default_width=0.0 if is_type3 else 0.5,
+        default_width=0.0 if is_type3 else _missing_width(font_obj),
         to_unicode=to_unicode,
         encoding=encoding,
         ascent=ascent,
         descent=descent,
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
-        disputed=_disputed(to_unicode, encoding),
+        disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
+        | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset())
+        | (_not_in_the_font(encoding, own, _builtin_encoding(font_obj) is not None) if own else frozenset()),
+        no_text=not is_type3 and _picture_font(font_obj),
+        unfollowed=unfollowed,
+        turned=is_type3 and _turning_matrix(font_matrix),
     )
 
 
-def _disputed(to_unicode: dict[int, str], encoding: dict[int, str]) -> frozenset[int]:
-    """Codes where the text map and the glyph name name different things and one of them is a digit or sign.
-    On the 34 real files this never happens; the 15 disagreements there are letters, spaces and private marks."""
+def _painted_blanks(to_unicode: dict[int, str], encoding: dict[int, str], painting: frozenset[int]) -> frozenset[int]:
+    """Type3 codes whose drawing and character disagree: a "space" that paints (a white box over a digit, a bar
+    through a minus sign), or a "2" whose drawing paints nothing (or is missing). The reader cannot say what shows."""
     out = set()
-    for code, text in to_unicode.items():
-        named = GLYPH_NAMES.get(encoding.get(code, ""))
-        if named is None:
-            continue
-        a, b = _same_sign(named), _same_sign(text)
-        if a != b and (a in CHECKED_CHARS or b in CHECKED_CHARS):
+    for code in set(painting) | set(encoding) | set(to_unicode):
+        text = to_unicode[code] if code in to_unicode else GLYPH_NAMES.get(encoding.get(code, ""))
+        if text is not None and bool(text.strip()) != (code in painting):
             out.add(code)
     return frozenset(out)
 
 
+def _not_in_the_font(encoding: dict[int, str], own: tuple[dict[int, str], frozenset[str] | None], symbol: bool) -> frozenset[int]:
+    """Codes that name a glyph the embedded font does not have (the viewer draws nothing or an empty box there). A Symbol
+    font is read by Symbol's usual table, so there it is the codes for which the font's own table names another sign."""
+    table, names = own
+    if symbol:
+        return frozenset(code for code, name in encoding.items()
+                         if GLYPH_NAMES.get(table.get(code, "")) not in (None, GLYPH_NAMES.get(name)))
+    if not names:
+        return frozenset()
+    have = {GLYPH_NAMES.get(n) for n in names}
+    return frozenset(code for code, name in encoding.items()
+                     if name not in names and (ch := GLYPH_NAMES.get(name)) is not None and ch.strip() and ch not in have)
+
+
+def _turning_matrix(fm: list[float]) -> bool:
+    """True when a Type3 FontMatrix turns the letters or mirrors them left to right. A flip upside down alone (d < 0)
+    is how many makers draw their glyphs (top-down coordinates), so it stays allowed; anything else that turns a 6
+    into a 9 does not."""
+    a, b, c, d = fm[:4]
+    return a <= 0 or abs(b) > 1e-9 or abs(c) > 1e-9 or d == 0
+
+
+def _missing_width(font_obj) -> float:
+    """Advance for a code outside the font's /Widths list: the descriptor's /MissingWidth, which is 0 when not given
+    (a viewer then prints the next letter on top). Fonts with no /Widths at all (the standard 14) keep half an em."""
+    if font_obj.get("/Widths") is None:
+        return 0.5
+    descriptor = font_obj.get("/FontDescriptor")
+    descriptor = descriptor.get_object() if descriptor is not None else {}
+    return float(descriptor.get("/MissingWidth", 0) or 0) / 1000.0
+
+
+def _disputed(to_unicode: dict[int, str], encoding: dict[int, str], every: bool = False) -> frozenset[int]:
+    """Codes where the text map and the glyph name name different things and one of them is a digit or sign.
+    On the 34 real files this never happens; the 15 disagreements there are letters, spaces and private marks.
+    every: a Symbol or ZapfDingbats font the viewer supplies draws by its encoding alone, so any disagreement counts,
+    and a mapped code with no name in the encoding draws something the map cannot vouch for."""
+    out = set()
+    for code, text in to_unicode.items():
+        named = GLYPH_NAMES.get(encoding.get(code, ""))
+        if named is None:
+            if every and text.strip():
+                out.add(code)
+            continue
+        a, b = _same_sign(named), _same_sign(text)
+        if a != b and (every or a in CHECKED_CHARS or b in CHECKED_CHARS):
+            out.add(code)
+    return frozenset(out)
+
+
+_STANDARD_TEXT = ("Times", "Helvetica", "Courier", "Arial")
+_PICTURE_NAMES = re.compile(r"wingding|webding|marlett|bookshelf|mt ?extra|dingbat|zapf", re.I)
+
+
+def _is_embedded(font_obj) -> bool:
+    descriptor = font_obj.get("/FontDescriptor")
+    descriptor = descriptor.get_object() if descriptor is not None else {}
+    return any(key in descriptor for key in ("/FontFile", "/FontFile2", "/FontFile3"))
+
+
+def _picture_font(font_obj) -> bool:
+    """A font the file does not carry, whose name or flags say it is pictures, not letters (Wingdings, Webdings).
+    The viewer draws its own picture font, so neither the encoding nor a text map says what shows.
+    Symbol and ZapfDingbats are handled by their built-in encodings instead."""
+    if _is_embedded(font_obj) or _builtin_encoding(font_obj) is not None:
+        return False
+    name = _base_name(font_obj)
+    if _PICTURE_NAMES.search(name):
+        return True
+    return _is_symbolic(font_obj) and not name.startswith(_STANDARD_TEXT)
+
+
+def _base_name(font_obj) -> str:
+    name = str(font_obj.get("/BaseFont", ""))[1:]
+    return name.split("+", 1)[1] if len(name) > 7 and name[6] == "+" else name
+
+
+# Mathematical Pi numbers its signs. Only the ones checked against a printed page are here.
+_MATH_PI = {"H11003": "\u00d7"}
+
+
+def _no_private_marks(to_unicode: dict[int, str], font_obj, encoding: dict[int, str]) -> dict[int, str]:
+    """Some makers map a sign to a private mark that means nothing outside their font. Two kinds say what they are: Word
+    puts the Symbol font's code after F0 (F03D is Symbol's 3D, an equals sign), and Mathematical Pi names its signs by
+    number. A non-breaking hyphen is a hyphen."""
+    name, out = _base_name(font_obj), dict(to_unicode)
+    for code, text in to_unicode.items():
+        if text == "\u2011":
+            out[code] = "-"
+        elif len(text) == 1 and "\uf020" <= text <= "\uf0ff" and name.startswith("Symbol"):
+            out[code] = GLYPH_NAMES.get(SYMBOL_ENCODING.get(ord(text) - 0xF000, "")) or text
+        elif len(text) == 1 and "\ue000" <= text <= "\uf8ff" and "MathematicalPi" in name:
+            out[code] = _MATH_PI.get(encoding.get(code, ""), text)
+    return out
+
+
 def _same_sign(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text)
-    return "-" if text in ("\u2212", "\u2010", "\u2013") else text
+    # No Unicode folding here: a superscript two named "twosuperior" whose map says "2" must stay a disagreement.
+    return "-" if text in ("\u2212", "\u2010", "\u2011", "\u2013") else text
 
 
 def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
@@ -167,14 +277,19 @@ def _ascent_descent(descriptor, scale: float) -> tuple[float, float]:
     if ascent <= 0 and "/FontBBox" in descriptor:
         bbox = [float(v) for v in descriptor["/FontBBox"]]
         ascent, descent = bbox[3] * scale, bbox[1] * scale
-    if ascent <= 0:
-        ascent = DEFAULT_ASCENT
     if descent >= 0:
         descent = DEFAULT_DESCENT if descent == 0 else -descent
+    # The box decides what a clip or a white box hides, so a font that claims its letters sit far below the baseline
+    # or end below the height of a digit is not believed.
+    if not ASCENT_RANGE[0] <= ascent <= ASCENT_RANGE[1]:
+        ascent = DEFAULT_ASCENT
+    if descent < DESCENT_FLOOR:
+        descent = DEFAULT_DESCENT
     return ascent, descent
 
 
-def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]:
+def _simple_encoding(font_obj: DictionaryObject, subtype: str, own: dict[int, str] | None = None) -> dict[int, str]:
+    """Code -> glyph name. own: the table inside the embedded font file, which counts wherever the PDF names none."""
     enc = font_obj.get("/Encoding")
     base: dict[int, str] = {}
     differences = None
@@ -184,23 +299,62 @@ def _simple_encoding(font_obj: DictionaryObject, subtype: str) -> dict[int, str]
         if isinstance(enc, DictionaryObject):
             base_name = str(enc.get("/BaseEncoding", ""))[1:]
             base = dict(STANDARD_ENCODINGS.get(base_name, {})) if base_name or builtin is None else dict(builtin)
+            if not base_name and builtin is None and own is not None:
+                base = dict(own)
             differences = enc.get("/Differences")
         else:
-            base = dict(STANDARD_ENCODINGS.get(str(enc)[1:], {}))
+            base_name = str(enc)[1:]
+            base = dict(STANDARD_ENCODINGS.get(base_name, {}))
+        if builtin is not None and base_name:
+            base = _agree(base, builtin)
     elif builtin is not None:
         base = dict(builtin)
-    elif subtype in ("Type1", "TrueType", "MMType1") and not _is_symbolic(font_obj):
-        base = dict(STANDARD_ENCODINGS["StandardEncoding"])
+    elif own is not None:
+        base = dict(own)
+    elif subtype in ("Type1", "TrueType", "MMType1") and (not _is_symbolic(font_obj) or not _is_embedded(font_obj)):
+        base = dict(STANDARD_ENCODINGS["StandardEncoding"])   # a font the viewer supplies draws by its own encoding
     if differences:
+        # Symbol or ZapfDingbats the viewer supplies has only its own glyphs: a name it lacks draws something else
+        # and a text font the viewer supplies has only the usual Latin glyphs
+        known = None if _is_embedded(font_obj) or subtype == "Type3" else \
+            set(builtin.values()) if builtin is not None else _LATIN_NAMES
         code = 0
         for item in differences:
             item = item.get_object() if hasattr(item, "get_object") else item
             if isinstance(item, (int, float)) and not isinstance(item, bool):
                 code = int(item)
             else:
-                base[code] = str(item)[1:]
+                if known is None or str(item)[1:] in known:
+                    base[code] = str(item)[1:]
+                else:
+                    base.pop(code, None)
                 code += 1
     return base
+
+
+_LATIN_CHARS = frozenset(GLYPH_NAMES.get(name) for enc in STANDARD_ENCODINGS.values() for name in enc.values())
+
+
+class _LatinNames:
+    """The glyph names a text font the viewer supplies has: plain standard names for the usual Latin characters.
+    A made-up form (twooldstyle, uni0032, two.alt) may not exist in it, so the viewer draws something else."""
+    def __contains__(self, name: str) -> bool:
+        return "." not in name and not re.fullmatch(r"uni[0-9A-Fa-f]{4}|u[0-9A-Fa-f]{4,6}", name) \
+            and GLYPH_NAMES.get(name) in _LATIN_CHARS
+
+
+_LATIN_NAMES = _LatinNames()
+
+
+def _agree(named: dict[int, str], builtin: dict[int, str]) -> dict[int, str]:
+    """Symbol and ZapfDingbats keep their own encoding whatever the file names (viewers ignore a named one), so a
+    code from the named encoding is kept only where both give the same character: digits, + and = in Symbol."""
+    out = {}
+    for code, name in named.items():
+        a, b = GLYPH_NAMES.get(name), GLYPH_NAMES.get(builtin.get(code, ""))
+        if a is not None and b is not None and _same_sign(a) == _same_sign(b):
+            out[code] = name
+    return out
 
 
 def _builtin_encoding(font_obj: DictionaryObject) -> dict[int, str] | None:
@@ -296,24 +450,89 @@ def _parse_to_unicode(stream_ref) -> dict[int, str]:
     return out
 
 
-def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]) -> dict[int, tuple[float, float, float, float]]:
-    """Tight glyph boxes from each CharProc's d1 operator, mapped through the FontMatrix."""
+def _type3_boxes(font_obj, encoding: dict[int, str], fm: list[float]
+                 ) -> tuple[dict[int, tuple[float, float, float, float]], frozenset[int], frozenset[int]]:
+    """Tight glyph boxes, mapped through the FontMatrix: where the CharProc's own drawing puts ink, or the box its d1
+    operator claims when the drawing cannot be followed (a picture inside the glyph). The d1 box is only a promise:
+    a file can claim a full-size digit and draw a small raised one."""
     procs = font_obj.get("/CharProcs")
     if procs is None:
-        return {}
+        return {}, frozenset(), frozenset()
     procs = procs.get_object()
     boxes: dict[int, tuple[float, float, float, float]] = {}
+    unfollowed: set[int] = set()
+    painting: set[int] = set()
     for code, glyph_name in encoding.items():
         proc = procs.get("/" + glyph_name)
         if proc is None:
             continue
-        head = proc.get_object().get_data()[:200]
-        match = re.search(rb"([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+d1", head)
-        if not match:
-            continue
-        _, _, llx, lly, urx, ury = (float(v) for v in match.groups())
+        proc = proc.get_object()
+        ink_box = _proc_ink(proc)
+        if ink_box == UNFOLLOWED:
+            unfollowed.add(code)
+        if ink_box is not None:
+            painting.add(code)
+        if isinstance(ink_box, tuple):
+            llx, lly, urx, ury = ink_box
+        else:
+            head = proc.get_data()[:200]
+            match = re.search(rb"([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+d1", head)
+            if not match:
+                continue
+            _, _, llx, lly, urx, ury = (float(v) for v in match.groups())
         corners = [(llx, lly), (urx, lly), (llx, ury), (urx, ury)]
         xs = [fm[0] * x + fm[2] * y + fm[4] for x, y in corners]
         ys = [fm[1] * x + fm[3] * y + fm[5] for x, y in corners]
         boxes[code] = (min(xs), min(ys), max(xs), max(ys))
-    return boxes
+    return boxes, frozenset(unfollowed), frozenset(painting)
+
+
+_PATH_POINTS = {b"m": 2, b"l": 2, b"c": 6, b"v": 4, b"y": 4}
+_PAINT = {b"f", b"F", b"f*", b"S", b"s", b"B", b"B*", b"b", b"b*"}
+# A colour or a clip inside a glyph's drawing can make it paint white or nothing, so those are not followed either.
+_HARMLESS = {b"d0", b"d1", b"w", b"J", b"j", b"M", b"d", b"ri", b"i", b"gs", b"h", b"BMC", b"BDC", b"EMC"}
+
+
+UNFOLLOWED = "unfollowed"
+
+
+def _proc_ink(proc) -> tuple[float, float, float, float] | str | None:
+    """The box around every point a Type3 glyph's painted paths pass through, in glyph space. UNFOLLOWED when the
+    glyph draws a picture, text or anything else the walk does not follow; None when it draws nothing."""
+    try:
+        ops = ContentStream(proc, None).operations
+    except Exception:  # noqa: BLE001 (a drawing pypdf cannot parse cannot be followed)
+        return UNFOLLOWED
+    ctm, stack, path, xs, ys = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), [], [], [], []
+    try:
+        for operands, op in ops:
+            if op == b"q":
+                stack.append(ctm)
+            elif op == b"Q":
+                ctm = stack.pop() if stack else ctm
+            elif op == b"cm":
+                a, b, c, d, e, f = (float(v) for v in operands)
+                A, B, C, D, E, F = ctm
+                ctm = (a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D, e * A + f * C + E, e * B + f * D + F)
+            elif op in _PATH_POINTS:
+                vals = [float(v) for v in operands]
+                path += [_apply(ctm, vals[k], vals[k + 1]) for k in range(0, len(vals) - 1, 2)]
+            elif op == b"re":
+                x, y, w, h = (float(v) for v in operands)
+                path += [_apply(ctm, x, y), _apply(ctm, x + w, y + h), _apply(ctm, x + w, y), _apply(ctm, x, y + h)]
+            elif op in _PAINT or op == b"n":
+                if op != b"n":
+                    xs += [p[0] for p in path]
+                    ys += [p[1] for p in path]
+                path = []
+            elif op not in _HARMLESS:
+                return UNFOLLOWED
+    except (TypeError, ValueError, IndexError):
+        return UNFOLLOWED
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _apply(m, x: float, y: float) -> tuple[float, float]:
+    return m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]

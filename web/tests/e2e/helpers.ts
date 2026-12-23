@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 
 /** Replaces the browser's speech engine with a recorder, so tests can check exactly which words would be spoken.
  *  Headless Chromium has no audio, so this checks the text and the word timing events, not the sound. */
-export async function stubSpeech(page: Page) {
-  await page.addInitScript(() => {
+export async function stubSpeech(page: Page, onDevice = true) {
+  await page.addInitScript((localService) => {
     const spoken: string[] = [];
     (window as unknown as { __spoken: string[] }).__spoken = spoken;
     let current: SpeechSynthesisUtterance | null = null;
@@ -11,7 +11,8 @@ export async function stubSpeech(page: Page) {
       speaking: false,
       pending: false,
       paused: false,
-      getVoices: () => [],
+      // a voice that lives on the device, or (localService false) one that sends the words to a server
+      getVoices: () => [{ name: "Test voice", lang: "en-US", localService, default: true, voiceURI: "test" }],
       addEventListener: () => {},
       removeEventListener: () => {},
       cancel() {
@@ -36,8 +37,13 @@ export async function stubSpeech(page: Page) {
         }, 60 + words.length * 60);
       },
     };
+    // the real one refuses a made-up voice
+    class FakeUtterance {
+      constructor(public text: string) {}
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: FakeUtterance, configurable: true });
     Object.defineProperty(window, "speechSynthesis", { value: fake, configurable: true });
-  });
+  }, onDevice);
 }
 
 export async function spoken(page: Page): Promise<string[]> {

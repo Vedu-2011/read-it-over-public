@@ -40,25 +40,35 @@ function lines(pieces: Piece[]): Piece[][] {
   return out.map((l) => l.ps.sort((a, b) => xOf(a) - xOf(b)));
 }
 
+const notSure = (marks?: string[]) => `[Math I can't tell. A person needs to check it.${marks ? ` The file says: ${marks.join(" ")}` : ""}]`;
+
 // Builds a stand-alone HTML page: the text of each page line by line, with each expression as MathML
-// (or the confirmed words) where it sits. Expressions nobody confirmed stay as the page's own text.
-export function buildWebCopy(title: string, pages: PageText[], readings: Reading[], answers: Record<string, string>): string {
+// (or the confirmed words) where it sits. Expressions nobody confirmed keep the page's own marks and say so.
+// `notes` = a plain sentence for each page that could not be read, so no page is ever empty without a word.
+export function buildWebCopy(title: string, pages: PageText[], readings: Reading[], answers: Record<string, string>, notes: Record<number, string> = {}): string {
   const body: string[] = [];
   for (const pg of pages) {
-    const rs = readings.filter((r) => r.page === pg.page && (r.status === "ok" || answers[r.id]));
+    const rs = readings.filter((r) => r.page === pg.page);
+    const own = new Map<string, string[]>();
     const pieces: Piece[] = [];
     for (const item of pg.items) {
       if (!item.str.trim()) continue;
-      if (rs.some((r) => inside(item, r.bbox))) continue;
+      const math = rs.find((r) => inside(item, r.bbox));
+      if (math) {
+        own.set(math.id, [...(own.get(math.id) ?? []), item.str.trim()]);
+        continue;
+      }
       pieces.push({ kind: "text", item });
     }
     for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0], y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
     body.push(`<section aria-labelledby="p${pg.page}"><h2 id="p${pg.page}">Page ${pg.page}</h2>`);
+    if (notes[pg.page]) body.push(`<p><strong>${esc(notes[pg.page])}</strong></p>`);
     for (const line of lines(pieces)) {
       const html = line
         .map((p) => {
           if (p.kind === "text") return esc(p.item.str);
           const answer = answers[p.r.id];
+          if (p.r.status !== "ok" && !answer) return `<mark>${esc(notSure(own.get(p.r.id)))}</mark>`;
           const mml = answer ? null : safeMathml(p.r.mathml);
           return mml ?? `<span role="math" aria-label="${esc(answer || p.r.speech)}">${esc(answer || p.r.speech)}</span>`;
         })
