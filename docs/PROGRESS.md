@@ -73,6 +73,12 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Step 2: LaTeX files whose fonts name their glyphs only inside the font file are read (`engine/fontfile.py`, the browser copy needs it too).
   Real wrong ok 0, right (allowing wording) 85 to 99, found 113 to 128. The other three files that gave nothing are not a font problem: their
   labels are blanks to fill in, words and units.
+- (fh1, Dec 23) Tell fh2, fh5 and fh6: more shapes can come out now, all with the old node types. See "Job 050, steps 3 to 6" in docs/CONTRACTS.md: "blank" for an
+  answer line, units and things after numbers, rates, working on several lines read as one, roots in fractions, and dollars said after the number.
+  The browser copy needs every file in `engine/*.py` (new: answers, chains, units, labels, fontfile).
+- Step 3: DEV-3 found 128 to 162 of 201 (blanks, units, working on several lines, root signs that hang low). Step 4: can't tell 11 to 6, right (allowing wording)
+  147 to 152. Step 5: the rules stay the default (90 of 108 on DEV, the model gets 79; DEV-3 152 against 95). Before and after: docs/evidence/WORKSHEETS.md.
+- Step 6: in the browser 0.13 to 0.47 processor seconds a page on 60 page files (docs/BROWSER-CHECK.md).
 
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).

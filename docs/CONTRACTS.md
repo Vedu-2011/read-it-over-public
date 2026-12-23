@@ -39,6 +39,19 @@ cases: the end of a cut expression ("4 cm x 60 = 240" is never "60 = 240") and a
 A font that carries its own code table (every LaTeX file) is now read by that table (`engine/fontfile.py`, also needed in the browser). A
 name the glyph list does not know, or a text map that disagrees on a digit or sign, still gives `unknown_symbol`. A mark lowered by a tenth of
 the letter size or more is `sub` ("y sub two"), and a small number level with a full-size line is `layout`, never ok.
+Job 050, steps 3 to 6 (fh1, Dec 23). No field was renamed; these are the same node types used in more places:
+- **Blank to fill in.** An answer line in a sum is `{"t":"text","v":"blank"}`, spoken "blank" ("x equals blank"). Typed underscores have their glyph
+  ids in `g`. A line that was drawn, not typed, has `"g": []` and `"line": k` (engine/answers.py).
+- **Words in the math.** A `text` leaf after a number can be a unit or a thing ("5 meters", "3 boys"), and a `text` leaf before "=" can name the value
+  ("Minimum = 4"). A rate is ONE text leaf with its slash, "km/mm", spoken "kilometers per millimeter" (engine/units.py). "6 meters / 144 mm" is a
+  `frac` whose `n` and `d` are rows of number and text, with `"g": [slash]` and `"bar": []`.
+- **Several lines, one reading.** Working that goes on under itself ("= 12", "= 3 x 4") is one row, and that row carries `"lines"`
+  (engine/chains.py). Anything that draws a box should use `bbox`, which covers all the lines.
+- **Roots.** A root can sit in the top or bottom of a fraction, and a fraction can sit under a root. `"i"` holds the small index of a root ("cube root of").
+- **Dollars.** The tree keeps the printed order ("$" then the number). The speech puts the word after the amount: "$339" is "three hundred
+  thirty nine dollars", "$1" is "one dollar". "$5x" stays "dollars five x".
+- Files the browser copy needs besides the old ones: `engine/answers.py`, `chains.py`, `units.py`, `labels.py`, `fontfile.py`, `glyphnames.py`. Copying all of
+  `engine/*.py` and `engine/model/*.json` is safest.
 
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.

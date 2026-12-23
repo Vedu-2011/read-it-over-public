@@ -95,10 +95,10 @@ Processor seconds come from Chrome itself. Raw numbers: `docs/evidence/browser-s
 | New York pages | 60 | 65 | 0.13 | 0.24 |
 | Utah grade 8 book pages | 60 | 346 | 0.23 | 0.58 |
 | Algebra book, about 39 sums a page | 60 | 2,315 | 0.31 | 0.60 |
-| Algebra book, the densest pages | 60 | 1,171 | 0.47 | 1.00 |
+| Another algebra book, the slowest pages | 60 | 1,171 | 0.47 | 1.00 |
 
-- An earlier run of the two algebra files gave 0.42 and 0.57 processor seconds a page. So the densest file is close to
+- An earlier run of the two algebra files gave 0.42 and 0.57 processor seconds a page. So the slowest file is close to
   the goal, not far under it.
-- On a busy computer the densest file takes longer than 0.6 s a page by the clock (1.0 s here).
+- On a busy computer the slowest file takes longer than 0.6 s a page by the clock (1.0 s here).
 - Not timed: a phone, a school laptop, Safari, Firefox.
-- The Utah file already has tags, so nothing is written into it.
+- 43 of the 60 Utah pages already carry tag marks, so the app leaves them alone and writes no formula into that file.
