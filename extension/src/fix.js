@@ -245,7 +245,7 @@ async function readFile(id, name, bytes) {
   void pdf.cleanup();
   if (id !== state.runId) return;
   // The first fixed PDF is written before the results show, so the finish line never says more than the file holds
-  // (a PDF that came with its own reading tags only gets the math in the web copy).
+  // (a PDF that came with its own reading tags may have no safe place for some of the math).
   $("load-label").textContent = "Writing the math into the PDF.";
   await writeFix();
   if (id !== state.runId) return;
@@ -322,7 +322,7 @@ function pageReads() {
     facts: {
       picture: rep ? (rep.pages_picture_only || []).includes(page) : state.picture.includes(page),
       blank: false,
-      tagged: !!rep && (rep.pages_already_tagged || []).includes(page),
+      tagged: !!rep && (rep.pages_written_into_tags || []).some((t) => t.page === page), // one row per page with its own tags
       broken: false,
       drawings: (rep?.pages_with_unread_drawings || []).find((d) => d.page === page)?.drawings || [],
     },
@@ -364,7 +364,8 @@ function render() {
 function draw() {
   const pages = pageReads();
   const a = answers();
-  const now = standing(pages, a, state.report);
+  // words just typed on a page with its own tags: only the writer knows if they fit, so wait for its report
+  const now = standing(pages, a, state.fixing && pages.some((p) => p.facts.tagged) ? null : state.report);
   const x = example(now);
   const m = finishModel(now, pages.length, x, state.fixError);
   $("results-name").textContent = state.name;
@@ -379,7 +380,7 @@ function draw() {
   $("fix-error").hidden = !state.fixError || m.none;
   $("fix-error").textContent = state.fixError || "";
   renderNotes(state.report ? notes(now, m) : []);
-  renderNeeds(orderForReview(state.readings).filter((r) => r.status !== "ok"), a, state.crops, now.tagged, { hear, answer: onAnswer });
+  renderNeeds(orderForReview(state.readings).filter((r) => r.status !== "ok"), a, state.crops, now.tagLeft.flatMap((t) => t.ids), { hear, answer: onAnswer });
   renderMap(pages, a, (n) => jump(`page-${n}-h`));
   renderPages(pages, a, state.crops, (id) => jump(`need-${id}`));
   const hearBtn = $("hear");

@@ -54,8 +54,8 @@ What you see:
 
 What it can't do yet:
 - Scanned pages (pictures of text) have no text to read; it tells you so.
-- PDFs that already carry their own reading tags: it doesn't write over those yet, so for those it gives you the web
-  copy, which has every piece.
+- PDFs that already carry their own reading tags: it keeps those tags and adds the math only where that is safe. The rest
+  goes in the web copy, which has every piece it could read.
 - Password-protected PDFs: open them without the password first.
 - The fixed files have not been tested with screen readers (VoiceOver, JAWS, NVDA) yet.
 

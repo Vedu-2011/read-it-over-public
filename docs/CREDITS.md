@@ -38,9 +38,9 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 | `docs/evidence/worksheets/worst-05.png` | Crop of Statistics in Schools activity em-7 ([source](https://www2.census.gov/programs-surveys/sis/resources/em-7_student.pdf)) | U.S. Census Bureau | Public domain (US government work) | Cropped, boxes drawn | Yes |
 | `docs/evidence/worksheets/worst-07.png`, `worst-09.png` | Crops of NASA Space Math grades 3–5, problems 4 p.50 and 5 p.23 ([4p50](https://science.gsfc.nasa.gov/attic/spacemath.gsfc.nasa.gov/Grade35/4Page50.pdf), [5p23](https://science.gsfc.nasa.gov/attic/spacemath.gsfc.nasa.gov/Grade35/5Page23.pdf)) | NASA | Public domain (US government work) | Cropped, boxes drawn | Yes, credit NASA, no endorsement |
 | `docs/evidence/worksheets/worst-08.png` | Crop of *Open Resources for Community College Algebra*, edition 2 part 1. Original source material, products with readable and accessible math content, and other information freely available at pcc.edu/orcca. | Portland Community College | CC BY 4.0 | Cropped, boxes drawn | Yes, with this credit |
-| `web/app/favicon.ico` | The default Next.js "N" icon from create-next-app | Vercel (Next.js, MIT) | MIT; the logo is Vercel's mark | — | Allowed, but it should be swapped for my own icon |
+| `web/app/favicon.ico` | The same division-sign icon as the extension (`extension/store/icons/128.png`) | Mine | MIT | — | Yes |
 
-**Taken out of this repository and its whole history** (the public copy was built without them in every commit): `docs/evidence/worksheets/worst-06.png` and `worst-10.png` (AMSI, CC BY-NC-ND), `web/public/reel/ma2021g8-p6-e1.png`, `web/public/reel/cant-tell.png` and `web/public/depth/x.webp` (Massachusetts, no changed copies). The worksheet report now prints "No picture" for no-changes-allowed sources (`bench/worksheets_cases.py`).
+**Taken out of this repository and its whole history** (the public copy was built without them in every commit): `docs/evidence/worksheets/worst-06.png` and `worst-10.png` (AMSI, CC BY-NC-ND), `web/public/reel/ma2021g8-p6-e1.png`, `web/public/reel/cant-tell.png` and `web/public/depth/x.webp` (Massachusetts, no changed copies). The two Massachusetts outlines in `web/lib/reel.json` and `web/lib/reel-shapes.json` were deleted on December 23; older commits still hold them. The worksheet report now prints "No picture" for no-changes-allowed sources (`bench/worksheets_cases.py`).
 
 ## Font
 
@@ -66,12 +66,10 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 | `data/SOURCES.csv`, `data/worksheets.csv`, `data/worksheets-files.csv` | Links, sizes, checksums and license notes for the test and worksheet PDFs. The PDFs themselves are not in git: `data/fetch.py` downloads them from the owners. | Mine (MIT). Facts and links only. |
 | `bench/*.jsonl`, `bench/*.json` | Where each expression sits on a page and how it should be read aloud, written by AI labelers and checked by code | Mine (MIT). Short spoken readings, not page copies. |
 | `engine/model/finder.json`, `engine/model/relations.json` and the copies `web/public/engine/model/*.json` | Weights of the two small models I trained (on Massachusetts 2021–2023 pages and made-up pages); numbers only, no page content | Mine (MIT) |
-| `web/lib/*.json` (`reel.json`, `reel-shapes.json`, `q16-shapes.json`, `q16-marks.json`, `how-shapes.json`) | Outlines traced from test marks and their spoken words. `reel-shapes.json` and `reel.json` still hold two Massachusetts entries (`ma2021g8-p6-e1`, `cant-tell`); the home reel no longer shows the first; the home page's "how it works" steps still draw the second. | NYSED terms for New York outlines. The Massachusetts outlines are an open item (see below). |
+| `web/lib/*.json` (`reel.json`, `reel-shapes.json`, `q16-shapes.json`, `q16-marks.json`, `how-shapes.json`) | Outlines traced from New York test marks and their spoken words. The "can't tell" example is New York 2023 grade 4, page 11, question 19. | NYSED terms |
 | `web/data/*.json` | Numbers and words the site shows; one expert's note paraphrased by role, with no name | Mine (MIT) |
 | `docs/evidence/*.json`, `docs/evidence/*/*.json`, `docs/evidence/*.jsonl`, `docs/evidence/*.txt`, `docs/a11y/*.txt` | Outputs of my own test runs | Mine (MIT) |
 
-## Still open (needs a person or a website build)
+## Still open
 
-1. **Home page "can't tell" example** (`web/components/home/HowSteps.tsx`, line 74) draws a π expression traced from the Massachusetts 2021 Grade 8 reference sheet (`cant-tell` in `web/lib/reel-shapes.json`). Swap it for a New York case and retrace it with `web/scripts/trace-marks.py`, then check the home page in a browser. The only New York 2023 "can't tell" case the engine finds is Grade 4 page 11 (`ny2023g4-p11-e1`, a "three sixths" product), so the page copy about π changes too.
-2. **Favicon**: replace the Next.js default with my own icon.
-3. After 1 is done, delete the two Massachusetts entries from `web/lib/reel.json` and `web/lib/reel-shapes.json` and add them to the left-out list.
+Nothing. The home page's "can't tell" example is a New York line and the favicon is my own icon (both changed December 23).

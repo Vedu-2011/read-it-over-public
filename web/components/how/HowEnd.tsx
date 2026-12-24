@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef } from "react";
+import { REPO_URL } from "@/lib/links";
 import { useTone } from "@/lib/motion/useTone";
 
 /** The last screen of /how: one line, one button. */
@@ -20,6 +21,10 @@ export function HowEnd() {
           <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>
+      <p className="how-end-more">
+        <a href="#extension">Or add it to Chrome</a>
+        {REPO_URL && <a href={REPO_URL}>See all the code</a>}
+      </p>
     </section>
   );
 }

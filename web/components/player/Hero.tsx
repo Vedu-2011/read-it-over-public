@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { SplitText } from "gsap/SplitText";
 import { EASE, INTRO_DONE_EVENT, introAllowed, setupGsap } from "@/lib/motion/gsap";
-import { CANT_YET, STAYS, TAGGED_LIMIT } from "./copy";
+import { CANT_YET, STAYS, TAGGED_KEEP } from "./copy";
 import { Preview } from "./Preview";
 import { Steps } from "./Steps";
 
@@ -89,7 +89,7 @@ export function Hero({ onChoose, onSample, onIntent, dragging }: HeroProps) {
         </div>
         <Preview />
         <p className="pl-limits" data-testid="limits">
-          {STAYS} {CANT_YET} {TAGGED_LIMIT}
+          {STAYS} {CANT_YET} {TAGGED_KEEP}
         </p>
       </div>
     </section>

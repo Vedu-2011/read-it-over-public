@@ -1,6 +1,6 @@
 {
   "ref": "origin/next",
-  "sha": "e1b5319",
+  "sha": "31ce5ac",
   "files": [
     "__init__.py",
     "answers.py",
@@ -19,6 +19,7 @@
     "hiding.py",
     "ink.py",
     "labels.py",
+    "lookalikes.py",
     "marking.py",
     "mathml.py",
     "model/finder.json",

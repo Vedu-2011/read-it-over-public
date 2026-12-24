@@ -27,6 +27,8 @@ THIN_MAX = 2.0          # a bar is at most this thick (points)
 BAR_MIN_LENGTH = 3.0    # and at least this long
 GAMMA_RANGE = (0.9, 2.6)  # CalGray / CalRGB gammas real files use; others change how dark a colour looks
 SMALL_PATH_MAX = 120.0  # stroked polylines this small may be root signs
+UPRIGHT_SLOP = 0.5      # a straight piece of a big path whose ends differ this little sideways (points) stands upright
+UPRIGHT_MIN = 4.0       # and is at least this tall (points)
 CAP = 0.70              # digit height in font sizes: a letter's ink box runs from its baseline to here
 COVER_MIN = 1.0         # a shape thinner than this (points) cannot hide a glyph
 FAINT = 0.05            # paint fainter than this cannot be seen (hidden machine-read text uses 0)
@@ -108,6 +110,9 @@ class Line:
     op: OpRef          # the painting operator (f, S, ...)
     start: int         # index of the first path-building operator
     visible: bool
+    # big paths and stroked "path" lines: (x, y0, y1) of each upright straight piece, such as the column rules of a
+    # table drawn as one path or as boxes
+    uprights: tuple[tuple[float, float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -605,13 +610,15 @@ class _Walker:
             self._stroke_cover(flat or path, pen, closed=op in (b"s", b"b", b"b*"))
         kind, thickness = _kind(w, h, stroked, len(points), pen)
         if kind is None:
+            ups = _uprights(flat or path, filled or op in (b"s", b"b", b"b*")) if visible else ()
             self.out.drawn.append(Line(kind="big", bbox=(x0, y0, x1, y1), thickness=pen, points=tuple(points), op=ref,
-                                       start=start, visible=visible))
+                                       start=start, visible=visible, uprights=ups))
             if visible:
                 self._pieces(path, (x0, y0, x1, y1), gs, stroked, pen, ref, start)
             return
+        ups = _uprights(flat or path, filled or op in (b"s", b"b", b"b*")) if kind in ("path", "shape") and visible else ()
         self.out.lines.append(Line(kind=kind, bbox=(x0, y0, x1, y1), thickness=thickness,
-                                   points=tuple(points), op=ref, start=start, visible=visible))
+                                   points=tuple(points), op=ref, start=start, visible=visible, uprights=ups))
 
     def _pieces(self, path, box, gs: _GState, stroked: bool, pen: float, ref: OpRef, start: int) -> None:
         """A big path can still put a small mark next to the math: one short part of it (a stroke through a minus sign
@@ -866,6 +873,17 @@ def _colour_unknown(gs: _GState) -> bool:
     if mode in (1, 5):
         return stroke
     return fill and stroke
+
+
+def _uprights(subpaths, closed: bool) -> tuple[tuple[float, float, float], ...]:
+    """The upright straight pieces of a path, each (x, y0, y1); a filled or closed path also has its closing piece."""
+    out = []
+    for sub in subpaths:
+        pts = list(sub) + ([sub[0]] if closed and len(sub) > 2 else [])
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            if abs(ax - bx) <= UPRIGHT_SLOP and abs(ay - by) >= UPRIGHT_MIN:
+                out.append(((ax + bx) / 2, min(ay, by), max(ay, by)))
+    return tuple(out)
 
 
 def _kind(w: float, h: float, stroked: bool, n_points: int, pen: float) -> tuple[str | None, float]:

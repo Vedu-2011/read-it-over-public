@@ -84,13 +84,13 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} (accessible copy)</title>
+<title>${esc(title)} (web copy)</title>
 <style>body{font:1.15rem/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#15171c;background:#fff}math{font-size:1.2em}h2{margin-top:2.5rem}</style>
 </head>
 <body>
 <main>
 <h1>${esc(title)}</h1>
-<p>Accessible copy made by Read It Over. Math is written as MathML, so screen readers can read each fraction as a fraction. Pictures and layout are not included.</p>
+<p>Web copy made by Read It Over. Math is written as MathML, a format made to hold math. I have not tested it with a screen reader. Pictures and layout are not included.</p>
 ${body.join("\n")}
 </main>
 </body>

@@ -499,6 +499,16 @@ path.ss-m,
 .note-body li + li {
   margin-top: 0.9em;
 }
+.note-body .how-install {
+  max-width: 66ch;
+  margin: 0.9em 0;
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+.how-install li::marker {
+  font-weight: 600;
+  color: var(--persimmon-ink);
+}
 .how-lines {
   margin: 0;
   font-size: clamp(1.35rem, 2.7vw, 3.4rem);
@@ -710,6 +720,29 @@ path.ss-m,
   letter-spacing: -0.02em;
   text-decoration: none;
   transition: transform 250ms var(--ease-out), background-color 250ms var(--ease-out);
+}
+.how-end-more {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: calc(clamp(28px, 6vh, 64px) * -0.6) 0 0;
+  font-size: clamp(1.05rem, 1.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.how-end-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--night);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.how-end-more a:focus-visible {
+  outline: 4px solid var(--night);
+  outline-offset: 3px;
 }
 .how-end-go:hover {
   background: var(--cobalt);

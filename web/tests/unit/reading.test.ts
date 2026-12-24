@@ -58,8 +58,22 @@ describe("standing", () => {
     expect(standing(pages, {}, null)).toMatchObject({ found: 2, read: 1, left: 1, inPdf: 1 });
     expect(standing(pages, { u: "one half" }, null)).toMatchObject({ read: 2, left: 0, inPdf: 2 });
   });
-  it("never says math is in the PDF when the page came with its own tags", () => {
-    const s = standing([read({ readings: [sampleReading()], facts: { ...NO_FACTS, tagged: true } })], {}, null);
+  const tagged = { ...NO_FACTS, tagged: true };
+  it("waits for the writer before it says anything about a page with its own tags", () => {
+    expect(standing([read({ readings: [sampleReading()], facts: tagged })], {}, null)).toMatchObject({ pending: true, allTagged: false, tagged: [1], tagLeft: [] });
+    expect(standing([read({ readings: [sampleReading()] })], {}, null).pending).toBe(false);
+  });
+  it("counts math written into the file's own tags, math those tags already said, and math that was left out", () => {
+    const pages = [
+      read({ readings: [sampleReading({ id: "a" }), sampleReading({ id: "b" })], facts: tagged }),
+      read({ readings: [sampleReading({ id: "c", page: 2 })], facts: tagged }),
+    ];
+    const skip = (id: string, tag_why: string) => ({ id, why: "page_already_tagged", tag_why });
+    expect(standing(pages, {}, { formulas_written: ["a"], formulas_skipped: [skip("b", "already_spoken"), skip("c", "tag_kind_not_known")] }))
+      .toMatchObject({ read: 3, inPdf: 2, spoken: 1, allTagged: false, pending: false, tagLeft: [{ page: 2, pieces: 1, ids: ["c"] }] });
+  });
+  it("never says math is in the PDF when none of it fit into the file's own tags", () => {
+    const s = standing([read({ readings: [sampleReading()], facts: tagged })], {}, { formulas_written: [] });
     expect(s).toMatchObject({ read: 1, inPdf: 0, tagged: [1], allTagged: true });
     // nothing in the PDF for another reason: never blamed on tags
     const broken = standing([read({ readings: [sampleReading()], facts: { ...NO_FACTS, broken: true } })], {}, null);

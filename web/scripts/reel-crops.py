@@ -1,4 +1,4 @@
-# Cuts real expressions out of released, non-frozen state tests (NY 2023, MA 2021) for the home page tiles and the
+# Cuts real expressions out of released, non-frozen state tests (New York 2023) for the home page tiles and the
 # "Can't tell" step. Words come from the engine's own reading (python -m engine read); "stored" is the file's text
 # for the same marks in the order the file stores them.
 # usage (from the ForgeHacks home folder): PYTHONPATH=. .venv/bin/python <site>/web/scripts/reel-crops.py <site>/web /tmp/fh2-reads
@@ -14,13 +14,12 @@ PICKS = [  # doc, reading ids (joined into one crop), label
     ("ny2023g5", ["p10-e4"], "New York 2023, grade 5"),
     ("ny2023g8", ["p9-e4"], "New York 2023, grade 8"),
     ("ny2023g8", ["p33-e1"], "New York 2023, grade 8"),
-    ("ma2021g8", ["p6-e1"], "Massachusetts 2021, grade 8"),
     ("ny2023g8", ["p12-e2"], "New York 2023, grade 8"),
     ("ny2023g5", ["p21-e3"], "New York 2023, grade 5"),
     ("ny2023g6", ["p10-e1"], "New York 2023, grade 6"),
     ("ny2023g8", ["p11-e2"], "New York 2023, grade 8"),
 ]
-CANT = ("ma2021g8", ["p29-e4", "p29-e5"], "Massachusetts 2021, grade 8 reference sheet")
+CANT = ("ny2023g4", ["p11-e1"], "New York 2023, grade 4")
 
 docs = {}
 def doc(name):

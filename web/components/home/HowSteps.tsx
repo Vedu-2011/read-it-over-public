@@ -72,18 +72,19 @@ function StepScene({ step, lit }: { step: number; lit: number }) {
 }
 
 const CANT = shapes["cant-tell"];
-/** The real formula it would not read: volume of a sphere, with a π it does not know yet. */
+/** A real line it would not read on its own: New York left a blank in it, and the blank is not part of any math it knows. */
 function CantTell({ on, silent }: { on: boolean; silent?: boolean }) {
   const [x0, y0, x1, y1] = CANT.box;
   return (
     <figure className="hs-cant" data-on={on} aria-hidden={silent}>
       <svg viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`} aria-hidden="true">
         {CANT.marks.map((m) => <path key={m.i} d={m.d} fillRule="evenodd" />)}
-        <path d={CANT.rest} fillRule="evenodd" className="is-pi" />
+        <path d={CANT.rest} fillRule="evenodd" />
+        <path d={CANT.ask} fillRule="evenodd" className="is-asked" />
       </svg>
       <figcaption>
         <strong>Can&rsquo;t tell</strong>
-        There&rsquo;s a symbol here I don&rsquo;t know yet (the π). So I ask you instead of guessing.
+        There&rsquo;s a blank here with a question mark on it, and I&rsquo;m not sure how to read it. So I ask you instead of guessing.
         <span className="hs-cant-src">{reel.cant.label}</span>
       </figcaption>
     </figure>
@@ -136,7 +137,7 @@ export function HowSteps() {
           ))}
         </ol>
         {/* the sheet slides in late, so its words are here from the start for anyone who is not looking at the screen */}
-        <p className="sr-only">Can&rsquo;t tell: when there&rsquo;s a symbol I don&rsquo;t know yet, like &pi; in this example, I ask you instead of guessing. {reel.cant.label}</p>
+        <p className="sr-only">Can&rsquo;t tell: when I&rsquo;m not sure how to read a mark, like the blank with a question mark in this example, I ask you instead of guessing. {reel.cant.label}</p>
         <CantTell on={cant} silent />
       </div>
       <ol className="hs-stack">

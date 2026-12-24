@@ -143,12 +143,12 @@ test("a worksheet with no math: says so, no fixed PDF to download, try another i
   await page.close();
 });
 
-test("a PDF that came with its own reading tags: the website's words, and the web copy instead of a PDF", async () => {
+test("a PDF whose own reading tags have no safe place for the math: the website's words, and the web copy instead of a PDF", async () => {
   const page = await context.newPage();
   await page.goto(`${ext}/fix.html`);
   await page.locator("#file").setInputFiles(path.join(FIX, "tagged.pdf"));
   await expect(page.getByRole("heading", { name: "Every piece of math I found reads out loud in the web copy." })).toBeVisible({ timeout: 150_000 });
-  await expect(page.getByTestId("note-tagged")).toHaveText(/came with its own reading tags, and I don't write over those yet/);
+  await expect(page.getByTestId("note-tagged")).toHaveText(/came with its own reading tags, and I found no safe place in them for the math/);
   await expect(page.getByTestId("download-pdf")).toBeHidden();
   const web = page.getByTestId("download-web");
   await expect(web).toHaveText("Download the web copy");

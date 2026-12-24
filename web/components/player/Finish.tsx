@@ -1,7 +1,7 @@
 "use client";
 import { Fragment } from "react";
 import type { FractionStyle } from "@/lib/types";
-import { STAYS, TAGGED_FILE, taggedPages } from "./copy";
+import { spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
 import type { Example, Part } from "./script";
@@ -76,12 +76,6 @@ export function splitSay(say: string): [string, string] {
   return at < 0 ? [say, ""] : [say.slice(0, at + 1), say.slice(at + 2)];
 }
 
-/** Why a PDF with its own reading tags gets the web copy only. */
-function taggedWords(s: Standing): string {
-  const web = s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`;
-  return `${TAGGED_FILE} ${web}`;
-}
-
 /** A piece of math this short ("2 2", "four fourths") never breaks across two lines; a longer one may, so it fits a phone. */
 const MARK_WHOLE_CHARS = 18;
 /** a "?" or "." right after the math stays on the math's line instead of standing alone on the next */
@@ -106,19 +100,19 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
 /** The plain count, one line before and after, the two downloads, and every page I could not fix, said plainly. */
 export function Finish(p: FinishProps) {
   const s = p.now;
-  // Nothing could go into the PDF (most often: it came with its own reading tags). Then the words live in the web copy only.
+  // Nothing could go into the PDF (for one: its own reading tags had no safe place for it). Then the words live in the web copy only.
   const webOnly = s.read > 0 && s.inPdf === 0;
   const none = !p.reading && s.found === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
   const check = p.reading ? [] : pagesToCheck(s);
-  const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
+  const say = p.reading ? "I'm still reading this file." : s.pending && !p.fixError ? "I'm writing the math into your PDF." : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
   const [lead, rest] = splitSay(say);
   // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
   const showLeft = s.left > 0 || check.length === 0;
   const x = p.reading ? null : p.example;
-  const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
-  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagged.length) > 0 || someWebOnly;
+  const inWebOnly = !!x && (noPdf || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
+  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
@@ -154,7 +148,7 @@ export function Finish(p: FinishProps) {
         </div>
         {s.allTagged && !p.reading && (
           <p className="pl-band-note" data-testid="note-tagged">
-            {taggedWords(s)}
+            {taggedWords(s.read, s.left)}
           </p>
         )}
         {x && (
@@ -218,11 +212,12 @@ export function Finish(p: FinishProps) {
               {s.inPdf} of the {s.read} pieces are in the fixed PDF. The web copy has all {s.read}.
             </li>
           )}
-          {!s.allTagged && s.tagged.length > 0 && (
-            <li data-testid="note-tagged">
-              {taggedPages(pageList(s.tagged), s.tagged.length === 1)}
+          {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.read)}</li>}
+          {!s.allTagged && s.tagLeft.map((t) => (
+            <li key={`tag-${t.page}`} data-testid="note-tagged">
+              {taggedPage(t.page, t.pieces)}
             </li>
-          )}
+          ))}
           {s.picture.length > 0 && (
             <li data-testid="note-picture">
               {pageList(s.picture)} {s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read {them(s.picture.length)}. Check {them(s.picture.length)} by hand.

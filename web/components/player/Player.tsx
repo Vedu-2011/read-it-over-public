@@ -1056,7 +1056,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       items={unsure}
       answers={answers}
       crops={crops}
-      taggedPages={stands.tagged}
+      webOnlyIds={stands.tagLeft.flatMap((t) => t.ids)}
       onHear={say}
       onAnswer={onAnswer}
     />

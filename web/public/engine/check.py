@@ -487,9 +487,24 @@ def _check_shapes(page: PageContent, used_lines: set[int], bbox: Box) -> list[tu
         around = b.x0 <= bbox.x0 and b.x1 >= bbox.x1 and b.y0 <= bbox.y0 + 1 and b.y1 >= bbox.y1 - 1
         if around or b.y1 - b.y0 > 4 * size or b.w > 8 * size:
             continue                                          # a box drawn around it, or a border or a graph
-        if b.x1 >= bbox.x0 - reach and b.x0 <= bbox.x1 + reach and bbox.y0 - 0.5 <= b.cy <= bbox.y1 + 0.5:
+        beside = b.x1 >= bbox.x0 - reach and b.x0 <= bbox.x1 + reach and bbox.y0 - 0.5 <= b.cy <= bbox.y1 + 0.5
+        raised = b.x0 >= bbox.x0 and b.x1 <= bbox.x1 and bbox.y1 < b.cy <= bbox.y1 + 0.5 * reach and b.y0 < bbox.y1       # room for a power
+        if beside or raised or _between(page, b, bbox):
             out.append(("unknown_symbol", f"{name} is drawn in or beside the expression and cannot be read"))
     return out
+
+
+def _between(page: PageContent, b: Box, bbox: Box) -> bool:
+    """A small drawn sign with the math on one side and a number or letter on the other: "5 (circle) 3 = 8"."""
+    if not bbox.y0 - 0.5 <= b.cy <= bbox.y1 + 0.5:
+        return False
+    left = b.x1 <= bbox.x0
+    for g in page.marks_near(bbox.y0 - 2, bbox.y1 + 2):
+        o, em = vbox(g), g.size
+        if (g.ch or "").isalnum() and o.y0 < b.cy < o.y1 and max(b.w, b.y1 - b.y0) <= 1.6 * em and \
+                (0 <= bbox.x0 - b.x1 <= em and 0 <= b.x0 - o.x1 <= em if left else 0 <= b.x0 - bbox.x1 <= em and 0 <= o.x0 - b.x1 <= em):
+            return True
+    return False
 
 
 def _root_bars(page: PageContent, tree: dict) -> set[int]:

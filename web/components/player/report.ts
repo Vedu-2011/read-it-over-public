@@ -7,6 +7,8 @@ export interface FullReport extends FixReport {
   pages_picture_only?: number[];
   /** formulas = the ids of the readings that could not be tagged */
   pages_not_fixed?: { page: number; formulas: string[]; why?: string }[];
+  /** one row for each page that came with its own tags: how many pieces went in, were already spoken, or were left out */
+  pages_written_into_tags?: { page: number; written: number; already_spoken: number; left: number }[];
   pages_with_unread_drawings?: { page: number; drawings: { bbox: Rect; kind: string; marks?: number }[] }[];
 }
 
@@ -32,12 +34,18 @@ export interface Standing {
   /** readings with words: the engine was sure, or the teacher answered */
   read: number;
   left: number;
-  /** of `read`, how many are in the fixed PDF (the report's own count once the PDF is written) */
+  /** of `read`, how many are in the fixed PDF: written by the engine, or already said by the file's own tags */
   inPdf: number;
+  /** of `inPdf`, how many the file's own tags already said, so the engine left them as they were */
+  spoken: number;
+  /** the PDF is not written yet and some of its math sits in tags that came with the file: only the writer knows if it fits */
+  pending: boolean;
   /** nothing went into the PDF, and the only reason is tags that came with the file */
   allTagged: boolean;
-  /** pages with math whose tags came with the file: the engine never writes over them */
+  /** pages with math whose tags came with the file: I never claim what those said before */
   tagged: number[];
+  /** pages with their own tags where the engine left math out, how many pieces, and which ones */
+  tagLeft: { page: number; pieces: number; ids: string[] }[];
   picture: number[];
   failed: number[];
   drawings: { page: number; kinds: string[] }[];
@@ -46,26 +54,33 @@ export interface Standing {
 }
 
 export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null): Standing {
-  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, allTagged: false, tagged: [], picture: [], failed: [], drawings: [], notFixed: [] };
-  let readOnTagged = 0;
+  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], notFixed: [] };
+  const written = new Set(report?.formulas_written ?? []);
+  const skipped = report?.formulas_skipped ?? [];
+  const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
   pages.forEach((p, i) => {
     if (!p) return;
     const page = i + 1;
-    const read = p.readings.filter((r) => r.status === "ok" || answers[r.id]).length;
+    const read = p.readings.filter((r) => r.status === "ok" || answers[r.id]);
     s.found += p.readings.length;
-    s.read += read;
+    s.read += read.length;
     if (p.failed) s.failed.push(page);
     if (p.facts.picture) s.picture.push(page);
     if (p.facts.tagged && p.readings.length) s.tagged.push(page);
-    if (p.facts.tagged) readOnTagged += read;
-    if (!p.facts.tagged && !p.facts.broken) s.inPdf += read;
+    if (!p.facts.broken) s.inPdf += read.length; // until the PDF is written; then the report's own count, below
+    if (p.facts.tagged && !p.facts.broken && !report && read.length) s.pending = true;
+    if (p.facts.tagged && !p.facts.broken && report) {
+      s.spoken += read.filter((r) => spoken.has(r.id)).length;
+      const ids = read.filter((r) => !written.has(r.id) && !spoken.has(r.id)).map((r) => r.id);
+      if (ids.length) s.tagLeft.push({ page, pieces: ids.length, ids });
+    }
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
   });
   s.left = s.found - s.read;
-  if (report?.formulas_written) s.inPdf = report.formulas_written.length;
-  s.allTagged = s.read > 0 && s.inPdf === 0 && readOnTagged === s.read;
+  if (report?.formulas_written) s.inPdf = report.formulas_written.length + s.spoken;
+  s.allTagged = s.read > 0 && s.inPdf === 0 && s.tagLeft.reduce((n, t) => n + t.pieces, 0) === s.read;
   s.notFixed = (report?.pages_not_fixed ?? [])
-    .filter((n) => !s.tagged.includes(n.page) && n.formulas.length > 0)
+    .filter((n) => n.formulas.length > 0)
     .map((n) => ({ page: n.page, pieces: n.formulas.length }));
   return s;
 }

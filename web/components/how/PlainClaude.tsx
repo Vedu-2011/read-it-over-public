@@ -5,6 +5,7 @@ import { More } from "./More";
    (engine.dev.plain_ai, one run, practice pages only) through data/evidence-numbers.json, which a unit test checks. */
 
 const N = numbers.plainClaude;
+const FIRST = numbers.firstLook;
 const KEYED_TOTAL = N.total;
 const KEYED = [
   { who: "Claude (an AI model), from a picture of the page", n: N.picture, note: "Its two misses are labels the publisher worded oddly (“A equals I w”), so it really got all 108." },
@@ -36,7 +37,8 @@ export function PlainClaude() {
       </ul>
       <div className="how-foot">
       <p className="how-quiet">
-        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favour my app.{" "}
+        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favour my app.
+        On {FIRST.files} worksheets it had never seen, it found only {FIRST.found} of {FIRST.of} (<a href="#first-look">how that went</a>).{" "}
         <span data-testid="final-slot">The final test, on files I have not opened, is not run yet. I run it once, at the end.</span>
       </p>
 

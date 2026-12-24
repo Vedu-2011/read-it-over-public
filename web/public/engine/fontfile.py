@@ -209,6 +209,7 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
     except Exception:                  # a broken font file says nothing: with no text map either, nothing vouches for it
         return frozenset() if mapped else frozenset(chars)
     by_char = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))]
+    windows = [m for key, m in maps.items() if key in ((3, 1), (3, 10))]
     out = set()
     for code, ch in chars.items():
         if len(ch) != 1:
@@ -221,8 +222,10 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
                 at = code if symbolic else ch.encode("mac_roman")[0]
             except UnicodeEncodeError:
                 at = -1
-            if at >= 0 and (at < 127 or not by_char):
-                found.add(_drawing(maps[1, 0], at))
+            mac = _drawing(maps[1, 0], at) if at >= 0 and (at < 127 or not by_char) else 0
+            unicode = {_drawing(m, ord(ch)) for m in windows} - {0}
+            if not _mac_left_empty(tables, mac, found, unicode, symbolic):
+                found.add(mac)
         found.discard(0)
         name = GLYPH_NAMES.get(names.get(min(found), "")) if found else None
         if len(found) > 1 or (name is not None and not same(name, ch)):
@@ -233,6 +236,30 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
         elif name is None and not by_char and not mapped and min(found) != code - WINDOWS_ORDER:
             out.add(code)
     return frozenset(out)
+
+
+def _mac_left_empty(tables: dict[bytes, bytes], mac: int, found: set[int], unicode: set[int], symbolic: bool) -> bool:
+    """Word keeps the Macintosh table of a font it cuts down, but empties the drawings it leads to (Cambria Math's "(" and
+    "=" lead to nothing there). A plain-text font with a Windows Unicode table is drawn through that table (PDF 9.6.6.4;
+    PDFium and Apple's PDFKit both do), so an empty Macintosh drawing beside the one painted drawing that table gives is
+    not a second drawing. unicode: the drawings the (3,1) or (3,10) table gives. Without such a table (only a (3,0)
+    symbol table, say) the viewer draws through the Macintosh table, so its empty drawing is what shows."""
+    if symbolic or not mac or len(unicode) != 1 or found - {0} != unicode or mac in found:
+        return False
+    return _paints(tables, mac) is False and _paints(tables, next(iter(found - {0}))) is True
+
+
+def _paints(tables: dict[bytes, bytes], number: int) -> bool | None:
+    """True when the font file has an outline for the drawing, False when it is empty, None when the file cannot say."""
+    head, loca, glyf = tables.get(b"head", b""), tables.get(b"loca", b""), tables.get(b"glyf")
+    if len(head) < 54 or glyf is None:
+        return None
+    wide = int.from_bytes(head[50:52], "big", signed=True)
+    step = 4 if wide else 2
+    if len(loca) < step * (number + 2):
+        return None
+    start, end = (int.from_bytes(loca[step * (number + k):step * (number + k + 1)], "big") * (1 if wide else 2) for k in (0, 1))
+    return None if end > len(glyf) else end > start
 
 
 def by_number(font_obj, chars: dict[int, str], direct: bool, same) -> frozenset[int]:

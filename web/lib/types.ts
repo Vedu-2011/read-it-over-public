@@ -38,6 +38,7 @@ export interface Reading {
 export interface FixReport {
   version?: string;
   formulas_written?: string[];
-  formulas_skipped?: { id: string; why: string }[];
+  /** tag_why: on a page with its own tags, why a piece was left out ("already_spoken" = the file already had words for it) */
+  formulas_skipped?: { id: string; why: string; tag_why?: string }[];
   pages_already_tagged?: number[];
 }

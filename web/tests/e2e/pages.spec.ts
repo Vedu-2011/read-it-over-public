@@ -508,7 +508,7 @@ async function hookReader(page: Page, ...swaps: [find: string, put: string][]) {
 }
 const PAGE_RESULT = "return { ...JSON.parse(out), page: msg.page, engineSha };";
 
-test("a file with its own reading tags: I never claim what it said, and the web copy leads (SAMPLE: every page tagged)", async ({ page }) => {
+test("a file whose own reading tags have no room for the math: I never claim what it said, and the web copy leads (SAMPLE: every page tagged)", async ({ page }) => {
   // the reader and the writer both say every page has its own tags, the way they do for a real tagged file
   await hookReader(
     page,
@@ -521,7 +521,7 @@ test("a file with its own reading tags: I never claim what it said, and the web 
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
   await written; // the finish must stay the same once the writer has reported
   await page.waitForTimeout(500);
-  await expect(page.locator("main")).toContainText("This PDF came with its own reading tags, so the math goes in a web copy, not in the PDF."); // said at Check, not only at the end
+  await expect(page.locator("main")).toContainText("This PDF came with its own reading tags, and I found no safe place in them for the math, so it goes in a web copy."); // said at Check, not only at the end
   await expect(page.getByTestId("note-tagged")).toBeVisible();
   await expect(page.getByTestId("pair")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);

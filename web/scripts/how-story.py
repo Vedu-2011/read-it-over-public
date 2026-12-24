@@ -141,10 +141,10 @@ def story() -> dict:
 
 
 def _no_swap(token: bytes) -> str:
-    """engine/fonts.py _utf16 without the fix: what any reader that trusts the file gets."""
+    """engine/fonts.py _styled without the fix: what any reader that trusts the file gets."""
     raw = bytes.fromhex(re.sub(rb"\s", b"", token).decode("ascii"))
     try:
-        return fonts._plain_letter(raw.decode("utf-16-be"))
+        return raw.decode("utf-16-be")
     except UnicodeDecodeError:
         return ""
 
@@ -163,16 +163,16 @@ def _pdfium_empty(data: bytes, changed: list) -> int:
 
 
 def letters() -> dict:
-    fixed_fn = fonts._utf16
+    fixed_fn = fonts._styled
     per_file, total, pages, pi, pdfium_empty = [], 0, 0, 0, 0
     for name in NY_2023:
         data = (DATA / f"{name}.pdf").read_bytes()
         after = read_pages(data)
-        fonts._utf16 = _no_swap
+        fonts._styled = _no_swap
         try:
             before = read_pages(data)
         finally:
-            fonts._utf16 = fixed_fn
+            fonts._styled = fixed_fn
         changed = [(pa.page, ga) for pa, pb in zip(after, before) for ga, gb in zip(pa.glyphs, pb.glyphs) if ga.ch != gb.ch]
         pi += sum(ga.ch == "\u03c0" for _, ga in changed)
         pdfium_empty += _pdfium_empty(data, changed)
@@ -180,6 +180,8 @@ def letters() -> dict:
         per_file.append({"doc": name, "letters": len(changed), "pages": n_pages})
         total += len(changed)
         pages += n_pages
+    if not total:   # the engine moved the place the fix lives in: never write "0 letters" onto the site
+        raise SystemExit("how-story.py: turning the swapped-halves fix off changed nothing; fonts._styled is not the place any more")
 
     data = (DATA / f"{LETTER_DOC}.pdf").read_bytes()
     after = read_pages(data, [LETTER_PAGE])[0]

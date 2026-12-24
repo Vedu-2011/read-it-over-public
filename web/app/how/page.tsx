@@ -12,6 +12,7 @@ import { Band } from "@/components/how/Band";
 import { Note, Notes } from "@/components/how/Notes";
 import { FixedSheet } from "@/components/home/FixedSheet";
 import { HowEnd } from "@/components/how/HowEnd";
+import { EXTENSION_ZIP, REPO_URL } from "@/lib/links";
 import numbers from "@/data/evidence-numbers.json";
 import "./how.css";
 
@@ -27,11 +28,12 @@ const CHECKS = [
 ];
 
 const { common: COMMON, rulesOrModel: RM } = numbers;
+const { practice: PRACTICE, firstLook: FIRST, tagged: TAGGED } = numbers;
 const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
 
 const LIMITS = [
   { short: "Scanned pages.", rest: "If a page is a picture, there are no marks to read, and it says so." },
-  { short: "Pages that already have tags.", rest: "They are left alone, so it won’t undo work someone already did." },
+  { short: "Some math on tagged pages.", rest: `If a page already has reading tags, it keeps them and adds the math where it can show that’s safe. On my practice worksheets that was ${TAGGED.written} of ${TAGGED.of} pieces. Whatever else it could read goes in a web copy.` },
   { short: "Graphs, pictures and charts.", rest: "It reads math expressions, not images." },
   {
     short: "No screen reader tried yet.",
@@ -103,6 +105,20 @@ export default function HowPage() {
       </Band>
 
       <Notes>
+        <Note id="extension" title="Use it in Chrome" short="Three steps">
+          <p>
+            The same tool as a Chrome extension. Right-click a link to a worksheet PDF and pick &ldquo;Fix and hear this PDF&rdquo;, or press its button and choose
+            a file. It works on a computer in Chrome, Edge or Brave. It is not in the Chrome Web Store, so you add it by hand:
+          </p>
+          <ol className="how-install">
+            <li><a href={EXTENSION_ZIP} download data-testid="extension-zip">Download the extension</a> (a 10 MB zip file) and unzip it. You get one folder, &ldquo;read-it-over&rdquo;. Keep it where it is.</li>
+            <li>Type <b>chrome://extensions</b> in the address bar and turn on <b>Developer mode</b>, at the top right.</li>
+            <li>Press <b>Load unpacked</b> and pick the &ldquo;read-it-over&rdquo; folder.</li>
+          </ol>
+          <p>Everything runs on your computer. Your PDF is never uploaded.</p>
+          {REPO_URL && <p><a href={REPO_URL} data-testid="repo-link">See all the code</a></p>}
+        </Note>
+
         <Note id="limits" title="What it can’t do yet" short="Five things">
           <ul className="how-lines">
             {LIMITS.map((l) => <li key={l.short}>{l.short} <span>{l.rest}</span></li>)}
@@ -117,6 +133,21 @@ export default function HowPage() {
           <p>
             These are the detector&rsquo;s own counts. An AI agent also looked at 10 page crops from each file, to check that each one
             really shows that kind of math. That is not a measure of everything it might miss, and it is not a test with a screen reader.
+          </p>
+        </Note>
+
+        <Note id="first-look" title="How does it do on new worksheets?" short={`${FIRST.found} of ${FIRST.of} found`}>
+          <p>
+            Worse than on the ones I practiced on. I ran it once on {FIRST.files} free worksheets it had never seen ({FIRST.pages} pages, {FIRST.of} pieces
+            of math). It found {FIRST.found} ({percent(FIRST.found, FIRST.of)}), read {FIRST.right} of them right ({percent(FIRST.right, FIRST.of)}), and said &ldquo;Can&rsquo;t tell&rdquo; on {FIRST.cantTell}. Most of what it missed was in worksheets made in Word.
+          </p>
+          <p>
+            On my {PRACTICE.files} practice worksheets it found {PRACTICE.found} of {PRACTICE.of} ({percent(PRACTICE.found, PRACTICE.of)}) and read {PRACTICE.right} right ({percent(PRACTICE.right, PRACTICE.of)}). I fixed its mistakes on those pages, so that
+            number is too kind. The new-worksheet number is the safer guess for yours.
+          </p>
+          <p>
+            AI wrote the answers for both sets by looking at pictures of the pages. Other wording for the same math counts as right. I have since used the new
+            worksheets to fix mistakes too, so I can&rsquo;t run this first look again.
           </p>
         </Note>
 
@@ -154,18 +185,24 @@ export default function HowPage() {
               <a href="https://www.nysedregents.org/ei/ei-math.html">nysedregents.org/ei/ei-math.html</a>; accessed 22 December 2026.
             </li>
             <li>
-              Massachusetts&rsquo; released 2022 Grade 3 MCAS math test, whose math carries the state&rsquo;s own spoken labels, such as
+              Massachusetts&rsquo; <a href="https://www.doe.mass.edu/mcas/2022/release/gr3-math.pdf">released 2022 Grade 3 MCAS math test</a>, whose math carries the state&rsquo;s own spoken labels, such as
               &ldquo;seven over four&rdquo; and &ldquo;48 divided by 6 equals n&rdquo;.
             </li>
             <li>
-              Bell, E. &amp; Silverman, A. (2019). A survey of blind and low-vision youth, <i>Journal of Blindness Innovation and
-              Research</i>, 9(1). About 85% of the 49 students said they got materials late, or couldn&rsquo;t use what was on the board, at
+              Bell, E. &amp; Silverman, A. (2019).{" "}
+              <a href="https://nfb.org/images/nfb/publications/jbir/jbir19/jbir090101.html">Access to Math and Science Content for Youth Who Are Blind or Visually Impaired</a>,{" "}
+              <i>Journal of Blindness Innovation and Research</i>, 9(1). About 85% of the 49 students said they got materials late, or couldn&rsquo;t use what was on the board, at
               least some of the time.
             </li>
-            <li>Diane Brauner, Perkins School for the Blind, &ldquo;Accessibility of common math worksheet formats&rdquo;: JAWS reading 5/12 as &ldquo;512&rdquo;.</li>
             <li>
-              U.S. Department of Justice web accessibility rule for state and local governments, 91 FR 20902 (Federal Register document
-              2026-07663): public schools must meet WCAG 2.1 AA by April 2027 or April 2028, depending on size.
+              Diane Brauner, Perkins School for the Blind,{" "}
+              <a href="https://www.perkins.org/resource/accessibility-of-common-math-worksheet-formats/">Accessibility of common math worksheet formats</a>: the
+              screen reader JAWS read five twelfths as &ldquo;512&rdquo; in a PDF.
+            </li>
+            <li>
+              U.S. Department of Justice,{" "}
+              <a href="https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web">web accessibility rule for state and local governments</a>,
+              91 FR 20902 (Federal Register document 2026-07663): public schools must meet WCAG 2.1 AA by April 2027 or April 2028, depending on size.
             </li>
           </ul>
         </Note>

@@ -28,14 +28,14 @@ function Words({ text }: { text: string }) {
 }
 
 const never = () => () => {};
-/** Two first screens to choose between: / is the headline alone, /?first=b adds one sentence and one button. */
-const asksForB = () => new URLSearchParams(window.location.search).get("first") === "b";
+/** The first screen has one sentence and one button under the headline. /?first=a is the other version: the headline alone. */
+const notAskedForA = () => new URLSearchParams(window.location.search).get("first") !== "a";
 
-/** First screen: the headline and nothing else. The clay 4/4 inside the line is the one button. */
+/** First screen: the headline (the clay 4/4 inside the line plays it), what the app does, and a way to hear a fixed worksheet. */
 export function Hero() {
   const [phase, setPhase] = useState<Phase>("idle");
   const stopRef = useRef<(() => void) | null>(null);
-  const more = useSyncExternalStore(never, asksForB, () => false);
+  const more = useSyncExternalStore(never, notAskedForA, () => true);
 
   useEffect(() => () => stopRef.current?.(), []);
   // the load intro (words rise out of a blur, then the warm tile opens inside the line) is plain CSS: see "intro" in home.css

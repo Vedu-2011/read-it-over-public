@@ -3,7 +3,7 @@
 import { whyText } from "./site/readings.js";
 import { pageList } from "./site/reading.js";
 import { drawingNote, markLabel, MAP_KEY, pageMarks, pagesToCheck, statement, them } from "./finish-words.js";
-import { allTaggedNote, offerWebCopy, someTaggedNote, TAGGED_ANSWER_NOTE } from "./tagged.js";
+import { spokenBefore, taggedPage, taggedWords, TAGGED_NEED } from "./tagged.js";
 
 const $ = (id) => document.getElementById(id);
 const MARK_WHOLE_CHARS = 18; // a piece of math this short never breaks across two lines
@@ -29,9 +29,9 @@ export function finishModel(s, count, example, fixError) {
   const none = s.found === 0;
   const noPdf = webOnly || !!fixError;
   const check = pagesToCheck(s);
-  const say = statement(s.found, s.left, count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
+  const say = s.pending && !fixError ? "I'm writing the math into your PDF." : statement(s.found, s.left, count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
   const showLeft = s.left > 0 || check.length === 0;
-  const inWebOnly = !!example && (noPdf || s.tagged.includes(example.page) || s.notFixed.some((n) => n.page === example.page));
+  const inWebOnly = !!example && (noPdf || s.tagLeft.some((n) => n.page === example.page) || s.notFixed.some((n) => n.page === example.page));
   return { webOnly, none, noPdf, check, say, showLeft, inWebOnly };
 }
 
@@ -74,9 +74,10 @@ export function renderPair(example, inWebOnly) {
 export function notes(s, m) {
   const out = [];
   const someWebOnly = !m.noPdf && s.inPdf > 0 && s.inPdf < s.read;
-  if (s.allTagged) out.push(["note-tagged", allTaggedNote(s.read, s.left)]);
+  if (s.allTagged) out.push(["note-tagged", taggedWords(s.read, s.left)]);
   if (someWebOnly) out.push(["note-partly", `${s.inPdf} of the ${s.read} pieces are in the fixed PDF. The web copy has all ${s.read}.`]);
-  if (!s.allTagged && s.tagged.length) out.push(["note-tagged", someTaggedNote(pageList(s.tagged), s.tagged.length)]);
+  if (s.spoken) out.push(["note-spoken", spokenBefore(s.spoken, s.spoken === s.read)]);
+  if (!s.allTagged) for (const t of s.tagLeft) out.push(["note-tagged", taggedPage(t.page, t.pieces)]);
   if (s.picture.length) {
     out.push(["note-picture", `${pageList(s.picture)} ${s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read ${them(s.picture.length)}. A person needs to check ${s.picture.length === 1 ? "that page" : "those pages"}.`]);
   }
@@ -98,10 +99,10 @@ export function renderDownloads(m, { fixReady, writing, busy }) {
   const pdf = $("download");
   const web = $("webcopy");
   const wait = $("fix-wait");
-  const webMain = m.noPdf && !m.none && offerWebCopy();
+  const webMain = m.noPdf && !m.none;
   pdf.hidden = m.none || m.noPdf;
   pdf.disabled = !fixReady || busy;
-  web.hidden = m.none || (m.noPdf && !offerWebCopy());
+  web.hidden = m.none;
   web.textContent = webMain ? "Download the web copy" : "Web copy";
   web.className = webMain ? "pl-btn pl-btn-big" : "pl-btn-quiet pl-btn-big";
   web.disabled = busy;
@@ -113,14 +114,14 @@ export function renderDownloads(m, { fixReady, writing, busy }) {
 
 // ---------- "Can't tell" cards (Needs.tsx) ----------
 
-export function renderNeeds(items, answers, crops, taggedPages, on) {
+export function renderNeeds(items, answers, crops, webOnlyIds, on) {
   const wrap = $("unsure-wrap");
   wrap.hidden = items.length === 0;
   if (!items.length) return $("unsure").replaceChildren();
   const left = items.filter((r) => !answers[r.id]).length;
   $("unsure-h").textContent = left ? `${left} ${left === 1 ? "piece needs" : "pieces need"} you` : "All checked by you";
   $("unsure-sub").textContent = left ? `I couldn't be sure how ${items.length === 1 ? "this one is" : "these are"} said, so I won't guess on my own.` : "Said the way you chose.";
-  $("unsure").replaceChildren(...items.map((r) => needCard(r, answers[r.id], crops[r.id], taggedPages.includes(r.page), on)));
+  $("unsure").replaceChildren(...items.map((r) => needCard(r, answers[r.id], crops[r.id], webOnlyIds.includes(r.id), on)));
 }
 
 function cropBox(r, crop) {
@@ -135,7 +136,7 @@ function needCard(r, answer, crop, webOnly, on) {
   if (answer) {
     card.append(
       el("p", { className: "pl-need-words" }, el("span", { textContent: "It will say:" }), " ", el("strong", { textContent: answer })),
-      webOnly ? el("p", { className: "pl-need-why", textContent: TAGGED_ANSWER_NOTE }) : null,
+      webOnly ? el("p", { className: "pl-need-why", textContent: TAGGED_NEED }) : null,
       el("div", { className: "pl-need-actions" },
         el("button", { type: "button", className: "pl-btn-quiet", textContent: "Hear it", dataset: { testid: "hear-answer" }, onclick: () => on.hear(answer) }),
         el("button", { type: "button", className: "pl-btn-quiet", textContent: "Change", onclick: () => answerWith(null) })),

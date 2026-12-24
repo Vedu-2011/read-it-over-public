@@ -109,7 +109,7 @@ export interface PageFacts {
   picture: boolean;
   /** nothing on it at all */
   blank: boolean;
-  /** someone already put reading tags on it; the engine never rewrites those */
+  /** someone already put reading tags on it; the engine keeps those and adds the math where that is safe */
   tagged: boolean;
   /** its drawing commands are damaged, so the engine leaves it alone */
   broken: boolean;

@@ -1,6 +1,6 @@
 # Read It Over
 
-Read It Over finds the math in a worksheet PDF and writes it into the file as words a screen reader can say.
+Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
 It runs on your computer or in your browser. The PDF is never uploaded.
 
 **Live site:** LIVE_URL_HERE
@@ -15,7 +15,7 @@ listen, then press **Download the fixed PDF** at the end. To see the tags withou
 
 ## What it does
 On page 9 of the PDF of the New York 2023 grade 3 released math test (printed page 8), question 16 asks "Which fraction is equivalent to
-4/4?". The original file only stores "4", "4" after the question mark. After the fix, the fraction is a
+4/4?". In the original file, the text, in the order it's stored, gives "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
 choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.
 
@@ -104,7 +104,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (1,263 pass with the PDFs below, 1 known edge case is marked xfail). The 11, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (1,268 pass with the PDFs below, 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -131,8 +131,13 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
-The last row is 4 readings. An AI agent looked at all 4 on the page: my app says where the root ends and the label does not, so the
+The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
 readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
+
+**First look at worksheets it had never seen (`python -m bench.dev4_report`, run once on December 23; `docs/evidence/DEV4-FIRST-LOOK.md`).**
+293 expressions on 40 pages of 12 other free worksheets, also AI labels. It found 154 (53%, range 26% to 80%), read 110 right (38%, range
+16% to 60%), said "can't tell" on 43 and gave 1 wrong reading as ok. That is much lower than the practice score, and closer to what a new
+worksheet will get. PDFs made in Word did worst. I have since used these pages to fix mistakes, so they are practice now too.
 
 A separate finder, trained the same way but with every 2023 test held out (it is not the one the app ships), marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
@@ -175,8 +180,9 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - "Can't tell" is also the answer when the words beside the math are part of it ("20 divided by 4 = 5", "5 feet 6 inches =
   66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
-- Pages that already have tags are left alone, so already-tagged files (like the MA 2022 test) get no
-  formulas yet.
+- Pages that already have reading tags keep them, and the math goes in only where the engine can show it is safe. On my practice
+  worksheets that was 101 of the 144 pieces on such pages (`docs/evidence/TAGGED-PAGES.md`). The report says why each other piece was
+  left out, and the site puts it in a web copy.
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.

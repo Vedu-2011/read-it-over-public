@@ -4,7 +4,7 @@
   z-index: 2;
 }
 
-/* ---------- 1. First screen: the headline and nothing else ---------- */
+/* ---------- 1. First screen: the headline, one sentence, one button ---------- */
 .hero {
   position: relative;
   min-height: 100svh;
@@ -256,7 +256,7 @@
   letter-spacing: -0.02em;
   min-height: 1.5em;
 }
-/* /?first=b only. It hangs at the bottom like the caption, so the headline stays exactly where it is without it. */
+/* The sentence and the button (not on /?first=a). They hang at the bottom like the caption. */
 .hero-more {
   position: absolute;
   z-index: 1; /* over the empty caption, which would take the press */
@@ -312,6 +312,11 @@ html:has(.hero-more) body::after {
   }
 }
 @media (max-width: 767px) {
+  /* the headline moves up so the sentence has air above it */
+  .hero:has(.hero-more) {
+    padding-top: 76px;
+    padding-bottom: 206px;
+  }
   .hero-more {
     flex-direction: column;
     align-items: stretch;
@@ -1298,7 +1303,7 @@ html:has(.hero-more) body::after {
 .hs-pin .hs-cant svg {
   width: min(54vw, 100vh);
 }
-.hs-cant .is-pi {
+.hs-cant .is-asked {
   fill: var(--persimmon);
 }
 .hs-cant figcaption {

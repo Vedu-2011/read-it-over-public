@@ -9,15 +9,15 @@ export interface NeedsProps {
   items: Reading[];
   answers: Record<string, string>;
   crops: Record<string, Crop>;
-  /** pages that came with someone else's tags: words typed there can only go in the web copy */
-  taggedPages: number[];
+  /** answered pieces the engine found no safe place for in the page's own tags: those words are in the web copy only */
+  webOnlyIds: string[];
   onHear: (text: string) => void;
   /** `guess` = my own guess was taken as it is, so it still follows the fraction setting */
   onAnswer: (id: string, text: string | null, guess?: boolean) => void;
 }
 
 /** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
-export function Needs({ items, answers, crops, taggedPages, onHear, onAnswer }: NeedsProps) {
+export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: NeedsProps) {
   if (!items.length) return null;
   const left = items.filter((r) => !answers[r.id]).length;
   return (
@@ -30,7 +30,7 @@ export function Needs({ items, answers, crops, taggedPages, onHear, onAnswer }: 
       </p>
       <ol className="pl-need-list">
         {items.map((r) => (
-          <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={taggedPages.includes(r.page)} onHear={onHear} onAnswer={onAnswer} />
+          <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
         ))}
       </ol>
     </section>

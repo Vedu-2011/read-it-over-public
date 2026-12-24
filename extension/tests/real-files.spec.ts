@@ -69,13 +69,13 @@ for (const f of FILES) {
     const pages = await page.locator("#pages > .pg").count();
     await expect(page.locator("#map")).toBeVisible({ visible: pages > 1 });
     if (pages > 1) await expect(page.locator(".pl-map-mark")).toHaveCount(pages);
-    // A PDF that came with its own reading tags gets nothing written into it (the engine does not write over tags yet),
-    // so, like the website, the extension offers the web copy instead of a PDF that would be the same as the original.
+    // When a PDF's own reading tags have no safe place for any of the math, nothing is written into it. So, like the website,
+    // the extension offers the web copy instead of a PDF that would be the same as the original.
     if (rep.formulas_written.length === 0 && (rep.pages_already_tagged?.length || 0) > 0) {
       await expect(page.getByTestId("download-pdf")).toBeHidden();
       await expect(page.getByTestId("download-web")).toHaveText("Download the web copy");
       await expect(page.getByTestId("note-tagged")).toContainText("came with its own reading tags");
-      console.log(`${f}: already tagged (${rep.pages_already_tagged.length} pages), web copy offered → ${await page.getByTestId("note-tagged").innerText()}`);
+      console.log(`${f}: no safe place in its tags (${rep.pages_already_tagged.length} pages), web copy offered → ${await page.getByTestId("note-tagged").innerText()}`);
       await page.close();
       return;
     }
@@ -85,8 +85,8 @@ for (const f of FILES) {
     expect(ext.length).toBe(cli.length);
     expect(sha(ext)).toBe(sha(cli));
 
-    // the teacher is told what still needs a person (picture pages, drawings, pages already tagged)
-    const needs = (rep.pages_picture_only?.length || 0) + (rep.pages_with_unread_drawings?.length || 0) + (rep.pages_already_tagged?.length || 0) + (rep.pages_not_fixed?.length || 0);
+    // the teacher is told what still needs a person (picture pages, drawings, math its own tags had no safe place for)
+    const needs = (rep.pages_picture_only?.length || 0) + (rep.pages_with_unread_drawings?.length || 0) + (rep.formulas_skipped || []).filter((s) => s.why === "page_already_tagged").length + (rep.pages_not_fixed?.length || 0);
     await expect(page.locator("#left")).toBeVisible({ visible: needs > 0 });
     if (needs) console.log(`${f}: still needs a person → ${(await page.locator("#left-list").innerText()).replace(/\n/g, " | ")}`);
     await page.close();

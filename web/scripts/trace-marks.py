@@ -4,11 +4,11 @@
 #
 # Writes: lib/q16-shapes.json   Question 16's marks + fraction bars (NY 2023 grade 3, page 9)
 #         public/q16/page9.webp the whole page 9 with Question 16's marks and bars taken out (they are drawn as shapes on top)
-#         lib/reel-shapes.json  the expressions in lib/reel.json + the "Can't tell" one (V = 4/3 pi r^3)
+#         lib/reel-shapes.json  the expressions in lib/reel.json + the "Can't tell" one (? x 3/6 = 15 x 1/6, with a blank to fill in)
 #         lib/how-shapes.json   the line on /how (NY 2023 grade 8, page 12)
 # Needs scikit-image + pypdfium2 + pillow, and the engine's own readings:
-#   for d in ny2023g5 ny2023g6 ny2023g8 ma2021g8: python -m engine read <data>/$d.pdf > <reads>/$d.jsonl
-#   usage: python web/scripts/trace-marks.py web <reads>
+#   for d in ny2023g4 ny2023g5 ny2023g6 ny2023g8: python -m engine read <data>/$d.pdf > <reads>/$d.jsonl
+#   usage: python web/scripts/trace-marks.py web <reads> [q16] [reel] [how]   (no names = all three)
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -144,7 +144,7 @@ def reel():
         rows = [json.loads(l) for l in (READS / f"{t['doc']}.jsonl").read_text().splitlines()]
         rows = [r for r in rows if r["page"] == t["page"]]
         if t["id"] == "cant-tell":
-            rs = [r for r in rows if r["id"] in ("p29-e4", "p29-e5")]
+            rs = [r for r in rows if r["id"] == "p11-e1"]
             assert {r["status"] for r in rs} == {"cant_tell"}
         else:
             rs = [next(r for r in rows if r["speech"] == t["words"])]
@@ -152,12 +152,17 @@ def reel():
         x0 = min(r["bbox"][0] for r in rs); y0 = min(r["bbox"][1] for r in rs)
         x1 = max(r["bbox"][2] for r in rs); y1 = max(r["bbox"][3] for r in rs)
         boxes = {g["i"]: tuple(g["bbox"]) for r in rs for g in r["glyphs"]}
-        got, left = assign(t["doc"], t["page"], (x0 - 1.6, y0 - 3, x1 + 1.6, y1 + 3), boxes)
+        before = 37 if t["id"] == "cant-tell" else 0  # the blank the engine asks about stands before the math it read
+        got, left = assign(t["doc"], t["page"], (x0 - 1.6 - before, y0 - 3, x1 + 1.6, y1 + 3), boxes)
         every = [p for ps in got.values() for p in ps] + left
         chars = {g["i"]: g["ch"] for r in rs for g in r["glyphs"]}
         entry = {"box": bounds(every), "marks": [{"i": i, "ch": chars[i], "d": to_d(ps)} for i, ps in got.items() if ps]}
+        ask = [p for p in left if before and bounds([p])[2] < x0 * UNIT]
+        left = [p for p in left if not any(p is a for a in ask)]
         if left:
             entry["rest"] = to_d(left)
+        if ask:
+            entry["ask"] = to_d(ask)
         out[t["id"]] = entry
     write("lib/reel-shapes.json", out)
 
@@ -175,6 +180,5 @@ def how():
     write("lib/how-shapes.json", out)
 
 
-q16()
-reel()
-how()
+for part in sys.argv[3:] or ["q16", "reel", "how"]:
+    {"q16": q16, "reel": reel, "how": how}[part]()

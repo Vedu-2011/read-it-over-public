@@ -5,7 +5,7 @@ import { HERO_AFTER, HERO_BEFORE } from "../../lib/hear";
 import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 // The Fix page is a tool: what it does, a real result and a sample that plays are all on the first screen.
-// And the home page has two first screens to choose between: / and /?first=b.
+// And the home page's first screen: / has one sentence and one button, /?first=a is the headline alone.
 const SIZES = [[375, 812], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 810], [1920, 1080]] as const;
 const PHONE_FOLD_PX = 812;
 
@@ -62,7 +62,7 @@ test("the three steps say where I am: add, check, download", async ({ page }) =>
 
 test("under the drop area: the file stays here, and what I can't read yet", async ({ page }) => {
   await page.goto("/fix/");
-  await expect(page.getByTestId("limits")).toHaveText("Your file stays on this computer. I can’t read graphs, tables or scanned pages yet. PDFs with their own reading tags get a web copy.");
+  await expect(page.getByTestId("limits")).toHaveText("Your file stays on this computer. I can’t read graphs, tables or scanned pages yet. If a PDF already has reading tags, I keep them and add math where it’s safe.");
 });
 
 test("another file after the sample does not start talking by itself", async ({ page }) => {
@@ -91,9 +91,9 @@ test("a file picked while the sample opens behind the file window still arrives"
   await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 90_000 });
 });
 
-test("home B: opening the sample in a new tab leaves nothing behind in this one", async ({ page, context }) => {
+test("home: opening the sample in a new tab leaves nothing behind in this one", async ({ page, context }) => {
   await stubSpeech(page);
-  await page.goto("/?first=b");
+  await page.goto("/");
   const tab = context.waitForEvent("page");
   await page.getByTestId("hear-worksheet").click({ modifiers: ["ControlOrMeta"] });
   await (await tab).close();
@@ -234,8 +234,8 @@ for (const [width, height] of SIZES) {
   });
 }
 
-test("home, first screen A: the headline and the fraction, nothing else", async ({ page }) => {
-  await page.goto("/");
+test("home, first screen A (/?first=a): the headline and the fraction, nothing else", async ({ page }) => {
+  await page.goto("/?first=a");
   await expect(page.getByTestId("hear-fraction")).toBeVisible();
   await expect(page.getByTestId("hero-more")).toHaveCount(0);
   expect(await page.locator(".hero a, .hero button:visible").count()).toBe(1);
@@ -244,29 +244,25 @@ test("home, first screen A: the headline and the fraction, nothing else", async 
 for (const [width, height] of SIZES) {
   test(`home, first screen B: one sentence and one button, on the first screen, off the headline (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
-    await still(page);
     const line = page.locator(".hero-line:visible").last();
-    const inA = (await line.boundingBox())!;
-    await page.goto("/?first=b");
+    await page.goto("/");
     const more = page.getByTestId("hero-more");
     await expect(more).toBeVisible();
     await still(page);
-    const [box, inB] = [(await more.boundingBox())!, (await line.boundingBox())!];
+    const box = (await more.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(height);
-    expect(Math.abs(inA.y - inB.y)).toBeLessThan(2); // the headline stands where it does in A
     const letters = await line.evaluate((el) => { // the letters end well above the line box
       const r = el.getBoundingClientRect();
       return r.top + r.height * 0.9;
     });
-    expect(box.y).toBeGreaterThan(letters);
+    expect(box.y - letters).toBeGreaterThanOrEqual(width < 768 ? 24 : 1); // on a phone the sentence has air above it
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 }
 
 test("home, first screen B: the button opens the New York page already playing, by keyboard too, and axe finds nothing", async ({ page }) => {
   await stubSpeech(page);
-  await page.goto("/?first=b");
+  await page.goto("/");
   await expect(page.getByTestId("hero-more")).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await tabTo(page, "hear-worksheet");
