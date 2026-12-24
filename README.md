@@ -1,14 +1,22 @@
 # Read It Over
 
-Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
-It runs on your computer or in your browser. The PDF is never uploaded.
+Read It Over is for students who use a screen reader. It finds the math in a worksheet PDF and writes it into the same file as words. It runs on
+your computer or in your browser, and the PDF is never uploaded.
 
-**Live site:** LIVE_URL_HERE
+It misses a lot of the math, so a teacher still has to check the page and add the rest. In one final test on files it had never practiced on, it read
+68% of the math right on Massachusetts state tests and 41% on real worksheets and lessons, but only 6% on New York and Oklahoma test questions and
+Core Knowledge lessons.
 
-![Question 16 of the New York 2023 grade 3 test on the Read It Over site: each fraction now has words beside it, like "four fourths" and "two halves"](docs/evidence/paint/readme-q16.jpg)
+**Live site:** {{LIVE_URL}}
 
-**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **Try New York's 2023 Grade 3 test page**,
-listen, then press **Download the fixed PDF** at the end. To see the tags without a screen reader:
+![Question 16 of the New York 2023 grade 3 test on the Read It Over home page: the printed fractions on the left, and on the right the words after the fix, like "four fourths" and "two halves"](docs/evidence/readme-question16.jpg)
+
+**What's new here: the app has to check its own reading.** Before it writes its own words, every mark in the math must be used once, the math it
+rebuilt must land where the page drew it, and the words must turn back into the same math. If one check fails, it says "Can't tell" and
+asks the teacher.
+
+**Check it in 60 seconds:** open the live site and press **Try a sample worksheet**. It reads a page of New York's 2023 Grade 3 test aloud.
+Then press **Download the fixed PDF**. For your own file, press **Choose a PDF**, and if the app misses a piece, **Add math it missed**. To see the tags without a screen reader:
 `python -m engine.dev.reading_order "<the downloaded file>.pdf" --page 1` (after the install below) prints
 `Formula  Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
 [`docs/evidence/`](docs/evidence/).
@@ -76,14 +84,14 @@ Both run this same engine inside the browser. The PDF is never uploaded.
    `engine/rules.py` then builds each expression: fractions, mixed numbers, powers, subscripts and roots.
 3. `engine/check.py` checks each reading. Every glyph must be used exactly once, the layout must match within
    stated tolerances, and the speech must read back to the same tree. If any check fails, the reading
-   is "can't tell", with the reason, and it is never written into the file.
+   is "can't tell", with the reason, and it is not written into the file unless a person gives or accepts the words.
 4. In `--mode model`, `engine/relations.py` builds the expression instead of the rules: a small neural net (numpy only, weights in
    `engine/model/relations.json`, 59 KB) labels each pair of marks as over / under / power / subscript /
    inside root / next to / separate, and the tree is built from those labels. Its confidence is calibrated on
    documents it never trained on, and readings below the cut (0.9285, picked on DEV) become "can't tell".
    Training: `python -m engine.dev.train_relations` (seed fixed; made-up pages + MA 2021–2023).
 5. `engine/fix.py` wraps the drawing operators in marked content and adds Formula elements with Alt text to
-   the tag tree. Nothing that draws is changed.
+   the tag tree. The page should look the same (one rare pixel case is under Limits).
 
 ## The final test
 
@@ -182,6 +190,8 @@ DEV-5 uses a newer rule to match readings to labels (`docs/CONTRACTS.md`). By th
 "can't tell" on 26 and missed 84. The 39 right and 0 wrong stay the same.
 
 In these two early looks the app missed about half of the math. The final test above is the newer result.
+The teacher can add what it missed by hand, with **Add math it missed**. I have since used both sets to fix mistakes, so they are practice now too
+(`docs/evidence/DEV4-FIRST-LOOK.md`, `docs/evidence/DEV5-FIRST-LOOK.md`).
 
 A separate finder, trained the same way but with every 2023 test held out (it is not the one the app ships), marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
@@ -224,9 +234,9 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - "Can't tell" is also the answer when the words beside the math are part of it ("20 divided by 4 = 5", "5 feet 6 inches =
   66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
-- Pages that already have reading tags keep them, and the math goes in where the engine finds a safe place for it. On my practice
-  worksheets that was 101 of the 144 pieces on such pages (`docs/evidence/TAGGED-PAGES.md`). The report says why each other piece was
-  left out, and the site puts it in a web copy.
+- Pages that already have reading tags keep them, and the math goes in only where the engine finds a safe place for it. On my 17 practice
+  worksheets the words went into 143 of all 201 pieces, and into 101 of the 144 that are on pages with tags (`docs/evidence/TAGGED-PAGES.md`).
+  The report says why it left out a piece it found, and the site puts those in a web copy. Pieces it never found are in neither.
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
@@ -237,6 +247,7 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
 - The NY 2023 grade 3 file is a practice file. The final test ran once, on December 24, and is never repeated.
+- In the final test the engine read 12 of 32 powers and 0 of 3 roots right, and 8 of its 10 sure mistakes were powers.
 
 ## License and other people's work
 
@@ -258,4 +269,7 @@ a link to the license page.
 
 Claude helped me plan, and Claude Code and Codex wrote the code. [docs/AGENTS-LOG.md](docs/AGENTS-LOG.md) says which one did what,
 mistakes included. The page checks described here ("I looked at") were done by those AI agents too, not by a person. No AI service is called when you use the app.
-Commit ids written in the docs come from the private repo I built in; `docs/COMMIT-MAP.txt` in the public repo maps each one to its commit here.
+Commit ids written in the docs come from the private repo I built in. The public copy also gets a file, `docs/COMMIT-MAP.txt`, that matches
+each one to its commit there. It is made together with the public copy, so it is not in the private repo.
+
+I built this in December 2026 for two online hackathons.
