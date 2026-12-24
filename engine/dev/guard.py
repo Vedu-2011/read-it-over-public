@@ -30,7 +30,14 @@ MIN_FOUND = 90
 DEMO, DEMO_READINGS = "ny2023g3", 31         # the page file every demo shows: all of its readings must stay sure
 # Readings the saved picture answers do not list, that fh1 looked up on the page picture and found right (job 050).
 # They are still counted as different and printed every run.
-LOOKED_AT = {("ny2023g8", 29, "x equals blank"): 'the page prints "Answer x = ______" under question 43'}
+LOOKED_AT = {("ny2023g8", 29, "x equals blank"): 'the page prints "Answer x = ______" under question 43',
+             # fh4 080: plain percents in a sentence, each found on its page by its sentence
+             **{(d, 1, "seventy five percent"): 'the cover page says "taking approximately 75% of the questions"'
+                for d in ("ny2023g4", "ny2023g5", "ny2023g6", "ny2023g7", "ny2023g8")},
+             ("ny2023g6", 20, "seventy five percent"): 'the page prints "The number 60 is 75% of what number?"',
+             ("ny2023g7", 16, "twenty percent"): 'the page prints "Tip is 20% of the dinner bill."',
+             ("ny2023g7", 23, "eighteen percent"): 'the page prints "A customer receives an 18% discount"',
+             ("ny2023g7", 33, "twenty five percent"): 'the page prints "a discount of 25% off the original ticket"'}
 
 
 def _tolerant_rows(rows: list[dict]) -> list[dict]:
