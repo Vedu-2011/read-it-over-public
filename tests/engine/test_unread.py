@@ -1,0 +1,106 @@
+"""The check beside the engine that says where a page has math with no letters in it (web/public/py/unread.py).
+drawn.pdf is made up: web/tests/fixtures/make_drawn.py."""
+import io
+import sys
+from pathlib import Path
+
+import pytest
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
+
+import engine
+from engine.added import look
+from engine.glyphs import read_page
+
+WEB = Path(__file__).resolve().parents[2] / "web"
+sys.path.insert(0, str(WEB / "public" / "py"))
+from unread import unread_spots  # noqa: E402
+
+DRAWN = (WEB / "tests" / "fixtures" / "drawn.pdf").read_bytes()
+
+
+def spots(data: bytes, n: int) -> list[dict]:
+    reader = PdfReader(io.BytesIO(data))
+    page = reader.pages[n - 1]
+    return unread_spots(read_page(reader, page, n), page, engine.read(data, pages=[n]))
+
+
+def test_drawn_math_is_found_top_to_bottom():
+    found = spots(DRAWN, 1)
+    assert [s["kind"] for s in found] == ["drawn"] * 4
+    assert [s["bbox"][3] for s in found] == sorted((s["bbox"][3] for s in found), reverse=True)
+
+
+def test_a_typed_fraction_is_never_a_spot():
+    read = engine.read(DRAWN, pages=[1])
+    assert read, "the page has one typed fraction the reader reads"
+    for r in read:
+        x, y = (r["bbox"][0] + r["bbox"][2]) / 2, (r["bbox"][1] + r["bbox"][3]) / 2
+        assert not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in (s["bbox"] for s in spots(DRAWN, 1)))
+
+
+def test_a_small_picture_of_writing_is_found_and_a_colored_logo_is_not():
+    assert [s["kind"] for s in spots(DRAWN, 2)] == ["picture"]
+
+
+def test_bullets_rules_and_answer_lines_are_quiet():
+    assert spots(DRAWN, 3) == []
+
+
+def test_a_turned_page():
+    assert len(spots(DRAWN, 4)) == 1
+
+
+@pytest.mark.parametrize("name", ["cover", "mixed", "crowded"])
+def test_pages_without_drawn_math_are_quiet(name):
+    data = (WEB / "tests" / "fixtures" / f"{name}.pdf").read_bytes()
+    assert [n for n in range(1, len(PdfReader(io.BytesIO(data)).pages) + 1) if spots(data, n)] == []
+
+
+@pytest.mark.parametrize("n", [1, 2, 4])
+def test_words_can_be_wrapped_around_every_spot(n):
+    """What the site does next: a box a little bigger than the spot, and the engine can put words there."""
+    reader = PdfReader(io.BytesIO(DRAWN))
+    page = reader.pages[n - 1]
+    for s in spots(DRAWN, n):
+        x0, y0, x1, y1 = s["bbox"]
+        under = look(read_page(reader, page, n), page, reader, [x0 - 3, y0 - 3, x1 + 3, y1 + 3], [], {}, [], "teacher")
+        assert under["why"] is None, s
+
+
+def tagged(words: str | None) -> bytes:
+    """Page 1 again, with one tag of its own over its first drawn number."""
+    x0, y0, x1, y1 = spots(DRAWN, 1)[0]["bbox"]
+    w = PdfWriter(clone_from=io.BytesIO(DRAWN))
+    page = w.pages[0]
+    page[NameObject("/StructParents")] = NumberObject(0)
+    root = DictionaryObject({NameObject("/Type"): NameObject("/StructTreeRoot")})
+    root_ref = w._add_object(root)
+    tag = DictionaryObject({
+        NameObject("/S"): NameObject("/Figure"), NameObject("/P"): root_ref,
+        NameObject("/A"): DictionaryObject({NameObject("/O"): NameObject("/Layout"),
+                                            NameObject("/BBox"): ArrayObject([FloatObject(v) for v in (x0, y0, x1, y1)])}),
+    })
+    if words is not None:
+        tag[NameObject("/Alt")] = TextStringObject(words)
+    ref = w._add_object(tag)
+    root[NameObject("/K")] = ArrayObject([ref])
+    root[NameObject("/ParentTree")] = DictionaryObject({NameObject("/Nums"): ArrayObject([NumberObject(0), ArrayObject([ref])])})
+    w._root_object[NameObject("/StructTreeRoot")] = root_ref
+    out = io.BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("words, left", [("two and one fourth", 3), ("\\tfrac{9}{4}", 4), ("", 4), (None, 4)])
+def test_a_drawing_the_file_has_words_for_is_not_a_spot(words, left):
+    assert len(spots(tagged(words), 1)) == left
+
+
+def test_a_broken_tag_tree_hides_nothing():
+    w = PdfWriter(clone_from=io.BytesIO(DRAWN))
+    w.pages[0][NameObject("/StructParents")] = NumberObject(7)
+    w._root_object[NameObject("/StructTreeRoot")] = DictionaryObject({NameObject("/ParentTree"): NumberObject(3)})
+    out = io.BytesIO()
+    w.write(out)
+    assert len(spots(out.getvalue(), 1)) == 4
