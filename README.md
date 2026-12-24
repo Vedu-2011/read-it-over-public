@@ -1,10 +1,11 @@
 # Read It Over
 
-Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
-It runs on your computer or in your browser. The PDF is never uploaded.
+Read It Over is for students who use a screen reader. It finds the math in a worksheet PDF and writes it into the same file as words. It runs on
+your computer or in your browser, and the PDF is never uploaded.
 
-It does not read everything. In one final test on files it never practiced on, it read 68% of the math right on Massachusetts state tests, 41% on
-real worksheets and lessons, and only 6% on New York and Oklahoma test questions and Core Knowledge lessons. A teacher checks the page and adds what it missed.
+It misses a lot of the math, so a teacher still has to check the page and add the rest. In one final test on files it had never practiced on, it read
+68% of the math right on Massachusetts state tests and 41% on real worksheets and lessons, but only 6% on New York and Oklahoma test questions and
+Core Knowledge lessons.
 
 **Live site:** {{LIVE_URL}}
 
