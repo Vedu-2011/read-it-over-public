@@ -79,6 +79,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
     problems += _check_signs(page, tree)
+    problems += _check_dots_over(page, glyph_list) + _check_unit_rates(page, tree)
     problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
     problems += [("low_confidence", msg) for msg in _check_points(tree)]
     problems += [("low_confidence", msg) for msg in doubts(page, tree)]
@@ -553,6 +554,57 @@ def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
             elif after["t"] == "num" and len(after["v"]) == 2 and after["v"].isdigit() and int(after["v"]) < 60 \
                     and prev["t"] == "num" and len(prev["v"]) <= 2:
                 out.append(("low_confidence", f"{prev['v']}:{after['v']} could be a time of day, not a ratio"))
+    return out
+
+
+DOT_WIDE = 0.25     # a drawn mark no bigger than this is a dot, em
+DOT_THIN = 0.08     # ... and one thinner than this is a piece of a dotted line, em
+DOT_REACH = 0.35    # ... and this far above a digit it still belongs to it, em
+RATE_TOPS = set("mgLlskNJW") | {u for u in UNITS if len(u) == 2}
+RATE_BOTTOMS = set("smhLlgdkNJ") | {u for u in UNITS if len(u) == 2} | {"min", "sec"}
+ALWAYS_RATES = {("m", "s"), ("km", "h"), ("mi", "h"), ("g", "L"), ("mg", "L")}      # with or without a space before them
+
+
+def _check_dots_over(page: PageContent, glyph_list: list[int]) -> list[tuple[str, str]]:
+    """A dot drawn (not typed) over a digit means the digit repeats: 7.5716 with a dot on the 6 is not 7.5716."""
+    small = [(f"line {k}", ln) for k, ln in enumerate(page.lines)] + \
+        [(f"part {k} of a bigger drawing", ln) for k, ln in enumerate(page.pieces)]
+    over: dict[int, list[str]] = {}
+    for name, ln in small:
+        w, h = ln.bbox[2] - ln.bbox[0], ln.bbox[3] - ln.bbox[1]
+        if not ln.visible or max(w, h) > DOT_WIDE * 72:           # no letter here is over 72 points
+            continue
+        for g in (page.glyphs[i] for i in glyph_list):
+            b = vbox(g)
+            if (g.ch or "").isdigit() and max(w, h) <= DOT_WIDE * g.size and min(w, h) >= DOT_THIN * g.size \
+                    and b.x0 <= ln.bbox[0] + w / 2 <= b.x1 and -0.1 * g.size <= ln.bbox[1] - b.y1 <= DOT_REACH * g.size:
+                over.setdefault(g.i, []).append(name)
+    # several over one digit are a dotted line or a plotted curve
+    return [("glyph_unused", f"{names[0]} is a dot drawn over {page.glyphs[i].ch!r}, like a repeating digit")
+            for i, names in over.items() if len(names) == 1]
+
+
+def _check_unit_rates(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """"3 m/s" is three meters per second, not "three m divided by s"."""
+    out = []
+    for kids in _sequences(tree):
+        for k, c in enumerate(kids):
+            if c["t"] == "frac":
+                top, bottom, at = c["n"], c["d"], k
+            elif 0 < k < len(kids) - 1 and c["t"] == "op" and c["v"] in ("/", "\u00f7"):
+                top, bottom, at = kids[k - 1], kids[k + 1], k - 1
+            else:
+                continue
+            if bottom["t"] == "sup":
+                bottom = bottom["b"]
+            pair = (top.get("v"), bottom.get("v"))
+            if top["t"] not in ("id", "text") or bottom["t"] not in ("id", "text") or pair[0] not in RATE_TOPS or \
+                    pair[1] not in RATE_BOTTOMS or pair[0] == pair[1]:
+                continue
+            before = kids[at - 1] if at else None
+            if before is not None and (before["t"] != "op" or before["v"] == ")") and \
+                    (pair in ALWAYS_RATES or _gap(page, before, kids[at]) >= 0.15 * _size(page, kids[at])):
+                out.append(("low_confidence", f"{pair[0]}/{pair[1]} after a number is a unit, not a division"))
     return out
 
 
