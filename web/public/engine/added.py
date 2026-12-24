@@ -10,10 +10,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
-from pypdf.generic import ContentStream, NameObject, TextStringObject
+from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
+from pypdf.generic import ArrayObject, ContentStream, NameObject, NumberObject, TextStringObject
 
 from .check import check
-from .glyphs import IDENTITY, Line, OpRef, PageContent, apply, mul
+from .glyphs import IDENTITY, Line, OpRef, PageContent, apply, mul, read_page
 from .ink import document_root
 from .marking import OTHER_DRAWS, PAINT, SHOW_OPS, CannotSplit, artifact_flags, scan_marked
 from .rules import Box, PageMath, RegionParser
@@ -40,15 +41,47 @@ class Found:
 
 # ------------------------------------------------------------------ what is under the box
 
+def _measured(page: PageContent, pdf_page, doc) -> PageContent:
+    """The page with every letter where a viewer prints it. A standard font (Helvetica, Times, Courier) may come with
+    no list of letter widths, and then the engine's boxes are only near the letters. That is enough to read by, but
+    not to know which letters a person drew a box around. Same marks, same numbers; only the boxes are better."""
+    if "added_measured" not in page.__dict__:
+        page.__dict__["added_measured"] = _measure(page, pdf_page, doc)
+    return page.__dict__["added_measured"] or page
+
+
+def _measure(page: PageContent, pdf_page, doc) -> PageContent | None:
+    fonts = (pdf_page.get("/Resources") or {}).get_object().get("/Font") if pdf_page.get("/Resources") else None
+    given = []
+    try:
+        for name, ref in (fonts.get_object() if fonts else {}).items():
+            font = ref.get_object()
+            metrics = CORE_FONT_METRICS.get(str(font.get("/BaseFont", ""))[1:])
+            if not metrics or "/Widths" in font or "/FirstChar" in font or font.get("/Subtype") == "/Type0":
+                continue
+            of = metrics.character_widths
+            wide = {g.code: of.get(g.ch, of["default"]) for g in page.glyphs if g.font_resource.strip("/") == name.strip("/")
+                    and g.op.stream == ()}
+            font[NameObject("/FirstChar")] = NumberObject(0)
+            font[NameObject("/Widths")] = ArrayObject(NumberObject(wide.get(code, 500)) for code in range(256))
+            given.append(font)
+        real = read_page(doc, pdf_page, page.page) if given else None
+    finally:                                       # the file itself is not changed
+        for font in given:
+            del font["/FirstChar"], font["/Widths"]
+    return real if real and [g.code for g in real.glyphs] == [g.code for g in page.glyphs] else None
+
+
 def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added=(), style: str = "teacher") -> dict:
     """For the person who drew the box. readings, answers and added: everything on this page that has words, or
     could. Nothing is changed. "guess" is the app's own reading of these marks, or None; it is never sure."""
-    found = _find(page, pdf_page, doc, box, readings, answers or {}, _earlier(page, pdf_page, doc, readings, answers, added))
+    real = _measured(page, pdf_page, doc)
+    found = _find(real, pdf_page, doc, box, readings, answers or {}, _earlier(real, pdf_page, doc, readings, answers, added))
     out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
            "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": []}
     if found.kind == "marks":
         out["guess"] = _guess(page, found, readings, style)
-        out["parts"] = _parts(page, found.glyphs)
+        out["parts"] = _parts(real, found.glyphs)
     if not found.why and _is_tagged(page, pdf_page) and found.kind == "drawing":
         out["why"] = _own_tag(page, pdf_page, doc, found)[1]
     return out
@@ -114,14 +147,12 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
     found.glyphs = [g.i for g in free]
     found.lines = inside
     found.groups = [(op, b) for _name, op, b in groups]
-    boxes = [g.bbox for g in free] + [_all_lines(page)[k].bbox for k in inside] + [b for _, b in found.groups]
     if free:
         found.kind = "marks" if free[0].visible else "hidden"
     elif found.lines or found.groups:
         found.kind = "drawing"
-    if boxes and found.kind != "nothing":
-        found.bbox = [round(min(b[0] for b in boxes), 3), round(min(b[1] for b in boxes), 3),
-                      round(max(b[2] for b in boxes), 3), round(max(b[3] for b in boxes), 3)]
+    if found.kind != "nothing":
+        found.bbox = _bbox(page, found)
     if found.kind == "nothing" or stuck:
         found.why = ("already_read" if found.taken else "inside_form_xobject" if stuck
                      else "part_of_a_picture" if cut else "part_of_a_drawing" if straddles else "nothing_here")
@@ -143,6 +174,12 @@ def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict]:
         glyph_of.update((i, piece["id"]) for i in got.glyphs)
         line_of.update((k, piece["id"]) for k in got.lines)
     return glyph_of, line_of, worded
+
+
+def _bbox(page: PageContent, found: Found) -> list[float]:
+    """Tight around everything found, in this page's own measure (see _measured)."""
+    boxes = [page.glyphs[i].bbox for i in found.glyphs] + [_all_lines(page)[k].bbox for k in found.lines]
+    return [round(v, 3) for v in _around(boxes + [b for _, b in found.groups])]
 
 
 def _middle_in(b, box) -> bool:
@@ -251,7 +288,7 @@ def _guess(page: PageContent, found: Found, readings, style: str) -> str | None:
         bars = sorted(k for k in found.lines if k in pm.bars)
         roots = [r for r in pm.root_seeds() if r[0] in ids]
         tree = RegionParser(pm).parse(sorted(ids), bars, roots)
-        speech = check(page, sorted(ids), bars, tree, Box(*found.bbox), style).speech
+        speech = check(page, sorted(ids), bars, tree, Box(*_bbox(page, found)), style).speech
     except Exception:  # noqa: BLE001 (the marks can be anything at all; no guess is a fine answer, the box stays empty)
         return None
     return speech if speech and "\ufffd" not in speech else None
@@ -275,7 +312,7 @@ def join(added, pages: list, writer, by_page: dict, all_by_page: dict, answers: 
         readings = list(all_by_page.get(n, []))
         earlier: list = []
         for piece in order.get(n, []):
-            found = _find(page, writer.pages[n - 1], writer, piece["box"], readings, answers, earlier)
+            found = _find(_measured(page, writer.pages[n - 1], writer), writer.pages[n - 1], writer, piece["box"], readings, answers, earlier)
             if found.why:
                 state["skipped"].append({"id": piece["id"], "why": found.why})
                 continue
@@ -308,7 +345,7 @@ def _with_groups(page: PageContent, grown: PageContent, found: Found) -> tuple[P
 
 
 def _reading(page: PageContent, piece: dict, found: Found, lines: list[int]) -> dict:
-    return {"id": piece["id"], "page": page.page, "bbox": found.bbox, "status": "ok", "why": None, "added": True,
+    return {"id": piece["id"], "page": page.page, "bbox": _bbox(page, found), "status": "ok", "why": None, "added": True,
             "glyphs": [page.glyphs[i].to_contract() for i in found.glyphs], "speech": piece["words"], "alt": piece["words"],
             "tree": {"t": "row", "c": [{"t": "text", "v": "", "g": [], "line": k} for k in lines]}}
 
