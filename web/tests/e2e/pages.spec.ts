@@ -612,7 +612,12 @@ for (const [file, says, todo] of BAD) {
   });
 }
 
-for (const [what, url] of [["the math reader", "**/cdn.jsdelivr.net/**"], ["the page library", "**/pdf.worker.min.mjs"]]) {
+for (const [what, url] of [
+  ["the math reader", "**/cdn.jsdelivr.net/**"],
+  ["the page library", "**/pdf.worker.min.mjs"],
+  ["the PDF library for Python", "**/py/*.whl"],
+  ["the last files of the math reader", "**/engine/*.py"],
+]) {
   test(`the internet drops before ${what} is here: I blame the connection, not the file, and trying again works`, async ({ page }) => {
     await page.route(url, (r) => r.abort());
     await page.goto("/fix/");
@@ -626,3 +631,28 @@ for (const [what, url] of [["the math reader", "**/cdn.jsdelivr.net/**"], ["the 
     await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
   });
 }
+
+test("the page library breaks off halfway: I blame the connection, not the file, and trying again works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const plain = window.fetch;
+    let cut = false;
+    window.fetch = async (what, options) => {
+      if (cut || !String(what).endsWith("pdf.worker.min.mjs")) return plain(what, options);
+      cut = true;
+      // the first bytes come, then the line goes; Firefox has its own words for this
+      const half = new ReadableStream({
+        start: (c) => c.enqueue(new Uint8Array(1000)),
+        pull: (c) => c.error(new TypeError("Error in input stream")),
+      }, { highWaterMark: 2 });
+      return new Response(half);
+    };
+  });
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  const problem = page.getByTestId("problem");
+  await expect(problem).toContainText("Check your internet connection and try again.", { timeout: 60_000 });
+  await expect(problem).not.toContainText(/damaged/);
+  await page.getByTestId("problem-again").click();
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+});

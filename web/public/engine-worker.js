@@ -19,15 +19,20 @@ const BIG = {
   [NUMPY_WHEEL.split("/").pop()]: [2960568, 2960568],
 };
 
-/** Reports how much of the big files is here while they come down. Returns the way back to the plain fetch. */
-function countDownloads(onPercent) {
+/** Reports how much of the big files is here while they come down, and any file that did not come down.
+ *  Returns the way back to the plain fetch. */
+function countDownloads(onPercent, onLost) {
   const plain = self.fetch;
   const here = {};
   const all = Object.values(BIG).reduce((sum, [, sent]) => sum + sent, 0);
   let last = -1;
   self.fetch = async (what, options) => {
-    const res = await plain.call(self, what, options);
     const name = String(what?.url ?? what).split("/").pop();
+    const res = await plain.call(self, what, options).catch((err) => {
+      onLost(name);
+      throw err;
+    });
+    if (!res.ok) onLost(name);
     if (!BIG[name] || !res.ok || !res.body) return res;
     here[name] = 0;
     // counts a copy; Pyodide gets the real answer from the network, address and headers and all
@@ -39,7 +44,7 @@ function countDownloads(onPercent) {
         const percent = Math.min(99, Math.floor((100 * got) / all));
         if (percent > last) onPercent((last = percent));
       }
-    })().catch(() => {}); // Pyodide reports a broken download itself
+    })().catch(() => onLost(name)); // it broke off on the way
     return res;
   };
   return () => { self.fetch = plain; };
@@ -48,41 +53,56 @@ function countDownloads(onPercent) {
 async function boot(id) {
   let now = [];
   let percent;
+  let lost = "";
   const say = (...step) => progress(id, ...(now = step), step[0] < 3 ? percent : undefined);
   const stop = countDownloads((n) => {
     percent = n;
     if (now[0] < 3) say(...now); // the count can end a moment after the files are in use
-  });
+  }, (name) => (lost = name));
   try {
     return await start(say);
+  } catch (err) {
+    await new Promise((r) => setTimeout(r, 50)); // the count hears of a broken download a moment later
+    if (!lost) throw err;
+    // Every browser words a lost connection its own way, and Pyodide goes on without a missing package and trips over it
+    // later. So say what happened: the file is fine, a download is not.
+    console.error("The math reader did not come down", err);
+    throw new Error("Could not load " + lost);
   } finally {
     stop();
   }
+}
+
+/** One small file from this site, or an error that says it did not come down. */
+async function text(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok) return await res.text();
+  } catch {} // said below
+  throw new Error("Could not load " + url);
 }
 
 async function start(say) {
   const total = 3;
   say(1, total, "Downloading the Python runtime");
   // Module worker: Pyodide 314's classic pyodide.js fails under importScripts, the ES module works.
-  const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
+  const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs").catch(() => {
+    throw new Error("Could not load pyodide.mjs");
+  });
   const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
   say(2, total, "Installing the PDF library");
   await pyodide.loadPackage([PYPDF_WHEEL, NUMPY_WHEEL].map((w) => new URL(w, self.location.href).href));
   say(3, total, "Loading the math reader");
-  const manifest = await (await fetch("/engine/manifest.json")).json();
+  const manifest = JSON.parse(await text("/engine/manifest.json"));
   pyodide.FS.mkdirTree("/home/pyodide/engine/model");
   await Promise.all(
     manifest.files.map(async (f) => {
-      const res = await fetch("/engine/" + f);
-      if (!res.ok) throw new Error("Could not load the engine file " + f);
-      pyodide.FS.writeFile("/home/pyodide/engine/" + f, await res.text());
+      pyodide.FS.writeFile("/home/pyodide/engine/" + f, await text("/engine/" + f));
     }),
   );
   await Promise.all(
     ["session.py", "unread.py"].map(async (f) => {
-      const res = await fetch("/py/" + f);
-      if (!res.ok) throw new Error("Could not load the file /py/" + f);
-      pyodide.FS.writeFile("/home/pyodide/" + f, await res.text());
+      pyodide.FS.writeFile("/home/pyodide/" + f, await text("/py/" + f));
     }),
   );
   await pyodide.runPythonAsync(`
