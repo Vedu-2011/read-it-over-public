@@ -121,9 +121,9 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         readings, every = by_hand.fitting(lambda rs, ev: _plan_into_tags(page, page_content, ops, rs, ev, editor, own_key),
                                           readings, every, hand)
     try:                     # nothing is changed until the plan is whole; a tag list this code cannot read is left
-        why, active, plan, segments, new_ops = _plan_into_tags(page, page_content, ops, readings, every, editor,
-                                                               own_key)
-    except (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError):
+        why, active, plan, segments, new_ops = _plan_keeping_the_sure(page, page_content, ops, readings, every,
+                                                                      editor, own_key)
+    except CANNOT_PLAN:
         why, active, plan, segments, new_ops = {r["id"]: "tags_do_not_match" for r in every}, {}, None, {}, ops
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     if active:
@@ -144,6 +144,46 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         report["pages_already_tagged"].append(n)
     report["pages_written_into_tags"].append({"page": n, "written": len(written), "already_spoken": len(spoken),
                                               "left": len(every) - len(written) - len(spoken)})
+
+
+CANNOT_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)
+PUSHES = "would_push_out_another_piece"
+MOST_TRIES = 12        # answers of one page tried one at a time; the rest stay in the web copy
+
+
+def _plan_keeping_the_sure(page, page_content, ops, readings: list[dict], every: list[dict], editor: StructEditor,
+                           own_key: bool):
+    """_plan_into_tags, but a piece that only a person's answer lets in never costs a sure piece its place. When it
+    would, or when several answers fail together, they are tried one at a time and the ones that push something out are
+    left for the web copy."""
+    def tried(rs):
+        try:
+            got = _plan_into_tags(page, page_content, ops, rs, every, editor, own_key)
+            return got, {r["id"] for r in got[1].values()}
+        except CANNOT_PLAN:
+            return None, set()
+
+    answered = [r for r in readings if r["status"] != "ok"]
+    if not answered:
+        return _plan_into_tags(page, page_content, ops, readings, every, editor, own_key)
+    best, keep = tried(readings)
+    out = [r["id"] for r in answered if r["id"] not in keep]
+    if best and len(out) < 2 and {r["id"] for r in readings if r["status"] == "ok"} <= keep:
+        return best
+    alone, sure = tried([r for r in readings if r["status"] == "ok"])
+    if not best or not sure <= keep:
+        best, keep, out = alone, sure, [r["id"] for r in answered]
+    first_why = best[0] if best else {}
+    for i in out[:MOST_TRIES]:
+        got, now = tried([r for r in readings if r["id"] == i or r["id"] not in out])
+        if got and keep | {i} <= now:
+            best, keep = got, now
+            out = [o for o in out if o != i]
+    if best is None:
+        raise CannotSplit("no plan without the answers either")
+    for i in out:
+        best[0][i] = best[0].get(i) or first_why.get(i) or PUSHES
+    return best
 
 
 def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEditor, own_key: bool):
@@ -177,7 +217,8 @@ def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEdit
             plan, failed = editor.plan_into_tags(page.indirect_reference, parents, segments)
         if not failed:
             break
-        for f, reason in failed.items():
+        answered = {f: reason for f, reason in failed.items() if active[f]["status"] != "ok"}
+        for f, reason in (answered or failed).items():         # an answer goes before a sure piece does
             why[active.pop(f)["id"]] = reason
     if active:
         plan = {**plan, "parents": parents}
@@ -400,7 +441,7 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
     bars: dict[int, tuple[int, int]] = {}
     alts: dict[int, str] = {}
     ids: dict[int, str] = {}
-    for f, r in enumerate(readings):
+    for f, r in sorted(enumerate(readings), key=lambda x: x[1]["status"] != "ok"):    # sure pieces take their marks first
         glyph_ids = [g["i"] for g in r["glyphs"]]
         line_ids = _bar_lines(r["tree"])
         if _in_form(page_content, r):
@@ -417,7 +458,7 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
         ids[f] = r["id"]
     after: dict[int, list[int]] = {}
     beside = _drawn_beside(page_content)
-    for f in alts:
+    for f in sorted(alts):
         host = _host_glyph(page_content, owners, readings[f]["bbox"], f, beside)
         if host is not None:
             after.setdefault(host, []).append(f)
