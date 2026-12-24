@@ -9,7 +9,7 @@ const SIZES = [[375, 812], [1440, 900], [2560, 1440]] as const;
 const CHANGE_MS = 1000;
 const READING_MS = 4100;
 /** At this width and under, everything is in one column. */
-const PHONE = 860;
+const PHONE = 1023;
 const MAX_WORDS = 90;
 
 const SEEN = "What you see";
@@ -103,18 +103,24 @@ for (const [width, height] of SIZES) {
     expect(flat(await fixed.locator("p").allInnerTexts())).toEqual(["Which fraction is equivalent to four fourths?"]);
     await expect(page.getByRole("group", { name: FILE })).toHaveCount(0);
     await page.mouse.move(2, height / 2); // off the button, which lifts a little under the pointer
-    await expect.poll(async () => (await sceneBoxes(page)).controls).toEqual(before.controls);
-    const after = await sceneBoxes(page);
-    expect(await page.evaluate(() => scrollY)).toBe(y);
-    expect(after.seen).toEqual(before.seen); // nothing else moved
-    expect(after.file).toEqual(before.file);
+    if (width > PHONE) expect(await page.evaluate(() => scrollY)).toBe(y);
+    // on a phone the card that changes is under the buttons: the press brings all of it on screen
+    else await expect.poll(async () => (await sceneBoxes(page)).words.filter((w) => w.t < 0 || w.b > height).map((w) => w.text)).toEqual([]);
+    // nothing else moved: every box is where it was on the page
+    const onPage = async (part: "controls" | "seen" | "file") => {
+      const boxes = (await sceneBoxes(page))[part];
+      const by = (await page.evaluate(() => scrollY)) - y;
+      return boxes.map((r) => [r.l, r.t + by, r.r, r.b + by].map((n) => Math.round(n)));
+    };
+    for (const part of ["controls", "seen", "file"] as const)
+      await expect.poll(() => onPage(part)).toEqual(before[part].map((r) => [r.l, r.t, r.r, r.b].map((n) => Math.round(n))));
     await expect(page.getByTestId("show-fix")).toHaveText("Show it broken");
     await page.getByTestId("show-fix").click();
     await part(page, "file");
   });
 }
 
-test("the change is row by row and over in under one second", async ({ page }) => {
+test("the change is row by row and over in about one second", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByTestId("show-fix").scrollIntoViewIfNeeded();
@@ -280,3 +286,16 @@ test("Use your own PDF goes to the last screen, and a press anywhere on its card
   await page.locator(".drop p").click();
   await opened;
 });
+
+for (const width of [870, 1024, 1180, 1440]) {
+  test(`the big words stay whole inside the peach at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const cut = await page.evaluate(() => {
+      const stage = document.querySelector(".stage")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".stage .say, .stage .whole")].filter((el) => { const r = el.getBoundingClientRect(); return r.right > stage.right || r.top < stage.top; }).map((el) => el.textContent);
+    });
+    expect(cut).toEqual([]);
+  });
+}

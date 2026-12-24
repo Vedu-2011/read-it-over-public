@@ -8,9 +8,16 @@ main:
 region: Math you can hear.
 heading 1: Math you can hear.
 link: Try a sample worksheet
+link: Use your own PDF
 MathMLMath: 
-region: A real test question, before and after
-heading 2: A real test question, before and after
+MathMLMath: 
+MathMLMath: 
+MathMLMath: 
+MathMLMath: 
+region: The page looks fine. The file doesn’t.
+heading 2: The page looks fine. The file doesn’t.
+button: Show the fix
+button: Hear it
 heading 3: What you see
 MathMLMath: 
 MathMLMath: 
@@ -18,8 +25,6 @@ MathMLMath:
 MathMLMath: 
 MathMLMath: 
 heading 3: What the PDF gives a screen reader
-button: Show the fix
-button: Hear it
 region: Try your own worksheet.
 heading 2: Try your own worksheet.
 button: Choose a PDF

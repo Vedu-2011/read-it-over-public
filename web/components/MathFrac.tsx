@@ -2,7 +2,7 @@
 export function MathFrac({ n, d, className }: { n: number | string; d: number | string; className?: string }) {
   return (
     <math className={className}>
-      <mfrac>
+      <mfrac linethickness="2px">
         <mn>{n}</mn>
         <mn>{d}</mn>
       </mfrac>

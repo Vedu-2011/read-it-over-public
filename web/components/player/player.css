@@ -129,8 +129,9 @@
 }
 .pl-limits {
   grid-column: 1 / -1;
+  margin-top: 6px;
   font-size: 1rem;
-  text-wrap: pretty;
+  text-wrap: balance;
   line-height: 1.45;
   color: var(--ink-2);
 }
@@ -460,7 +461,7 @@
     align-self: start;
     position: sticky;
     top: 24px;
-    gap: 14px;
+    gap: 18px;
   }
   .pl-side-controls {
     display: block;
@@ -589,7 +590,7 @@
   padding: 0.2em 0.8em;
 }
 .pl-bubble-tag {
-  font-size: 0.62em;
+  font-size: max(14px, 0.62em);
   font-weight: 500;
   letter-spacing: 0.01em;
 }

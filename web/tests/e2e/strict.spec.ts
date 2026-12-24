@@ -187,8 +187,10 @@ test("a calm page: soft shadows only under paper, cards and buttons, no blur, an
         const s = getComputedStyle(el);
         const name = el.className?.toString().split(" ")[0] || el.tagName;
         // the worksheet, its cards and the buttons lie on the colored fields (the Dec 24 design); nothing else may lift off the page
-        if (!el.matches(".btn, .pl-show, .pl-page, .pl-play, .pl-bubble, .pl-style, .pl-dock")) for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) {
-          const [x, y, blur] = (shadow.replace(/rgba?\([^)]*\)|color\([^)]*\)|oklch\([^)]*\)|inset/g, "").match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+        const lies = el.matches(".btn, .pl-show, .pl-page, .pl-play, .pl-bubble, .pl-style, .pl-dock");
+        for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) {
+          const [x, y, blur, spread] = (shadow.replace(/rgba?\([^)]*\)|color\([^)]*\)|oklch\([^)]*\)|inset/g, "").match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+          if (lies && !x && y > 0 && spread <= 0) continue; // falls straight down and never spreads: a shadow, not a glow
           if (blur > 0 || x || y) found.add(`${name} shadow ${shadow.trim()}`);
         }
         if (s.filter !== "none" || s.backdropFilter !== "none") found.add(`${name} filter`);

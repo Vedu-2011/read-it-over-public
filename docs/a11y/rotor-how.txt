@@ -12,10 +12,10 @@ heading 3: 1. The file holds loose marks.
 heading 3: 2. It finds the math.
 heading 3: 3. It puts the marks back.
 heading 3: 4. It checks, then writes the words.
-region: How well it does
-heading 2: How well it does
 region: What it can’t do yet
 heading 2: What it can’t do yet
+region: How well it does
+heading 2: How well it does
 region: What experts told me, and what I changed
 heading 2: What experts told me, and what I changed
 region: Claude finds more math from a picture. This app puts the words into the file.

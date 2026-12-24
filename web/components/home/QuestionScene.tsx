@@ -15,9 +15,18 @@ export function QuestionScene() {
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
 
+  /** On a phone the card that changes is under the buttons, so a press brings all of it on screen. Beside each other, nothing moves. */
+  const cards = useRef<HTMLDivElement>(null);
+  const bringUp = () => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    cards.current?.lastElementChild?.scrollIntoView({ block: "nearest", behavior: still ? "instant" : "smooth" });
+  };
+
   const flip = () => {
     stop.current?.(); // the voice was reading the other side
     setFixed(!fixed);
+    bringUp();
   };
   const hear = () => {
     if (playing) {
@@ -25,6 +34,7 @@ export function QuestionScene() {
       return;
     }
     setPlaying(true);
+    bringUp();
     stop.current = sayLines([{ text: fixed ? FIXED_SAYS : FILE_SAYS, onWord: setChar }], () => {
       stop.current = null;
       setPlaying(false);
@@ -57,7 +67,7 @@ export function QuestionScene() {
             </button>
           </div>
         </div>
-        <div className="two">
+        <div className="two" ref={cards}>
           <SeenPanel />
           <FilePanel fixed={fixed} now={fixed || char === null ? null : fileWordAt(char)} lit={fixed && char !== null ? fixedGroupAt(char) : -1} />
         </div>

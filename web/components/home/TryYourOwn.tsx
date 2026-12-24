@@ -66,7 +66,7 @@ export function TryYourOwn() {
       <div className="two">
         {/* the whole card takes a click; the button inside it is the one for the keyboard, and its press lands here too */}
         <div className="card drop" data-over={over} onClick={choose}>
-          <p>Drop a PDF here. It never leaves your computer.</p>
+          <p><span className="by-mouse">Drop a PDF here. </span>It never leaves your computer.</p>
           <button type="button" className="btn" data-testid="choose-own">
             Choose a PDF <ButtonIcon name="up" />
           </button>

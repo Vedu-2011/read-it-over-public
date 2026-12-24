@@ -11,7 +11,6 @@
   --ink-2: #5b5669;
   --stone: #8a8494;
   --cobalt: #2743f0;
-  --cobalt-deep: #1b32c4;
   --cobalt-ink: #141c5c;
   --cobalt-soft: #e7ebff;
   --cobalt-wash: #eef1ff;
@@ -56,7 +55,6 @@
   --fine: 1rem;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-pop: cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 @media (max-width: 860px) {

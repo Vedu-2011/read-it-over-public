@@ -56,7 +56,7 @@ export interface PageViewProps {
   onMathBlur: (r: Reading) => void;
 }
 
-const CROP_PAD_PT = 6;
+const CROP_PAD_PT = 10;
 /** Crop only when the margins are worth taking away (the content uses less than this share of the page width). */
 const CROP_MIN_GAIN = 0.92;
 
@@ -461,8 +461,8 @@ interface BubbleProps {
   sheetH: number;
 }
 
-/** The type in a tag and a bubble grows with the page (player.css: max(13px, 2.3cqw) and max(14px, 2.7cqw)). */
-const TAG_TYPE = { min: 13, cqw: 0.023 };
+/** The type in a tag and a bubble grows with the page (player.css: max(14px, 2.3cqw) and max(14px, 2.7cqw)). */
+const TAG_TYPE = { min: 14, cqw: 0.023 };
 const BUBBLE_TYPE = { min: 14, cqw: 0.027, maxCqw: 0.46 };
 const TAG_GAP_PCT = 2.4;
 const BUBBLE_GAP_PCT = 1.4;
@@ -482,6 +482,10 @@ function tagHeight(pageW: number, sheetH: number): number {
 
 /** Line height of the words in a tag or bubble, in em, with a little to spare. */
 const LINE_EM = 1.35;
+/** The small label over the words in a bubble (player.css: max(14px, 0.62em)). */
+const labelPx = (px: number) => Math.max(14, px * 0.62);
+/** The bubble's side padding, both sides together (player.css: 0.85em a side). */
+const BUBBLE_PAD_EM = 1.7;
 
 /** Room over and under the words when they stand alone in the bubble. */
 const SLIM_PAD_EM = 0.4;
@@ -495,20 +499,20 @@ function Bubble({ info, rect, mode, words, explore, unsure, print, view, pageW, 
   if (sheetW && print) {
     const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
     const line = textPx(words, px, 600, -0.02);
-    const wide = (w: number) => ((w + 1.6 * px) / sheetW) * 100;
+    const wide = (w: number) => ((w + BUBBLE_PAD_EM * px) / sheetW) * 100;
     const tall = (em: number) => (sheetH ? ((em * px) / sheetH) * 100 : 0);
-    const label1 = textPx(label, px * 0.62, 500);
-    const spot = clearBeside(b, [{ width: wide(Math.max(line, label1)), height: tall(0.62 * LINE_EM + LINE_EM + 1.2) }, { width: wide(line), height: tall(LINE_EM + SLIM_PAD_EM) }], print, view, BUBBLE_GAP_PCT);
+    const label1 = textPx(label, labelPx(px), 500);
+    const spot = clearBeside(b, [{ width: wide(Math.max(line, label1)), height: tall((labelPx(px) / px) * LINE_EM + LINE_EM + 1.2) }, { width: wide(line), height: tall(LINE_EM + SLIM_PAD_EM) }], print, view, BUBBLE_GAP_PCT);
     if (!spot) return null;
     slim = spot.size === 1;
     style = { ...placeStyle(spot.place, b), maxWidth: "none", whiteSpace: "nowrap" };
     side = spot.place.side;
   } else if (sheetW) {
     const px = Math.max(BUBBLE_TYPE.min, pageW * BUBBLE_TYPE.cqw);
-    const line = Math.max(textPx(words, px, 600, -0.02), textPx(label, px * 0.62, 500));
-    const width = Math.min(line + 1.6 * px, pageW * BUBBLE_TYPE.maxCqw);
-    const lines = Math.ceil((line + 1.6 * px) / width);
-    const height = sheetH ? ((px * 0.62 * LINE_EM + px * LINE_EM * lines + 1.2 * px) / sheetH) * 100 : 0;
+    const line = Math.max(textPx(words, px, 600, -0.02), textPx(label, labelPx(px), 500));
+    const width = Math.min(line + BUBBLE_PAD_EM * px, pageW * BUBBLE_TYPE.maxCqw);
+    const lines = Math.ceil((line + BUBBLE_PAD_EM * px) / width);
+    const height = sheetH ? ((labelPx(px) * LINE_EM + px * LINE_EM * lines + 1.2 * px) / sheetH) * 100 : 0;
     const at = besideMath(b, (width / sheetW) * 100, view, BUBBLE_GAP_PCT, height);
     const placed = placeStyle(at, b);
     style = placed.maxWidth ? { ...placed, maxWidth: `min(46cqw, ${placed.maxWidth})` } : placed;
