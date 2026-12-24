@@ -9,8 +9,8 @@ import type { FractionStyle } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
 import { pageInfo, type PageInfo, type PdfDoc } from "./pages";
 import {
-  DAMAGED, FAILED_PAGE, LOCKED, NO_FACTS, NO_READER, SCAN, TRIPPED,
-  engineProblem, fileProblem, type PageRead, type Problem,
+  DAMAGED, FAILED_PAGE, NO_FACTS, NO_READER, SCAN, TRIPPED,
+  engineProblem, openProblem, fileProblem, type PageRead, type Problem,
 } from "./reading";
 import { sameReadings, type Baked } from "./report";
 
@@ -279,10 +279,7 @@ export function useEngineDoc() {
         void pdf?.loadingTask.destroy();
         if (!live()) return false;
         console.error("Could not open the PDF", err);
-        const why = String(err);
-        // the page library itself did not come down: the file is fine, the connection is not
-        const offline = /ChunkLoad|fake worker|dynamically imported|Failed to fetch|Load failed/i.test(why);
-        fail(/Password/.test(why) ? LOCKED : offline ? NO_READER : DAMAGED);
+        fail(openProblem(String(err)));
         return false;
       }
       const b = sample ? ((await fetchSample().catch(() => null))?.baked ?? null) : null;

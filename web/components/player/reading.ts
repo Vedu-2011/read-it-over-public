@@ -72,6 +72,14 @@ export const NO_READER: Problem = {
   offerSample: false,
 };
 
+/** Why a PDF did not open. When the page library itself did not come down, the file is fine and the connection is not. */
+export function openProblem(raw: string): Problem {
+  if (/Password/.test(raw)) return LOCKED;
+  // every browser has its own words for a lost connection: Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError"
+  if (/ChunkLoad|fake worker|dynamically imported|Importing a module script failed|Failed to fetch|Load failed|NetworkError/i.test(raw)) return NO_READER;
+  return DAMAGED;
+}
+
 /** The reader's own error, turned into something a teacher can act on. */
 export function engineProblem(raw: string): Problem {
   if (/fetch|network|import|Failed to load|Could not load|NetworkError/i.test(raw) && !/ImportError|ModuleNotFound/.test(raw)) return NO_READER;

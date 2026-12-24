@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { engineProblem, fileProblem, LOCKED, NO_FACTS, NO_READER, pageLines, pageList, readyPages, TRIPPED, type PageRead } from "../../components/player/reading";
+import { DAMAGED, engineProblem, fileProblem, LOCKED, NO_FACTS, NO_READER, openProblem, pageLines, pageList, readyPages, TRIPPED, type PageRead } from "../../components/player/reading";
 import { drawingNote, drawingWords, statement } from "../../components/player/Finish";
 import { standing } from "../../components/player/report";
 import { readFrom } from "../../components/player/voice";
@@ -27,6 +27,23 @@ describe("engineProblem", () => {
     expect(engineProblem("File has not been decrypted")).toBe(LOCKED);
     expect(engineProblem("cryptography>=3.1 is required for AES algorithm").message).toMatch(/protected against changes/);
     expect(engineProblem("KeyError: '/Kids'")).toBe(TRIPPED);
+  });
+});
+
+describe("openProblem", () => {
+  it("blames the connection in the words of every browser, never the file", () => {
+    for (const said of [
+      "TypeError: Failed to fetch", // Chrome
+      "TypeError: Load failed", // Safari
+      "TypeError: NetworkError when attempting to fetch resource.", // Firefox
+      "TypeError: error loading dynamically imported module",
+      "TypeError: Importing a module script failed.",
+      "Error: Failed to fetch the page library: 503",
+    ]) expect(openProblem(said), said).toBe(NO_READER);
+  });
+  it("tells a locked file from a damaged one", () => {
+    expect(openProblem("PasswordException: No password given")).toBe(LOCKED);
+    expect(openProblem("InvalidPDFException: Invalid PDF structure.")).toBe(DAMAGED);
   });
 });
 
