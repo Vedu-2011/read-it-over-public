@@ -41,7 +41,7 @@ const cutWords = (page: Page) => page.evaluate(() => {
   }
   return cut;
 });
-/** Text that ends past the right edge of the screen. The page clips it, so its scroll width says nothing. */
+/** Text that ends past the right edge of the screen, of a card that clips it, or of the column its table is in. The page clips it, so its scroll width says nothing. */
 const pastEdge = (page: Page) => page.evaluate(() => {
   const past: string[] = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
@@ -49,7 +49,11 @@ const pastEdge = (page: Page) => page.evaluate(() => {
     if (!text || !el.checkVisibility() || el.closest(".sr-only, math, script, style, [aria-hidden=true]")) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    const over = range.getBoundingClientRect().right - document.documentElement.clientWidth;
+    let edge = document.documentElement.clientWidth;
+    for (let box: Element | null = el; box && box !== document.body; box = box.parentElement) {
+      if (/hidden|clip/.test(getComputedStyle(box).overflowX) || box.querySelector(":scope > table")) edge = Math.min(edge, box.getBoundingClientRect().right);
+    }
+    const over = range.getBoundingClientRect().right - edge;
     if (over > 0.5) past.push(`"${text.slice(0, 24)}" is ${Math.round(over)}px past the edge`);
   }
   return past;
@@ -249,9 +253,9 @@ async function everySize(page: Page) {
     document.querySelectorAll("details").forEach((d) => { d.open = true; });
   });
   const bad: string[] = [];
-  for (const percent of [100, 115, 125, 137, 150, 175, 200]) {
+  for (const percent of [100, 115, 125, 137, 150, 165, 180, 200]) {
     await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, percent);
-    for (const width of [320, 360, 375, 390, 414, 430, 600, 700, 768, 900, 1024, 1440]) {
+    for (const width of [320, 360, 375, 390, 414, 430, 600, 768, 900, 970, 1044, 1118, 1204, 1266, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const wrong = [...await pastEdge(page), ...await cutWords(page)];
       if (wrong.length) bad.push(`${width}px, ${percent}%: ${wrong.slice(0, 4).join(" | ")}`);
@@ -266,6 +270,7 @@ for (const url of ["/", "/fix/", "/how/"]) {
   });
 }
 test("a finished file on every width, with text from 100 to 200 percent: nothing past the edge, no word cut in two", async ({ page }) => {
+  test.setTimeout(300_000); // 240 sizes, on a busy computer
   await page.goto("/fix/");
   await give(page, fixture("missed.pdf"));
   await readAll(page, 2);

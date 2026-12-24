@@ -234,6 +234,15 @@
     gap: 0.5em;
   }
 }
+/* larger text on a wider screen: the same closer cells as on a phone */
+@container (max-width: 25rem) {
+  .score :is(th, td) {
+    padding: 0.55em 0.35em;
+  }
+  .score tbody th span {
+    white-space: normal;
+  }
+}
 /* larger text: the counts and the headings may take two lines */
 @container (max-width: 20.2rem) {
   .score :is(span, thead th) {
