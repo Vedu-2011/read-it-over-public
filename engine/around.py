@@ -520,6 +520,8 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
         return [f"{word.text!r} stands before two numbers with a hyphen, so they may be a name or pages"]
     if tight and typed and len(values) == 2 and _name_follows(after, safe):
         return ["a word or a colon right after two numbers pressed to a hyphen makes them a name, like lesson 4-1"]
+    if tight and typed and len(values) == 2 and _in_a_sentence(before, after):
+        return ["two numbers pressed to a hyphen inside a sentence may be a score or a name, like 3-2"]
     if unit and typed and up:
         return ["the unit after these two numbers makes them a range"]
     follow = after[0] if after and after[0].kind == "word" else None
@@ -545,13 +547,20 @@ def _name_follows(after: list, safe) -> bool:
     return low not in safe
 
 
+def _in_a_sentence(before: list, after: list) -> bool:
+    """"The score is 3-2 in the ninth": words on both sides; or "3-1, 3-2": the one before it in a list."""
+    if before and before[0].text == "," and len(before) > 1 and before[1].kind == "num":
+        return True
+    return bool(before and after) and before[0].kind == "word" and after[0].kind == "word"
+
+
 def _letter_code(page: PageContent, items: list[dict], size: float) -> bool:
-    """"K-2", "(A-1)", "T-1": the whole reading is one capital letter, a typed hyphen and a whole number, pressed."""
+    """"K-2", "k-2", "(A-1)", "T-1": the whole reading is one capital letter (or k, for grades), a typed hyphen and a whole number, pressed."""
     core = items[1:-1] if len(items) == 5 and items[0]["t"] == "op" and items[0]["v"] in "([" else items
     if len(core) != 3 or [n["t"] for n in core] != ["id", "op", "num"]:
         return False
     letter, sign, number = core
-    return len(letter["v"]) == 1 and letter["v"].isupper() and sign["v"] in MINUS - {"\u2212"} and \
+    return len(letter["v"]) == 1 and (letter["v"].isupper() or letter["v"] == "k") and sign["v"] in MINUS - {"\u2212"} and \
         number["v"].isdigit() and _tight(page, core, size)
 
 

@@ -246,3 +246,34 @@ def test_lesson_numbers_are_not_sure_subtraction(words):
 
 def test_a_lowercase_letter_minus_a_number_stays_sure():
     assert sure(gdocs(["x-2 = 5"]), 0) == ["x minus two equals five"]
+
+
+@pytest.mark.parametrize("words,wrong", [
+    ("A. y = 2x B. y = x + 2", "y equals two x b"),
+    ("(A) x + 2 (B) x - 2", "x plus two open parenthesis b close parenthesis x minus two"),
+    ("(A) 1/2 (B) 3/4", "one divided by two open parenthesis b close parenthesis"),
+    ("(A) 4n (B) n + 4", "four n open parenthesis b close parenthesis n plus four"),
+    ("2. 7 \u00d7 8 = 56 (D)", "seven multiplied by eight equals fifty six open parenthesis d close parenthesis"),
+    ("6 \u00d7 7 = 42 T F", "six multiplied by seven equals forty two t f"),
+    ("6 \u00d7 7 = 42 (T/F)", "six multiplied by seven equals forty two open parenthesis t over f close parenthesis"),
+    ("Q1. 3 + 4 = 7 Q2. 5 + 3 = 8", "three plus four equals seven q"),
+    ("12 \u00f7 3 = 4 Q2.", "twelve divided by three equals four q"),
+])
+def test_a_label_letter_after_a_finished_term_is_never_sure(words, wrong):
+    assert wrong not in sure(gdocs([words]), 0)
+
+
+@pytest.mark.parametrize("words", ["f(x) = 2x + 1", "y = 2x + 3", "3(x + 2) = 12", "h = g (x) + 1", "y = e (b)",
+                                   "y = 2 (x) + 4"])
+def test_letters_in_real_algebra_stay_sure(words):
+    assert sure(gdocs([words]), 0)
+
+
+@pytest.mark.parametrize("words", ["The score is 3-2 in the ninth inning.", "The score was 14-7 at half time.",
+                                   "For grades k-2"])
+def test_scores_and_grade_bands_in_a_sentence_are_not_sure(words):
+    assert not sure(gdocs([words]), 0)
+
+
+def test_the_second_code_in_a_list_is_not_sure():
+    assert "three minus two" not in sure(gdocs(["3-1, 3-2"]), 0)

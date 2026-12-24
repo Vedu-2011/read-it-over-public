@@ -472,11 +472,11 @@ def _styled(token: bytes) -> str:
 
 
 def _doubled_math(stream_ref) -> frozenset[int]:
-    """Codes whose map entry is one math letter written twice ("𝑝𝑝", "ℎℎ"). Word writes its equation letters so, and the
-    pair is not even always the drawn letter (in one file the drawn b of "2ab" says "𝑎𝑎"), so such a code has no reading.
-    Single entries and ranges both count."""
+    """Codes whose map entry is two or more math letters ("𝑝𝑝", "ℎℎ", "𝑥𝑦"). Word writes its equation letters twice, and
+    the pair is not even always the drawn letter (in one file the drawn b of "2ab" says "𝑎𝑎"), so such a code has no
+    reading. Single entries and ranges both count."""
     return frozenset(code for code, text in _parse_to_unicode(stream_ref, _styled).items()
-                     if len(text) == 2 and text[0] == text[1] and _plain_letter(text[0]) != text[0])
+                     if len(text) >= 2 and all(_plain_letter(c) != c for c in text))
 
 
 def _plain_letter(text: str) -> str:

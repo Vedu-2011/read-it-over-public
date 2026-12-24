@@ -133,3 +133,8 @@ def test_a_letter_given_twice_in_a_range_entry_is_never_sure():
 
 def test_a_range_entry_given_once_is_read():
     assert word_equation("2x + 3 = 9", list("2\U0001d465 + 3 = 9"), ranges=True) == ["two x plus three equals nine"]
+
+
+@pytest.mark.parametrize("entry", ["\U0001d465" * 3, "\U0001d465\U0001d466"])
+def test_a_map_entry_of_several_math_letters_is_never_sure(entry):
+    assert word_equation("2x + 3 = 9", ["2", entry, " ", "+", " ", "3", " ", "=", " ", "9"]) == []
