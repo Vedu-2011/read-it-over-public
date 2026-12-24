@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Voices } from "@/components/Motion";
 import { PdfCarrier } from "@/components/PdfCarrier";
 import { REPO_URL } from "@/lib/links";
+import { KEEP_EARLY_PRESSES } from "@/lib/early";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SILENT_WHEN_ROBOT }} />
+        <script dangerouslySetInnerHTML={{ __html: KEEP_EARLY_PRESSES }} />
       </head>
       <body>
         <a className="skip-link" href="#main">

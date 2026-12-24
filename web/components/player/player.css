@@ -121,6 +121,14 @@
   line-height: 1.1;
   color: var(--cobalt-ink);
 }
+.pl-well-size {
+  display: block;
+  margin-top: 0.5em;
+  font-size: max(1rem, 0.5em);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
 .pl-well-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -169,6 +177,16 @@
 }
 .pl-go-sample svg {
   color: var(--cobalt);
+}
+/* pressed, even before the page's code is here: the button says so at once */
+.pl-opening,
+.pl-go-sample[data-opening] .pl-idle,
+:root[data-early-sample] .pl-go-sample .pl-idle {
+  display: none;
+}
+.pl-go-sample[data-opening] .pl-opening,
+:root[data-early-sample] .pl-go-sample .pl-opening {
+  display: inline;
 }
 .pl-go:active,
 .pl-show-play:active {
@@ -369,7 +387,11 @@
     padding: 12px;
   }
   .pl-well:not([data-over]) .pl-well-say {
-    display: none;
+    font-size: 0; /* only the size is left to say */
+  }
+  .pl-well-size {
+    margin: 0;
+    font-size: 1rem;
   }
   .pl-well-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -1778,7 +1800,8 @@
   color: var(--cobalt-ink);
   background: var(--paper);
 }
-.pl-wait {
+.pl-wait,
+.pl-saved {
   flex-basis: 100%;
   color: var(--paper);
 }
@@ -1838,17 +1861,17 @@
   letter-spacing: -0.06em;
   color: var(--paper);
 }
-.pl-count[data-n="4"] {
+.pl-count:is([data-n="4"], [data-n="5"]) {
   --n: 4;
 }
 @media (min-width: 1000px) {
-  .pl-count[data-n="4"] {
+  .pl-count:is([data-n="4"], [data-n="5"]) {
     --n: 2;
     row-gap: 24px;
   }
 }
 @media (max-width: 480px) {
-  .pl-count[data-n="4"] {
+  .pl-count:is([data-n="4"], [data-n="5"]) {
     --n: 2;
     row-gap: 18px;
   }
@@ -1895,6 +1918,9 @@
   color: var(--paper);
   box-shadow: none;
 }
+.pl-saved {
+  font-weight: 600;
+}
 .pl-warn {
   color: var(--persimmon-ink);
   font-weight: 500;
@@ -1911,6 +1937,22 @@
   border-radius: 10px;
   background: color-mix(in oklab, var(--persimmon-soft) 60%, var(--paper));
   max-width: 60ch;
+}
+.pl-left-out summary {
+  min-height: 44px;
+  padding-top: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pl-left-out ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.pl-left-out li {
+  padding: 0;
+  background: none;
 }
 /* the one setting, right under the downloads it changes */
 .pl-style {

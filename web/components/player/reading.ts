@@ -20,7 +20,7 @@ export const FAILED_PAGE: PageRead = { readings: [], facts: NO_FACTS, failed: tr
 export interface Problem {
   message: string;
   hint?: string;
-  /** a scan or a broken file: offer the New York page */
+  /** the file can't be used: offer the New York page. Not when the connection is what failed. */
   offerSample: boolean;
 }
 
@@ -33,7 +33,7 @@ const startsWith = (bytes: Uint8Array, sig: number[]) => sig.every((b, i) => byt
 /** The plain sentence for a file that is not a PDF I can open, from its first bytes. Null = looks like a PDF. */
 export function fileProblem(bytes: Uint8Array, size = bytes.length): Problem | null {
   if (size === 0) return { message: "That file is empty.", hint: "It has nothing inside. Download or save the worksheet again, then drop it here.", offerSample: true };
-  if (size > MAX_BYTES) return { message: "That file is bigger than 25 MB.", hint: "Try a smaller worksheet, or split the PDF.", offerSample: false };
+  if (size > MAX_BYTES) return { message: "That file is bigger than 25 MB.", hint: "Try a smaller worksheet, or split the PDF.", offerSample: true };
   if (new TextDecoder("latin1").decode(bytes.slice(0, 1024)).includes("%PDF-")) return null;
   const office = startsWith(bytes, OLE) || startsWith(bytes, ZIP);
   if (office) {
@@ -54,7 +54,7 @@ export const SCAN: Problem = {
 export const LOCKED: Problem = {
   message: "This PDF is locked with a password.",
   hint: "Open it with the password, save a copy without one, and drop the copy here.",
-  offerSample: false,
+  offerSample: true,
 };
 export const DAMAGED: Problem = {
   message: "I couldn't open this PDF.",
@@ -80,7 +80,7 @@ export function engineProblem(raw: string): Problem {
     return {
       message: "This PDF is protected against changes, so I can't fix it.",
       hint: "Open it, print it to a new PDF, and drop the new file here.",
-      offerSample: false,
+      offerSample: true,
     };
   }
   return TRIPPED;

@@ -22,6 +22,8 @@ export interface FinishProps {
   example: Example | null;
   style: FractionStyle;
   onStyle: (s: FractionStyle) => void;
+  /** the file that was just saved, as it is on the screen now */
+  saved: "pdf" | "web" | null;
   onPdf: () => void;
   onWeb: () => void;
   onAgain: () => void;
@@ -68,6 +70,30 @@ export function drawingWords(kinds: string[]): string {
   }
   const parts = [...counts].map(([w, n]) => (n === 1 ? w : `${n} ${w.slice(2)}s`));
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** Math that went into the web copy only, page by page. More than one page folds into one line with the pages behind it. */
+function LeftOut({ now }: { now: Pick<Standing, "allTagged" | "tagLeft" | "notFixed"> }) {
+  const rows = [
+    ...(now.allTagged ? [] : now.tagLeft).map((t) => ({ page: t.page, pieces: t.pieces, id: "note-tagged", say: taggedPage(t.page, t.pieces) })),
+    ...now.notFixed.map((n) => ({ page: n.page, pieces: n.pieces, id: "note-not-fixed", say: `Page ${n.page}: I could not put ${n.pieces} ${n.pieces === 1 ? "piece" : "pieces"} of math into the PDF. The web copy still has ${them(n.pieces)}.` })),
+  ].sort((a, b) => a.page - b.page);
+  const list = rows.map((r) => (
+    <li key={`${r.id}-${r.page}`} data-testid={r.id}>
+      {r.say}
+    </li>
+  ));
+  const pages = new Set(rows.map((r) => r.page)).size;
+  if (pages < 2) return <>{list}</>;
+  return (
+    <li data-testid="note-left-out">
+      On {pages} pages, some math is in the web copy only: {rows.reduce((n, r) => n + r.pieces, 0)} pieces.
+      <details className="pl-left-out">
+        <summary>Show the pages</summary>
+        <ul>{list}</ul>
+      </details>
+    </li>
+  );
 }
 
 const them = (n: number) => (n === 1 ? "it" : "them");
@@ -118,6 +144,8 @@ export function Finish(p: FinishProps) {
   const [lead, rest] = splitSay(say);
   // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
   const showLeft = s.left > 0 || check.length === 0;
+  // once the PDF is written its own report says how many went in
+  const showInPdf = !p.reading && !s.pending && s.read > 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
@@ -134,13 +162,20 @@ export function Finish(p: FinishProps) {
               </>
             )}
           </h2>
-          <p className="pl-count" data-testid="count" data-n={2 + Number(showLeft) + Number(check.length > 0)}>
+          <p className="pl-count" data-testid="count" data-n={2 + Number(showInPdf) + Number(showLeft) + Number(check.length > 0)}>
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.found}</span> {s.found === 1 ? "piece" : "pieces"} found<span className="pl-sep">,</span>
             </span>{" "}
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.read}</span> in words<span className="pl-sep">,</span>
             </span>{" "}
+            {showInPdf && (
+              <>
+                <span className="pl-stat" data-testid="count-pdf">
+                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the PDF<span className="pl-sep">,</span>
+                </span>{" "}
+              </>
+            )}
             {showLeft && (
               <span className="pl-stat" data-left={s.left > 0 || undefined}>
                 <span className="pl-count-n tnum">{s.left}</span> can&apos;t tell<span className="pl-sep">{check.length ? "," : "."}</span>
@@ -194,6 +229,11 @@ export function Finish(p: FinishProps) {
               )}
             </>
           )}
+          {p.saved && (
+            <p className="pl-saved" data-testid="saved">
+              {p.saved === "pdf" ? "Fixed PDF saved." : "Web copy saved."} Check your downloads.
+            </p>
+          )}
         </div>
       </div>
       {p.fixError && !none && (
@@ -228,11 +268,7 @@ export function Finish(p: FinishProps) {
             </li>
           )}
           {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.read)}</li>}
-          {!s.allTagged && s.tagLeft.map((t) => (
-            <li key={`tag-${t.page}`} data-testid="note-tagged">
-              {taggedPage(t.page, t.pieces)}
-            </li>
-          ))}
+          <LeftOut now={s} />
           {s.picture.length > 0 && (
             <li data-testid="note-picture">
               {pageList(s.picture)} {s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read {them(s.picture.length)}. Check {them(s.picture.length)} by hand.
@@ -243,11 +279,6 @@ export function Finish(p: FinishProps) {
               I could not read {pageList(s.failed).replace("Page", "page")}. Nothing on {s.failed.length === 1 ? "it" : "them"} was changed. Check {them(s.failed.length)} by hand.
             </li>
           )}
-          {s.notFixed.map((n) => (
-            <li key={`nf-${n.page}`} data-testid="note-not-fixed">
-              Page {n.page}: I could not put {n.pieces} {n.pieces === 1 ? "piece" : "pieces"} of math into the PDF. The web copy still has {them(n.pieces)}.
-            </li>
-          ))}
           {s.drawings.length > 0 && <li data-testid="note-drawing">{drawingNote(s.drawings)}</li>}
         </ul>
       )}

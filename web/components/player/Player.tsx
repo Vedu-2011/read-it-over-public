@@ -15,9 +15,10 @@ import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
-import { takeSample } from "@/lib/handoff";
+import { takeEarlySample } from "@/lib/early";
+import { isPdf, takeSample } from "@/lib/handoff";
 import { TAGGED_SHORT } from "./copy";
-import { Hero } from "./Hero";
+import { Hero, type Opening } from "./Hero";
 import { PageView, contentBox, type NowMark, type PageState } from "./PageView";
 import { boxOf, inside } from "./pages";
 import { Controls } from "./Controls";
@@ -70,6 +71,8 @@ const SCROLL_MARGIN_PX = 120;
 /** How far an opened page rises into its place. */
 const PAGE_RISE_PX = 28;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
+const ONE_AT_A_TIME = "I open one PDF at a time, so I opened the first. Drop the next one after.";
+const LEAVE = "Your answers are not in a saved file yet. If you go on, they are gone.";
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
@@ -184,6 +187,14 @@ export function Player() {
   const input = useRef<HTMLInputElement>(null);
   const takeRef = useRef<(file: File) => void>(() => {});
   const choose = useCallback(() => input.current?.click(), []);
+  // a file picked while the page's code was still loading
+  useEffect(() => {
+    const el = input.current;
+    const early = el?.files?.[0];
+    if (!el || !early) return;
+    el.value = "";
+    takeRef.current(early);
+  }, []);
   return (
     <>
       <Fixer takeRef={takeRef} onChoose={choose} />
@@ -259,6 +270,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [fixError, setFixError] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [failedKey, setFailedKey] = useState("");
+  const [opening, setOpening] = useState<Opening>(null);
+  const [several, setSeveral] = useState(false); // files came in together, and I took the first PDF
+  const [saved, setSaved] = useState<{ key: string; what: "pdf" | "web" } | null>(null);
+  const unsaved = useRef(false); // there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
     doc: number;
     crops: Record<string, Crop>;
@@ -541,6 +556,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     ticket.current++;
     playSoon.current = false;
     following.current = true;
+    setOpening(null);
+    setSeveral(false);
     stop();
     setCursor(null);
     setPressed(null);
@@ -557,23 +574,31 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [stop]);
 
   const startFile = useCallback(
-    async (file: File) => {
+    async (file: File, more = false) => {
+      if (unsaved.current && !window.confirm(LEAVE)) return;
       clean();
+      setSeveral(more);
+      setOpening("file");
       e.newer();
       const mine = ticket.current;
       setLive(`Opening ${file.name}.`);
       const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
-      if (tooBig) return e.fail(tooBig);
+      if (tooBig) {
+        setOpening(null);
+        return e.fail(tooBig);
+      }
       let bytes: Uint8Array;
       try {
         bytes = new Uint8Array(await file.arrayBuffer());
       } catch (err) {
         if (mine !== ticket.current) return;
+        setOpening(null);
         console.error("Could not read the dropped file", err); // a folder, or a file that moved
         return e.fail({ message: "I couldn't open that.", hint: "Drop one PDF file, not a folder.", offerSample: true });
       }
       if (mine !== ticket.current) return;
       await e.open(file.name, bytes);
+      if (mine === ticket.current) setOpening(null);
     },
     [e, clean],
   );
@@ -583,16 +608,27 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [takeRef, startFile]);
 
   const startSample = useCallback(async () => {
+    takeEarlySample(); // this press is the one that counts
+    if (unsaved.current && !window.confirm(LEAVE)) return;
     clean();
+    const mine = ticket.current;
+    setOpening("sample");
     setMode("fixed");
     playSoon.current = true;
     setLive("Opening the New York page.");
     await e.openSample();
+    if (mine === ticket.current) setOpening(null);
   }, [e, clean]);
 
-  // came from "Hear a fixed worksheet" on the home page
+  // the sample was asked for before this page was here: on the home page, or by a press while its code was still loading
   const openWanted = useStable(() => {
-    if (takeSample()) void startSample();
+    const early = takeEarlySample();
+    const linked = window.location.hash === "#sample";
+    if (linked) window.history.replaceState(window.history.state, "", window.location.pathname); // a reload starts empty
+    if (!takeSample() && !early && !linked) return;
+    void startSample();
+    // nobody has pressed anything in this window yet, so the browser would keep the voice quiet: it waits for Play
+    if (navigator.userActivation?.hasBeenActive === false) playSoon.current = false;
   });
   useEffect(() => openWanted(), [openWanted]);
 
@@ -619,8 +655,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       ev.preventDefault();
       depth = 0;
       setDragging(false);
-      const f = ev.dataTransfer?.files?.[0];
-      if (f) void startFile(f);
+      const files = [...(ev.dataTransfer?.files ?? [])];
+      const f = files.find(isPdf) ?? files[0];
+      if (f) void startFile(f, files.length > 1);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -653,7 +690,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setFailedKey("");
     setTouched(false);
     setHeard(false);
-    if (docKey) setLive(""); // no file = the page just said why, so that stays
+    if (docKey) setLive(several ? ONE_AT_A_TIME : ""); // no file = the page just said why, so that stays
   }
   useLayoutEffect(() => {
     stopVoice.current?.();
@@ -817,6 +854,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       "application/pdf",
       `${baseName(doc.name)} - read it over.pdf`,
     );
+    setSaved({ key: fixed.key, what: "pdf" });
     const n = (fixed.report.formulas_written?.length ?? 0) + (fixed.report.added_written?.length ?? 0);
     setLive(
       `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
@@ -832,8 +870,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     });
     const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
+    setSaved({ key: fixKey, what: "web" });
     setLive("Web copy saved. Check your downloads.");
-  }, [doc, pages, texts, shown, answers]);
+  }, [doc, pages, texts, shown, answers, fixKey]);
 
   const onStyle = useCallback(
     (s: FractionStyle) => {
@@ -1108,7 +1147,30 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     ? { words: lastPiece.words, status: lastNo || notWritten ? ("web" as const) : report ? ("in" as const) : ("writing" as const), why: notWritten ? NOT_WRITTEN : lastNo?.why }
     : null;
 
+  // answers live in this page only: leaving, by any way out, asks once until they are in a saved file
+  const answered = Object.keys(picks).length + added.length > 0 && saved?.key !== fixKey;
+  useEffect(() => {
+    unsaved.current = answered;
+    if (!answered) return;
+    const leave = (ev: BeforeUnloadEvent) => ev.preventDefault();
+    // a link to another page of this site does not unload the window, so it asks here
+    const link = (ev: MouseEvent) => {
+      const a = (ev.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.origin !== location.origin || a.pathname === location.pathname) return;
+      if (window.confirm(LEAVE)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+    window.addEventListener("beforeunload", leave);
+    window.addEventListener("click", link, true);
+    return () => {
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("click", link, true);
+    };
+  }, [answered]);
+
   const again = useCallback(() => {
+    if (unsaved.current && !window.confirm(LEAVE)) return;
     clean();
     toTile.current = true;
     e.reset();
@@ -1200,7 +1262,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 onClick={() => void startSample()}
                 data-testid="problem-sample"
               >
-                Use the New York page
+                {opening === "sample" ? "Opening the New York page…" : "Use the New York page"}
               </button>
             )}
             <button
@@ -1226,6 +1288,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           onSample={() => void startSample()}
           onIntent={e.warm}
           dragging={dragging}
+          opening={opening}
         />
       </div>
     );
@@ -1266,6 +1329,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       fixError={failedKey === fixKey ? fixError : null}
       style={style}
       onStyle={onStyle}
+      saved={saved?.key === fixKey ? saved.what : null}
       onPdf={onPdf}
       onWeb={onWeb}
       onAgain={again}
@@ -1324,6 +1388,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
             {sub && (
               <p className="pl-sub" data-testid="sub">
                 {sub}
+              </p>
+            )}
+            {several && (
+              <p className="pl-sub" data-testid="one-at-a-time">
+                {ONE_AT_A_TIME}
               </p>
             )}
             {added.length > 0 && (
