@@ -51,7 +51,8 @@ const pastEdge = (page: Page) => page.evaluate(() => {
     range.selectNodeContents(node);
     let edge = document.documentElement.clientWidth;
     for (let box: Element | null = el; box && box !== document.body; box = box.parentElement) {
-      if (/hidden|clip/.test(getComputedStyle(box).overflowX) || box.querySelector(":scope > table")) edge = Math.min(edge, box.getBoundingClientRect().right);
+      if (box.clientWidth === 1) edge = Infinity; // kept for screen readers, hidden on purpose
+      else if (/hidden|clip/.test(getComputedStyle(box).overflowX) || box.querySelector(":scope > table")) edge = Math.min(edge, box.getBoundingClientRect().right);
     }
     const over = range.getBoundingClientRect().right - edge;
     if (over > 0.5) past.push(`"${text.slice(0, 24)}" is ${Math.round(over)}px past the edge`);
