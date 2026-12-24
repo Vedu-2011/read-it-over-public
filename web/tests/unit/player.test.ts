@@ -173,7 +173,7 @@ describe("the page map", () => {
     expect(kinds({})).toEqual(["none", "picture", "needs", "math", "failed", "waiting"]);
     expect(kinds({ b: "one half" })[2]).toBe("math");
     expect(pageMarks(pages, 6, {}).map(markLabel)).toEqual([
-      "Page 1, no math",
+      "Page 1, no math found",
       "Page 2, a picture, check by hand",
       "Page 3, can't tell 1 piece of math",
       "Page 4, 1 piece of math read",

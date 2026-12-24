@@ -1125,7 +1125,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const inPdf = notInPdf.size ? fixedLines.filter((l) => !l.pieces.some((x) => x.mathId && notInPdf.has(x.mathId))) : fixedLines;
     return reading ? null : pickExample(today, inPdf, typed, stands.tagged);
   }, [reading, today, fixedLines, picks, stands.tagged, report]);
-  const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
+  const marks = useMemo(() => pageMarks(shownPages, count, answers), [shownPages, count, answers]);
   const toPage = useCallback(
     (page: number) => {
       jump(`pl-page-${page}`);

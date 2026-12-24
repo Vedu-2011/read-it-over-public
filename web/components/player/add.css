@@ -273,8 +273,7 @@
     position: static;
     max-height: none;
     margin-top: 8px;
-    padding: 6px;
-    margin-inline: -6px;
+    padding: 6px 0;
     gap: 20px;
     border-radius: 0;
     background: none;
@@ -293,6 +292,9 @@
   }
   .pl-open[data-adding] .pl-side {
     overflow-y: auto;
+    /* room for the focus ring, which a scrolling column would cut off */
+    margin-inline: -6px;
+    padding-inline: 6px;
   }
   .pl-add-crop {
     min-height: 130px;

@@ -33,7 +33,7 @@ export function markLabel(m: PageMark): string {
     needs: `can't tell ${pieces(m.n)}`,
     picture: "a picture, check by hand",
     failed: "I could not read it, check by hand",
-    none: "no math",
+    none: "no math found",
   };
   return `Page ${m.page}, ${say[m.kind]}`;
 }
@@ -77,7 +77,7 @@ const KEY: [MarkKind, string][] = [
   ["math", "Math read"],
   ["needs", "Can't tell"],
   ["picture", "Check by hand"],
-  ["none", "No math"],
+  ["none", "None found"],
 ];
 
 interface PageMapProps {

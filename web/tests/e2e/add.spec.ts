@@ -274,6 +274,7 @@ test("a page that is turned: the box lands on the same marks", async ({ page }) 
   await expect(page.getByTestId("add-last")).toContainText("It is in the PDF: five n", { timeout: 60_000 });
   await page.getByTestId("add-close").click();
   await expect(page.getByTestId("added-item")).toContainText("Page 2.");
+  await expect(page.getByTestId("map").locator('[data-mark="2"]')).toHaveAttribute("aria-label", "Page 2, 1 piece of math read"); // it said "no math found"
   const now = await readBack(await download(page, "download-pdf"), 2);
   expect(now.formulas).toEqual(["five n"]);
   expect(now.text).toBe((await readBack(bytesOf(), 2)).text);
