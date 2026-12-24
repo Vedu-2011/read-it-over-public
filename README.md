@@ -164,7 +164,7 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
 The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were set aside for the final test (set C).
+readings are right. I tuned on these pages, so this is practice too. The final test (set C) used 12 other worksheets.
 
 **First looks at worksheets it had never seen.** I ran the app once on each set on December 23, before fixing anything it showed. Both have AI labels.
 

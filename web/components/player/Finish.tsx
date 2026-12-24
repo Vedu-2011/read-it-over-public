@@ -66,11 +66,13 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
   if (on.reading) return "I'm still reading this file.";
   // all the math in here is what a person added: I found none, or theirs stands in for all I could not tell
   const allYours = s.added > 0 && s.found === s.replaced;
-  if ((s.pending || (allYours && !on.fixReady)) && !on.fixError) return "I'm writing the math into your PDF.";
+  // the same for theirs in the place of one I could not tell: only the writer knows if it fits
+  const theirsWait = !on.fixReady && s.left === 0 && (allYours || s.replaced > 0);
+  if ((s.pending || theirsWait) && !on.fixError) return "I'm writing the math into your PDF.";
   const someAddedWebOnly = s.addedInPdf < s.added;
   if (allYours) return addedStatement(s.added, on.check, on.noPdf || someAddedWebOnly);
   // a piece I could not tell is only in the PDF if the added one that stands in for it is
-  const web = on.noPdf || (s.inPdf > 0 && s.inPdf < s.read) || (s.replaced > 0 && someAddedWebOnly);
+  const web = on.noPdf || s.inPdf < s.read || (s.replaced > 0 && someAddedWebOnly);
   return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined);
 }
 
@@ -151,7 +153,7 @@ export function Finish(p: FinishProps) {
   const webOnly = s.read + s.added > 0 && s.inPdf + s.addedInPdf === 0;
   const none = !p.reading && s.found + s.added === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
-  const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
+  const someWebOnly = !noPdf && !s.allTagged && s.inPdf < s.read; // allTagged says it in its own words
   const check = p.reading ? [] : pagesToCheck(s);
   const say = finishSay(s, { ...p, check: check.length, noPdf });
   const [lead, rest] = splitSay(say);
@@ -209,7 +211,7 @@ export function Finish(p: FinishProps) {
         </div>
         {s.allTagged && !p.reading && (
           <p className="pl-band-note" data-testid="note-tagged">
-            {taggedWords(s.read, s.left)}
+            {taggedWords(s.read, s.left, s.addedInPdf)}
           </p>
         )}
         {x && (

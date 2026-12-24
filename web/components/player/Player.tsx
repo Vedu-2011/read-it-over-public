@@ -773,7 +773,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           : missed;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`, all.length > 0 && MISS].filter(Boolean).join(" ");
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
@@ -1079,11 +1079,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const edit = adding?.edit;
     const id = edit?.id ?? nextId(added, piece.page);
     const next = { ...piece, id };
-    setUndo({ added, words: edit ? "Undo the change" : "Undo the last one" });
     // removed from the finish list while it was being changed: saving puts it back with the new words
-    setAdded(added.some((a) => a.id === id) ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
+    const there = added.some((a) => a.id === id);
+    setUndo({ added, words: there ? "Undo the change" : "Undo the last one" });
+    setAdded(there ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
     awaited.current = id;
-    setLive(`${edit ? "Changed" : "Added"}. It will say: ${piece.words}.`);
+    setLive(`${there ? "Changed" : "Added"}. It will say: ${piece.words}.`);
     if (edit) closeAdd();
     else setAdding((a) => a && { ...a, spot: null, lastId: id });
   });
@@ -1219,9 +1220,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         className="sr-only"
         role="status"
         aria-live="polite"
+        aria-atomic="false" // an answer changes the first part only, so the second is not said again each time
         data-testid="result-status"
       >
-        {resultNote}
+        <span>{resultNote}</span>
+        {resultNote && !reading && all.length > 0 && <span> {MISS}</span>}
       </div>
     </>
   );

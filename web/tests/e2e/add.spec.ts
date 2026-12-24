@@ -403,6 +403,7 @@ test("a piece removed while it is being changed: Save keeps the typed words", as
   await looked(page);
   await page.getByTestId("add-save").click();
   await expect(page.getByTestId("added-item")).toContainText("five n");
+  await expect(page.getByRole("button", { name: "Undo the last one" })).toBeVisible();
 });
 
 test("a shortcut that answers late keeps what was typed since, and never lands in the next piece (SAMPLE: a slow answer)", async ({ page }) => {
