@@ -298,3 +298,28 @@ def test_a_box_with_plain_words_in_it_lists_its_parts():
 def test_math_alone_has_no_list_of_parts(line):
     pdf = make_pdf(f"BT /F1 12 Tf 72 700 Td ({line}) Tj ET\n".encode(), FONTS)
     assert seen(pdf, [60, 690, 400, 715])["parts"] == []
+
+
+def test_a_standard_font_with_no_width_list_is_measured_like_a_viewer_prints_it(tmp_path):
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica"), NameObject("/Encoding"): NameObject("/WinAnsiEncoding")})
+    writer = PdfWriter()
+    page = writer.add_blank_page(612, 792)
+    s = StreamObject()
+    s.set_data(b"BT /F1 15 Tf 60 490 Td (2.  The sides are 5n and 3k long.) Tj ET\n")
+    page[NameObject("/Contents")] = writer._add_object(s)
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})})
+    buf = io.BytesIO()
+    writer.write(buf)
+    pdf = buf.getvalue()
+    # where Helvetica 15 really prints "5n": 7.73 em after the start (its published widths), 1.112 em wide
+    left = 60 + 15 * (556 + 278 + 278 * 2 + 611 + 556 * 2 + 278 + 500 + 222 + 556 * 2 + 500 + 278 + 556 + 333 + 556 + 278) / 1000
+    box = [left - 1, 485, left + 15 * 1.112 + 1, 506]
+    under = seen(pdf, box)
+    assert under["text"] == "5n" and under["bbox"][0] == pytest.approx(left, abs=0.01)
+    reader = PdfReader(io.BytesIO(pdf))
+    look(read_pages(pdf)[0], reader.pages[0], reader, box)
+    assert "/Widths" not in reader.pages[0]["/Resources"]["/Font"]["/F1"]           # the file is left as it was
+    out, _, path = put(tmp_path, pdf, [piece(box, "five n")])
+    assert " ".join(spoken(out).split()) == "2. The sides are [math] five n and 3k long."
+    assert "/Widths" not in PdfReader(io.BytesIO(out)).pages[0]["/Resources"]["/Font"]["/F1"]
