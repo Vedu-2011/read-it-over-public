@@ -262,32 +262,28 @@ for (const [width, height] of [
   });
 }
 
-test("math the zoom has moved out of view comes back, and stays, when the keyboard lands on it (375px)", async ({ page }) => {
+test("while the voice reads, the page never zooms: all of its math stays inside its paper (375px)", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(silentVoice, { pace: "calm" as const });
   await page.goto("/fix/");
   await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/mixed.pdf"));
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
-  await page.getByTestId("play-dock").focus();
-  await page.keyboard.press("Enter");
-
-  /** how far the math is outside the frame of its page, in px: the worst one, or the one with the keyboard on it */
-  const outside = (onlyFocused: boolean) =>
-    page.evaluate((focusedOnly) => {
-      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")].filter((m) => !focusedOnly || m === document.activeElement);
-      const far = marks.map((m) => {
-        const [b, f] = [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()];
-        return { m, px: Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom) };
-      });
-      const worst = far.sort((a, b) => b.px - a.px)[0];
-      if (!focusedOnly && worst.px > 60) worst.m.focus(); // the last key was Enter, so this counts as the keyboard's focus
-      return worst.px;
-    }, onlyFocused);
-  await expect.poll(() => outside(false), { message: "the zoom leaves some math out of view", timeout: 60_000, intervals: [100] }).toBeGreaterThan(60);
-  await page.waitForTimeout(1000); // the camera moves back
-  for (let k = 0; k < 30; k++) {
-    expect(await outside(true), "the math with the keyboard on it stays in view while the voice reads on").toBeLessThanOrEqual(4);
+  const measure = () =>
+    page.evaluate(() => {
+      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")];
+      const boxes = marks.map((m) => [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()]);
+      return {
+        outside: Math.max(...boxes.map(([b, f]) => Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom))),
+        sizes: boxes.map(([b]) => `${Math.round(b.width)}x${Math.round(b.height)}`).join(" "),
+      };
+    });
+  const before = await measure();
+  await page.getByTestId("play-dock").click();
+  for (let k = 0; k < 40; k++) {
+    const now = await measure();
+    expect(now.outside, "no math leaves its paper").toBeLessThanOrEqual(12); // a finger's tap area may hang a little over the edge
+    expect(now.sizes, "and none of it changes size").toBe(before.sizes);
     await page.waitForTimeout(100);
   }
-  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // the voice reads on
+  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // it was reading all along
 });

@@ -1,6 +1,7 @@
 "use client";
-// /fix as a player for your worksheet: drop a page, it appears at once, the marks light up as pdf.js reads them,
-// the math glows when the engine finds it, then one play control reads the page and one switch flips Today / Fixed.
+// /fix as a player for your worksheet: drop a page, it appears at once, each piece of math gets a flat outline when the
+// engine finds it, then one play control reads the page and one switch flips Today / Fixed. The one thing that moves is
+// the highlight on the word being read.
 import {
   useCallback,
   useEffect,
@@ -13,8 +14,6 @@ import { EngineStopped, OLD_WORK, fixOpen, lookAt, openInEngine, phraseFor, type
 import { cropReadings, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
-import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
-import { getLenis } from "@/components/Motion";
 import { takeEarlySample } from "@/lib/early";
 import { isPdf, takeSample } from "@/lib/handoff";
 import { TAGGED_SHORT } from "./copy";
@@ -37,7 +36,6 @@ import {
   fixedWords,
   matchSpot,
   pickExample,
-  union,
   wordRect,
   type Line,
   type Rect,
@@ -68,8 +66,6 @@ const FIX_TIMEOUT_MS = 180_000;
 /** A look under a box, or a shortcut's words: it waits behind a PDF that is being written. */
 const LOOK_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
-/** How far an opened page rises into its place. */
-const PAGE_RISE_PX = 28;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const ONE_AT_A_TIME = "I open one PDF at a time, so I opened the first. Drop the next one after.";
 const LEAVE = "Your answers are not in a saved file yet. If you go on, they are gone.";
@@ -126,14 +122,16 @@ const LAND_MARGIN_PX = 20;
 const STILL_PX = 8;
 
 function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
-  const lenis = getLenis();
   const at = window.scrollY + el.getBoundingClientRect().top;
   const down = at - LAND_MARGIN_PX > window.scrollY;
   const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
-  lenis?.resize(); // the page may have just changed its height, and a glide stops at the height Lenis knows
-  if (lenis) lenis.scrollTo(top, { duration: 0.7 });
-  else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+  window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** These move the page. Space does too, unless it presses something. */
+const SCROLL_KEYS = ["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "];
+const TAKES_KEYS = "button, a, input, select, textarea, summary, [role]";
 
 /** The reader's three start-up steps (public/engine-worker.js), in plain words. */
 const BOOT_WORDS: Record<number, string> = {
@@ -369,10 +367,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, []);
 
   const onPlay = useCallback(() => {
-    if (playing) {
-      getLenis()?.reset(); // paused: a glide to the next word ends here too, or it pulls back someone who scrolls away
-      return stop();
-    }
+    if (playing) return stop();
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
@@ -416,16 +411,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     },
     [mode, cursor, playing, playFrom, doc],
   );
-
-  // ---- the line the page camera follows: only while the voice plays ----
-  const focus: { page: number; rect: Rect } | null = useMemo(() => {
-    if (!playing || !cursor) return null;
-    const line = byMode[cursor.mode][cursor.line];
-    const here = line?.pieces[cursor.piece];
-    if (!line || !here || line.note) return null;
-    const onPage = line.pieces.filter((x) => x.page === here.page);
-    return { page: here.page, rect: onPage.reduce((r, x) => union(r, x.rect), here.rect) };
-  }, [playing, cursor, byMode]);
 
   // ---- what is lit on the page ----
   const now: (NowMark & { page: number }) | null = useMemo(() => {
@@ -482,29 +467,31 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     };
   }, [cursor, pressed, mode, byMode]);
 
-  // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
-  // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
+  // The page follows the voice until the person scrolls or goes somewhere else. From then on it is theirs: it follows
+  // again only when they press Play or flip the switch, so nobody is ever pulled back.
   useEffect(() => {
     const leave = () => {
       following.current = false;
       landing.current.until = 0; // the glide to the first math ends here too
     };
-    // a wheel or a finger stops a glide by itself; the keys and the scroll bar do not
-    const leaveNow = () => {
+    const own = () => {
       leave();
-      getLenis()?.reset();
+      moved.current = true;
     };
-    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leaveNow();
-    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leaveNow(); // the scroll bar
+    const key = (ev: KeyboardEvent) => {
+      const el = ev.target as Element;
+      if (!ev.defaultPrevented && SCROLL_KEYS.includes(ev.key) && (ev.key !== " " || !el.closest?.(TAKES_KEYS))) own();
+    };
+    const bar = (ev: PointerEvent) => ev.target === document.documentElement && own(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
-    window.addEventListener("wheel", leave, { passive: true });
-    window.addEventListener("touchmove", leave, { passive: true });
+    window.addEventListener("wheel", own, { passive: true });
+    window.addEventListener("touchmove", own, { passive: true });
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", bar);
     window.addEventListener("focusin", focus);
     return () => {
-      window.removeEventListener("wheel", leave);
-      window.removeEventListener("touchmove", leave);
+      window.removeEventListener("wheel", own);
+      window.removeEventListener("touchmove", own);
       window.removeEventListener("keydown", key);
       window.removeEventListener("pointerdown", bar);
       window.removeEventListener("focusin", focus);
@@ -524,14 +511,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       r.top > SCROLL_MARGIN_PX &&
       r.bottom < window.innerHeight - SCROLL_MARGIN_PX - dock
     ) {
-      following.current = true;
       return;
     }
     if (!following.current) return;
     // a footer in the margin I cut away ("GO ON", "Page 8"): there is nothing to see there, so the page stays with the math
     const paper = el.closest<HTMLElement>(".pl-page[data-cropped]")?.getBoundingClientRect();
     if (paper && (r.top >= paper.bottom || r.bottom <= paper.top)) return;
-    const lenis = getLenis();
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
     const leafEl = el.closest<HTMLElement>(".pl-leaf");
@@ -542,11 +527,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     // going up the header comes back, so the page keeps room under it
     const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
     if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
-    const target = window.scrollY + move;
-    lenis?.resize(); // the page may have just changed its height
-    if (lenis) lenis.scrollTo(target, { duration: 0.7 });
-    else
-      window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
+    window.scrollTo({ top: window.scrollY + move, behavior: reduced ? "auto" : "smooth" });
   }, [now, cursor, reduced]);
 
   // ---- open a file ----
@@ -697,17 +678,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     stopVoice.current = null;
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
-    getLenis()?.scrollTo(0, { immediate: true, force: true }); // ends any glide left over from the file before
     window.scrollTo(0, 0);
     moved.current = false;
     landing.current = { page: 0, until: 0 };
-    const el = document.querySelector<HTMLElement>(".pl-page");
-    if (!el || prefersReducedMotion()) return;
-    // the page comes up at its real place and size: never small, tilted or over the words beside it
-    const tween = setupGsap().from(el, { y: PAGE_RISE_PX, duration: 0.55, ease: EASE.out, clearProps: "transform" });
-    return () => {
-      tween.kill();
-    };
   }, [docKey]);
 
   // The sample was asked for, so it plays without a second press. Runs after the page above is in place and its lines are known.
@@ -1049,10 +1022,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       // on a phone the page rests on the panel, so as much of it shows as can
       const panel = isAdding && window.innerWidth < WIDE_PX ? document.querySelector(".pl-add")?.getBoundingClientRect().top : undefined;
       const to = window.scrollY + (panel ? Math.max(r.bottom - panel, r.top - SCROLL_MARGIN_PX) : r.top - top);
-      const lenis = getLenis();
-      lenis?.resize();
-      if (lenis) lenis.scrollTo(to, { immediate: true, force: true });
-      else window.scrollTo(0, to);
+      window.scrollTo(0, to);
     }
     if (isAdding || !back.current) return;
     const opener = document.getElementById(back.current);
@@ -1073,10 +1043,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       const roof = SCROLL_MARGIN_PX;
       const by = box.bottom > floor ? Math.min(box.bottom - floor, box.top - roof) : box.top < roof ? box.top - roof : 0;
       if (Math.abs(by) < STILL_PX) return;
-      const lenis = getLenis();
-      lenis?.resize();
-      if (lenis) lenis.scrollTo(window.scrollY + by, { immediate: true, force: true });
-      else window.scrollTo(0, window.scrollY + by);
+      window.scrollTo(0, window.scrollY + by);
     };
     const size = new ResizeObserver(show); // runs once at the start too
     size.observe(panel);
@@ -1474,7 +1441,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   info={info}
                   state={stateOf(page)}
                   numbered={many}
-                  focus={focus?.page === info.n ? focus.rect : null}
                   items={doc.texts[i].items}
                   readings={page?.readings ?? NO_READINGS}
                   answers={answers}
@@ -1484,7 +1450,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   cueId={cueId}
                   tags={tags}
                   tagMode={mode}
-                  reduced={reduced}
                   adding={isAdding}
                   spot={adding?.page === info.n ? adding.spot : null}
                   onAdd={onAddHere}

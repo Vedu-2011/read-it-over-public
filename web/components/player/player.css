@@ -4,6 +4,11 @@
 .pl-root {
   --pl-head: 84px;
   --pl-white: #ffffff;
+  /* the home page's own sizes (app/home.css) */
+  --mid: clamp(1.3125rem, 1.75vw, 2.6rem);
+  --small: clamp(1rem, 1.2vw, 1.9rem);
+  --side: clamp(20px, 6.5vw, 190px);
+  --unit: clamp(1rem, 1vw, 1.9rem); /* the small words: 16 px on a laptop, bigger on a wall */
   min-height: 100svh;
   padding-top: var(--pl-head);
 }
@@ -14,80 +19,47 @@
   /* above the warm edge glow, so it never washes over the words */
   position: relative;
   z-index: 61;
-  max-width: 1600px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: clamp(18px, 2.8vh, 32px);
-  padding: clamp(8px, 2vh, 28px) clamp(16px, 4vw, 72px) clamp(28px, 5vh, 56px);
+  padding: clamp(8px, 2vh, 28px) var(--side) clamp(28px, 5vh, 56px);
 }
 .pl-intro h1 {
   margin: 0;
   max-width: none;
   padding: 0;
-  font-size: clamp(2rem, 3.5vw, 4rem);
+  font-size: clamp(2.5rem, 5.6vw, 9rem);
   font-weight: 600;
   letter-spacing: -0.045em;
-  line-height: 1.08;
+  line-height: 1;
   text-wrap: balance;
 }
 .pl-intro p {
-  margin-top: 10px;
-  max-width: 62ch;
-  font-size: clamp(1.0625rem, 1.3vw, 1.4rem);
-  line-height: 1.45;
-  color: var(--ink-2);
+  margin-top: 0.7em;
+  font-size: var(--mid);
+  line-height: 1.35;
   text-wrap: pretty;
 }
 
-/* where you are: three words on one thick track, the part behind you filled in */
+/* where you are: three plain words, the one you are at in blue */
 .pl-steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px clamp(18px, 2.4vw, 56px);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: clamp(1rem, 1.1vw, 1.15rem);
-  font-weight: 500;
+  font-size: var(--small);
   line-height: 1.2;
   color: var(--ink-2);
 }
 .pl-steps li {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  padding-top: 13px;
-  background: linear-gradient(var(--paper-3), var(--paper-3)) 0 0 / 100% 5px no-repeat;
-}
-@media (min-width: 700px) {
-  .pl-steps li {
-    white-space: nowrap;
-  }
-}
-.pl-steps li[data-done],
-.pl-steps li[aria-current] {
-  background-image: linear-gradient(var(--cobalt), var(--cobalt));
+  gap: 0.45em;
 }
 .pl-steps li[aria-current] {
   font-weight: 600;
-  color: var(--cobalt-ink);
-}
-.pl-step-n {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.6em;
-  height: 1.6em;
-  border-radius: 6px;
-  font-size: 0.9em;
-  font-weight: 600;
-  color: var(--ink-2);
-  background: var(--paper-3);
-}
-.pl-steps li:is([data-done], [aria-current]) .pl-step-n {
-  color: #fff;
-  background: var(--cobalt);
+  color: var(--cobalt);
 }
 
 .pl-tool {
@@ -96,7 +68,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-rows: minmax(320px, 1fr) auto;
   gap: 14px clamp(16px, 1.8vw, 32px);
-  max-height: 620px;
+  max-height: 62vh;
 }
 .pl-well {
   display: flex;
@@ -105,21 +77,18 @@
   gap: clamp(20px, 3vh, 36px);
   padding: clamp(20px, 2.6vw, 48px);
   border-radius: 14px;
-  background: color-mix(in oklab, var(--cobalt) 11%, var(--paper));
-  transition:
-    background-color 220ms var(--ease-out),
-    box-shadow 220ms var(--ease-out);
+  background: var(--paper-2);
 }
 .pl-well[data-over] {
-  background: color-mix(in oklab, var(--cobalt) 22%, var(--paper));
+  background: var(--pl-white);
   box-shadow: inset 0 0 0 5px var(--cobalt);
 }
 .pl-well-say {
-  font-size: clamp(1.6rem, 2.7vw, 2.6rem);
+  font-size: clamp(1.6rem, 2.7vw, 4.2rem);
+  text-wrap: balance;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.1;
-  color: var(--cobalt-ink);
 }
 .pl-well-size {
   display: block;
@@ -150,29 +119,27 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  min-height: clamp(72px, 10vh, 96px);
+  min-height: clamp(64px, 9vh, 130px);
   padding: 12px 24px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   font: inherit;
-  font-size: clamp(1.0625rem, 1.5vw, 1.4rem);
-  font-weight: 600;
+  font-size: clamp(1.0625rem, 1.5vw, 2.2rem);
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.22;
   text-align: left;
   color: #fff;
   background: var(--cobalt);
-  box-shadow: 0 16px 30px -18px color-mix(in oklab, var(--cobalt) 85%, transparent);
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 200ms var(--ease-out);
 }
 .pl-go svg {
   flex: none;
+  width: 1.1em;
+  height: 1.1em;
 }
 .pl-go-sample {
-  color: var(--cobalt-ink);
+  color: var(--ink);
   background: var(--pl-white);
 }
 .pl-go-sample svg {
@@ -188,10 +155,6 @@
 :root[data-early-sample] .pl-go-sample .pl-opening {
   display: inline;
 }
-.pl-go:active,
-.pl-show-play:active {
-  transform: scale(0.97);
-}
 @media (hover: hover) and (pointer: fine) {
   .pl-go:hover {
     background: var(--cobalt-deep);
@@ -202,7 +165,8 @@
 }
 .pl-limits {
   grid-column: 1 / -1;
-  font-size: 1rem;
+  font-size: clamp(1rem, 1.08vw, 1.7rem);
+  text-wrap: pretty;
   line-height: 1.45;
   color: var(--ink-2);
 }
@@ -215,9 +179,6 @@
   overflow: hidden;
   border-radius: 14px;
   background: var(--pl-white);
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--night) 8%, transparent),
-    0 30px 60px -36px color-mix(in oklab, var(--night) 40%, transparent);
 }
 .pl-show-print {
   display: grid;
@@ -229,9 +190,6 @@
   width: 100%;
   height: auto;
   fill: var(--ink);
-}
-.pl-show-print :is(path, rect) {
-  transition: fill 160ms var(--ease-out);
 }
 .pl-show-print [data-lit] {
   fill: var(--cobalt);
@@ -249,21 +207,24 @@
   gap: 6px;
   padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.8vw, 32px) clamp(16px, 1.6vw, 28px);
 }
-.pl-show-was {
+.pl-show-was .pl-show-big {
   color: var(--persimmon-ink);
-  background: var(--persimmon-soft);
 }
-.pl-show-now {
+.pl-show-now .pl-show-big {
+  color: var(--cobalt);
+}
+.pl-show[data-phase="before"] .pl-show-was [data-lit] {
+  border-radius: 5px;
   color: #fff;
-  background: var(--cobalt);
+  background: var(--persimmon-ink);
+  box-shadow: 0 0 0 0.12em var(--persimmon-ink);
 }
 .pl-show-label {
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: var(--small);
   line-height: 1.3;
 }
 .pl-show-big {
-  font-size: clamp(1.9rem, 2.75vw, 3.4rem);
+  font-size: clamp(1.9rem, 2.9vw, 4.6rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.08;
@@ -275,24 +236,13 @@
 .pl-show-was .pl-show-big > span {
   display: inline-block;
   margin-right: 0.28em;
-  transition: transform 200ms var(--ease-out);
-}
-.pl-show-was .pl-show-big > [data-lit] {
-  transform: translateY(-0.16em);
-}
-.pl-show-now .pl-show-big {
-  transform-origin: 0 60%;
-  transition: transform 320ms var(--ease-out);
-}
-.pl-show[data-phase="after"] .pl-show-now .pl-show-big {
-  transform: scale(1.06);
 }
 .pl-show-foot {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px clamp(16px, 1.8vw, 32px);
-  font-size: 1rem;
+  padding: 6px clamp(16px, 1.8vw, 32px) clamp(14px, 1.6vw, 28px);
+  font-size: var(--small);
   line-height: 1.3;
   color: var(--ink-2);
 }
@@ -305,20 +255,16 @@
   min-height: 46px;
   padding: 0 18px 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   font: inherit;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--cobalt-ink);
-  background: color-mix(in oklab, var(--cobalt) 12%, var(--pl-white));
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--paper-3);
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 200ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-show-play:hover {
-    background: color-mix(in oklab, var(--cobalt) 20%, var(--pl-white));
+    background: color-mix(in oklab, var(--paper-3) 88%, var(--ink));
   }
 }
 
@@ -373,25 +319,27 @@
   .pl-show-foot {
     padding-block: 9px;
   }
-  .pl-steps {
-    grid-template-columns: 1.3fr 1fr 1.12fr; /* each as wide as its own words need */
-    gap: 6px;
-  }
-  .pl-steps li {
-    gap: 7px;
-    padding-top: 11px;
-    letter-spacing: -0.02em;
-  }
   /* fingers don't drop files: the two buttons are the whole area */
   .pl-well {
+    flex-direction: column-reverse; /* the size goes under the buttons */
+    gap: 8px;
     padding: 12px;
+  }
+  .pl-intro p {
+    font-size: calc(1.125 * var(--unit));
+  }
+  .pl-show-label {
+    white-space: nowrap;
+  }
+  .pl-show-pair p {
+    padding-block: 6px 10px;
   }
   .pl-well:not([data-over]) .pl-well-say {
     font-size: 0; /* only the size is left to say */
   }
   .pl-well-size {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--unit);
   }
   .pl-well-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -421,25 +369,25 @@
   gap: 10px;
 }
 .pl-file {
-  font-size: 0.95rem;
+  font-size: var(--small);
   color: var(--ink-2);
   letter-spacing: -0.01em;
 }
 .pl-title {
-  font-size: clamp(2.1rem, 3.3vw, 3.5rem);
+  font-size: clamp(2.3rem, 3.9vw, 6.2rem);
   font-weight: 600;
   letter-spacing: -0.045em;
-  line-height: 1.02;
+  line-height: 1;
   color: var(--ink);
   outline: none;
   text-wrap: balance;
 }
 .pl-sub {
-  color: var(--ink-2);
-  font-size: 1.08rem;
+  font-size: clamp(1.08rem, 1.3vw, 2rem);
+  line-height: 1.45;
   max-width: 44ch;
 }
-/* the reader's three start-up steps: done ones are full, the one under way breathes, so a slow first start looks alive */
+/* the reader's three start-up steps: done ones are full, the one under way is half full */
 .pl-boot {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -460,23 +408,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
+  width: 50%;
   background: var(--cobalt);
-  transform-origin: 0 50%;
-  animation: pl-boot 2.4s var(--ease-out) infinite;
-}
-@keyframes pl-boot {
-  from {
-    transform: scaleX(0.05);
-  }
-  to {
-    transform: scaleX(0.9);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pl-boot span[data-now]::after {
-    animation: none;
-    transform: scaleX(0.5);
-  }
 }
 /* how far the reading has come, for a file with more than one page */
 .pl-counter {
@@ -499,7 +432,6 @@
   border-radius: 4px;
   background: var(--cobalt);
   transform-origin: 0 50%;
-  transition: transform 300ms var(--ease-out);
 }
 .pl-jumps {
   display: flex;
@@ -510,7 +442,7 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 0.98rem;
+  font-size: calc(0.98 * var(--unit));
   color: var(--ink-2);
   max-width: 44ch;
 }
@@ -566,9 +498,7 @@
   /* The side column sticks only beside the pages; it lets go before the finish. */
   .pl-grid {
     gap: 96px;
-    padding: 28px clamp(24px, 4vw, 72px) 120px;
-    max-width: 1600px;
-    margin: 0 auto;
+    padding: 28px var(--side) 120px;
   }
   .pl-top {
     display: grid;
@@ -599,14 +529,10 @@
 .pl-page {
   position: relative;
   width: 100%;
-  max-width: 860px;
+  max-width: max(860px, 46vw);
   container-type: inline-size;
   background: var(--pl-white);
   border-radius: 6px;
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--night) 8%, transparent),
-    0 30px 70px -34px color-mix(in oklab, var(--night) 38%, transparent);
-  transform-origin: 0 0;
 }
 .pl-sheet {
   position: absolute;
@@ -622,35 +548,6 @@
 .pl-overlay {
   position: absolute;
   inset: 0;
-}
-.pl-marks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* the marks light up in the order the file stores them (real pdf.js output), then settle */
-.pl-mark {
-  position: absolute;
-  border-radius: 2px;
-  background: color-mix(in oklab, var(--persimmon) 30%, transparent);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  animation: pl-mark 1100ms var(--ease-out) both;
-}
-@keyframes pl-mark {
-  0% {
-    transform: scaleX(0);
-    background-color: color-mix(in oklab, var(--persimmon) 34%, transparent);
-  }
-  30% {
-    transform: scaleX(1);
-    background-color: color-mix(in oklab, var(--persimmon) 30%, transparent);
-  }
-  100% {
-    transform: scaleX(1);
-    background-color: color-mix(in oklab, var(--persimmon) 0%, transparent);
-  }
 }
 
 /* math the engine found. The button is the tap area and is not drawn; the box after it is what you see. */
@@ -675,78 +572,24 @@
   z-index: 2;
   pointer-events: none;
   border-radius: 6px;
-  background: color-mix(in oklab, var(--cobalt) 9%, transparent);
-  box-shadow:
-    0 0 0 2px color-mix(in oklab, var(--cobalt) 70%, transparent),
-    0 0 26px 2px color-mix(in oklab, var(--cobalt) 30%, transparent);
-  animation: pl-found 900ms var(--ease-out) both;
-  transition:
-    transform 340ms var(--ease-out),
-    box-shadow 340ms var(--ease-out),
-    background-color 340ms var(--ease-out);
-}
-@keyframes pl-found {
-  0% {
-    transform: scale(0.6);
-    box-shadow:
-      0 0 0 0 color-mix(in oklab, var(--cobalt) 0%, transparent),
-      0 0 0 0 color-mix(in oklab, var(--cobalt) 0%, transparent);
-    background-color: color-mix(in oklab, var(--cobalt) 0%, transparent);
-  }
-  55% {
-    transform: scale(1.08);
-    box-shadow:
-      0 0 0 3px var(--cobalt),
-      0 0 44px 10px color-mix(in oklab, var(--cobalt) 45%, transparent);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.pl-math-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 6px;
-  pointer-events: none;
-  transition: transform 340ms var(--ease-out);
+  box-shadow: 0 0 0 2px var(--cobalt);
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-math:hover + .pl-math-box {
-    background: color-mix(in oklab, var(--cobalt) 16%, transparent);
+    background: color-mix(in oklab, var(--cobalt) 10%, transparent);
   }
 }
 .pl-math-box[data-now] {
   z-index: 4;
-  transform: translateY(-7%) scale(1.16);
-  background: var(--pl-white);
-  box-shadow:
-    0 0 0 3px var(--cobalt),
-    0 14px 30px -10px color-mix(in oklab, var(--cobalt) 60%, transparent);
+  box-shadow: 0 0 0 4px var(--cobalt);
 }
 .pl-math-box[data-now][data-mode="today"] {
-  box-shadow:
-    0 0 0 3px var(--persimmon),
-    0 14px 30px -10px color-mix(in oklab, var(--persimmon) 60%, transparent);
+  box-shadow: 0 0 0 4px var(--persimmon);
 }
 .pl-math-box[data-unsure] {
   background: color-mix(in oklab, var(--persimmon) 12%, transparent);
-  box-shadow:
-    0 0 0 2px var(--persimmon),
-    0 0 26px 4px color-mix(in oklab, var(--persimmon) 40%, transparent);
-  animation:
-    pl-found 900ms var(--ease-out) both,
-    pl-wait 2.4s ease-in-out 900ms infinite;
+  box-shadow: 0 0 0 3px var(--persimmon);
 }
-@keyframes pl-wait {
-  50% {
-    box-shadow:
-      0 0 0 3px var(--persimmon),
-      0 0 40px 10px color-mix(in oklab, var(--persimmon) 55%, transparent);
-  }
-}
-
 /* the word being said */
 .pl-now {
   position: absolute;
@@ -755,11 +598,6 @@
   background: color-mix(in oklab, var(--cobalt) 24%, transparent);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--cobalt) 35%, transparent);
   pointer-events: none;
-  transition:
-    left 140ms var(--ease-out),
-    top 140ms var(--ease-out),
-    width 140ms var(--ease-out),
-    height 140ms var(--ease-out);
 }
 .pl-open[data-mode="today"] .pl-now {
   background: color-mix(in oklab, var(--persimmon) 26%, transparent);
@@ -780,16 +618,13 @@
   line-height: 1.15;
   color: #fff;
   background: var(--cobalt);
-  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--cobalt) 70%, transparent);
   transform: translateY(-50%);
   pointer-events: none;
-  animation: pl-bubble 420ms var(--ease-out) both;
 }
 .pl-bubble[data-mode="today"],
 .pl-bubble[data-unsure] {
   color: var(--night);
   background: var(--persimmon);
-  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--persimmon) 75%, transparent);
 }
 .pl-bubble[data-explore] {
   background: var(--cobalt-ink);
@@ -806,17 +641,6 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-@keyframes pl-bubble {
-  from {
-    clip-path: inset(0 100% 0 0 round 8px);
-    transform: translateY(-50%) translateX(-6px);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 8px);
-    transform: translateY(-50%);
-  }
-}
-
 .pl-part {
   position: absolute;
   z-index: 6;
@@ -824,11 +648,6 @@
   background: color-mix(in oklab, var(--cobalt) 16%, transparent);
   box-shadow: 0 0 0 3px var(--cobalt);
   pointer-events: none;
-  transition:
-    left 200ms var(--ease-out),
-    top 200ms var(--ease-out),
-    width 200ms var(--ease-out),
-    height 200ms var(--ease-out);
 }
 
 .pl-cue {
@@ -847,7 +666,6 @@
   --cue-y: -50%;
   transform: translateY(var(--cue-y));
   pointer-events: none;
-  animation: pl-cue 2.6s var(--ease-out) 1.2s infinite both;
 }
 .pl-cue[data-side="above"] {
   --cue-y: calc(-100% - 0.3em);
@@ -862,19 +680,6 @@
   border-block: 0.32em solid transparent;
   border-right: 0.42em solid currentColor;
 }
-@keyframes pl-cue {
-  0%,
-  100% {
-    transform: translateY(var(--cue-y)) translateX(0);
-  }
-  12% {
-    transform: translateY(var(--cue-y)) translateX(-6px);
-  }
-  24% {
-    transform: translateY(var(--cue-y)) translateX(0);
-  }
-}
-
 .pl-drawing {
   position: absolute;
   z-index: 1;
@@ -900,12 +705,12 @@
 
 /* one page of the file: its number, a card if I could not read it, then the page itself */
 .pl-leaf {
-  max-width: 860px;
+  max-width: max(860px, 46vw);
   min-width: 0;
 }
 .pl-leaf-label {
   margin-block: 0 8px;
-  font-size: 0.98rem;
+  font-size: calc(0.98 * var(--unit));
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -944,7 +749,6 @@
   background: var(--pl-white);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--night) 45%, transparent);
 }
 .pl-tap-marks {
   display: block;
@@ -969,10 +773,10 @@
   border-radius: 10px;
   color: var(--ink);
   background: color-mix(in oklab, var(--persimmon-soft) 88%, var(--pl-white));
-  font-size: 1.05rem;
+  font-size: calc(1.05 * var(--unit));
 }
 .pl-picture-title {
-  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.4rem, 2.2vw, 3.5rem);
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -992,21 +796,14 @@
   min-height: 76px;
   padding: 0 30px 0 22px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   font: inherit;
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: var(--mid);
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: #fff;
   background: var(--cobalt);
-  box-shadow: 0 18px 36px -18px color-mix(in oklab, var(--cobalt) 85%, transparent);
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 200ms var(--ease-out);
-}
-.pl-play:active {
-  transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-play:hover {
@@ -1021,8 +818,8 @@
 }
 .pl-play-icon {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 1.2em;
+  height: 1.2em;
   fill: currentColor;
 }
 .pl-switch {
@@ -1042,16 +839,11 @@
   width: calc(50% - 5px);
   border-radius: 7px;
   background: var(--cobalt);
-  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--cobalt) 90%, transparent);
   transform: translateX(100%);
-  transition:
-    transform 360ms var(--ease-move),
-    background-color 360ms var(--ease-out);
 }
 .pl-switch[data-mode="today"] .pl-switch-thumb {
   transform: translateX(0);
   background: var(--persimmon);
-  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--persimmon) 90%, transparent);
 }
 .pl-switch-opt {
   position: relative;
@@ -1061,12 +853,11 @@
   border: 0;
   border-radius: 7px;
   font: inherit;
-  font-size: 1.12rem;
-  font-weight: 600;
+  font-size: clamp(1.12rem, 1.3vw, 2rem);
+  font-weight: 500;
   color: var(--ink);
   background: none;
   cursor: pointer;
-  transition: color 300ms var(--ease-out);
 }
 .pl-switch-opt[aria-checked="true"] {
   color: #fff;
@@ -1079,7 +870,7 @@
   min-height: 4.4em;
   max-width: 24ch;
   margin-top: 28px;
-  font-size: clamp(1.45rem, 2.05vw, 2.15rem);
+  font-size: clamp(1.45rem, 2.05vw, 3.4rem);
   font-weight: 500;
   line-height: 1.22;
   letter-spacing: -0.03em;
@@ -1089,7 +880,7 @@
 .pl-caption-tag {
   display: block;
   margin-bottom: 8px;
-  font-size: 0.86rem;
+  font-size: calc(0.86 * var(--unit));
   letter-spacing: 0;
   font-weight: 600;
   color: var(--cobalt-ink);
@@ -1113,15 +904,9 @@
   letter-spacing: -0.01em;
   color: var(--ink-2);
 }
-/* Today: the page wears a persimmon ring, so the switch changes the page you look at, not only a button. */
-.pl-page {
-  transition: box-shadow 260ms var(--ease-out, ease-out);
-}
-/* Today: the page sits in a wide persimmon wash instead of a thin ring */
+/* Today: the page sits in a wide, flat persimmon band, so the switch changes the page and not only a button */
 .pl-open[data-mode="today"] .pl-page {
-  box-shadow:
-    0 0 0 14px color-mix(in oklab, var(--persimmon) 22%, transparent),
-    0 30px 80px -30px color-mix(in oklab, var(--persimmon) 70%, transparent);
+  box-shadow: 0 0 0 14px color-mix(in oklab, var(--persimmon) 22%, var(--paper));
 }
 
 /* while the page plays, each piece of math wears what it says right now */
@@ -1150,36 +935,10 @@
   transform: none;
   margin-top: 0.3em;
 }
-.pl-bubble[data-side="below"] {
-  animation-name: pl-bubble-below;
-}
 .pl-tag[data-side="above"],
 .pl-bubble[data-side="above"] {
   transform: translateY(-100%);
   margin-top: -0.3em;
-}
-.pl-bubble[data-side="above"] {
-  animation-name: pl-bubble-above;
-}
-@keyframes pl-bubble-above {
-  from {
-    clip-path: inset(100% 0 0 0 round 8px);
-    transform: translateY(calc(-100% + 6px));
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 8px);
-    transform: translateY(-100%);
-  }
-}
-@keyframes pl-bubble-below {
-  from {
-    clip-path: inset(0 0 100% 0 round 8px);
-    transform: translateY(-6px);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 8px);
-    transform: none;
-  }
 }
 .pl-tag[data-mode="today"]::before {
   content: "says ";
@@ -1196,10 +955,7 @@
   padding: 10px;
   border-radius: 14px;
   background: var(--paper);
-  box-shadow: 0 18px 40px -16px color-mix(in oklab, var(--night) 40%, transparent);
-}
-.pl-dock {
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 0 3px var(--paper-3); /* a flat edge, so the bar stands off the page behind it */
 }
 .pl-dock[data-away] {
   transform: translateY(calc(100% + 24px));
@@ -1217,7 +973,7 @@
   min-height: 0;
   max-width: none;
   padding: 2px 4px 0;
-  font-size: 1.05rem;
+  font-size: calc(1.05 * var(--unit));
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1232,7 +988,7 @@
   order: -1;
   flex: 1 0 100%;
   padding: 0 4px;
-  font-size: 1rem;
+  font-size: var(--unit);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -1283,7 +1039,7 @@
   border: 0;
   border-radius: 5px;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: calc(0.86 * var(--unit));
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1293,7 +1049,6 @@
 .pl-map-key i {
   color: var(--ink-2);
   background: var(--paper-2);
-  transition: background-color 420ms var(--ease-out);
 }
 .pl-map [data-kind="none"] {
   background: var(--paper-3);
@@ -1320,17 +1075,12 @@
   outline: 3px solid var(--cobalt);
   outline-offset: 3px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .pl-map-mark:hover {
-    transform: translateY(-2px);
-  }
-}
 .pl-map-key {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 12px;
-  font-size: 0.92rem;
+  font-size: calc(0.92 * var(--unit));
   color: var(--ink-2);
 }
 .pl-map-key span {
@@ -1382,14 +1132,14 @@
     gap: 10px;
   }
   .pl-side:has(.pl-map) .pl-title {
-    font-size: clamp(1.8rem, 2.7vw, 2.4rem);
+    font-size: clamp(1.8rem, 2.7vw, 4.3rem);
   }
   .pl-side:has(.pl-map) .pl-side-controls {
     margin-top: 6px;
   }
   .pl-side .pl-jumps .pl-btn-quiet {
     padding-inline: 14px;
-    font-size: 0.95rem;
+    font-size: calc(0.95 * var(--unit));
   }
   .pl-side > .pl-map {
     min-height: 92px;
@@ -1427,7 +1177,7 @@
   border: 0;
   border-radius: 10px;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: calc(0.86 * var(--unit));
   font-weight: 600;
   color: var(--ink);
   background: var(--paper-3);
@@ -1448,7 +1198,7 @@
   padding: 18px 16px;
   border-radius: 14px;
   background: var(--paper);
-  box-shadow: 0 18px 50px -12px color-mix(in oklab, var(--night) 45%, transparent);
+  box-shadow: 0 0 0 3px var(--paper-3); /* a flat edge, so the bar stands off the page behind it */
 }
 .pl-map-panel .pl-map {
   display: block;
@@ -1459,12 +1209,12 @@
 }
 .pl-map-panel .pl-map-mark {
   min-height: 48px;
-  font-size: 1rem;
+  font-size: var(--unit);
 }
 
 /* ---------- can't tell ---------- */
 .pl-h2 {
-  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+  font-size: clamp(1.6rem, 2.4vw, 3.8rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -1493,12 +1243,10 @@
   padding: clamp(18px, 2.4vw, 32px);
   border-radius: 14px;
   background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
-  box-shadow: 0 0 0 0 transparent, 0 20px 40px -26px color-mix(in oklab, var(--persimmon) 70%, transparent);
   outline-offset: 4px;
 }
 .pl-need[data-done] {
   background: var(--paper-2);
-  box-shadow: 0 20px 40px -30px color-mix(in oklab, var(--night) 40%, transparent);
 }
 /* the marks are the biggest thing on the card: nobody should have to lean in to answer */
 .pl-need-crop {
@@ -1525,13 +1273,12 @@
   position: absolute;
   border-radius: 6px;
   box-shadow: 0 0 0 3px var(--persimmon);
-  transition: box-shadow 260ms var(--ease-out);
 }
 .pl-need[data-done] .pl-need-frame {
   box-shadow: 0 0 0 3px var(--cobalt);
 }
 .pl-need-tag {
-  font-size: 1rem;
+  font-size: var(--unit);
   font-weight: 600;
   color: var(--persimmon-ink);
 }
@@ -1549,7 +1296,7 @@
 .pl-need-words > strong {
   display: block;
   max-width: 34ch;
-  font-size: clamp(1.5rem, 2.6vw, 2.4rem);
+  font-size: clamp(1.5rem, 2.6vw, 4.2rem);
   font-weight: 600;
   line-height: 1.14;
   letter-spacing: -0.035em;
@@ -1586,11 +1333,10 @@
   border: 0;
   border-radius: 8px;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: calc(1.2 * var(--unit));
   line-height: 30px;
   color: var(--ink);
   background: var(--pl-white);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--night) 8%, transparent), 0 10px 24px -18px color-mix(in oklab, var(--persimmon-ink) 60%, transparent);
   resize: none;
   overflow: hidden;
 }
@@ -1664,14 +1410,11 @@
   min-height: 48px;
   padding: 0 20px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   font: inherit;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: clamp(1rem, 1.15vw, 1.8rem);
+  font-weight: 500;
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 200ms var(--ease-out);
 }
 .pl-btn {
   color: #fff;
@@ -1680,10 +1423,6 @@
 .pl-btn-quiet {
   color: var(--ink);
   background: var(--paper-3);
-}
-.pl-btn:active,
-.pl-btn-quiet:active {
-  transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-btn:hover {
@@ -1702,8 +1441,9 @@
 }
 .pl-btn-big {
   min-height: 58px;
-  padding: 0 26px;
-  font-size: 1.1rem;
+  padding: 0.85em 1.35em;
+  font-size: clamp(1.1rem, 1.4vw, 2.1rem);
+  line-height: 1.2;
 }
 
 /* ---------- finish ---------- */
@@ -1720,10 +1460,9 @@
   flex-direction: column;
   gap: clamp(20px, 3vw, 36px);
   padding: clamp(24px, 4.5vw, 64px);
-  border-radius: 20px;
+  border-radius: 14px;
   background: var(--cobalt);
   color: var(--paper);
-  box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--cobalt) 70%, transparent);
 }
 .pl-band-top {
   display: grid;
@@ -1760,7 +1499,7 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  font-size: 1.05rem;
+  font-size: calc(1.05 * var(--unit));
   font-weight: 500;
   letter-spacing: -0.01em;
   color: color-mix(in oklab, var(--paper) 82%, var(--cobalt));
@@ -1778,7 +1517,7 @@
   background: var(--paper);
 }
 .pl-says p {
-  font-size: clamp(1.45rem, 2.7vw, 2.5rem);
+  font-size: clamp(1.45rem, 2.7vw, 4.3rem);
   font-weight: 500;
   line-height: 1.32;
   letter-spacing: -0.035em;
@@ -1807,7 +1546,7 @@
 }
 .pl-band-say {
   max-width: 24ch;
-  font-size: clamp(2rem, 3.8vw, 3.6rem);
+  font-size: clamp(2rem, 3.8vw, 6.1rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -1827,7 +1566,7 @@
 /* a PDF with its own reading tags has no before and after to show: the reason stands where the pair would */
 .pl-band-note {
   max-width: 52ch;
-  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  font-size: clamp(1.1rem, 1.6vw, 2.6rem);
   line-height: 1.45;
   letter-spacing: -0.015em;
   color: var(--paper);
@@ -1845,7 +1584,7 @@
   display: grid;
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   gap: clamp(12px, 3vw, 48px);
-  font-size: clamp(0.98rem, 1.4vw, 1.25rem);
+  font-size: clamp(0.98rem, 1.4vw, 2.2rem);
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -1855,7 +1594,7 @@
   gap: 6px;
 }
 .pl-count-n {
-  font-size: clamp(3rem, 5vw, 4.8rem);
+  font-size: clamp(3rem, 5vw, 8rem);
   font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.06em;
@@ -1876,7 +1615,7 @@
     row-gap: 18px;
   }
   .pl-stat {
-    font-size: 0.95rem;
+    font-size: calc(0.95 * var(--unit));
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
@@ -2010,7 +1749,7 @@
 }
 .pl-privacy {
   color: var(--ink-2);
-  font-size: 0.98rem;
+  font-size: calc(0.98 * var(--unit));
 }
 
 .pl-after {
@@ -2028,11 +1767,11 @@
   justify-content: center;
   gap: 16px;
   max-width: 880px;
-  padding: 0 clamp(16px, 4vw, 72px) 60px;
+  padding: 0 var(--side) 60px;
   outline: none;
 }
 .pl-problem-title {
-  font-size: clamp(2.4rem, 6vw, 5rem);
+  font-size: clamp(2.4rem, 6vw, 9.6rem);
   font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1;
@@ -2045,55 +1784,15 @@
   margin-top: 12px;
 }
 
-/* ---------- reduced motion: a finished, still page ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .pl-math-box,
-  .pl-math-box[data-unsure],
-  .pl-bubble,
-  .pl-cue,
-  .pl-mark {
-    animation: none;
-  }
-  .pl-math-box,
-  .pl-math-img,
-  .pl-now,
-  .pl-part,
-  .pl-switch-thumb,
-  .pl-map-mark,
-  .pl-bar span,
-  .pl-show-big,
-  .pl-show-big > span {
-    transition: none;
-  }
-  .pl-math-box[data-now] {
-    transform: none;
-  }
-}
-
 /* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
 body:has(.pl-open) .site-head {
   background: linear-gradient(to bottom, var(--paper) 72%, color-mix(in oklab, var(--paper) 0%, transparent));
 }
 
-/* The page camera: while the voice reads, the page zooms to the line being said and follows it down the page. */
 .pl-page {
-  /* clip, not hidden: a press on math while the page is zoomed must not scroll the print inside its own frame */
+  /* clip, not hidden: a press on math must not scroll the print inside its own frame */
   overflow: clip;
 }
-.pl-cam {
-  position: absolute;
-  inset: 0;
-  transform-origin: 0 0;
-  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pl-cam {
-    transition: none;
-    transform: none !important;
-  }
-}
-
 /* While the page plays, the words being read are the show: the side column drops its intro lines and the caption grows.
    The intro lines sit last in the column, so hiding them never moves the play button or the switch under the pointer. */
 .pl-side > .pl-sub,
@@ -2116,7 +1815,7 @@ body:has(.pl-open) .site-head {
 @media (min-width: 1024px) {
   .pl-open[data-playing] .pl-side .pl-caption {
     max-width: 16ch;
-    font-size: clamp(1.9rem, 2.9vw, 3.1rem);
+    font-size: clamp(1.9rem, 2.9vw, 4.8rem);
     line-height: 1.12;
   }
 }
@@ -2125,7 +1824,7 @@ body:has(.pl-open) .site-head {
 .pl-novoice {
   margin: 12px 0 0;
   max-width: 34ch;
-  font-size: 0.95rem;
+  font-size: calc(0.95 * var(--unit));
   line-height: 1.4;
   color: var(--cobalt-ink);
 }

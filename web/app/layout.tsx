@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
-import { Voices } from "@/components/Motion";
+import { Voices } from "@/components/Voices";
 import { PdfCarrier } from "@/components/PdfCarrier";
 import { REPO_URL } from "@/lib/links";
 import { KEEP_EARLY_PRESSES } from "@/lib/early";

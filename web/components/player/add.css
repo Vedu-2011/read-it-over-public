@@ -110,7 +110,7 @@
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
   border-radius: 16px 16px 0 0;
   background: var(--paper);
-  box-shadow: 0 -14px 34px -14px color-mix(in oklab, var(--night) 40%, transparent);
+  box-shadow: 0 0 0 3px var(--paper-3);
 }
 .pl-add-head {
   display: flex;
@@ -119,14 +119,14 @@
   gap: 12px;
 }
 .pl-add-title {
-  font-size: 1.35rem;
+  font-size: calc(1.35 * var(--unit));
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
   outline: none;
 }
 .pl-add-how {
-  font-size: 1.1rem;
+  font-size: calc(1.1 * var(--unit));
   color: var(--ink);
 }
 .pl-add-keys {
@@ -153,10 +153,10 @@
   border: 0;
   border-radius: 8px;
   font: inherit;
-  font-size: 1.1rem;
+  font-size: calc(1.1 * var(--unit));
   color: var(--ink);
   background: var(--pl-white);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--night) 12%, transparent), 0 8px 20px -16px color-mix(in oklab, var(--night) 60%, transparent);
+  box-shadow: 0 0 0 2px var(--stone);
 }
 .pl-add textarea {
   flex: none;
@@ -225,7 +225,7 @@
 .pl-add-shorts .pl-btn-quiet {
   min-height: 44px;
   padding: 0 14px;
-  font-size: 0.98rem;
+  font-size: calc(0.98 * var(--unit));
 }
 .pl-add-shorts .pl-btn-quiet[aria-expanded="true"] {
   color: var(--paper);
@@ -281,6 +281,7 @@
   .pl-add {
     position: static;
     max-height: none;
+    overflow: visible;
     margin-top: 8px;
     padding: 6px 0;
     gap: 20px;
@@ -292,11 +293,11 @@
     gap: 18px;
   }
   .pl-add-title {
-    font-size: clamp(1.9rem, 2.7vw, 2.8rem);
+    font-size: clamp(1.9rem, 2.7vw, 4.3rem);
     letter-spacing: -0.045em;
   }
   .pl-add-how {
-    font-size: 1.3rem;
+    font-size: calc(1.3 * var(--unit));
     line-height: 1.35;
   }
   .pl-open[data-adding] .pl-side {
@@ -331,14 +332,14 @@
   .pl-add-shorts .pl-btn-quiet {
     flex: 1 1 auto;
     padding: 0 8px;
-    font-size: 0.92rem;
+    font-size: calc(0.92 * var(--unit));
   }
 }
 
 /* ---------- on the finish ---------- */
 .pl-count-added {
   margin-top: 18px;
-  font-size: 1.25rem;
+  font-size: calc(1.25 * var(--unit));
   font-weight: 600;
   color: var(--paper);
 }
@@ -350,7 +351,7 @@
   gap: 16px;
 }
 .pl-added-title {
-  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  font-size: clamp(1.5rem, 2.4vw, 3.8rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   outline: none;
@@ -364,7 +365,7 @@
   list-style: none;
 }
 .pl-added-words {
-  font-size: 1.3rem;
+  font-size: calc(1.3 * var(--unit));
   overflow-wrap: anywhere;
 }
 .pl-added-where {
