@@ -166,6 +166,7 @@ for (const width of [375, 1440]) {
     await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(1);
     await page.mouse.move(width / 2, 300);
     await page.mouse.wheel(0, 700);
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeGreaterThan(0); // a busy computer scrolls late
     await page.waitForTimeout(300);
     const at = await page.evaluate(() => window.scrollY);
     const heard = (await spoken(page)).length;
