@@ -421,11 +421,13 @@ HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left
 OPENERS = set("([{\u27e8\u2329")
 OPENER_TOUCH = 0.05    # em: ... or end this little above it
 # ... but only when the glyph drawn right after it, past spaces, belongs to this same formula, or the glyph drawn
-# right before it does and no letter or digit of its own size comes right after it (a bracket drawn after its
-# formula, then ")", or the next formula, a word or a power in a smaller size): a text "(" on the line above, as in
-# "See (note)", "(\emph{note})" or "See (1/2)", is followed by its own words or another formula at its own size.
+# right before it does, the bracket is drawn clearly bigger than every glyph of the formula, and no letter or digit
+# of its own size comes right after it (a big bracket drawn after its formula, then ")", or the next formula, a word
+# or a power in a smaller size). A text "(" on the line above, as in "See (note)", "(\emph{note})", "(NOTE)" in
+# small caps or "See (1/2)", is drawn at text size, and is followed by its own words or by another formula.
 # (Math fonts' big brackets report a short box, so their height cannot tell them apart.)
 SAME_SIZE = 0.01       # share of the size two glyphs of one line of text may differ by
+BIG_BRACKET = 1.2      # a bracket drawn after its formula must be this many times as big as the formula's glyphs
 
 
 def _drawn_beside(page_content) -> dict[int, tuple[int | None, int | None]]:
@@ -441,7 +443,14 @@ def _opens(page_content, owners: dict[int, int], g, f: int, near) -> bool:
     before, after = near
     if after is not None and owners.get(after) == f:
         return True
-    return before is not None and owners.get(before) == f and (after is None or not _text_after(page_content, g, after))
+    return (before is not None and owners.get(before) == f and (after is None or not _text_after(page_content, g, after))
+            and _bigger_than(page_content, owners, g, f))
+
+
+def _bigger_than(page_content, owners: dict[int, int], g, f: int) -> bool:
+    """Is bracket g drawn clearly bigger than every glyph of formula f?"""
+    sizes = [x.size for x in page_content.glyphs if owners.get(x.i) == f]
+    return bool(sizes) and g.size >= BIG_BRACKET * max(sizes)
 
 
 def _text_after(page_content, g, after: int) -> bool:

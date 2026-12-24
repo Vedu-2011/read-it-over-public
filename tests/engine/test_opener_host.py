@@ -143,3 +143,21 @@ def test_a_text_bracket_before_another_formula_of_its_size_is_not_the_host(line_
                          + f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
                          + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")
     assert order[:2] == ["1.", "[math] three eighths"]
+
+
+_ABOVE = {  # an eighth reviewer's text "(" on the line above, drawn right after the 3/8, then a smaller letter
+    "small caps (NOTE)": b"BT /F1 12 Tf 98 616 Td (\\() Tj /F1 9.6 Tf (NOTE) Tj /F1 12 Tf (\\)) Tj ET\n",
+    "a raised footnote mark": b"BT /F1 12 Tf 98 616 Td (\\() Tj 4 Ts /F1 7 Tf (1) Tj 0 Ts /F1 12 Tf (note\\)) Tj ET\n",
+    "a small inline 1/2": b"BT /F1 12 Tf 98 617 Td (\\() Tj ET\n" + frac(104, 620, "1", "2", 8)
+                          + b"BT /F1 12 Tf 110 617 Td (\\)) Tj ET\n",
+    "a word 1.25% smaller": b"BT /F1 12 Tf 98 616 Td (\\() Tj /F1 11.85 Tf (note\\)) Tj ET\n",
+    "a bracket scaled 2% by the page": b"q 1.02 0 0 1.02 0 0 cm BT /F1 12 Tf 96.078 603.922 Td (\\() Tj ET Q\n"
+                                       + b"BT /F1 12 Tf 104 616 Td (note\\)) Tj ET\n",
+}
+
+
+@pytest.mark.parametrize("name", list(_ABOVE))
+def test_a_text_bracket_no_bigger_than_the_formula_is_not_its_host(name):
+    order = _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8") + _ABOVE[name]
+                         + b"BT /F1 12 Tf 60 616 Td (See) Tj ET\n" + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")
+    assert order[:2] == ["1.", "[math] three eighths"]
