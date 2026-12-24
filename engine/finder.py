@@ -836,6 +836,7 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     take_out(pt, sure)
     page.labels = pt.pm.labels = {i for k in sure for i in pt.tokens[k].glyphs}
     page.open_signs = set()
+    page.answer_signs = {i for i in pt.pm.answers.values() if pt.pm.g(i).ch == "="}
     page.maybe_labels = {i: why for k, why in maybe.items() for i in pt.tokens[k].glyphs}
     if probs is None:
         return find_expressions(page, pm=pt.pm)

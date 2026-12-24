@@ -4,7 +4,7 @@ The "=" belongs to the reading ("eight plus eleven equals") only when the room a
 drawn there, no answer printed further along the row, and no next line that may be the rest of the math."""
 import pytest
 
-from .test_adversary_r6 import bar, ok, said, t
+from .test_adversary_r6 import bar, line, ok, said, t
 
 
 @pytest.mark.parametrize("content,speech", [
@@ -49,4 +49,20 @@ def test_an_equals_without_clear_room_is_never_sure_with_its_equals(content):
 
 def test_the_rest_of_the_math_on_the_next_line_is_still_doubted():
     readings = said(t("x + 2 =", y=660) + t("5", y=630))
+    assert readings and all(status != "ok" for status, _ in readings)
+
+
+# Step 2c: a staircase of lines that each end in "=" and a drawn answer line ("F0 + F1 = ____") is one problem a line.
+def test_a_staircase_of_answer_lines_is_one_problem_a_line():
+    content = line("a + b =", ("blank", 40), y=660) + line("a + b + c =", ("blank", 40), y=630)
+    assert ok(content) == ["a plus b equals blank", "a plus b plus c equals blank"]
+
+
+@pytest.mark.parametrize("content", [
+    line("a + b =", ("blank", 40), y=660) + t("c + d", y=630),          # the next line has no room of its own
+    line("a + b =", ("blank", 40), y=660) + line("= c", ("blank", 40), y=630),   # ... or starts with "="
+    line("a + b", y=660) + line("+ c =", ("blank", 40), y=630),         # the first line has no "=" at all
+])
+def test_a_line_that_may_go_on_is_still_doubted(content):
+    readings = said(content)
     assert readings and all(status != "ok" for status, _ in readings)
