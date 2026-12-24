@@ -126,7 +126,6 @@ def story() -> dict:
         "source": "New York State Education Department, 2023 Grade 8 Mathematics Test, released questions, page 12, Question 20, choice A",
         "doc": STORY_DOC, "page": STORY_PAGE, "id": STORY_ID,
         "window": list(STORY_WINDOW),
-        "image": crop(pdf, STORY_PAGE, STORY_WINDOW, "q20-window"),
         "marks": marks,
         "bars": bars,
         "finderCut": model.cut,

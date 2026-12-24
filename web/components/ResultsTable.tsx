@@ -11,7 +11,7 @@ export function ResultsTable({ data }: { data: ResultsData }) {
   if (!ready) {
     return (
       <p data-testid="results-empty">
-        The results go here after the final test on files the reader has never seen. Until then I’m not showing a score for that test.
+        The final test uses other files, which my app has not run on yet. I run it once, at the end, and the results go here.
       </p>
     );
   }

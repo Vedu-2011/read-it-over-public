@@ -1,6 +1,6 @@
 // A copy of a shared screen-recording script, patched to record WITH the GPU (so WebGL and blur are smooth)
 // and to act like a person: wait for the load intro, move the mouse, scroll the whole page at a steady speed.
-// Read It Over: also presses the hero fraction ("Hear this fraction") and lets it play before scrolling.
+// Read It Over: on Home it also goes to Question 16 and presses "Hear it" before scrolling on.
 // usage: node scripts/record-gpu.mjs <url> <outdir> [seconds=15] [width=1440] [height=900]
 //   then: ffmpeg -i <outdir>/raw.webm -vf fps=2 <outdir>/f-%03d.jpg     (1 frame every 0.5 s)
 import { chromium } from "playwright";
@@ -13,7 +13,7 @@ if (!url || !out) { console.error("usage: node scripts/record-gpu.mjs <url> <out
 const SECONDS = Number(secondsArg), W = Number(wArg), H = Number(hArg);
 const INTRO_MS = 3200; // watch the load intro before scrolling
 const STEP_MS = 16;
-const PRESS_MS = 8500; // the voice reads the file's text, then the fraction snaps back
+const PRESS_MS = 8500; // the voice reads the file's text
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"] }, { pace: "calm" });
@@ -26,9 +26,10 @@ await page.goto(url, { waitUntil: "load", timeout: 60000 });
 const loadMs = Date.now() - t0;
 await page.mouse.move(W * 0.3, H * 0.6);
 await page.waitForTimeout(INTRO_MS / 2);
-await page.mouse.move(W * 0.72, H * 0.7, { steps: 30 }); // the fraction leans toward the cursor
+await page.mouse.move(W * 0.72, H * 0.7, { steps: 30 });
 await page.waitForTimeout(INTRO_MS / 2 - 500);
-const btn = page.locator(W >= 1024 ? "[data-testid=hear-fraction]" : "[data-testid=hear-fraction-narrow]");
+const btn = page.getByTestId("hear-it");
+if (await btn.count()) await btn.scrollIntoViewIfNeeded();
 const box = (await btn.count()) ? await btn.boundingBox() : null; // /how has no button to press
 if (box) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
@@ -36,7 +37,7 @@ if (box) {
   await page.waitForTimeout(PRESS_MS);
 }
 
-const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+const total = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - scrollY);
 const scrollMs = Math.max(1000, SECONDS * 1000 - INTRO_MS - (box ? PRESS_MS : 0) - 600); // never zero, or the loop below never ends
 // time-based: each wheel call takes a different time, so send whatever distance is due by now
 const start = Date.now();

@@ -18,8 +18,8 @@ test.beforeEach(async ({ page }) => {
   await stubSpeech(page);
 });
 
-/** Wheel down or up like a trackpad until the page is at y. Smooth scrolling lags, so it waits for the page to settle
- *  before measuring what is left (otherwise wheel steps pile up and overshoot). */
+/** Wheel down or up like a trackpad until the page is at y. It waits for the page to settle before
+ *  measuring what is left, so wheel steps never pile up and overshoot. */
 async function wheelTo(page: Page, y: number, step = 140) {
   for (let i = 0; i < 60; i++) {
     const left = y - (await page.evaluate(() => window.scrollY));
@@ -33,12 +33,9 @@ async function wheelTo(page: Page, y: number, step = 140) {
   throw new Error(`could not scroll to ${Math.round(y)}`);
 }
 
-/** Page y of a point in the Question 16 scene, 0 = start, 1 = end. */
-async function filmY(page: Page, at: number) {
-  return page.evaluate((p) => {
-    const qs = document.querySelector<HTMLElement>(".qs")!;
-    return qs.getBoundingClientRect().top + scrollY + p * (qs.offsetHeight - innerHeight);
-  }, at);
+/** Brings Question 16 to the top of the screen, the way a wheel does. */
+async function toQuestion(page: Page) {
+  await wheelTo(page, await page.evaluate(() => document.querySelector(".qs")!.getBoundingClientRect().top + scrollY));
 }
 
 /** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is revealed: on screen and its
@@ -47,7 +44,7 @@ async function filmY(page: Page, at: number) {
 async function wordsShown(page: Page) {
   return page.evaluate(() => {
     const inView = (r: DOMRect) => r.width > 4 && r.height > 4 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
-    return [...document.querySelectorAll<HTMLElement>(".qp-fixed .qp-words")].map((el) => {
+    return [...document.querySelectorAll<HTMLElement>(".qp-fixed .is-fixed")].map((el) => {
       const cs = getComputedStyle(el);
       // the reveal clips each row from the right; shown = the right inset is back to nothing
       const cut = getComputedStyle(el.closest(".qp-band")!).clipPath;
@@ -61,12 +58,10 @@ test("no layer holds more than about 4 screens of tiles as Question 16 turns int
   await page.goto("/");
   await page.waitForTimeout(800);
   const cdp = await page.context().newCDPSession(page);
-  // down through the scene, resting like a reader before, just after and well after the change
-  for (const at of [0.2, 0.45, 0.7, 0.975]) {
-    await wheelTo(page, await filmY(page, at));
-    await page.waitForTimeout(REST_MS);
-  }
-  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed");
+  await toQuestion(page);
+  await page.getByTestId("show-fix").click();
+  await expect(page.locator(".qs")).toHaveAttribute("data-part", "fixed");
+  await page.waitForTimeout(REST_MS);
 
   const nudge = async () => {
     for (let i = 0; i < 6; i++) {
@@ -75,7 +70,8 @@ test("no layer holds more than about 4 screens of tiles as Question 16 turns int
     }
   };
   const layers = await traceLayers(cdp, nudge);
-  expect(layers.length, "the cc trace returned too few layers to trust").toBeGreaterThan(3);
+  // the page is one flat sheet and Chrome keeps no tiles for plain paper, so the trace is trusted once it holds the tiles with words on them
+  expect(Math.max(0, ...layers.map((l) => l.bytes)), "the cc trace did not see the page").toBeGreaterThan(2 ** 20);
   const limit = MAX_SCREENS * screenBytes(W, H, DPR);
   const tooBig = layers.filter((l) => l.bytes > limit).map((l) => `layer ${l.id} ${l.w}x${l.h} drawn at ${l.scale.toFixed(2)}x holds ${(l.bytes / 2 ** 20).toFixed(0)} MB`);
   expect(tooBig, `limit ${(limit / 2 ** 20).toFixed(0)} MB per layer`).toEqual([]);
@@ -88,15 +84,17 @@ test("no layer holds more than about 4 screens of tiles as Question 16 turns int
 test("all five sets of words are revealed at rest after a fast scroll up and down and a freeze and wake", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(800);
-  await wheelTo(page, await filmY(page, 0.975), 600);
-  await wheelTo(page, await filmY(page, 0.5), 600);
-  await wheelTo(page, await filmY(page, 0.975), 600);
+  await toQuestion(page);
+  await page.getByTestId("show-fix").click();
+  await wheelTo(page, 0, 600);
+  await wheelTo(page, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 600);
+  await toQuestion(page);
   // what Chrome does to a background tab; headless Chromium cannot really hide a page
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
   await page.waitForTimeout(400);
   await cdp.send("Page.setWebLifecycleState", { state: "active" });
   await page.waitForTimeout(REST_MS);
-  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed");
+  await expect(page.locator(".qs")).toHaveAttribute("data-part", "fixed");
   await expect.poll(async () => (await wordsShown(page)).filter((w) => !w.shown).map((w) => w.words), { timeout: 5_000 }).toEqual([]);
 });

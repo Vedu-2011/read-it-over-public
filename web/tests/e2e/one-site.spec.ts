@@ -27,7 +27,7 @@ async function dropOnHome(page: Page) {
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]]) {
-  test(`a judge's visit at ${width}: hear the fraction, open the fixer, first words within 10 seconds, answer a can't tell, download (SAMPLE: first reading forced)`, async ({ page }) => {
+  test(`a judge's visit at ${width}: show the fix, hear it, open the fixer, first words within 10 seconds, answer a can't tell, download (SAMPLE: first reading forced)`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -35,15 +35,16 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     await page.setViewportSize({ width, height });
 
     await page.goto("/");
-    await page.locator('[data-testid^="hear-fraction"]:visible').first().click();
-    await expect.poll(() => spoken(page)).toContain("Which fraction is equivalent to four fourths?");
+    await page.getByTestId("show-fix").click();
+    await page.getByTestId("hear-it").click();
+    await expect.poll(async () => (await spoken(page)).join(" ")).toContain("Which fraction is equivalent to four fourths?");
     await page.mouse.move(width / 2, height / 2);
     await scrollThrough(page);
-    const cta = page.getByTestId("fix-cta");
-    await expect(cta).toBeVisible();
+    await expect(page.getByTestId("choose-own")).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     const before = (await spoken(page)).length;
-    await cta.click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Fix a worksheet" }).click();
     await page.waitForURL("**/fix/");
     const opened = Date.now();
     await page.locator('[data-testid="sample"]:visible').first().click();
@@ -64,7 +65,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
     await page.waitForURL("**/how/");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
-    await expect(page.locator('[data-testid^="hear-fraction"]:visible').first()).toBeVisible();
+    await expect(page.getByTestId("try-sample")).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
@@ -76,6 +77,13 @@ test("a PDF dropped on the home page opens in the fixer and is read", async ({ p
   await dropOnHome(page);
   await page.waitForURL("**/fix/");
   await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
+  await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
+});
+
+test("a PDF chosen on the home page opens in the fixer and is read", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("own-input").setInputFiles(path.join(__dirname, "..", "fixtures", "crowded.pdf"));
+  await page.waitForURL("**/fix/");
   await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
 });
 
@@ -127,21 +135,15 @@ test("one press right after another on home: the late goodbye of the first line 
   await troubledVoice(page, false);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const tiles = page.getByTestId("reel-tile");
-  await tiles.nth(0).evaluate((el: HTMLElement) => el.click());
-  await tiles.nth(1).evaluate((el: HTMLElement) => el.click());
+  const press = (id: string) => page.getByTestId(id).evaluate((el: HTMLElement) => el.click());
+  await press("hear-it");
+  await press("show-fix"); // stops the first line
+  await press("hear-it");
   await page.waitForTimeout(300);
   const heard = await calls(page);
   expect(heard.filter((c) => c.startsWith("speak"))).toHaveLength(2);
   expect(heard.at(-1)).toMatch(/^speak/);
-});
-
-test("a voice that breaks on home: the fraction's story still plays to its fixed words", async ({ page }) => {
-  await troubledVoice(page, true);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.getByTestId("hear-fraction").click();
-  await expect(page.locator("#hero-caption")).toContainText("After Read It Over:", { timeout: 20_000 });
+  await expect(page.getByTestId("hear-it")).toHaveText("Stop"); // and the button still knows it is talking
 });
 
 test("a voice that breaks: the words keep lighting up one by one and the page says why there is no sound", async ({ page }) => {
@@ -173,7 +175,7 @@ test("leaving /fix in the middle of a file and dropping another on home: only th
   await page.getByTestId("file-input").setInputFiles(path.join(__dirname, "..", "fixtures", "mixed.pdf"));
   await expect(page.locator(".pl-file")).toHaveText("mixed.pdf");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
-  await expect(page.getByTestId("hear-fraction")).toBeVisible();
+  await expect(page.getByTestId("try-sample")).toBeVisible();
   await dropOnHome(page);
   await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
   await expect(page.getByTestId("headline")).toHaveText("I found 7 pieces of math.", { timeout: 60_000 });
@@ -200,7 +202,7 @@ test("leaving /fix while a slow file is still coming off the disk: it never reac
   await page.goto("/fix/");
   await page.getByTestId("file-input").setInputFiles(path.join(__dirname, "..", "fixtures", "mixed.pdf"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
-  await expect(page.getByTestId("hear-fraction")).toBeVisible();
+  await expect(page.getByTestId("try-sample")).toBeVisible();
   await dropOnHome(page);
   await expect(page.locator(".pl-file")).toHaveText("crowded.pdf", { timeout: 60_000 });
   await page.evaluate(() => (window as unknown as { __release: () => void }).__release());

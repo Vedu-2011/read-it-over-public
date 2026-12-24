@@ -1,63 +1,21 @@
-"use client";
-import { gsap } from "gsap";
-import { CustomEase } from "gsap/CustomEase";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
-import { EASE } from "./env";
+/// <reference types="gsap" />
+/** What is left of the motion helpers. The site moves in one place only, the rows of Question 16 on the home page, and
+ *  that is plain CSS. The worksheet player still imports these names, so here they stand still. */
+export const EASE = { rise: "none", out: "none" } as const;
+export const INTRO_DONE_EVENT = "rio:intro-done";
 
-export { ScrollTrigger };
-
-/** GSAP 3.15 is free, including SplitText, ScrollTrigger and CustomEase (GSAP "no charge" standard license). */
-let ready = false;
-
-export { EASE, INTRO_DONE_EVENT, endIntroWait, introAllowed, isWideScreen, prefersReducedMotion } from "./env";
-
-export function setupGsap() {
-  if (ready || typeof window === "undefined") return gsap;
-  gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase);
-  CustomEase.create(EASE.rise, "0.65,0,0.35,1");
-  CustomEase.create(EASE.out, "0.23,1,0.32,1");
-  CustomEase.create(EASE.stamp, "M0,0 C0.2,0 0.3,1.18 0.55,1.08 0.75,1 0.85,1 1,1");
-  ready = true;
-  return gsap;
+export function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Lines rise and un-blur. Never touches opacity (axe-safe). Returns the SplitText so the caller can revert it. */
-export function splitLines(el: Element, opts: { delay?: number; stagger?: number; duration?: number; scroll?: boolean } = {}) {
-  const g = setupGsap();
-  return SplitText.create(el, {
-    type: "lines",
-    autoSplit: true,
-    aria: "none",
-    onSplit(self) {
-      g.set(el, { visibility: "visible" });
-      return g.from(self.lines, {
-        yPercent: 45,
-        filter: "blur(14px)",
-        duration: opts.duration ?? 0.95,
-        ease: EASE.rise,
-        stagger: opts.stagger ?? 0.08,
-        delay: opts.delay ?? 0,
-        clearProps: "filter,transform",
-        scrollTrigger: opts.scroll ? { trigger: el, start: "top 88%", once: true } : undefined,
-      });
-    },
-  });
-}
+/** No page plays an intro. */
+export const introAllowed = () => false;
 
-/** Counts a number up from 0. The element already holds the final value, so no-JS and screenshots are right. */
-export function countUp(el: HTMLElement, opts: { duration?: number; delay?: number } = {}) {
-  const g = setupGsap();
-  const to = Number(el.dataset.count);
-  if (!Number.isFinite(to)) return null;
-  const state = { v: 0 };
-  el.textContent = "0";
-  return g.to(state, {
-    v: to,
-    duration: opts.duration ?? 1.1,
-    delay: opts.delay ?? 0,
-    ease: "power3.out",
-    onUpdate: () => { el.textContent = String(Math.round(state.v)); },
-    onComplete: () => { el.textContent = String(to); },
-  });
+interface Still {
+  from(...args: unknown[]): Still;
+  timeline(...args: unknown[]): Still;
+  kill(): void;
 }
+/** Takes the player's calls and moves nothing: every element is simply in its place. */
+const still: Still = { from: () => still, timeline: () => still, kill: () => {} };
+export const setupGsap = () => still;

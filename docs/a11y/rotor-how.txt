@@ -1,46 +1,40 @@
 link: Skip to main content
 banner: 
-link: Read It Over
 navigation: Main
+link: Read It Over , home
 link: How it works
-link: Home
 link: Fix a worksheet
 main: 
-heading 1: How one line of math gets read.
-region: One line from a real test
-heading 2: One line from a real test
-heading 3: The file stores marks, not math.
-heading 3: A small finder scores every mark.
-heading 3: Rules join them by where they sit.
-heading 3: The checker refuses a wrong one.
-heading 3: The words go into the same PDF.
-region: Your PDF is never uploaded.
-heading 2: Your PDF is never uploaded.
+heading 1: How it works
+region: Four steps, on one real line
+heading 2: Four steps, on one real line
+heading 3: 1. The file holds loose marks.
+heading 3: 2. It finds the math.
+heading 3: 3. It puts the marks back.
+heading 3: 4. It checks, then writes the words.
+region: How well it does
+heading 2: How well it does
+region: What it can’t do yet
+heading 2: What it can’t do yet
+region: What experts told me, and what I changed
+heading 2: What experts told me, and what I changed
 region: Claude finds more math from a picture. This app puts the words into the file.
 heading 2: Claude finds more math from a picture. This app puts the words into the file.
-heading 3: Found and read right, on practice pages with an answer key. Other wording for the same math counts.
-link: how that went
+region: How common is this?
+heading 2: How common is this?
 region: New York’s missing letters
 heading 2: New York’s missing letters
-region: Why it says “four fourths”
-heading 2: Why it says “four fourths”
-region: “Can’t tell”
-heading 2: “Can’t tell”
-region: Notes
-heading 2: Notes
-heading 3: Use it in Chrome
-heading 3: What it can’t do yet
-heading 3: How common is this?
-heading 3: How does it do on new worksheets?
-heading 3: Rules or a model?
-heading 3: What does the checker ask?
-region: What experts told me, and what I changed
-heading 3: What experts told me, and what I changed
-heading 3: The final test
-heading 3: Sources
-region: Now hand it yours.
-heading 2: Now hand it yours.
-link: Bring your own worksheet
-link: Or add it to Chrome
+region: Use it in Chrome
+heading 2: Use it in Chrome
+link: Download the extension
+region: Sources
+heading 2: Sources
+link: nysedregents.org/ei/ei-math.html
+link: released 2022 Grade 3 MCAS math test
+link: Access to Math and Science Content for Youth Who Are Blind or Visually Impaired
+link: Accessibility of common math worksheet formats
+link: web accessibility rule for state and local governments
 contentinfo: 
-link: What it can’t do yet
+link: How it works
+link: What it can’t do
+link: Chrome extension

@@ -1,4 +1,4 @@
-// Records one silent minute of the site as a visitor uses it, with a drawn mouse pointer: hear the fraction, scroll home,
+// Records one silent minute of the site as a visitor uses it, with a drawn mouse pointer: see Question 16 fixed, scroll home,
 // open Fix, hear New York's page before and after, download the fixed PDF, How it works.
 // usage: node scripts/record-minute.mjs <url of the site> <outdir>
 import { chromium } from "playwright";
@@ -48,9 +48,9 @@ async function press(el, what) {
 const id = (name) => page.locator(`[data-testid="${name}"]:visible`).first();
 
 await page.goto(base, { waitUntil: "load" });
-await until(2.5); await press(id("hear-fraction"), "hear the fraction");
+await until(2.5); await press(id("show-fix"), "show the fix");
 await until(9.5); await page.mouse.move(W * 0.72, H * 0.6, { steps: 20 });
-const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
 const from = Date.now();
 for (let sent = 0; sent < total;) { // down the whole home page at one steady speed
   const due = Math.min(total, (total * (Date.now() - from)) / SCROLL_MS);
@@ -59,7 +59,7 @@ for (let sent = 0; sent < total;) { // down the whole home page at one steady sp
   await page.waitForTimeout(16);
 }
 at("end of home");
-await until(31.5); await press(id("fix-cta"), "bring your own worksheet");
+await until(31.5); await press(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Fix a worksheet" }), "fix a worksheet");
 await page.waitForURL("**/fix/");
 const opened = Date.now();
 await page.waitForTimeout(1000); await press(id("sample"), "try New York's page");

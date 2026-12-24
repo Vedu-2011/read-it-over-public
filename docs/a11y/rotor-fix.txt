@@ -1,9 +1,8 @@
 link: Skip to main content
 banner: 
-link: Read It Over
 navigation: Main
+link: Read It Over , home
 link: How it works
-link: Home
 link: Fix a worksheet
 main: 
 status: 
@@ -14,4 +13,6 @@ button: Choose a PDF
 button: Try New York’s 2023 Grade 3 test page , plays out loud
 button: Hear both
 contentinfo: 
-link: What it can’t do yet
+link: How it works
+link: What it can’t do
+link: Chrome extension

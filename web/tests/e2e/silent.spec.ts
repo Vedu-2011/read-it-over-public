@@ -21,7 +21,7 @@ const silentCalls = (page: Page) => page.evaluate(() => (window as unknown as Co
 
 const PLAYS: Record<string, (page: Page) => Promise<void>> = {
   "/": async (page) => {
-    await page.getByTestId("hear-fraction").click();
+    await page.getByTestId("hear-it").click();
   },
   "/fix/": async (page) => {
     await page.getByTestId("sample").click();

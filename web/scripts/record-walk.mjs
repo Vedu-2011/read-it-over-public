@@ -1,5 +1,5 @@
-// Records about 90 silent seconds of the whole site the way a judge would see it, with a drawn mouse pointer: hear the
-// fraction, scroll home, open /fix, play New York's page, open a whole real test, answer a can't tell, save the PDF, How.
+// Records about 90 silent seconds of the whole site the way a judge would see it, with a drawn mouse pointer: see
+// Question 16 fixed, scroll home, open /fix, play New York's page, open a whole real test, answer a can't tell, save the PDF, How.
 // usage: node scripts/record-walk.mjs <url of the site> <outdir> <worksheet.pdf> "<words for the first can't tell>"
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -43,10 +43,10 @@ async function press(id) {
 }
 
 await page.goto(base, { waitUntil: "load" });
-await until(3); await press("hear-fraction");
+await until(3); await press("show-fix");
 await until(12); await page.mouse.move(W * 0.72, H * 0.6, { steps: 20 });
 // down the whole home page at one steady speed
-const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
 const from = Date.now();
 for (let sent = 0; sent < total;) {
   const due = Math.min(total, (total * (Date.now() - from)) / SCROLL_MS);
@@ -55,7 +55,7 @@ for (let sent = 0; sent < total;) {
   await page.waitForTimeout(16);
 }
 at("end of home");
-await until(39); await press("fix-cta");
+await until(39); await page.locator('nav a[href="/fix/"]').click(); at("fix a worksheet");
 await page.waitForURL("**/fix/");
 const opened = Date.now();
 await page.waitForTimeout(1800); await press("sample");

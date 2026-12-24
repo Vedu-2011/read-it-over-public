@@ -1,825 +1,215 @@
-/* /how: full-width bands, big type. One flat colour a scene, no hairlines, no cards. */
+/* How it works: one calm page to read. Names of parts on the left, a few plain lines on the right. Nothing moves. */
 .how {
-  --side: clamp(18px, 4.4vw, 84px);
-  padding: clamp(110px, 16vh, 170px) 0 0;
-  overflow-x: clip;
+  --text: clamp(1.0625rem, 1.2vw, 1.75rem);
+  --head: clamp(1.5rem, 2.1vw, 3rem);
+  --little: clamp(0.9375rem, 1vw, 1.4rem);
+  padding: 130px clamp(20px, 6.5vw, 190px) 80px;
+  font-size: var(--text);
 }
-/* First screen = the headline only. */
-.how-top {
-  container-type: inline-size;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 clamp(18px, 4vw, 56px);
-  min-height: calc(100svh - clamp(110px, 16vh, 170px));
-  display: flex;
-  align-items: center;
+.how :is(p, li, dd, td, th) {
+  line-height: 1.6;
 }
-.how-h1 {
-  margin: 0 0 6vh;
-  max-width: 11ch;
-  font-size: clamp(3.4rem, 12.5cqw, 10.5rem);
+.how a {
+  color: var(--cobalt);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.how b {
   font-weight: 600;
-  letter-spacing: -0.06em;
-  line-height: 0.9;
-  text-wrap: balance;
 }
-.how-h2 {
-  margin: 0;
-  max-width: 16ch;
-  font-size: clamp(2.7rem, 7.4vw, 9rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 0.94;
-  text-wrap: balance;
+.how .is-broken {
+  color: var(--persimmon-ink);
 }
-.how-h2.is-giant {
-  max-width: 8.4em;
-  font-size: clamp(3.9rem, 15.4vw, 22rem);
-  line-height: 0.86;
+.how .is-fixed {
+  color: var(--cobalt);
 }
-#cant .how-h2 {
-  max-width: none;
-  margin-left: -0.05em;
-  font-size: 19.6vw;
+.how .copied {
   white-space: nowrap;
 }
-/* what a scene says, along its foot: the sentence, with More detail right after it */
-.how-foot {
+.how .small {
+  color: var(--ink-2);
+  font-size: var(--little);
+}
+.how-top h1 {
+  margin-bottom: 0.45em;
+  font-size: clamp(2.6rem, 5vw, 7.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.how-top p {
+  max-width: 34em;
+  margin-top: 0.8em;
+  font-size: clamp(1.1875rem, 1.45vw, 2.1rem);
+}
+.how h2 {
+  font-size: var(--head);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+#story,
+.part {
+  margin-top: clamp(80px, 9vw, 230px);
+}
+.how [id] {
+  scroll-margin-top: 28px;
+}
+
+/* ---- four steps, one still picture each ---- */
+.steps {
   display: grid;
-  gap: clamp(20px, 2.2vw, 40px);
-  margin-top: clamp(28px, 6vh, 90px);
+  gap: clamp(36px, 3.4vw, 90px);
+  margin: clamp(28px, 3vw, 80px) 0 1.6em;
 }
-.how-foot > * {
-  margin-top: 0;
+.step {
+  display: grid;
+  gap: 20px clamp(32px, 5vw, 130px);
 }
-/* the browser tab it all happens in: the page is inside and never gets out */
-#private .how-h2 {
-  font-size: clamp(3.9rem, 12.6vw, 18rem);
-  max-width: 59vw; /* the tablet stands to the right of it */
-}
-#private {
-  overflow: clip;
-}
-#private .how-big {
-  max-width: min(30ch, 52vw);
-}
-.tab {
-  position: absolute;
-  right: 2.4vw;
-  top: 20vh;
-  width: 34vw;
-  padding: 46px 14px 14px;
-  border-radius: 26px;
-  background: radial-gradient(circle at 24px 23px, var(--peach) 7px, transparent 7.6px) , radial-gradient(circle at 48px 23px, var(--peach) 7px, transparent 7.6px), var(--cobalt);
-  rotate: 4deg;
-}
-/* only Question 16, whole: 275 by 206 points of the page */
-.tab-in {
-  aspect-ratio: 275 / 206;
-  min-height: 0;
-  overflow: clip;
+.step-pic {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(18px, 2vw, 50px);
+  min-height: clamp(150px, 16vw, 420px);
+  padding: 1.4em 1.6em;
   border-radius: 14px;
   background: #fff;
 }
-.tab .fs {
-  width: 222.5%;
-  box-shadow: none;
-  transform: translate(-4.4%, -56%);
+.step-pic svg {
+  width: 100%;
+  max-width: 21em;
+  fill: var(--ink);
 }
-.how-big {
-  margin: clamp(22px, 3.4vw, 60px) 0 0;
-  max-width: 30ch;
-  font-size: clamp(1.6rem, 3.5vw, 4.4rem);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-  text-wrap: pretty;
+.step-pic .ln-broken {
+  fill: var(--persimmon-ink);
 }
-.how-quiet {
-  margin: clamp(22px, 2.6vw, 44px) 0 0;
-  max-width: 52ch;
-  font-size: clamp(1.1rem, 1.55vw, 1.9rem);
-  line-height: 1.4;
-  color: var(--ink-2);
+.step-pic .ln-found {
+  fill: var(--cobalt);
 }
-/* ---------- More detail ---------- */
-.more {
-  margin-top: clamp(20px, 2.2vw, 36px);
+.step-pic text {
+  font-size: 400px;
+  font-variant-numeric: tabular-nums;
 }
-.more summary {
-  display: inline-flex;
+.check {
+  display: grid;
+  grid-template-columns: 8em 1fr;
   align-items: center;
-  gap: 0.6em;
-  min-height: 48px;
-  padding: 0 1.2em;
-  border-radius: 99px;
-  background: color-mix(in oklab, currentColor 11%, transparent);
-  font-size: clamp(1.05rem, 1.1vw, 1.45rem);
+  gap: 1.4em;
+  width: 100%;
+  max-width: 25em;
+  line-height: 1.35;
+}
+.step h3 {
+  margin-bottom: 0.35em;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  list-style: none;
-  transition: background 200ms var(--ease-out);
 }
-.more summary::-webkit-details-marker {
-  display: none;
-}
-.more summary::after {
-  content: "";
-  width: 0.72em;
-  height: 0.72em;
-  background: currentColor;
-  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
-  transition: rotate 300ms var(--ease-out);
-}
-.more[open] summary::after {
-  rotate: 45deg;
-}
-.more summary:hover {
-  background: color-mix(in oklab, currentColor 20%, transparent);
-}
-.more-body {
-  padding-top: 18px;
-  max-width: 68ch;
-  font-size: clamp(1.05rem, 1.2vw, 1.3rem);
-  line-height: 1.55;
-}
-.more-body > :first-child {
-  margin-top: 0;
-}
-.more-body p,
-.more-body ul,
-.more-body h4 {
-  margin: 0.9em 0 0;
-}
-.more-body ul {
-  padding-left: 1.2em;
-  list-style: disc;
-}
-.more-body li + li {
-  margin-top: 0.5em;
-}
-.more-body h4 {
-  font-size: 1.15em;
-  font-weight: 600;
+.step-say p {
+  max-width: 34em;
 }
 
-/* ---------- The scroll story (components/how/HowStory.tsx) ---------- */
-.story {
-  --beat-bg: var(--night);
-  --beat-ink: var(--paper);
-  --mark: var(--persimmon);
-  position: relative;
-  background: var(--beat-bg);
-  color: var(--beat-ink);
-  transition: background-color 140ms linear, color 140ms linear; /* quick, so dark never fades to light through grey */
+/* ---- every other part ---- */
+.part-say > * + *,
+.more-say > * + * {
+  margin-top: 1em;
 }
-.story[data-beat-now="1"] {
-  --beat-bg: var(--paper-2);
-  --beat-ink: var(--ink);
-  --mark: var(--cobalt);
+.part-say {
+  max-width: 41em;
 }
-.story[data-beat-now="2"] {
-  --beat-bg: var(--paper);
-  --beat-ink: var(--ink);
-  --mark: var(--cobalt);
+.part h2 {
+  margin-bottom: 0.7em;
 }
-.story[data-beat-now="3"] {
-  --beat-bg: var(--peach);
-  --beat-ink: var(--ink);
-  --mark: var(--ink);
+.lines > li + li {
+  margin-top: 0.7em;
 }
-.story[data-beat-now="4"] {
-  --beat-bg: var(--cobalt);
-  --beat-ink: #fff;
-  --mark: #fff;
-}
-.story-stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
-  overflow: clip;
-  padding-top: 5svh;
-  transform: scale(var(--fit, 1));
-  transform-origin: 50% 0;
-  transition: transform 500ms var(--ease-move);
-}
-.ss-svg {
-  display: block;
-  width: 100%;
-  height: 56svh;
-  overflow: visible;
-}
-/* each beat is a finished picture: the marks change place at once, so no digit is ever caught halfway across another */
-.ss-m {
-  transform: var(--at);
-}
-path.ss-m,
-.ss-bar {
-  fill: var(--mark);
-  fill-rule: evenodd;
-}
-.beat-3 .is-frac,
-.beat-3 .ss-bar {
-  fill: var(--persimmon-ink);
-}
-.beat-0 .ss-all {
-  transform: translateY(420px);
-}
-.ss-bar {
-  visibility: hidden;
-}
-.beat-2 .ss-bar,
-.beat-3 .ss-bar,
-.beat-4 .ss-bar {
-  visibility: visible;
-}
-.ss-score {
-  font-size: 300px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  fill: var(--beat-ink);
-}
-.story-stage:not(.beat-1) .ss-score {
-  visibility: hidden;
-}
-.ss-word path {
-  fill: color-mix(in oklab, var(--ink) 58%, var(--paper-2));
-  fill-rule: evenodd;
-}
-.ss-word .is-x {
-  fill: var(--persimmon-ink);
-}
-.story:not([data-beat-now="1"]) .ss-word {
-  visibility: hidden;
-}
-.story-foot {
-  position: absolute;
-  left: var(--side);
-  right: var(--side);
-  bottom: 33svh;
-  font-size: clamp(1.15rem, 2.5vw, 3.1rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-.story-foot p,
-.story-foot ul {
-  margin: 0;
-}
-.story-q {
-  white-space: nowrap;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.story-foot .story-q {
-  color: var(--peach);
-}
-.story-say {
-  color: var(--cobalt);
-}
-.story-why b {
-  white-space: nowrap;
-}
-.story-why {
-  display: flex;
-  gap: 0 1.6em;
-  padding: 0;
-  list-style: none;
-}
-.story-tag span {
-  display: inline-block;
-  margin-right: 0.3em;
-  padding: 0.12em 0.4em 0.16em;
-  background: #fff;
-  color: var(--cobalt);
-}
-.story-steps {
-  position: relative;
-  list-style: none;
-  margin: -100vh 0 0;
-  margin-top: -100svh;
-  padding: 0;
-}
-.story-step {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  /* 150vh of scroll a beat. The extra 45vh runs under the next beat, so the text stays put until that one takes over. */
-  min-height: 195vh;
-  margin-bottom: -45vh;
-  pointer-events: none;
-}
-.story-step:last-child {
-  min-height: 130vh;
-  margin-bottom: 0;
-}
-.story-text {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(20px, 5vw, 110px);
-  align-items: end;
-  width: 100%;
-  padding: 24px var(--side) clamp(24px, 4.4vh, 52px);
-  background: var(--beat-bg);
-  pointer-events: auto;
-  transition: background-color 140ms linear;
-}
-.story[data-live] .story-step:not(.is-on) .story-text {
-  clip-path: inset(100% 0 0 0);
-}
-.story-text h3 {
-  margin: 0;
-  max-width: 15ch;
-  font-size: clamp(2.3rem, 5.3vw, 6.6rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.02;
-}
-.story-line > p {
-  margin: 0;
-  max-width: 32ch;
-  font-size: clamp(1.2rem, 2.1vw, 2.6rem);
-  letter-spacing: -0.02em;
-  line-height: 1.28;
-}
-.story-line .more {
-  margin-top: clamp(12px, 1.4vw, 22px);
-}
-.story-line .more-body {
-  font-size: clamp(1rem, 1.1vw, 1.2rem);
-}
-
-/* ---------- One band a part ---------- */
-.how-band {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100vh;
-  padding: clamp(80px, 14vh, 160px) var(--side);
-  scroll-margin-top: 0;
-}
-.how-band.is-night {
-  background: var(--night);
-  color: var(--paper);
-}
-.how-band.is-peach {
-  background: var(--peach);
-}
-.how-band.is-cobalt {
-  background: var(--cobalt);
-  color: #fff;
-}
-.is-night .how-quiet {
-  color: var(--peach);
-}
-.how-huge {
-  margin: 0 0 0 -0.04em;
-  font-size: min(48vw, 50svh); /* the sentence that says what it counts is on the same screen */
-  font-weight: 600;
-  letter-spacing: -0.075em;
-  line-height: 0.8;
-  color: var(--cobalt);
-  white-space: nowrap;
-}
-.is-night .how-huge {
-  color: var(--persimmon);
-}
-.say-swap {
-  display: grid;
-  margin: clamp(16px, 2.6vh, 40px) 0 0 -0.03em;
-  font-size: min(16.4vw, 27svh);
-  letter-spacing: -0.065em;
-  line-height: 0.95;
-  white-space: nowrap;
-}
-#say .how-foot {
-  margin-top: clamp(20px, 3.4vh, 50px);
-}
-#say .how-big {
-  max-width: 44ch;
-}
-.say-swap s {
-  font-size: 0.5em;
-  letter-spacing: -0.045em;
-  color: var(--persimmon-ink);
-  text-decoration-thickness: 0.07em;
-}
-.say-swap b {
-  font-weight: 600;
-  color: var(--cobalt-ink);
-}
-/* ---------- Notes: one full-width list, big questions that open ---------- */
-.how-notes {
-  background: var(--paper-2);
-  padding: clamp(90px, 15vh, 170px) 0 clamp(60px, 10vh, 120px);
-}
-.how-notes > .how-h2 {
-  padding: 0 var(--side);
-  margin-bottom: clamp(24px, 5vh, 60px);
-}
-.note {
-  padding: clamp(18px, 3.2vh, 38px) var(--side);
-  scroll-margin-top: 80px;
-}
-.note[open],
-.note.experts {
-  background: var(--paper);
-  padding-bottom: clamp(44px, 8vh, 96px);
-}
-.note summary {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4em clamp(16px, 3vw, 60px);
-  cursor: pointer;
-  list-style: none;
-}
-.note summary::-webkit-details-marker {
-  display: none;
-}
-.note summary::after {
-  content: "";
-  align-self: center;
-  flex: none;
-  width: clamp(20px, 2.2vw, 38px);
-  aspect-ratio: 1;
-  margin-left: auto;
-  background: var(--ink);
-  clip-path: polygon(42% 0, 58% 0, 58% 42%, 100% 42%, 100% 58%, 58% 58%, 58% 100%, 42% 100%, 42% 58%, 0 58%, 0 42%, 42% 42%);
-  transition: rotate 300ms var(--ease-out);
-}
-.note[open] summary::after {
-  rotate: 45deg;
-}
-.note h3 {
-  margin: 0;
-  font-size: clamp(1.9rem, 4.7vw, 5.8rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-.note-short {
-  color: var(--cobalt);
-  font-size: clamp(1.25rem, 2.6vw, 3.2rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-@media (hover: hover) and (pointer: fine) {
-  .note summary:hover h3 {
-    color: var(--cobalt);
-  }
-}
-.note-body {
-  margin-top: clamp(22px, 3vw, 50px);
-  font-size: clamp(1.1rem, 1.55vw, 1.8rem);
-  letter-spacing: -0.01em;
-  line-height: 1.42;
-}
-.note-body > p,
-.note-body > ul:not(.how-lines) {
-  max-width: 66ch;
-  margin: 0;
-}
-.note-body > * + p {
-  margin-top: 0.9em;
-}
-.note-body ul {
-  padding: 0;
-  list-style: none;
-}
-.note-body li + li {
-  margin-top: 0.9em;
-}
-.note-body .how-install {
-  max-width: 66ch;
-  margin: 0.9em 0;
-  padding-left: 1.4em;
+.numbered {
+  padding-left: 1.3em;
   list-style: decimal;
 }
-.how-install li::marker {
-  font-weight: 600;
-  color: var(--persimmon-ink);
+.sources {
+  font-size: var(--little);
 }
-.how-lines {
-  margin: 0;
-  font-size: clamp(1.35rem, 2.7vw, 3.4rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+.score {
+  width: 100%;
+  text-align: left;
 }
-.how-lines li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 0.2em clamp(20px, 5vw, 110px);
-  align-items: baseline;
-}
-.how-lines span {
-  font-size: clamp(1.05rem, 1.45vw, 1.7rem);
+.score :is(th, td) {
+  padding: 0.55em 0.9em;
   font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.4;
+  vertical-align: top;
 }
-.experts-said {
-  max-width: 26ch !important;
-  font-size: clamp(1.6rem, 3.6vw, 4.6rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
-}
-.experts-who {
-  margin: 0.8em 0 0;
-  font-weight: 600;
-}
-.experts li > p:last-child {
-  max-width: 60ch;
-  margin: 0.4em 0 0;
-}
-
-/* ---------- Next to plain Claude ---------- */
-#claude {
-  padding-block: clamp(64px, 9vh, 110px);
-}
-/* two plain facts, one a line: what Claude does better, then what this app is for */
-#claude .how-h2 {
-  max-width: none;
-  font-size: clamp(2.6rem, 4.7vw, 6.4rem);
-  line-height: 1;
-}
-#claude .how-h2 span {
-  display: block;
-}
-#claude .vs-mine {
-  color: var(--cobalt-ink);
-}
-.vs-title {
-  margin: clamp(36px, 5vh, 64px) 0 0;
-  font-size: clamp(1.15rem, 1.6vw, 1.9rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.vs {
-  list-style: none;
-  margin: 16px calc(var(--side) * -1) 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-  view-timeline: --vs block;
-}
-.vs-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0 clamp(14px, 2.4vw, 44px);
-  min-height: clamp(104px, 15.5vh, 220px);
-  padding: 0 var(--side);
-  overflow: clip;
-  background: var(--paper-2);
-}
-.vs-bar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--paper-3);
-  transform-origin: 0 50%;
-}
-.is-mine .vs-bar {
-  background: var(--cobalt);
-}
-.vs-row p {
-  position: relative;
-  margin: 0;
-}
-.vs-n {
-  flex: none;
-  min-width: 33vw;
-  font-size: clamp(3.6rem, min(12vw, 16vh), 14rem);
-  font-weight: 600;
-  letter-spacing: -0.07em;
-  line-height: 0.9;
-}
-.vs-n span {
-  font-size: 0.3em;
-  letter-spacing: -0.03em;
-}
-.vs-who {
-  max-width: 15ch;
-  font-size: clamp(1.05rem, 2vw, 2.4rem);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-}
-.vs-row.is-mine {
-  color: #fff;
-  background: var(--cobalt-ink);
-}
-/* ---------- New York's missing letters ---------- */
-.letters-pair {
-  display: grid;
-  gap: clamp(28px, 4.4vw, 76px);
-  margin: clamp(50px, 9vh, 120px) 0 0;
-}
-.letters-row dt {
-  font-size: clamp(1.05rem, 1.45vw, 1.7rem);
-  letter-spacing: -0.015em;
-}
-.letters-row dd {
-  margin: 0.25em 0 0;
-  font-size: clamp(1.9rem, 5.6vw, 7rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1.02;
-}
-.is-before dd {
-  color: var(--persimmon);
-}
-.letters-row sup {
-  font-size: 0.6em;
-  line-height: 0;
-}
-.letters {
-  margin: clamp(40px, 7vh, 90px) 0 0;
-}
-.letters img {
-  display: block;
-  width: calc(100% + 2 * var(--side));
-  max-width: none;
-  height: auto;
-  margin: 0 calc(var(--side) * -1);
+.score tbody tr:nth-child(odd) {
   background: #fff;
 }
-.letters figcaption {
-  margin-top: 14px;
-  font-size: 1rem;
-  color: var(--peach);
+.score tr > :first-child {
+  border-radius: 9px 0 0 9px;
 }
-.letters-table {
-  margin-top: 1em;
-  border-collapse: collapse;
+.score tr > :last-child {
+  border-radius: 0 9px 9px 0;
 }
-.letters-table th,
-.letters-table td {
-  padding: 6px 34px 6px 0;
-  text-align: left;
-  font-weight: 500;
-}
-
-/* ---------- The last screen ---------- */
-.how-end {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(28px, 6vh, 64px);
-  /* the site's footer line shows under it, so the whole scene fits above that */
-  min-height: calc(100vh - 130px);
-  min-height: calc(100svh - 130px);
-  padding: 9vh var(--side) clamp(36px, 6vh, 70px);
-  overflow: clip;
-  background: var(--persimmon);
-  color: var(--night);
-}
-.how-end h2 {
-  position: relative;
-  margin: 0 0 0 -0.04em;
-  font-size: min(17vw, 29vh);
+.score :is(tr > :last-child, thead th) {
   font-weight: 600;
-  letter-spacing: -0.065em;
-  line-height: 0.88;
-  white-space: nowrap;
 }
-.how-end h2 span {
+.score span {
   display: block;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-size: var(--little);
+  font-weight: 400;
 }
-.how-end-go {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  padding: 24px 34px;
-  border-radius: 999px;
-  background: var(--night);
-  color: #fff;
-  font-size: clamp(1.2rem, 1.8vw, 1.8rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-  transition: transform 250ms var(--ease-out), background-color 250ms var(--ease-out);
+.pair {
+  display: grid;
+  gap: 1em;
+  padding: 1.2em 1.4em;
+  border-radius: 14px;
+  background: #fff;
 }
-.how-end-more {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  margin: calc(clamp(28px, 6vh, 64px) * -0.6) 0 0;
-  font-size: clamp(1.05rem, 1.4vw, 1.5rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+.pair dt {
+  color: var(--ink-2);
+  font-size: var(--little);
 }
-.how-end-more a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--night);
+.more summary {
+  width: fit-content;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.more summary:hover {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25em;
 }
-.how-end-more a:focus-visible {
-  outline: 4px solid var(--night);
-  outline-offset: 3px;
+.more-say {
+  padding: 0.6em 0 0.4em;
 }
-.how-end-go:hover {
-  background: var(--cobalt);
-}
-.how-end-go:active {
-  transform: scale(0.97);
-}
-.how-end-go:focus-visible {
-  outline: 4px solid var(--night);
-  outline-offset: 5px;
+.more img {
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
 }
 
-@media (min-width: 768px) {
-  /* the two lines and all three bars in the same view */
-  #claude > .how-big {
-    max-width: none;
-    margin: clamp(14px, 2.2vh, 28px) 0 0;
-    font-size: clamp(1.3rem, 2vw, 2.6rem);
+@media (min-width: 900px) {
+  .step {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+  }
+  .part {
+    display: grid;
+    grid-template-columns: 1fr 1.9fr;
+    gap: clamp(32px, 5vw, 130px);
   }
 }
-@media (max-width: 767px) {
-  #private {
-    justify-content: flex-start;
+@media (max-width: 899px) {
+  .how {
+    padding-top: 110px;
   }
-  #private .how-h2 {
-    font-size: 17.4vw;
-    max-width: none;
+  .step-pic {
+    padding: 1.3em 1em;
   }
-  #private .how-big {
-    max-width: 30ch;
+  .score :is(th, td) {
+    padding: 0.55em 0.6em;
   }
-  .tab {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    margin: 6vh 0 0;
-  }
-  .story-stage {
-    padding-top: 84px;
-  }
-  .ss-svg {
-    height: auto;
-  }
-  .ss-m {
-    transform: var(--at-phone);
-  }
-  .story-foot {
-    bottom: 38svh;
-    font-size: 1.55rem;
-  }
-  .how-foot {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .note summary {
-    flex-wrap: wrap;
-    position: relative;
-    padding-right: 44px;
-  }
-  .note summary::after {
-    position: absolute;
-    right: 0;
-    top: 0.2em;
-  }
-  .how-lines li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .story-text {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .how-band {
-    min-height: 88svh;
-  }
-  .how-end {
-    justify-content: flex-end;
-  }
-  .vs-row {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    padding-block: 16px;
-  }
-  .vs-who {
-    max-width: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .story,
-  .story * {
-    transition: none !important;
+  .check {
+    grid-template-columns: 6.6em 1fr;
+    gap: 1em;
   }
 }

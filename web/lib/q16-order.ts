@@ -4,8 +4,6 @@ import { FILE_SAYS, FIXED_SAYS } from "./hear";
 /** Question 16's real printed marks (scripts/trace-marks.py), in the order the file stores them. Units: PDF points,
  *  origin at the page's top left. Paths are in hundredths of a point. */
 export const UNIT = 100;
-export const PAGE_W = shapes.page[0] / UNIT;
-export const PAGE_H = shapes.page[1] / UNIT;
 
 export type Box = readonly [number, number, number, number];
 export interface OrderMark { id: string; text: string; box: Box; d: string; stem: boolean; group: number }
@@ -16,12 +14,6 @@ const GROUP: Record<string, number> = { n4top: 0, n4bot: 0, A2: 1, A1: 1, B2: 2,
 
 export const ORDER: OrderMark[] = shapes.marks.map((m) => ({ id: m.id, text: m.text, box: toPt(m.box), d: m.d, stem: /^w\d$/.test(m.id), group: GROUP[m.id] ?? -1 }));
 export const BARS: Box[] = shapes.bars.map(toPt);
-
-/** The words Read It Over writes for choices A to D, and the middle of each fraction bar on the page (points). */
-export const CHOICES = ["two over one", "two halves", "four over one", "four halves"].map((words, i) => ({ words, x: 118, y: (BARS[i + 1][1] + BARS[i + 1][3]) / 2 }));
-
-/** The question's own fraction: its words sit centred under it, because after the "?" they would read as an answer. */
-export const ASKED = { words: "four fourths", x: (BARS[0][0] + BARS[0][2]) / 2, y: (BARS[0][1] + BARS[0][3]) / 2 + 26 };
 
 export const FILE_WORDS = FILE_SAYS.split(" ");
 const starts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
