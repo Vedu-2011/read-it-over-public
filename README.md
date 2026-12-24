@@ -1,7 +1,24 @@
 # Read It Over
 
 Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
-In the New York 2023 grade 3 released math test (page 9 of the PDF), question 16 asks "Which fraction is equivalent to
+It runs on your computer or in your browser. The PDF is never uploaded.
+
+**Live site:** LIVE_URL_HERE
+
+![Question 16 of the New York 2023 grade 3 test on the Read It Over home page: the printed fractions on the left, and on the right the words after the fix, like "four fourths" and "two halves"](docs/evidence/readme-question16.jpg)
+
+**What's new here: the app has to check its own reading.** Before it writes its own words, every mark must be used once, the math it
+rebuilt must land where the page drew it, and the words must turn back into the same math. If one check fails, it says "Can't tell" and
+asks the teacher.
+
+**Check it in 60 seconds:** open the live site and press **Try a sample worksheet**. It reads a page of New York's 2023 Grade 3 test aloud.
+Then press **Download the fixed PDF**. For your own file, press **Choose a PDF**, and if the app misses a piece, **Add math it missed**. To see the tags without a screen reader:
+`python -m engine.dev.reading_order "<the downloaded file>.pdf" --page 1` (after the install below) prints
+`Formula  Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
+[`docs/evidence/`](docs/evidence/).
+
+## What it does
+On page 9 of the PDF of the New York 2023 grade 3 released math test (printed page 8), question 16 asks "Which fraction is equivalent to
 4/4?". In the original file, the text, in the order it's stored, gives "4", "4" after the question mark. After the fix, the fraction is a
 Formula tag with the words "four fourths", in the right place in the sentence, and the four answer
 choices read "A, two over one", "B, two halves", "C, four over one", "D, four halves". The page looks exactly the same.
@@ -17,17 +34,39 @@ It runs on your computer. No cloud AI, no paid API: just numpy and pypdf.
 
 ## Run it (two commands)
 
+I run it with Python 3.12, and the site and extension with Node 25.
+
 ```
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m engine fix worksheet.pdf -o worksheet.fixed.pdf --report report.json
 ```
 
+No worksheet at hand? Use the New York sample page: `web/public/samples/ny2023-grade3-page9.pdf`.
 `report.json` lists every formula written and every formula skipped, with the reason.
-`python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
+`.venv/bin/python -m engine read worksheet.pdf` prints what the engine found, one JSON line per expression.
 If a person has checked some words, pass them in with `--answers answers.json`
 (`{"p9-e1": "four fourths"}`). This also writes formulas the engine marked "can't tell".
 `--mode model` builds the trees with the trained relation model instead of the rules (the default stays `rules`).
 `--fraction-style over` says 3/4 as "three over four" instead of "three fourths".
+
+## The website and the Chrome extension
+
+Both run this same engine inside the browser. The PDF is never uploaded.
+
+```
+(cd web && npm ci && npm run dev)                  # the site, at http://localhost:3000
+(cd extension && npm install && npm run build)     # then load extension/dist at chrome://extensions
+```
+
+| Folder | What is in it |
+|---|---|
+| `engine/` | Finds, reads, checks and writes the math (Python) |
+| `web/` | The website ([more](web/README.md)) |
+| `extension/` | The Chrome extension ([more](extension/README.md)) |
+| `data/` | Links to the public tests and worksheets I used. The PDFs themselves are not here |
+| `bench/` | The scoring code and the practice labels |
+| `docs/evidence/` | The reports behind every number on this page |
+| `tests/` | Engine tests |
 
 ## How it works
 
@@ -52,51 +91,76 @@ If a person has checked some words, pass them in with `--answers answers.json`
 
 ## What I checked (on the DEV file, so these are dev checks, not test results)
 
-On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker.
+DEV files are the ones I used to find and fix mistakes. The frozen files are held back for one single test run.
+
+On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
+labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
 An earlier build, with 22 of those expressions, was checked in five ways:
 - PDFium (Chrome's PDF renderer) shows the same pixels at 150 dpi on all 29 pages.
 - No text was lost: pdfminer reads the same 14,640 characters.
 - `qpdf --check` is clean.
 - veraPDF (PDF/UA-1) shows no new failure types, and one old type (missing MarkInfo) is gone.
-- Chrome 160 opens it. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
+- Chrome 160 opens it with no errors. So does macOS PDFKit, the library Preview uses: all 29 pages, same page 9 text,
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
-The current build was checked again with a different renderer (poppler, `python -m engine.dev.poppler_check`): all six
-NY 2023 tests, grades 3 to 8, 198 pages at 60 dpi, 0 pages look different (`docs/evidence/poppler-check.json`).
+A build from December 23 was checked with a different renderer (poppler at 60 dpi, `python -m engine.dev.poppler_check`): all six
+NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
+same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
-Proof is in `docs/evidence/`. Run `python -m pytest` for the tests (762 pass, 1 known edge case marked xfail).
+Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
+`.venv/bin/python -m pytest` (1,359 pass with the PDFs below, `docs/evidence/RELEASE-CHECK.md`; 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
+own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
+`~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
+(`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
 
 **Practice score (`python -m engine.dev.dev_table`, `python -m engine.dev.finder_table`; reports in `docs/evidence/`).**
-On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90, up from 39 before the trained finder,
+On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90 (the position rules alone find 46, `docs/evidence/FINDER.md`),
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
 with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
-result. The test files stay closed until one single run. The file's stored text gets 36 of 108, and 0 of the 37
+result. The test files stay closed until one single run. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
-expressions from 17 openly licensed worksheets and lessons, not state tests. The labels are AI labels, made from page pictures.
+expressions from 17 free worksheets and lessons, not state tests. The labels are AI labels, made from page pictures.
 95% intervals redraw whole documents.
 
 | | Before | Now |
 |---|---:|---:|
-| Found | 55% (34% to 74%) | 81% (72% to 89%) |
-| Right, other wording allowed | 29% (16% to 44%) | 76% (68% to 83%) |
+| Found | 55% (34% to 74%) | 83% (74% to 90%) |
+| Right, exact words | 22% (10% to 37%) | 54% (38% to 71%) |
+| Right, other wording allowed | 29% (16% to 44%) | 78% (70% to 85%) |
 | Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
-| Said ok, but not what the label says, other wording allowed | 2% (0% to 5%) | 2% (0% to 5%) |
+| Said ok, but means something else | 2% (0% to 5%) | 2% (0% to 5%) |
 
-The app also gave 113 readings that match no label: 95 on pages where only some of the math was labelled, 18 elsewhere. I did not
-check them all. The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. It is about reading,
-not writing: 144 of the 201 sit in PDFs that already have tags, and the app doesn't write into tagged pages yet. Sixteen other worksheets are kept closed for one test run.
+"Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
+"minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
+The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
 
-A finder that never saw any 2023 test still marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
+**First looks at worksheets it had never seen.** I ran the app once on each set on December 23, before fixing anything it showed. Both have AI labels.
+
+| | DEV-4: 40 pages, 12 files | DEV-5: 50 pages, 16 files |
+|---|---:|---:|
+| Pieces of math | 293 | 149 |
+| Found | 154 (53%, range 26% to 80%) | 69 (46%, range 22% to 68%) |
+| Right, other wording allowed | 110 (38%, range 16% to 60%) | 39 (26%, range 5% to 45%) |
+| Can't tell | 43 | 30 |
+| Said ok, but wrong | 1 | 0 |
+| Missed | 139 | 80 |
+| Words written into the PDF | 90 | 37 |
+
+On brand new worksheets the app misses about half of the math. That is much worse than the practice score, and closer to what your worksheet will get.
+The teacher can add what it missed by hand, with **Add math it missed**. I have since used both sets to fix mistakes, so they are practice now too
+(`docs/evidence/DEV4-FIRST-LOOK.md`, `docs/evidence/DEV5-FIRST-LOOK.md`).
+
+A separate finder, trained the same way but with every 2023 test held out (it is not the one the app ships), marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from
 earlier years (`docs/evidence/FINDER.md` lists what it does not show).
 
 The whole engine, trained finder included, runs in the browser through Pyodide. In headless Chromium the 29-page NY grade 3
-file takes 5.1 processor seconds to read and fix, and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
-fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. Loading the engine takes about 8 seconds first. The slowest algebra book pages take 0.49
+file takes 5.1 processor seconds to read and fix (the first time, loading Pyodide took another 8.3 seconds by the clock), and grade 8 (36 pages) takes 7.1. By the clock that was 3 and 10 seconds on a
+fairly quiet Mac mini, and 16 and 13 on the same Mac when it was busy with other work. The slowest algebra book pages take 0.49
 processor seconds a page. On all six files I timed, the fixed file is byte-identical to the one desktop Python makes
 (`docs/evidence/browser-speed.json`). Phones and school laptops will be slower; I have not timed one.
 
@@ -104,12 +168,14 @@ processor seconds a page. On all six files I timed, the fixed file is byte-ident
 
 I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evidence/PLAIN-AI.md`). My app never calls it.
 
-- **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90.
-- **From the text stored in the file, the way you would paste it, it does well on answer-key pages and worse on New York's.**
-  It got 103 of the 108 labels (my app 90). On five New York tests (grades 4 to 8), 111 of the 158 expressions my app reads
-  came back right. The rest were mostly "can't tell".
-- **157 of my app's 158 confident readings on those five tests match what Claude read from the pictures.** The other one is
-  "x equals blank" for a printed "x = ______". Claude's list does not have it; On the page, the reading is right.
+- **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90. From the file's
+  stored text Claude still finds 103 of them.
+- **Where the file stores letters broken or marks out of order, the stored text is not enough for Claude.** On five New York
+  tests (grades 4 to 8), 114 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
+- **Claude also lists more:** from the pictures of those five tests it listed 341 items, and 188 are not in my app's list. Many
+  are single letters or point names, which I leave out on purpose; the real misses are mostly fractions and inequalities.
+- **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
+  "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
 - Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
   app reads more now.
 
@@ -129,8 +195,9 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - "Can't tell" is also the answer when the words beside the math are part of it ("20 divided by 4 = 5", "5 feet 6 inches =
   66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
-- Pages that already have tags are left alone, so already-tagged files (like the MA 2022 test) get no
-  formulas yet.
+- Pages that already have reading tags keep them, and the math goes in only where the engine can show it is safe. On my 17 practice
+  worksheets the words went into 143 of all 201 pieces, and into 101 of the 144 that are on pages with tags (`docs/evidence/TAGGED-PAGES.md`). The report says why each other piece was
+  left out, and the site puts it in a web copy.
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
@@ -140,5 +207,29 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
-- The NY 2023 grade 3 file is the DEV file. The engine has not run on a frozen test file. One logged run counted Frozen A's labels
-  (`bench/RUNS.md`).
+- The NY 2023 grade 3 file is the DEV file. The engine has not run on the frozen test files; one logged run counted the Frozen A labels.
+
+## License and other people's work
+
+My code is under the [MIT license](LICENSE). The test pages, worksheet crops, font outlines and libraries that are not mine keep
+their own terms. [`docs/CREDITS.md`](docs/CREDITS.md) lists every picture, PDF, font and data file with its source, license and
+a link to the license page.
+
+- The New York pictures and the sample page are from the New York State Education Department. *Grade 3–8 Mathematics Tests,
+  2023 Released Questions.* Internet. Available from <https://www.nysedregents.org/ei/ei-math.html>; accessed 22 December 2026.
+  [Their terms](https://www.nysed.gov/terms-of-use) allow free educational use with this credit. Any commercial use needs their
+  written permission first.
+- The worksheet crops in `docs/evidence/worksheets/` are from CC BY and US government (public domain) worksheets. Worksheets whose
+  license allows no changed copies get no picture.
+- `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
+  Mozilla's pdf.js (Apache-2.0). The site loads Pyodide (MPL-2.0) from jsDelivr when you fix a file. The type is
+  Lexend (SIL Open Font License, [notice](submission/fonts/OFL-Lexend.txt)).
+
+## AI use
+
+Claude helped me plan, and Claude Code and Codex wrote the code. [docs/AGENTS-LOG.md](docs/AGENTS-LOG.md) says which one did what,
+mistakes included. The page checks described here ("I looked at") were done by those AI agents too, not by a person. No AI service is called when you use the app.
+Commit ids written in the docs come from the private repo I built in. The public copy also gets a file, `docs/COMMIT-MAP.txt`, that matches
+each one to its commit there. It is made together with the public copy, so it is not in the private repo.
+
+I built this for two events: ForgeHacks December 2026 and AI for Humanity.
