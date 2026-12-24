@@ -87,7 +87,7 @@ Both run this same engine inside the browser. The PDF is never uploaded.
 
 ## What I checked (on the DEV file, so these are dev checks, not test results)
 
-DEV files are the ones I used to find and fix mistakes. The frozen files are held back for one single test run.
+DEV files are the ones I used to find and fix mistakes. The final test used other files, which I kept closed until the engine was locked.
 
 On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
 labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
@@ -104,7 +104,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 The reports are in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (1,359 pass with the PDFs below, `docs/evidence/RELEASE-CHECK.md`; 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -114,7 +114,7 @@ On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90 (the
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
 with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
-result. The test files stay closed until one single run. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
+result. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
@@ -132,7 +132,7 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
 The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were kept closed for the final test (set C).
 
 **First look at worksheets it had never seen (`python -m bench.dev4_report`, run once on December 23; `docs/evidence/DEV4-FIRST-LOOK.md`).**
 293 expressions on 40 pages of 12 other free worksheets, also AI labels. It found 154 (53%, range 26% to 80%), read 110 right (38%, range
@@ -156,12 +156,12 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90. From the file's
   stored text Claude still finds 103 of them.
 - **Where the file stores letters broken or marks out of order, the stored text is not enough for Claude.** On five New York
-  tests (grades 4 to 8), 114 of the 159 expressions my app reads came back right. The rest were mostly "can't tell".
+  tests (grades 4 to 8), 114 of the 168 expressions my app reads came back right. The rest were mostly "can't tell".
 - **Claude also lists more:** from the pictures of those five tests it listed 341 items, and 188 are not in my app's list. Many
   are single letters or point names, which I leave out on purpose; the real misses are mostly fractions and inequalities.
-- **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
-  "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
-- Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
+- **158 of my app's 168 confident readings on those five tests match what Claude read from the pictures.** Nine of the others are
+  percents inside sentences, which Claude did not list. The last is "x equals blank" for a printed "x = ______", where Claude wrote only "x equals".
+- Both numbers are counted on the readings my app gives. Earlier builds gave 150 and then 159, so the bottom number moved because the
   app reads more now.
 
 So my app is not a better reader than a big AI model. It writes the words into the same PDF, on the right marks, in the
@@ -192,7 +192,7 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
-- The NY 2023 grade 3 file is the DEV file. The engine has not run on the frozen test files; one logged run counted the Frozen A labels.
+- The NY 2023 grade 3 file is a practice file. The final test ran once, on December 24, and is never repeated.
 
 ## License and other people's work
 

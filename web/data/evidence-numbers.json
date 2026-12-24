@@ -1,5 +1,52 @@
 {
-  "_source": "Built by web/scripts/evidence-numbers.mjs from data/HOW-COMMON.md and docs/evidence (dev-table, plain-ai, worksheets, dev4-first-look, tagged-practice). Do not edit by hand. tests/unit/evidence-numbers.test.ts fails when it drifts.",
+  "_source": "Built by web/scripts/evidence-numbers.mjs from data/HOW-COMMON.md and docs/evidence (frozen/rules-2b29e7a9d4, ANSWER-KEYS, dev-table, plain-ai, worksheets, dev4-first-look, dev5-first-look, tagged-practice). Do not edit by hand. tests/unit/evidence-numbers.test.ts fails when it drifts.",
+  "finalA": {
+    "files": 7,
+    "of": 328,
+    "found": 255,
+    "right": 223,
+    "low": 60,
+    "high": 78,
+    "exact": 170,
+    "cantTell": 24,
+    "missed": 73,
+    "wrong": 8,
+    "answered": 231,
+    "rightOldRule": 222
+  },
+  "finalB": {
+    "files": 12,
+    "of": 72,
+    "found": 5,
+    "right": 4,
+    "low": 0,
+    "high": 18,
+    "exact": 4,
+    "cantTell": 1,
+    "missed": 67,
+    "wrong": 0,
+    "answered": 4,
+    "rightOldRule": 4
+  },
+  "finalC": {
+    "files": 12,
+    "of": 208,
+    "found": 147,
+    "right": 86,
+    "low": 26,
+    "high": 53,
+    "exact": 63,
+    "cantTell": 59,
+    "missed": 61,
+    "wrong": 2,
+    "answered": 88,
+    "rightOldRule": 79
+  },
+  "finalKeys": {
+    "nothingStored": 42,
+    "stored": 30,
+    "corrected": 72
+  },
   "common": {
     "nyFlagged": 133,
     "nyFound": 133,
@@ -42,6 +89,12 @@
     "right": 110,
     "cantTell": 43,
     "written": 90
+  },
+  "secondLook": {
+    "files": 16,
+    "pages": 50,
+    "of": 149,
+    "right": 39
   },
   "tagged": {
     "of": 144,

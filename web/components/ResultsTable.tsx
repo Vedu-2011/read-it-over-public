@@ -1,52 +1,28 @@
-export type ResultsData = {
-  caption: string;
-  columns: string[];
-  rows: string[][];
-  notes: string[];
-};
+export const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
 
-/** Filled only from data/results.json after the frozen test run. Until then it shows a plain sentence with no numbers. */
-export function ResultsTable({ data }: { data: ResultsData }) {
-  const ready = data.columns.length > 0 && data.rows.length > 0;
-  if (!ready) {
-    return (
-      <p data-testid="results-empty">
-        The final test uses other files, which my app has not run on yet. I run it once, at the end, and the results go here.
-      </p>
-    );
-  }
+export type TestSet = { files: number; of: number; found: number; right: number };
+
+/** The final test, one row for each set of files. The numbers come from data/evidence-numbers.json. */
+export function ResultsTable({ rows }: { rows: { what: string; set: TestSet }[] }) {
   return (
-    <div className="surface mt-6 overflow-x-auto" data-testid="results-table">
-      <table className="results w-full text-left">
-        {data.caption && <caption className="mb-3 text-left font-medium">{data.caption}</caption>}
-        <thead>
-          <tr>
-            {data.columns.map((c) => (
-              <th key={c} scope="col">{c}</th>
-            ))}
+    <table id="results" className="score tnum" data-testid="final-test">
+      <caption className="sr-only">The final test, one row for each set of files</caption>
+      <thead>
+        <tr>
+          <td />
+          <th scope="col">Found</th>
+          <th scope="col">Read right</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ what, set }) => (
+          <tr key={what}>
+            <th scope="row">{what}<span>{set.of} pieces, {set.files} files</span></th>
+            <td>{percent(set.found, set.of)}<span>{set.found} of {set.of}</span></td>
+            <td>{percent(set.right, set.of)}<span>{set.right} of {set.of}</span></td>
           </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((cell, c) =>
-                c === 0 ? (
-                  <th key={c} scope="row">{cell}</th>
-                ) : (
-                  <td key={c} className="tnum">{cell}</td>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.notes.length > 0 && (
-        <ul className="mt-4 space-y-1 text-[0.95rem] text-[var(--ink-2)]">
-          {data.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }

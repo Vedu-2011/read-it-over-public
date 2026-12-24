@@ -16,6 +16,27 @@ function counted(md, who) {
   return m.slice(1).map(Number);
 }
 
+/** One set of the final test: the one run on the locked engine, by the same-height rule. `right` allows other wording. */
+function finalSet(name) {
+  const d = json(`docs/evidence/frozen/rules-2b29e7a9d4/set-${name}.json`);
+  const t = d.total;
+  const [low, high] = d.rates.right_wording.ci95.map((x) => Math.round(100 * x));
+  return {
+    files: files(d.documents), of: t.labels, found: t.found, right: t.right_wording, low, high, exact: t.right,
+    cantTell: t.cant_tell, missed: t.missed, wrong: t.wrong_real, answered: t.found - t.cant_tell, rightOldRule: d.old_box_rule.total.right_wording,
+  };
+}
+
+function finalKeys() {
+  const md = read("docs/evidence/ANSWER-KEYS.md");
+  const empty = /At least (\d+) of the (\d+) have no letters or numbers stored/.exec(md);
+  const fixed = /(\d+) rows changed/.exec(md);
+  if (!empty || !fixed) throw new Error("docs/evidence/ANSWER-KEYS.md no longer has the set B or set C sentence");
+  return { nothingStored: Number(empty[1]), stored: empty[2] - empty[1], corrected: Number(fixed[1]) };
+}
+
+const files = (docs) => (Array.isArray(docs) ? docs.length : typeof docs === "number" ? docs : Object.keys(docs).length);
+
 export function build() {
   const md = read("data/HOW-COMMON.md");
   const [nyFlagged, nyFound, nyFiles] = counted(md, "New York");
@@ -30,9 +51,14 @@ export function build() {
   const first = json("docs/evidence/dev4-first-look.json");
   const fresh = first.modes[first.default_mode].total;
   const tagged = json("docs/evidence/tagged-practice.json").total;
-  const files = (docs) => (Array.isArray(docs) ? docs.length : typeof docs === "number" ? docs : Object.keys(docs).length);
+  const second = json("docs/evidence/dev5-first-look.json");
+  const fresh2 = second.modes[second.default_mode].same.total;
   return {
-    _source: "Built by web/scripts/evidence-numbers.mjs from data/HOW-COMMON.md and docs/evidence (dev-table, plain-ai, worksheets, dev4-first-look, tagged-practice). Do not edit by hand. tests/unit/evidence-numbers.test.ts fails when it drifts.",
+    _source: "Built by web/scripts/evidence-numbers.mjs from data/HOW-COMMON.md and docs/evidence (frozen/rules-2b29e7a9d4, ANSWER-KEYS, dev-table, plain-ai, worksheets, dev4-first-look, dev5-first-look, tagged-practice). Do not edit by hand. tests/unit/evidence-numbers.test.ts fails when it drifts.",
+    finalA: finalSet("A"),
+    finalB: finalSet("B"),
+    finalC: finalSet("C"),
+    finalKeys: finalKeys(),
     common: { nyFlagged, nyFound, nyFiles, maFlagged, maFound, maFiles },
     rulesOrModel: { total: dev.eligible, rulesRight: rules.exact, rulesAnswered: rules.answered, modelRight: model.exact, modelAnswered: model.answered },
     plainClaude: {
@@ -42,6 +68,7 @@ export function build() {
     },
     practice: { files: files(sheets.docs), of: seen.labels, found: seen.found, right: seen.right_wording, cantTell: seen.cant_tell },
     firstLook: { files: files(first.docs), pages: files(first.pages), of: fresh.labels, found: fresh.found, right: fresh.right_wording, cantTell: fresh.cant_tell, written: first.written.written },
+    secondLook: { files: files(second.docs), pages: files(second.pages), of: fresh2.labels, right: fresh2.right_wording },
     tagged: { of: tagged.on_tagged_pages, written: tagged.on_tagged_pages_written_after, writtenBefore: tagged.on_tagged_pages_written_before },
   };
 }

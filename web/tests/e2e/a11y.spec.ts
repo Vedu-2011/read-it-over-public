@@ -40,14 +40,6 @@ for (const path of PAGES) {
   });
 }
 
-test("the results table shows no numbers until the frozen run", async ({ page }) => {
-  await page.goto("/how/");
-  const empty = page.getByTestId("results-empty");
-  await expect(empty).toBeVisible();
-  expect(await empty.textContent()).not.toMatch(/\d/);
-  await expect(page.getByTestId("results-table")).toHaveCount(0);
-});
-
 test("/how explains four fourths and shows the one real expert item, with no name", async ({ page }) => {
   await page.goto("/how/");
   const why = page.getByTestId("why-fourths");
