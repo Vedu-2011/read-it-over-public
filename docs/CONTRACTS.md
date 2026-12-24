@@ -72,6 +72,20 @@ Job 060, last hunt (fh1, Dec 23). No new field and no new `why`. New file `engin
   `problems` say "the engine stopped on this math". The random page run (`engine/dev/fuzz.py`) still counts it as a crash. An error while looking
   for the math on a page still stops the file.
 
+**Job fh7 050 (Dec 24).** No field was renamed and there is no new `why` in a Reading. New engine files: `added.py`, `in_place.py`,
+`links.py`. The browser copy needs all three.
+- `engine.fix(..., added=[{"id", "page", "box": [x0, y0, x1, y1], "words", "holds"}])`: math a person pointed at because the app missed it
+  (`engine/added.py`). Boxes are in PDF points. Reported apart: `report["added_written"]`
+  (ids) and `report["added_skipped"]` (`[{"id", "why"}]`); the app's own counts never change.
+- NEW `tag_why` on tagged pages: `would_push_out_another_piece`. A person's answer to a "can't tell" is left out when writing it would cost
+  a sure piece its place. The sure piece always stays.
+- Reading ids may have gaps ("p1-e1", "p1-e3"): marks inside a web or email address (`engine/links.py`) are dropped after numbering. Match
+  readings by id, never by counting.
+- More `low_confidence` / `glyph_unused`: a dot drawn over a digit, unit rates ("3 m/s"), a section name ("2-A") on its own.
+- Pages without tags: a question number the file draws out of place is now its own `P` right before its question (`engine/in_place.py`). Only
+  the tags move. When the place is not plain, the order of the file stays.
+- Black ink is trusted under a page's own ICC profile for a device colour space when the number of parts is the same.
+
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
 Massachusetts writes "seven over four" and "48 divided by 6 equals n". That is only the scoring form; it is not what the app says. "seven fourths" and "seven over four" score as equal. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
