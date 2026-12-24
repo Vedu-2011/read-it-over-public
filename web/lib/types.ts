@@ -76,6 +76,8 @@ export interface Look {
   holds: Holds;
   /** the box covers a part of one drawing or picture that can have words as a whole: the box around all of it */
   whole: [number, number, number, number] | null;
+  /** plain words the box only touches: their letters were left out */
+  left: string[];
   /** my own reading of the marks, never a sure one; null = none */
   guess: string | null;
   /** what is in the box, word by word, when some of it is plain English; else empty */

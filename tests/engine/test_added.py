@@ -487,6 +487,67 @@ def test_two_letters_side_by_side_are_math_not_a_word():
     assert seen(pdf, [72 + 30 - 1, 695, 72 + 42 + 1, 712])["text"] == "2x"
 
 
+def with_gap(gap: int, *words: bytes) -> bytes:
+    """Words set apart by moving, with no space letters in the file."""
+    return make_pdf(b"BT /F1 12 Tf 72 700 Td [" + (b" -%d " % gap).join(b"(%s)" % w for w in words) + b"] TJ ET\n", FONTS)
+
+
+@pytest.mark.parametrize("gap", [170, 220, 240, 333])
+def test_a_variable_right_after_a_word_is_never_left_out(gap):
+    pdf, x = with_gap(gap, b"Find", b"x+2=5"), 72 + 4 * 6 + gap * .012
+    assert seen(pdf, [x - 1, 695, x + 31, 712])["text"] == "x+2=5"
+    pdf, x = with_gap(gap, b"y=2sin", b"x+1"), 72 + 6 * 6 + gap * .012
+    assert seen(pdf, [x - 1, 695, x + 19, 712])["text"] == "x+1"
+
+
+@pytest.mark.parametrize("line, first, last, text", [
+    (b"V = lwh + 3", 6, 11, "h+3"),                  # variables side by side
+    (b"V = abc + 3", 6, 11, "c+3"),                  # and when they look like a word
+    (b"Find 3abc now", 5, 7, "3a"),
+])
+def test_letters_that_go_with_the_math_are_never_left_out(line, first, last, text):
+    got = seen(make_pdf(b"BT /F1 12 Tf 72 700 Td (" + line + b") Tj ET", FONTS), [72 + first * 6 - 1, 695, 72 + last * 6 + 1, 712])
+    assert got["text"] == text and got["left"] == []
+
+
+def test_letters_under_each_other_are_not_a_word():
+    pdf = make_pdf(b"BT /F1 12 Tf 72 700 Td (3a) Tj 6 -13 Td (r) Tj 0 -13 Td (e) Tj ET", FONTS)
+    assert seen(pdf, [71, 698, 85, 712])["text"] == "3a"
+
+
+def test_look_names_the_word_whose_letters_it_left_out():
+    assert seen(make_pdf(LINE, FONTS), [SECOND[0], SECOND[1], 72 + 40 * 6 + 1, SECOND[3]])["left"] == ["today"]
+    assert seen(make_pdf(LINE, FONTS), SECOND)["left"] == []
+
+
+SIDES = b"q 2 w 200 400 m 300 400 l S 300 400 m 250 480 l S 250 480 m 200 400 l S Q\n"
+
+
+def test_the_whole_never_takes_something_else_along():
+    one_side = seen(make_pdf(LINE + SIDES, FONTS), [262, 420, 310, 470])
+    assert one_side["why"] == "part_of_a_drawing" and one_side["whole"] is None
+    on_top = with_picture(make_pdf(LINE, FONTS), PICTURE + b"q 30 0 0 20 260 410 cm /Im1 Do Q\n")
+    assert seen(on_top, [198, 398, 240, 442])["whole"] is None
+    group = {"/Fm0": (b"q 2 w 200 400 m 300 400 l 250 480 l h S Q", [1, 0, 0, 1, 0, 0])}      # its frame is the whole page
+    other = TRIANGLE.replace(b"200", b"400").replace(b"300", b"500").replace(b"250", b"450")
+    pdf = make_pdf(LINE + other + b"q /Fm0 Do Q\n", FONTS, group)
+    whole = seen(pdf, [190, 390, 250, 440])["whole"]
+    assert whole and whole[2] < 310 and len(seen(pdf, whole)["holds"]["groups"]) == 1 and seen(pdf, whole)["holds"]["lines"] == []
+
+
+@pytest.mark.parametrize("content, box", [
+    (LINE + b"/Artifact BMC\n" + TRIANGLE + b"EMC\n", [190, 390, 310, 490]),
+    (LINE + b"/Artifact BMC\n" + TRIANGLE + b"EMC\n", [190, 390, 250, 440]),
+    (b"/Artifact BMC\n" + LINE + b"EMC\n", SECOND),
+])
+def test_what_the_file_calls_decoration_is_said_before_saving_not_after(tmp_path, content, box):
+    pdf = make_pdf(content, FONTS)
+    got = seen(pdf, box)
+    assert got["why"] and got["whole"] is None
+    _, report, _ = put(tmp_path, pdf, [piece(box, "x squared")])
+    assert report["added_written"] == [] and [s["why"] for s in report["added_skipped"]] == [got["why"]]
+
+
 def test_a_part_of_a_picture_or_drawing_offers_the_whole_of_it(tmp_path):
     picture, drawing = with_picture(make_pdf(LINE, FONTS), PICTURE), make_pdf(LINE + TRIANGLE, FONTS)
     for pdf, part in ((picture, [198, 398, 250, 442]), (drawing, [190, 390, 250, 440])):

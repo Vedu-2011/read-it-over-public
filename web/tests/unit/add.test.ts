@@ -117,6 +117,7 @@ describe("changing a piece", () => {
   it("says nothing for a new piece, an empty spot, or before the look is done", () => {
     expect(moved(null, under([20]))).toBe(false);
     expect(moved(piece, under([], "nothing_here"))).toBe(false);
+    expect(moved(added({ holds: { glyphs: [], lines: [], groups: [] } }), under([20]))).toBe(false);
     expect(moved(piece, null)).toBe(false);
   });
 });

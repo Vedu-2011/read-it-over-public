@@ -150,9 +150,11 @@ export function nextId(added: Added[], page: number): string {
   return `p${page}-a${Math.max(0, ...used) + 1}`;
 }
 
+const KINDS = ["glyphs", "lines", "groups"] as const;
+
 /** A piece being changed whose box now sits on other marks: its words move there. */
 export const moved = (piece: Added | null, look: Look | null): boolean =>
-  !!piece?.holds && !!look && !look.why && !(["glyphs", "lines", "groups"] as const).some((k) => look.holds[k].some((i) => piece.holds![k].includes(i)));
+  !!piece?.holds && !!look && !look.why && KINDS.some((k) => piece.holds![k].length > 0) && !KINDS.some((k) => look.holds[k].some((i) => piece.holds![k].includes(i)));
 
 /** The whole PDF could not be written, so it is not about this spot. */
 export const NOT_WRITTEN = "not_written";

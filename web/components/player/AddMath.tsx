@@ -269,6 +269,11 @@ export function AddMath(p: AddMathProps) {
               Take the whole {look.why === "part_of_a_picture" ? "picture" : "drawing"}
             </button>
           )}
+          {!covered && !!look?.left.length && (
+            <p className="pl-add-note" data-testid="add-left">
+              {leftOut(look)}
+            </p>
+          )}
           {moves && (
             <p className="pl-add-note" data-testid="add-moves">
               The words move to this spot. The first spot won’t have any.
@@ -334,7 +339,11 @@ export function AddMath(p: AddMathProps) {
   );
 }
 
-function sayLook(look: Look | null): string {
+const leftOut = (look: Look) => `I left out ${look.left.map((w) => `“${w}”`).join(" and ")}, because the box only touches ${look.left.length > 1 ? "them" : "it"}.`;
+
+const sayLook = (look: Look | null) => (look?.left.length ? `${leftOut(look)} ` : "") + sayMarks(look);
+
+function sayMarks(look: Look | null): string {
   if (!look) return "I couldn't look at this spot.";
   if (look.why === "already_read") return `This already has words: ${look.taken.map((t) => t.words).join(", ")}.`;
   if (look.whole) return `${whyNot(look.why)} You can take the whole ${look.why === "part_of_a_picture" ? "picture" : "drawing"}.`;

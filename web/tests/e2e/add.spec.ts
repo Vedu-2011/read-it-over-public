@@ -305,6 +305,19 @@ test("the PDF could not be written: the panel and the finish say that, not that 
   await expect(page.getByTestId("added-item")).toContainText("I couldn't write the PDF this time.");
 });
 
+test("a box that touches the next word leaves its letters alone, and says so", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  const said = await heard(page);
+  await drag(page, [THREE_K[0], THREE_K[1], THREE_K[2] + 6.5, THREE_K[3]]);
+  await looked(page);
+  await expect(page.getByTestId("add-left")).toHaveText("I left out “long”, because the box only touches it.");
+  expect((await said()).at(-1)).toContain("I left out “long”");
+  await page.getByTestId("add-words").fill("three k");
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("add-last")).toContainText("In the PDF: three k", { timeout: 60_000 });
+});
+
 test("a box on a part of a picture: one press takes the whole picture, and the words go in the PDF", async ({ page }) => {
   await open(page);
   await page.getByTestId("add-open").click();
