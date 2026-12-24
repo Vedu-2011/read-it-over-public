@@ -52,7 +52,7 @@
 .how-foot > * {
   margin-top: 0;
 }
-/* the browser tab it all happens in: the page slides up inside and never gets out */
+/* the browser tab it all happens in: the page is inside and never gets out */
 #private .how-h2 {
   font-size: clamp(3.9rem, 12.6vw, 18rem);
 }
@@ -64,9 +64,9 @@
 }
 .tab {
   position: absolute;
-  right: -4vw;
+  right: 2.4vw;
   top: 13vh;
-  width: 40vw;
+  width: 34vw;
   height: 74vh;
   padding: 46px 14px 14px;
   border-radius: 26px;
@@ -80,8 +80,9 @@
   background: #fff;
 }
 .tab .fs {
-  width: 180%;
+  width: 160%;
   box-shadow: none;
+  transform: translate(-3%, -8%);
 }
 .how-big {
   margin: clamp(22px, 3.4vw, 60px) 0 0;
@@ -208,51 +209,38 @@
   height: 56svh;
   overflow: visible;
 }
+/* each beat is a finished picture: the marks change place at once, so no digit is ever caught halfway across another */
 .ss-m {
   transform: var(--at);
-  transition: transform 1000ms var(--ease-move);
 }
 path.ss-m,
 .ss-bar {
   fill: var(--mark);
   fill-rule: evenodd;
-  transition: transform 1000ms var(--ease-move), fill 500ms var(--ease-out);
 }
 .beat-3 .is-frac,
 .beat-3 .ss-bar {
   fill: var(--persimmon-ink);
 }
-.ss-all {
-  transition: transform 1000ms var(--ease-move);
-}
 .beat-0 .ss-all {
   transform: translateY(420px);
 }
 .ss-bar {
-  transform-box: fill-box;
-  transform-origin: 0 50%;
-  transform: scaleX(0);
+  visibility: hidden;
 }
 .beat-2 .ss-bar,
 .beat-3 .ss-bar,
 .beat-4 .ss-bar {
-  transform: none;
-  transition-delay: 500ms, 0ms;
+  visibility: visible;
 }
 .ss-score {
   font-size: 300px;
   font-weight: 600;
   letter-spacing: -0.03em;
   fill: var(--beat-ink);
-  transform: scale(0);
-  transition: transform 500ms var(--ease-out);
 }
-.beat-1 .ss-score {
-  transform: none;
-}
-.ss-word {
-  transform: translateY(2600px);
-  transition: transform 900ms var(--ease-move);
+.story-stage:not(.beat-1) .ss-score {
+  visibility: hidden;
 }
 .ss-word path {
   fill: color-mix(in oklab, var(--ink) 58%, var(--paper-2));
@@ -260,9 +248,6 @@ path.ss-m,
 }
 .ss-word .is-x {
   fill: var(--persimmon-ink);
-}
-.beat-1 .ss-word {
-  transform: none;
 }
 .story:not([data-beat-now="1"]) .ss-word {
   visibility: hidden;
@@ -339,7 +324,7 @@ path.ss-m,
   padding: 24px var(--side) clamp(24px, 4.4vh, 52px);
   background: var(--beat-bg);
   pointer-events: auto;
-  transition: clip-path 500ms var(--ease-move), background-color 140ms linear;
+  transition: background-color 140ms linear;
 }
 .story[data-live] .story-step:not(.is-on) .story-text {
   clip-path: inset(100% 0 0 0);
@@ -392,7 +377,7 @@ path.ss-m,
 }
 .how-huge {
   margin: 0 0 0 -0.04em;
-  font-size: 64vw;
+  font-size: min(48vw, 50svh); /* the sentence that says what it counts is on the same screen */
   font-weight: 600;
   letter-spacing: -0.075em;
   line-height: 0.8;
@@ -404,11 +389,17 @@ path.ss-m,
 }
 .say-swap {
   display: grid;
-  margin: clamp(24px, 5vh, 70px) 0 0 -0.03em;
-  font-size: 17.6vw;
+  margin: clamp(16px, 2.6vh, 40px) 0 0 -0.03em;
+  font-size: min(16.4vw, 27svh);
   letter-spacing: -0.065em;
   line-height: 0.95;
   white-space: nowrap;
+}
+#say .how-foot {
+  margin-top: clamp(20px, 3.4vh, 50px);
+}
+#say .how-big {
+  max-width: 44ch;
 }
 .say-swap s {
   font-size: 0.5em;
@@ -701,14 +692,6 @@ path.ss-m,
 .how-end h2 span {
   display: block;
 }
-.how-end-clay {
-  position: absolute;
-  right: 6vw;
-  bottom: 0;
-  width: min(40vw, 52vh);
-  height: auto;
-  rotate: 14deg;
-}
 .how-end-go {
   position: relative;
   display: inline-flex;
@@ -758,63 +741,6 @@ path.ss-m,
   outline-offset: 5px;
 }
 
-/* ---------- Motion: tied to the scroll, only where the browser can do it by itself ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .vs-bar {
-      animation: vs-grow linear both;
-      animation-timeline: --vs; /* all three grow together, so they compare */
-      animation-range: entry 30% cover 50%;
-    }
-    .how-huge,
-    .say-swap b {
-      animation: how-slide linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 48%;
-    }
-    .how-end h2 span {
-      animation: how-slide linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-    .tab .fs {
-      animation: tab-page linear both;
-      animation-timeline: view(block);
-    }
-    .how-end-clay {
-      animation: how-turn linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 50%;
-    }
-    .letters-row dd {
-      animation: how-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 34%;
-    }
-  }
-}
-@keyframes vs-grow {
-  from { transform: scaleX(0.12); }
-}
-@keyframes how-slide {
-  from { transform: translateX(16vw); }
-}
-@keyframes how-turn {
-  from { transform: translateY(30vh) rotate(-46deg); }
-  to { transform: rotate(6deg); }
-}
-@keyframes tab-page {
-  from { transform: translateY(6vh); }
-  to { transform: translateY(-34vh); }
-}
-@keyframes how-across {
-  from { transform: translateX(8vw); }
-  to { transform: translateX(calc(92vw - 100%)); }
-}
-@keyframes how-rise {
-  from { transform: translateX(7vw); }
-}
-
 @media (min-width: 768px) {
   /* the two lines and all three bars in the same view */
   #claude > .how-big {
@@ -838,7 +764,7 @@ path.ss-m,
     inset: auto;
     width: 100%;
     height: 48vh;
-    margin: 6vh 0 -14vh 8vw;
+    margin: 6vh 0 -14vh 0;
   }
   .story-stage {
     padding-top: 84px;
@@ -879,12 +805,6 @@ path.ss-m,
   .how-end {
     justify-content: flex-end;
   }
-  .how-end-clay {
-    bottom: auto;
-    top: 5vh;
-    right: 2vw;
-    width: min(88vw, 44vh);
-  }
   .vs-row {
     flex-direction: column;
     align-items: flex-start;
@@ -899,26 +819,5 @@ path.ss-m,
   .story,
   .story * {
     transition: none !important;
-  }
-}
-
-/* on a phone the printed line is wider than the screen and slides across as it passes */
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .letters {
-      overflow: clip;
-      margin-inline: calc(var(--side) * -1);
-    }
-    .letters img {
-      width: auto;
-      height: 40vw;
-      margin: 0;
-      animation: how-across linear both;
-      animation-timeline: view();
-      animation-range: entry 60% exit 20%;
-    }
-    .letters figcaption {
-      margin-inline: var(--side);
-    }
   }
 }

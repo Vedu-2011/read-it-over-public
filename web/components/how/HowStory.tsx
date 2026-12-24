@@ -8,24 +8,23 @@ import { More } from "./More";
    web/data/how-story.json, which web/scripts/how-story.py writes by running the engine on the real file. */
 
 const TONES: Record<Beat, Tone> = { 0: "night", 1: "flat", 2: "flat", 3: "flat", 4: "cobalt" };
-const STAGGER_MS = 45;
 const two = (p: number | null) => (p == null ? "–" : p.toFixed(2));
 const [fixedFrom, fixedTo] = [S.fixed.mcids[0], S.fixed.mcids[S.fixed.mcids.length - 1]];
-const at = (wide: string, phone: string, delay = 0) => ({ "--at": wide, "--at-phone": phone, transitionDelay: `${delay}ms` }) as CSSProperties;
+const at = (wide: string, phone: string) => ({ "--at": wide, "--at-phone": phone }) as CSSProperties;
 
 function Stage({ beat }: { beat: Beat }) {
   return (
     <div className={`story-stage beat-${beat}`} aria-hidden="true">
       <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="ss-svg">
         <g className="ss-all">
-          {MARKS.map((m, k) => {
+          {MARKS.map((m) => {
             const spot = beat < 2 ? [m.row, m.rowPhone] : beat === 3 ? [m.swapped, m.swappedPhone] : [m.home, m.homePhone];
-            return <path key={m.i} d={m.d} className={`ss-m${m.frac ? " is-frac" : ""}`} style={at(spot[0], spot[1], k * STAGGER_MS)} />;
+            return <path key={m.i} d={m.d} className={`ss-m${m.frac ? " is-frac" : ""}`} style={at(spot[0], spot[1])} />;
           })}
           <g style={at(BAR.home, BAR.homePhone)} className="ss-m is-frac"><path d={BAR.d} className="ss-bar" /></g>
-          {MARKS.map((m, k) => (
+          {MARKS.map((m) => (
             <g key={m.i} style={at(m.scoreAt, m.scoreAtPhone)} className="ss-m">
-              <text className="ss-score" textAnchor="middle" style={{ transitionDelay: `${k * STAGGER_MS}ms` }}>{m.score}</text>
+              <text className="ss-score" textAnchor="middle">{m.score}</text>
             </g>
           ))}
         </g>

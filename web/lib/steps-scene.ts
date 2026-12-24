@@ -64,7 +64,6 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
     : { k: Math.min((W * 0.62) / 404, H / 300), r: -3.5, x: W * 0.41, y: 0 };
   if (tall) page.x = 4 - 58 * page.k;
   page.y = (tall ? 0.55 : 0.36) * H - 306 * page.k;
-  const away: PageShot = { ...page, x: page.x + W * 0.5, y: H * 1.3, r: 14 };
 
   // step one: the question's own printed marks, wrapped to fill the screen under the sentence
   const rows = tall ? ROWS_TALL : ROWS_WIDE;
@@ -104,7 +103,7 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
   const s = spots.get(PIECES.find((p) => p.marks.includes(last))!.id)!;
   return {
     at,
-    page: step === 3 ? page : away,
+    page,
     words: tall
       ? { x: side + W * 0.36, y: wordsY, size: W * 0.165 }
       : { x: side + W * 0.17, y: wordsY, size: Math.min(W * 0.135, H * 0.27) },

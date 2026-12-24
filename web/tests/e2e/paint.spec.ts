@@ -2,9 +2,9 @@ import { expect, type Page } from "@playwright/test";
 import { stubSpeech, test } from "./helpers";
 import { screenBytes, traceLayers } from "../paint-layers.mjs";
 
-// Dropped tiles (docs/evidence/PAINT.md). On a 1512-wide 2x MacBook the Question 16 sheet kept the 8.5x drawing scale
-// of its close-up after the camera pulled back: one layer held about 490 MB of tiles, Chrome ran out of tile memory and
-// big blocks of the screen went missing. This reads the compositor's own memory per layer (a cc trace), so it fails if
+// Dropped tiles (docs/evidence/PAINT.md). On a 1512-wide 2x MacBook an older Question 16 scene kept the 8.5x drawing
+// scale of a close-up: one layer held about 490 MB of tiles, Chrome ran out of tile memory and big blocks of the screen
+// went missing. Today's scene has no close-up. This reads the compositor's own memory per layer (a cc trace), so it fails if
 // any layer again holds more than about 4 screens of tiles.
 const W = 1512;
 const H = 860;
@@ -33,7 +33,7 @@ async function wheelTo(page: Page, y: number, step = 140) {
   throw new Error(`could not scroll to ${Math.round(y)}`);
 }
 
-/** Page y of a point in the Question 16 film, 0 = start, 1 = end. */
+/** Page y of a point in the Question 16 scene, 0 = start, 1 = end. */
 async function filmY(page: Page, at: number) {
   return page.evaluate((p) => {
     const qs = document.querySelector<HTMLElement>(".qs")!;
@@ -41,38 +41,32 @@ async function filmY(page: Page, at: number) {
   }, at);
 }
 
-/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is revealed: on screen, not
- *  clipped away, and (for "four fourths") slid up into its window. This reads the page, not the screen, so it cannot
- *  see a dropped tile; the tile check is the cc trace above and scripts/paint-probe.mjs + paint-diff.py. */
+/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is revealed: on screen and its
+ *  row not clipped away. This reads the page, not the screen, so it cannot see a dropped tile; the tile check is the cc
+ *  trace above and scripts/paint-probe.mjs + paint-diff.py. */
 async function wordsShown(page: Page) {
   return page.evaluate(() => {
     const inView = (r: DOMRect) => r.width > 4 && r.height > 4 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
-    const big = document.querySelector<HTMLElement>(".qs-wide .qs-big")!;
-    const bigShown = [...big.querySelectorAll<HTMLElement>(".qs-clip")].every((clip) => {
-      const win = clip.getBoundingClientRect();
-      const r = clip.firstElementChild!.getBoundingClientRect();
-      return inView(r) && r.top >= win.top - 2 && r.bottom <= win.bottom + 2;
-    });
-    const tags = [...document.querySelectorAll<HTMLElement>(".qs-wide .qs-tag")].map((el) => {
+    return [...document.querySelectorAll<HTMLElement>(".qp-fixed .qp-words")].map((el) => {
       const cs = getComputedStyle(el);
-      // the reveal clips the words from the right; shown = the right inset is no longer 100%
-      const clipped = /inset\([^)]*\b100%/.test(cs.clipPath);
+      // the reveal clips each row from the right; shown = the right inset is back to nothing
+      const cut = getComputedStyle(el.closest(".qp-band")!).clipPath;
+      const clipped = !/^(none|inset\(0(px|%)?( 0(px|%)?)*\))$/.test(cut);
       return { words: el.textContent?.trim(), shown: inView(el.getBoundingClientRect()) && !clipped && Number(cs.opacity) > 0.9 && cs.visibility === "visible" };
     });
-    return [{ words: big.textContent?.trim(), shown: bigShown && getComputedStyle(big).opacity === "1" }, ...tags];
   });
 }
 
-test("no layer holds more than about 4 screens of tiles after the Question 16 close-up pulls back", async ({ page }) => {
+test("no layer holds more than about 4 screens of tiles as Question 16 turns into its fixed text", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(800);
   const cdp = await page.context().newCDPSession(page);
-  // down through the file, the close-up on one choice and the pull-back, resting like a reader at each part
-  for (const at of [0.3, 0.73, 0.86, 0.975]) {
+  // down through the scene, resting like a reader before, just after and well after the change
+  for (const at of [0.2, 0.45, 0.7, 0.975]) {
     await wheelTo(page, await filmY(page, at));
     await page.waitForTimeout(REST_MS);
   }
-  await expect(page.locator(".qs-wide")).toHaveAttribute("data-part", "fixed");
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed");
 
   const nudge = async () => {
     for (let i = 0; i < 6; i++) {
@@ -87,7 +81,7 @@ test("no layer holds more than about 4 screens of tiles after the Question 16 cl
   expect(tooBig, `limit ${(limit / 2 ** 20).toFixed(0)} MB per layer`).toEqual([]);
 
   const words = await wordsShown(page);
-  expect(words.map((w) => w.words)).toEqual(["fourfourths", "two over one", "two halves", "four over one", "four halves"]);
+  expect(words.map((w) => w.words)).toEqual(["four fourths", "two over one", "two halves", "four over one", "four halves"]);
   expect(words.filter((w) => !w.shown), "words missing at rest").toEqual([]);
 });
 
@@ -103,6 +97,6 @@ test("all five sets of words are revealed at rest after a fast scroll up and dow
   await page.waitForTimeout(400);
   await cdp.send("Page.setWebLifecycleState", { state: "active" });
   await page.waitForTimeout(REST_MS);
-  await expect(page.locator(".qs-wide")).toHaveAttribute("data-part", "fixed");
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed");
   await expect.poll(async () => (await wordsShown(page)).filter((w) => !w.shown).map((w) => w.words), { timeout: 5_000 }).toEqual([]);
 });

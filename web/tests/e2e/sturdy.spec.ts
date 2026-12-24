@@ -32,7 +32,7 @@ test("if the motion library never loads, the tall scenes still follow the scroll
   await scrollInto(page, ".hs", 0.95);
   await expect.poll(() => page.locator(".hs-pin").getAttribute("data-step"), { timeout: 10_000 }).toBe("3");
   await scrollInto(page, ".cb", 1);
-  await expect(page.locator(".cb-num")).toHaveText("133");
+  await expect(page.locator(".cb-line")).toHaveText("133 of 133");
   expect(blocked()).toBeGreaterThan(0);
 });
 
@@ -120,25 +120,29 @@ test("two PDFs dropped at once: it says so and stays on the page", async ({ page
 test("the C key flips Question 16 only when the focus is inside it", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(1500);
-  await tabTo(page, "hear-file", 8);
+  await tabTo(page, "hear-file", 9);
   const y = () => page.evaluate(() => Math.round(window.scrollY));
   // wait for the glide to the play button to finish
   let start = -1;
   await expect.poll(async () => { const was = start; start = await y(); return start === was; }, { timeout: 15_000, intervals: [500] }).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  await expect(page.locator(".qs-compare kbd")).toBeHidden();
+  const part = await page.locator(".qs-pin").getAttribute("data-part");
+  await expect(page.locator(".qs-fix kbd")).toBeHidden();
   await page.keyboard.press("c");
   await page.waitForTimeout(800);
   expect(Math.abs((await y()) - start)).toBeLessThan(5);
-  await page.locator(".qs-wide [data-testid=hear-file]").focus();
-  await expect(page.locator(".qs-compare kbd")).toBeVisible();
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", part!);
+  await page.getByTestId("hear-file").focus();
+  await expect(page.locator(".qs-fix kbd")).toBeVisible();
   await page.keyboard.press("c");
-  await expect.poll(async () => Math.abs((await y()) - start), { timeout: 5000 }).toBeGreaterThan(300);
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", part === "file" ? "fixed" : "file");
 });
 
 test("words that are only drawn late or large are still there to be read", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".hs-pin > .sr-only")).toContainText("I ask you instead of guessing");
+  await expect(page.locator(".hs-cant")).toContainText("I ask you instead of guessing");
+  // drawn behind a wipe, but never taken away from someone who is not looking at the screen
+  expect(await page.locator(".hs-cant, .hs-view h3").evaluateAll((els) => els.filter((el) => el.closest("[aria-hidden=true]") || getComputedStyle(el).visibility !== "visible" || getComputedStyle(el).display === "none").length)).toBe(0);
   await page.goto("/how/");
   await expect(page.locator(".how-huge").first()).not.toHaveAttribute("aria-hidden", "true");
 });

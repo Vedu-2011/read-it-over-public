@@ -1,71 +1,62 @@
-"use client";
-import { useRef, useState } from "react";
-import { FILE_SAYS, FIXED_SAYS } from "@/lib/hear";
-import { ORDER, UNIT, fileWordAt, fixedGroupAt, type OrderMark } from "@/lib/q16-order";
-import { useTone } from "@/lib/motion/useTone";
-import { PlayButton } from "./PlayButton";
-import { Q16Page } from "./Q16Page";
+import { FOUND } from "@/lib/q16-scene";
+import { FILE_WORDS } from "@/lib/q16-order";
+import { MathFrac } from "@/components/MathFrac";
 
-/** The stored order in lines a phone can show: the question, then "? 4 4", then each choice. */
-const ROWS: OrderMark[][] = [[0, 2], [2, 5], [5, 8], [8, 11], [11, 14], [14, 17], [17, 20]].map(([a, b]) => ORDER.slice(a, b));
-const STEM_TOP_PT = 301.3;
-const GAP_PT = { stem: 3.4, math: 2.6 };
+/* Question 16 three times, in the same seven rows (label, question, A to D, one line under it), so the eye can match
+   them across: as printed, as the file stores it, and as the fixed file has it. All of it is real text. */
 
-/** Marks side by side in stored order, in points: where each one goes and how big the line is. */
-function layRow(marks: OrderMark[]) {
-  const stem = marks[0].stem;
-  const gap = stem ? GAP_PT.stem : GAP_PT.math;
-  let x = 0;
-  const placed = marks.map((m) => {
-    const dx = x - m.box[0];
-    x += m.box[2] - m.box[0] + gap;
-    return { m, dx, dy: -(stem ? STEM_TOP_PT : m.box[1]) };
-  });
-  return { placed, width: x - gap, height: stem ? 12 : 9.4 };
-}
-const LINES = ROWS.map(layRow);
+const [STEM, ...CHOICES] = FOUND;
+/** The stored words: seven words and numbers of the question, then three for each choice (its letter and two numbers). */
+const LETTER_AT = CHOICES.map((c) => FILE_WORDS.indexOf(c.choice!));
+const STEM_WORDS = FILE_WORDS.slice(0, LETTER_AT[0]);
+const LOOSE_FROM = STEM_WORDS.indexOf("?");
 
-/** One line of the real printed marks, as one drawing that fills the width it is given. */
-function MarkRow({ line, now }: { line: (typeof LINES)[number]; now: number }) {
-  const { placed, width, height } = line;
+/** As printed: the fractions are stacked, the way a person sees them. */
+export function SeenPanel() {
   return (
-    <svg className="qr-row" viewBox={`0 0 ${width.toFixed(2)} ${height}`} aria-hidden="true">
-      {placed.map(({ m, dx, dy }) => (
-        <path
-          key={m.id}
-          d={m.d}
-          fillRule="evenodd"
-          className={`${m.id === "q" ? "is-q" : ""} ${ORDER.indexOf(m) <= now ? "is-said" : ""}`}
-          transform={`translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${1 / UNIT})`}
-        />
-      ))}
-    </svg>
-  );
-}
-
-export function StoredRows() {
-  const [now, setNow] = useState<number | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  useTone(box, "night");
-  return (
-    <div ref={box} className="qs-half qs-half-file">
-      <p className="qs-h-s" aria-hidden="true">This is what the file says.</p>
-      <div className="qr" data-playing={now !== null}>
-        {LINES.map((l) => <MarkRow key={l.placed[0].m.id} line={l} now={now ?? ORDER.length} />)}
-      </div>
-      <PlayButton text={FILE_SAYS} label="Hear what the file says" tone="dark" testId="hear-file" onWord={(c) => setNow(c === null ? null : fileWordAt(c))} />
-      <p className="qs-kicker-s">Question 16 · New York&rsquo;s 2023 grade 3 math test, page 8</p>
+    <div className="qp qp-seen" role="group" aria-labelledby="qp-seen">
+      <h3 id="qp-seen" className="qp-band qp-label">What you see</h3>
+      <p className="qp-band qp-stem"><span>Which fraction is equivalent to <MathFrac n={STEM.n} d={STEM.d} /> ?</span></p>
+      <ul className="qp-list" role="list">
+        {CHOICES.map((c) => <li key={c.choice} className="qp-band qp-row"><b>{c.choice}</b> <MathFrac n={c.n} d={c.d} /></li>)}
+      </ul>
+      <p className="qp-band qp-note">From New York&rsquo;s 2023 grade 3 test.</p>
     </div>
   );
 }
 
-export function FixedRows() {
-  const [group, setGroup] = useState(-1);
+/** As stored (docs/evidence/reading-order-p9-before.txt). `now` = the stored word the voice is on, or null. */
+export function FilePanel({ now }: { now: number | null }) {
+  const word = (i: number) => <span key={i} data-on={now === i} className={FILE_WORDS[i] === "?" || /\d/.test(FILE_WORDS[i]) ? "is-loose" : ""}>{FILE_WORDS[i]}</span>;
   return (
-    <div className="qs-half qs-half-fixed">
-      <p className="qs-h-s" aria-hidden="true">This is what it should say.</p>
-      <Q16Page labels lit={group} className="qs-s-page" />
-      <PlayButton text={FIXED_SAYS} label="Hear what it should say" tone="cobalt" testId="hear-fixed" onWord={(c) => setGroup(c === null ? -1 : fixedGroupAt(c))} />
+    <div className="qp qp-file" role="group" aria-labelledby="qp-file">
+      <h3 id="qp-file" className="qp-band qp-label">What the PDF gives a screen reader</h3>
+      <p className="qp-band qp-stem">
+        <span>{STEM_WORDS.map((w, i) => (
+          <span key={i} className={i >= LOOSE_FROM ? "qp-far" : ""}>{word(i)} </span>
+        ))}</span>
+      </p>
+      <ul className="qp-list" role="list">
+        {CHOICES.map((c, k) => {
+          const at = LETTER_AT[k];
+          return <li key={c.choice} className="qp-band qp-row"><b data-on={now === at}>{c.choice}</b> <span className="qp-loose">{word(at + 1)} {word(at + 2)}</span></li>;
+        })}
+      </ul>
+      <p className="qp-band qp-note">The fractions are gone. Just loose numbers.</p>
+    </div>
+  );
+}
+
+/** As fixed. `lit` = the fraction the voice is on: 0 = the question's, 1 to 4 = A to D, -1 = none. */
+export function FixedPanel({ lit }: { lit: number }) {
+  return (
+    <div className="qp qp-fixed" role="group" aria-labelledby="qp-fixed">
+      <h3 id="qp-fixed" className="qp-band qp-label">After Read It Over</h3>
+      <p className="qp-band qp-stem"><span>Which fraction is equivalent to <span className="qp-words" data-on={lit === 0}>{STEM.words}</span>?</span></p>
+      <ul className="qp-list" role="list">
+        {CHOICES.map((c, k) => <li key={c.choice} className="qp-band qp-row"><b>{c.choice}</b> <span className="qp-words" data-on={lit === k + 1}>{c.words}</span></li>)}
+      </ul>
+      <p className="qp-band qp-note">Now every fraction is in the PDF as words.</p>
     </div>
   );
 }

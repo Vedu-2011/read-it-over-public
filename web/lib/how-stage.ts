@@ -28,7 +28,7 @@ const boxOf = (i: number) => paths[i].box as Box4;
 /** The drawing's own units are hundredths of a PDF point. */
 export const VIEW = { w: 6900, h: 2700 };
 const ROW_W = 6560;
-const ROW_GAP = 190;
+const ROW_GAP = 300;
 const ROW_Y = 600;
 const PHONE_ROWS_Y = [100, 3300];
 const PHONE_PER_ROW = 4;
