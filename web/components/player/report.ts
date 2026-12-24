@@ -55,12 +55,14 @@ export interface Standing {
   picture: number[];
   failed: number[];
   drawings: { page: number; kinds: string[] }[];
+  /** pages with spots I can't read and nobody has put into words yet */
+  unread: { page: number; spots: number }[];
   /** pages where the PDF writer gave up on some math, and how many pieces */
   notFixed: { page: number; pieces: number }[];
 }
 
 export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null, added: Added[] = []): Standing {
-  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], notFixed: [] };
+  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], unread: [], notFixed: [] };
   const written = new Set(report?.formulas_written ?? []);
   const skipped = report?.formulas_skipped ?? [];
   const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
@@ -81,6 +83,7 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
       if (ids.length) s.tagLeft.push({ page, pieces: ids.length, ids });
     }
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
+    if (p.facts.unread.length) s.unread.push({ page, spots: p.facts.unread.length });
   });
   const stoodIn = stoodInFor(added, pages.flatMap((p) => p?.readings ?? []));
   s.replaced = [...stoodIn].filter((id) => !answers[id]).length;

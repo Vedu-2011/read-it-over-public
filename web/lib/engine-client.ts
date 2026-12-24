@@ -116,6 +116,8 @@ export interface PageFacts {
   /** its drawing commands are damaged, so the engine leaves it alone */
   broken: boolean;
   drawings: { bbox: [number, number, number, number]; kind: string }[];
+  /** spots that look like math or words but hold no letters, so the reader can't read them */
+  unread: { bbox: [number, number, number, number]; kind: "drawn" | "picture" }[];
 }
 
 /** Opens a file in the reader. `skip` = pages that stopped the reader before. */

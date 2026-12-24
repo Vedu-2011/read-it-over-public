@@ -14,7 +14,7 @@ export interface PageRead {
   failed: boolean;
 }
 
-export const NO_FACTS: PageFacts = { picture: false, blank: false, tagged: false, broken: false, drawings: [] };
+export const NO_FACTS: PageFacts = { picture: false, blank: false, tagged: false, broken: false, drawings: [], unread: [] };
 export const FAILED_PAGE: PageRead = { readings: [], facts: NO_FACTS, failed: true };
 
 export interface Problem {

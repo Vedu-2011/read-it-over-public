@@ -13,6 +13,8 @@ export interface AddBoxProps {
   info: PageInfo;
   /** the box on this page, or null while it is on another page or nowhere */
   spot: Spot | null;
+  /** spots I can't read: a tap on one takes all of it */
+  known: Spot[];
   onSpot: (page: number, spot: Spot) => void;
   /** Enter on the box: on to the words */
   onDone: () => void;
@@ -25,7 +27,7 @@ function pull(s: Spot, corner: Corner, dx: number, dy: number): Spot {
   return [s[0] + (w ? dx : 0), s[1] + (n ? dy : 0), s[2] + (w ? 0 : dx), s[3] + (n ? 0 : dy)];
 }
 
-export function AddBox({ info, spot, onSpot, onDone }: AddBoxProps) {
+export function AddBox({ info, spot, known, onSpot, onDone }: AddBoxProps) {
   const layer = useRef<HTMLDivElement>(null);
   const hold = useRef<Hold | null>(null);
   const [draft, drawDraft] = useState<Spot | null>(null);
@@ -62,7 +64,7 @@ export function AddBox({ info, spot, onSpot, onDone }: AddBoxProps) {
     hold.current = null;
     if (!h) return;
     if (h.moved && drawn.current) onSpot(info.n, drawn.current);
-    else if (!h.from) onSpot(info.n, spotAt(info, h.x, h.y));
+    else if (!h.from) onSpot(info.n, known.find((k) => h.x >= k[0] && h.x <= k[2] && h.y >= k[1] && h.y <= k[3]) ?? spotAt(info, h.x, h.y));
     setDraft(null);
   };
   /** the browser took the finger to scroll the page */

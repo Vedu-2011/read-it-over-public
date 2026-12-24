@@ -231,7 +231,7 @@ describe("finish statement", () => {
     expect(statement(5, 0, 1, 0, "in the web copy")).toBe("Every piece of math I found is in words in the web copy.");
     expect(statement(5, 0, 2, 1, "in the web copy")).toBe("All 5 pieces of math are in words in the web copy. Check one page by hand.");
     // a page with a picture and a drawing is one page to check, not two
-    expect(pagesToCheck({ picture: [4, 9], failed: [], drawings: [{ page: 9, kinds: ["diagram"] }, { page: 2, kinds: ["table"] }] })).toEqual([2, 4, 9]);
+    expect(pagesToCheck({ picture: [4, 9], failed: [], drawings: [{ page: 9, kinds: ["diagram"] }, { page: 2, kinds: ["table"] }], unread: [{ page: 4, spots: 3 }, { page: 7, spots: 1 }] })).toEqual([2, 4, 7, 9]);
   });
 });
 

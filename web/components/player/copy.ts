@@ -16,6 +16,7 @@ export const spokenBefore = (n: number, all: boolean) =>
     ? "This PDF already had words for the math I found, so I left it as it was."
     : `This PDF already had words for ${n} of these pieces. I left ${n === 1 ? "that one" : "those"} as ${n === 1 ? "it was" : "they were"}.`;
 
-/** Why a PDF with its own reading tags gets the web copy only. `added`: pieces a person added that did fit in the PDF. */
-export const taggedWords = (read: number, left: number, added = 0) =>
-  `${added ? TAGGED_FILE.replace("the math is not", "the math I found is not") : TAGGED_FILE} ${left === 0 ? "The web copy has all of it." : `The web copy has the ${read} I read, and marks the ${left} I can't tell.`}`;
+/** Why a PDF with its own reading tags gets the web copy only. `added`: pieces a person added that did fit in the PDF.
+ *  `unread`: spots I can't read, so "all of it" would be too much to say. */
+export const taggedWords = (read: number, left: number, added = 0, unread = 0) =>
+  `${added ? TAGGED_FILE.replace("the math is not", "the math I found is not") : TAGGED_FILE} ${left === 0 ? (unread ? `The web copy has the ${read === 1 ? "one piece" : `${read} pieces`} I could read.` : "The web copy has all of it.") : `The web copy has the ${read} I read, and marks the ${left} I can't tell.`}`;
