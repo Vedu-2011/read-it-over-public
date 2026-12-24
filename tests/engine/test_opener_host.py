@@ -1,0 +1,43 @@
+"""A tall "(" or "{" whose box stands higher than the formula it opens is still read before that formula (fh4 job 070).
+
+Math fonts draw big brackets and braces with boxes that sit above the formula's own height, so the old rule (half
+the glyph's height inside the formula's height) passed over them and read the formula after the item label, before
+its own bracket: "1. three eighths (". These pages put a size 30 "(" before a stacked 3/8 at several heights.
+"""
+import pytest
+
+import engine
+from engine.dev.reading_order import reading_order
+from engine.fix import fix
+
+from .pdfmaker import make_pdf
+from .test_rules import FONTS, frac
+
+
+def _page(bracket_y: float) -> bytes:
+    """"1." then a size 30 "(" with its baseline at bracket_y, the fraction 3/8 (height 593.1 to 613.9), a ")"."""
+    return make_pdf(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n"
+                    + f"BT /F1 30 Tf 92 {bracket_y} Td (\\() Tj ET\n".encode()
+                    + frac(110, 603, "3", "8")
+                    + f"BT /F1 30 Tf 120 {bracket_y} Td (\\)) Tj ET\n".encode()
+                    + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n", FONTS)
+
+
+def _order(bracket_y: float) -> list[str]:
+    pdf = _page(bracket_y)
+    readings = engine.read(pdf, "test")
+    assert [(r["speech"], r["status"]) for r in readings] == [("three eighths", "ok")]
+    out, _ = fix(pdf, readings, {})
+    return reading_order(out, 1)["reading_order"]
+
+
+# box bottom 4.5 pt below the baseline: 604 and 611.5 overlap the fraction by less than half the bracket's height;
+# 614.5 ends 0.6 pt above the fraction's top, as the "{" on ORCCA page 283 does
+@pytest.mark.parametrize("bracket_y", [608.5, 616.0, 619.0])
+def test_a_raised_bracket_is_read_before_its_formula(bracket_y):
+    assert _order(bracket_y) == ["1.", "(", "[math] three eighths", ")", "Next line."]
+
+
+def test_a_bracket_clearly_above_the_formula_is_not_its_host():
+    # box bottom 620.5 pt: 6.6 pt (0.22 em) above the fraction, more than the 0.05 em touch allowed
+    assert _order(625.0) == ["1.", "[math] three eighths", "(", ")", "Next line."]

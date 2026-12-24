@@ -415,6 +415,10 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
 HOST_OVERLAP = 0.5     # share of the glyph's height that must sit inside the formula's height
 HOST_REACH = 3.0       # em: how far left of the formula the host glyph may end
 HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left edge
+# A tall bracket or brace drawn from a math font often has a box that stands higher than the formula it opens, so
+# it only needs to touch the formula's height ("{" before a system, "(" before a stacked fraction; fh4 job 070).
+OPENERS = set("([{\u27e8\u2329")
+OPENER_TOUCH = 0.05    # em: ... or end this little above it
 
 
 def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
@@ -428,9 +432,9 @@ def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
         x0, y0, x1, y1 = g.bbox
         height = max(y1 - y0, 1e-6)
         overlap = min(y1, fy1) - max(y0, fy0)
-        if overlap < HOST_OVERLAP * height:
-            continue
         em = max(g.size, 1.0)
+        if overlap < HOST_OVERLAP * height and not (g.ch in OPENERS and overlap >= -OPENER_TOUCH * em):
+            continue
         if x1 > fx0 + HOST_SLACK * em or fx0 - x1 > HOST_REACH * em:
             continue
         if best is None or x1 > best.bbox[2]:
