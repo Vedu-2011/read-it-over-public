@@ -214,3 +214,18 @@ different people or tools. So it shows the labels are consistent, not that they 
 afterwards: neither opened the other's file, a PDF, engine output or a frozen path. The third session settled twice: first a list
 of 19 differences (kept in labels/settled-round1.jsonl), then, after the glyph-height fix changed the boxes, the new list of 25 that
 the locked file uses. Both rounds were before any engine run. (Note added after the run; the labels did not change.)
+
+## DEV-5: 16 more fresh worksheets, first look (Dec 23, 2026, lane fh9, job 040). Written BEFORE any page was looked at.
+Sources: 16 openly licensed worksheet and textbook PDFs from 6 makers that are not in DEV-3, DEV-4, FROZEN C or the state-test
+sets (data/worksheets5.csv, data/worksheets5-files.csv; `python3 -m data.worksheets5 fetch|check|overlap|sample|render`). Licenses:
+Creative Commons (13), UK Open Government Licence v3.0 (3); the license sentence is inside every PDF. Maker programs from the PDF
+producer field: InDesign 8, Word 5, Prince 3. Sources looked at and left out, with the reason, are in data/worksheets5-rejected.csv;
+again I found no openly licensed Google Docs file I was allowed to fetch. 50 pages with seed 20261251 (rule in data/worksheets5.py,
+committed before sampling in 2c02f03), pages with no math kept. The sample is bench/dev5-sample.json.
+
+THESE ARE AI LABELS, NOT HUMAN LABELS. Same rules and the same method as DEV-4 above: two separate fresh Claude sessions see only
+the page pictures and these rules (never PDF text, tags, engine output, a frozen path, or each other's file); boxes drawn on the
+grid, then tightened by `bench/snap_boxes.py` (`python3 -m bench.dev5_labels snap`); a third fresh session sees only the differences
+(`python3 -m bench.dev5_labels agree`) and settles them. The settled file is bench/dev5.jsonl; its sha256 goes in
+bench/dev5-labels.sha256 and is committed BEFORE the engine runs on any DEV-5 page. Raw passes stay in
+~/Hackathons/_data/forge/worksheets5/labels/.
