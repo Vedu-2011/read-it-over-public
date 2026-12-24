@@ -104,3 +104,13 @@ def test_a_broken_tag_tree_hides_nothing():
     out = io.BytesIO()
     w.write(out)
     assert len(spots(out.getvalue(), 1)) == 4
+
+
+def test_a_drawn_fraction_inside_a_bigger_drawing_is_found_and_only_the_web_copy_can_take_it():
+    data = (WEB / "tests" / "fixtures" / "drawn-stuck.pdf").read_bytes()
+    found = spots(data, 1)
+    assert [s["kind"] for s in found] == ["drawn"]
+    x0, y0, x1, y1 = found[0]["bbox"]
+    reader = PdfReader(io.BytesIO(data))
+    page = reader.pages[0]
+    assert look(read_page(reader, page, 1), page, reader, [x0 - 3, y0 - 3, x1 + 3, y1 + 3])["why"]

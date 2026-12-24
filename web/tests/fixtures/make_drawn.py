@@ -2,12 +2,13 @@
 Needs pypdf and pillow: python make_drawn.py. Nothing here comes from a real worksheet.
 Page 1: one typed fraction the app reads and four spots drawn as outlines, the way some programs save an equation.
 Page 2: a sum saved as a small picture, and a logo. Page 3: typed, with a bullet and an answer line: nothing to say.
-Page 4: page 1's fraction on a page that is turned a quarter."""
+Page 4: page 1's fraction on a page that is turned a quarter.
+And drawn-stuck.pdf: a drawn fraction no tag can go around."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, StreamObject
 
 here = Path(__file__).parent
 w = PdfWriter()
@@ -132,3 +133,15 @@ add(text(72, 720, "Think about it", 20) + "75 684 m 75 686 73 688 71 688 c 69 68
 add(text(72, 720, "One more", 20) + text(72, 680, "Sam pours") + fraction(150, 680, "3", "4")[0] + text(172, 680, "cup of milk."), turn=90)
 
 w.write(here / "drawn.pdf")
+
+# drawn-stuck.pdf: the same kind of fraction, but the whole line sits in one placed drawing with its typed words,
+# so no tag can go around the fraction alone. The words for it can only go in the web copy.
+w = PdfWriter()
+helv = w._add_object(DictionaryObject(helv.get_object()))
+form = StreamObject()
+form.set_data((text(0, 8, "Pour") + fraction(40, 8, "3", "4")[0] + text(62, 8, "cup of milk.")).encode("latin-1"))
+for k, v in {"/Type": NameObject("/XObject"), "/Subtype": NameObject("/Form"), "/BBox": ArrayObject([NumberObject(n) for n in (0, -10, 200, 40)]),
+             "/Resources": DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): helv})})}.items():
+    form[NameObject(k)] = v
+add(text(72, 720, "One line in one drawing", 20) + "q 1 0 0 1 72 640 cm /Line Do Q\n", {"/Line": w._add_object(form)})
+w.write(here / "drawn-stuck.pdf")

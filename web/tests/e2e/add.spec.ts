@@ -200,7 +200,7 @@ test("the app's own guess is offered as a question, and Hear it says it", async 
   await expect(page.getByTestId("add-label")).toHaveText("What does it say?");
   await page.getByTestId("add-save").click();
   await page.getByTestId("add-close").click();
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 0 can't tell"); // not counted as read by the app
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 page to check by hand"); // not counted as read by the app; the power in a picture is still to do
   await page.getByTestId("added-remove").click();
   await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell"); // it waits again
 });
