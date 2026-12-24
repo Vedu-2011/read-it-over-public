@@ -12,6 +12,9 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 - Math that starts or ends a printed line next to a sign on the line above or below: "Solve 3x +" / "7 = 22" wraps,
   so "7 = 22" alone is not what the page says.
 - An answer blank that touches a number or letter: "2__" is a missing digit, "x_1" is a typed index.
+- Digits of one number that were placed apart, each by its own text command, with a gap between them, or with a table
+  rule (an upright piece of a grid or of a box drawn around a cell) between them: the cells of a table
+  ("−4 −2 0" read "minus four minus twenty").
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ from .answers import blank_lines
 from .around import around
 from .beside import beside
 from .glyphs import PageContent
+from .lookalikes import lookalikes
 from .rules import DIGITS, Box, vbox
 from .tree import BLANK, children, glyph_ids, printed_lines
 
@@ -52,6 +56,11 @@ RELATION_MARKS = frozenset("=<>\u2264\u2265\u2260")
 # Outside these ranges (em) the box is not where the ink is: the next digit may be printed on top or far away.
 DIGIT_WIDTH = (0.3, 1.0)
 MARK_WIDTH = (0.1, 1.2)
+PLACED_GAP = 0.07     # digits of one number placed by separate text commands this much further apart (em) than the
+                      # font's own width puts them may be two cells (LaTeX's small exponents sit about 0.05 em apart)
+SEPARATORS = frozenset(",.")   # LaTeX puts a thin space after a comma in math, so "3,150" has a gap after the comma
+RULE_SIDE = 0.1       # a table rule this close past a mark's edge (em) still stands between it and the next mark
+RULE_LOW, RULE_HIGH = 0.25, 0.45   # a table rule reaches at least from this height to this one over the baseline (em)
 CARRY_SIGNS = frozenset("+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u00b7*/")
 
 
@@ -66,10 +75,12 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
     out += sorted({why for i, why in page.maybe_labels.items() if i in used})
     out += beside(page, tree)
     out += around(page, tree)
+    out += lookalikes(page, tree, used)
     in_a_sum = _in_a_sum(tree)
     for node in _walk(tree):
         if node["t"] == "num":
             out += _number_gaps(page, node)
+            out += _placed_apart(page, node)
         elif node["t"] == "row":
             out += _numbers_side_by_side(node)
             out += _blank_touches(page, node)
@@ -113,6 +124,40 @@ def _number_gaps(page: PageContent, node: dict) -> list[str]:
         if abs(ga.size - gb.size) > NUMBER_SIZE * big or abs(ga.origin[1] - gb.origin[1]) > NUMBER_RISE * big:
             return [f"the digits of {node['v']} are not all the same size and height, so one may be raised or lowered"]
     return []
+
+
+def _placed_apart(page: PageContent, node: dict) -> list[str]:
+    """Each cell of a table is placed on its own: a number whose digits were put down by separate text commands further
+    apart than the font's widths put them, or with a table rule between them, may be two numbers in two cells."""
+    rules = [u for ln in (*page.drawn, *page.lines) for u in ln.uprights]
+    for a, b in zip(node["g"], node["g"][1:]):
+        ga, gb = page.glyphs[a], page.glyphs[b]
+        size = max(ga.size, gb.size)
+        same_string = (ga.op.stream, ga.op.index, ga.op.item) == (gb.op.stream, gb.op.index, gb.op.item)
+        if not same_string and ga.ch not in SEPARATORS and _pen_gap(ga, gb) > PLACED_GAP * size:
+            return [f"the marks of {node['v']} were placed apart, so they may be two numbers in two cells of a table"]
+        if rules and _rule_between(ga, gb, rules):
+            return [f"a drawn line stands inside {node['v']}, so it may be two numbers in two cells of a table"]
+    return []
+
+
+def _pen_gap(ga, gb) -> float:
+    """How much further on b starts than where a's own width ends, along a's line."""
+    m = ga.matrix
+    norm = (m[0] * m[0] + m[1] * m[1]) ** 0.5
+    if norm <= 0:
+        return 0.0
+    dx, dy = gb.origin[0] - ga.origin[0], gb.origin[1] - ga.origin[1]
+    return (dx * m[0] + dy * m[1]) / norm - ga.advance
+
+
+def _rule_between(ga, gb, rules) -> bool:
+    """An upright piece of a grid or of a box drawn around a cell stands between two marks of one line."""
+    size = max(ga.size, gb.size)
+    left, right = (vbox(ga), vbox(gb)) if vbox(ga).cx <= vbox(gb).cx else (vbox(gb), vbox(ga))
+    base = max(ga.origin[1], gb.origin[1])
+    return size > 0 and any(left.x1 - RULE_SIDE * size <= x <= right.x0 + RULE_SIDE * size and left.cx < x < right.cx
+                            and y0 <= base + RULE_LOW * size and y1 >= base + RULE_HIGH * size for x, y0, y1 in rules)
 
 
 def _numbers_side_by_side(node: dict) -> list[str]:

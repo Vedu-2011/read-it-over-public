@@ -92,7 +92,7 @@ def decision_lines() -> list[str]:
                                  f"{t['wrong_real']} |"))
     (_, rules_dev, rules, _), (_, model_dev, model, _) = rows
     ahead = rules_dev["exact"] >= model_dev["exact"] and rules["right_wording"] >= model["right_wording"]
-    return ["## Which one reads: rules or the trained model? (job 050)", "",
+    return ["## Which one reads: rules or the trained model? (job 050, numbers from job 060)", "",
             "Finding and reading are two steps. The trained finder stays on (finder \"both\"). For reading, once the math is found:", "",
             "| Reads with | DEV right | DEV wrong ok | DEV-3 right (95% interval, by document) | DEV-3 can't tell | "
             "DEV-3 wrong ok |", "|---|---:|---:|---:|---:|---:|", *(r[3] for r in rows), "",

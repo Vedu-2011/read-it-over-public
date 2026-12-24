@@ -3465,75 +3465,75 @@
  "cut_curve": [
   {
    "cut": 0.0,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0002,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0003,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0005,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0014,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0055,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0392,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.0673,
-   "answered": 81,
+   "answered": 80,
    "exact": 80,
-   "wrong": 1,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 77
+   "utility": 80
   },
   {
    "cut": 0.0815,
-   "answered": 81,
+   "answered": 80,
    "exact": 80,
-   "wrong": 1,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 77
+   "utility": 80
   },
   {
    "cut": 0.0852,
@@ -3915,11 +3915,11 @@
  "cut_curve_summary": [
   {
    "cut": 0.0,
-   "answered": 84,
+   "answered": 80,
    "exact": 80,
-   "wrong": 4,
+   "wrong": 0,
    "eligible": 108,
-   "utility": 68
+   "utility": 80
   },
   {
    "cut": 0.5,
@@ -3988,16 +3988,16 @@
    ]
   },
   "model_checker_answered": {
-   "right": 635,
+   "right": 554,
    "of": 703,
    "ci95": [
-    0.8803,
-    0.9263
+    0.7507,
+    0.8248
    ]
   },
   "model_checker_exact": {
-   "right": 635,
-   "of": 635,
+   "right": 554,
+   "of": 554,
    "ci95": [
     1.0,
     1.0
@@ -4653,7 +4653,7 @@
    "id": "p43-ma1",
    "kind": "fraction",
    "confidence": 0.08517870645036628,
-   "check_ok": true,
+   "check_ok": false,
    "exact": false
   },
   {
@@ -4661,7 +4661,7 @@
    "id": "p43-ma2",
    "kind": "fraction",
    "confidence": 0.03924881956645502,
-   "check_ok": true,
+   "check_ok": false,
    "exact": false
   },
   {
@@ -4669,7 +4669,7 @@
    "id": "p43-ma3",
    "kind": "fraction",
    "confidence": 0.039248819566455484,
-   "check_ok": true,
+   "check_ok": false,
    "exact": false
   },
   {
@@ -4677,7 +4677,7 @@
    "id": "p43-ma4",
    "kind": "fraction",
    "confidence": 0.039248819566455255,
-   "check_ok": true,
+   "check_ok": false,
    "exact": false
   },
   {

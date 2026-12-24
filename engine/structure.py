@@ -1,13 +1,28 @@
 """Edit the PDF's tag tree (structure tree): add a page's paragraphs and Formula elements with Alt text."""
 from __future__ import annotations
 
+import re
+
 from pypdf import PdfWriter
-from pypdf.generic import (ArrayObject, DictionaryObject, IndirectObject, NameObject, NumberObject,
+from pypdf.generic import (ArrayObject, DictionaryObject, IndirectObject, NameObject, NullObject, NumberObject,
                            TextStringObject)
 
-from .marking import Unit
+from .marking import WORDS, Segment, Unit
 
 MAX_SEARCH = 4000   # struct elements visited when looking for where a page belongs
+MAX_UP = 64         # parents followed from an element up to the root
+MAX_LIFTS = 16      # tags a formula may be gathered up through
+# Tags whose place in a table, list, contents or ruby is fixed: one is never moved under a Formula (a TD under a
+# Formula is no longer a cell of its row), and a Formula is never put straight into one that may hold only set kinds.
+FIXED_PARTS = {"/Table", "/TR", "/TH", "/TD", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/Lbl", "/LBody", "/TOC",
+               "/TOCI", "/Caption", "/Ruby", "/RB", "/RT", "/RP", "/Warichu", "/WT", "/WP"}
+HOLD_SET_KINDS = {"/Table", "/TR", "/THead", "/TBody", "/TFoot", "/L", "/LI", "/TOC", "/TOCI", "/Ruby", "/RB", "/RT",
+                  "/RP", "/Warichu", "/WT", "/WP"}
+NOT_KNOWN = "/NS?"   # a PDF 2.0 tag in its own namespace: its kind is not read here, so it is never moved or filled
+# Words a person would say for math. A tag's Alt or ActualText with one of them already speaks the math.
+SPOKEN = re.compile(r"\b(over|plus|minus|times|equals?|divided|squared|cubed|power|root|percent|fraction|"
+                    r"less than|greater than|negative|half|halves|thirds?|fourths?|fifths?|sixths?|"
+                    r"sevenths?|eighths?|ninths?|tenths?)\b", re.I)
 
 
 class StructEditor:
@@ -195,6 +210,299 @@ class StructEditor:
             if p is not None and p > page_number:
                 return n
         return len(kids)
+
+
+    # ------------------------------------------------------------------ pages that already have tags
+    def page_parents(self, key: int):
+        """The ParentTree array of one page (MCID -> element), or None."""
+        value = _number_tree_get(self.root["/ParentTree"].get_object(), key, 0)
+        if value is None:
+            return None
+        value = value.get_object()
+        return value if isinstance(value, ArrayObject) else None
+
+    def role(self, elem) -> str:
+        """The element's standard type, through the file's RoleMap (InDesign's Body_indent_only_2 -> P)."""
+        if "/NS" in elem:
+            return NOT_KNOWN
+        name = str(elem.get("/S", ""))
+        role_map = self.root.get("/RoleMap")
+        role_map = role_map.get_object() if role_map is not None else {}
+        for _ in range(10):
+            if name not in role_map:
+                break
+            name = str(role_map[name])
+        return name
+
+    def said(self, elem_ref) -> tuple[str, str] | None:
+        """What the element or a tag above it already says instead of its content: ("spoken", text) when its Alt
+        or ActualText has words a person says for math, ("words", text) for any other Alt or ActualText,
+        ("formula", "") inside a Formula tag that says nothing. None when nothing says anything."""
+        node = elem_ref
+        for _ in range(MAX_UP):
+            obj = node.get_object() if node is not None else None
+            if not isinstance(obj, DictionaryObject) or obj.get("/Type") == "/StructTreeRoot":
+                return None
+            for key in ("/ActualText", "/Alt"):
+                text = str(obj.get(key, "") or "").strip()
+                if text:
+                    return ("spoken" if SPOKEN.search(text) else "words", text)
+            role = self.role(obj)
+            if role == "/Formula":
+                return ("formula", "")
+            if role == NOT_KNOWN:
+                return ("not_known", "")
+            node = obj.get("/P")
+        return None
+
+    def mcids_listed(self, page_ref) -> set[int]:
+        """Every MCID on this page that some tag in the tree lists."""
+        return set(self._mcid_uses().get(page_ref.idnum, {}))
+
+    def _mcid_uses(self) -> dict[int, dict[int, int]]:
+        """{page object number: {MCID: how many times a tag in the tree lists it}}, counted once per file."""
+        if getattr(self, "_uses", None) is None:
+            uses: dict[int, dict[int, int]] = {}
+            seen: set[int] = set()
+            stack = [(self.root.get("/K"), None)]
+            while stack:
+                node, above_page = stack.pop()      # a tag with no /Pg takes the page of the nearest tag above
+                if isinstance(node, IndirectObject):
+                    if node.idnum in seen:
+                        continue
+                    seen.add(node.idnum)
+                obj = node.get_object() if node is not None else None
+                if isinstance(obj, ArrayObject):
+                    stack.extend((kid, above_page) for kid in obj)
+                    continue
+                if not isinstance(obj, DictionaryObject) or "/MCID" in obj or obj.get("/Type") == "/OBJR":
+                    continue
+                own_page = obj.get("/Pg", above_page)
+                for kid in _kid_list(obj):
+                    kid_obj = kid.get_object() if isinstance(kid, IndirectObject) else kid
+                    if isinstance(kid_obj, DictionaryObject) and "/MCID" in kid_obj:
+                        page = kid_obj.get("/Pg", own_page)
+                        mcid = _whole(kid_obj["/MCID"])
+                    elif isinstance(kid_obj, (int, NumberObject)) and not isinstance(kid_obj, bool):
+                        page, mcid = own_page, int(kid_obj)
+                    else:
+                        stack.append((kid, own_page))
+                        continue
+                    if isinstance(page, IndirectObject) and mcid is not None and "/Stm" not in (
+                            kid_obj if isinstance(kid_obj, DictionaryObject) else {}):
+                        per_page = uses.setdefault(page.idnum, {})
+                        per_page[mcid] = per_page.get(mcid, 0) + 1
+            self._uses = uses
+        return self._uses
+
+    def plan_into_tags(self, page_ref, parents, segments: dict[int, list[Segment]]) -> tuple[dict, dict[int, str]]:
+        """Plan, without changing anything, where each formula goes. Returns (plan, {formula: why not})."""
+        failed: dict[int, str] = {}
+        lists, refs = {}, {}
+        by_elem: dict[int, list[int]] = {}
+        for old, segs in segments.items():
+            ref = parents[old] if old < len(parents) else None
+            if not isinstance(ref, IndirectObject):
+                _fail(failed, segs, "tags_do_not_match")
+                continue
+            refs[ref.idnum] = ref
+            by_elem.setdefault(ref.idnum, []).append(old)
+        uses = self._mcid_uses().get(page_ref.idnum, {})
+        for idnum, olds in by_elem.items():
+            for old in olds:
+                if uses.get(old, 0) != 1:              # listed by two tags (or by none the tree reaches)
+                    _fail(failed, segments[old], "tags_do_not_match")
+            entries, found = self._split_kids(refs[idnum], page_ref, segments, olds)
+            for old in olds:
+                if found.get(old) != 1:
+                    _fail(failed, segments[old], "tags_do_not_match")
+            lists[idnum] = entries
+        if failed:
+            return {}, failed
+        holder = {}
+        for f in sorted({s.label[1] for segs in segments.values() for s in segs if s.label != WORDS}):
+            where = self._gather(f, lists, refs)
+            if isinstance(where, str):
+                failed[f] = where
+            else:
+                holder[f] = where
+        return {"lists": lists, "refs": refs, "holder": holder}, failed
+
+    def apply_into_tags(self, page_ref, parents, plan: dict, alts: dict[int, str]) -> None:
+        lists, refs = plan["lists"], plan["refs"]
+        mcid_parent: dict[int, IndirectObject] = {}
+        for f, idnum in sorted(plan["holder"].items()):
+            entries = lists[idnum]
+            mine = [n for n, e in enumerate(entries) if _is(e, f)]
+            formula = self._new_elem("/Formula", refs[idnum], page_ref, alt=alts[f])
+            kids = formula.get_object()["/K"]
+            for e in entries[mine[0]:mine[-1] + 1]:
+                kids.append(e[2])
+                if e[0] == "f":
+                    mcid_parent[e[3]] = formula
+                else:                                   # a tag that holds only this math goes inside the Formula
+                    e[2].get_object()[NameObject("/P")] = formula
+            lists[idnum] = entries[:mine[0]] + [("keep", formula)] + entries[mine[-1] + 1:]
+        for idnum, entries in lists.items():
+            k = ArrayObject()
+            for e in entries:
+                k.append(e[1] if e[0] in ("keep", "w") else e[2])
+                if e[0] == "w":
+                    mcid_parent[e[2]] = refs[idnum]
+            refs[idnum].get_object()[NameObject("/K")] = k
+        while len(parents) <= max(mcid_parent, default=-1):
+            parents.append(NullObject())
+        for m, ref in mcid_parent.items():
+            parents[m] = ref
+
+    def _split_kids(self, ref, page_ref, segments, olds) -> tuple[list, dict[int, int]]:
+        elem = ref.get_object()
+        own_page = elem.get("/Pg")
+        found: dict[int, int] = {}
+        entries: list = []
+        for kid in _kid_list(elem):
+            m = _mcid_of(kid, own_page, page_ref)
+            if m is None or m not in olds:
+                entries.append(("keep", kid))
+                continue
+            found[m] = found.get(m, 0) + 1
+            for seg in segments[m]:
+                item = _mc_item(kid, seg)
+                entries.append(("w", item, seg.mcid) if seg.label == WORDS else ("f", seg.label[1], item, seg.mcid))
+        return entries, found
+
+    def _gather(self, f: int, lists: dict, refs: dict):
+        """The one element the formula goes into (its id), or why there is none. A tag that holds only this
+        formula's math is gathered into its parent, so a formula cut across a Span and its P goes into the P."""
+        for _ in range(MAX_LIFTS):
+            holders = [idnum for idnum, entries in lists.items() if any(_is(e, f) for e in entries)]
+            if len(holders) == 1:
+                idnum = holders[0]
+                entries = lists[idnum]
+                mine = [n for n, e in enumerate(entries) if _is(e, f)]
+                if mine != list(range(mine[0], mine[-1] + 1)):
+                    return "words_inside_the_math"
+                role = self.role(refs[idnum].get_object())
+                if role == NOT_KNOWN:
+                    return "tag_kind_not_known"
+                if role in HOLD_SET_KINDS:
+                    return "would_change_a_table_or_list"
+                if role != "/Figure":
+                    return idnum
+                if len(mine) != len(entries):
+                    return "inside_a_figure"
+                holders = [idnum]           # a Figure that is only this math: the Formula goes around it
+            elif not holders:
+                return "tags_do_not_match"
+            whole = [h for h in holders if all(_is(e, f) for e in lists[h])]
+            if not whole:
+                return "math_crosses_two_tags"
+            for idnum in whole:
+                why = self._lift(f, idnum, lists, refs)
+                if why:
+                    return why
+        return "math_crosses_two_tags"
+
+    def _lift(self, f: int, idnum: int, lists: dict, refs: dict) -> str | None:
+        role = self.role(refs[idnum].get_object())
+        if role == NOT_KNOWN:
+            return "tag_kind_not_known"
+        if role in FIXED_PARTS:
+            return "would_change_a_table_or_list"
+        parent = refs[idnum].get_object().get("/P")
+        if not isinstance(parent, IndirectObject) or parent.get_object().get("/Type") == "/StructTreeRoot":
+            return "math_crosses_two_tags"
+        if parent.idnum not in lists:
+            refs[parent.idnum] = parent
+            lists[parent.idnum] = [("keep", kid) for kid in _kid_list(parent.get_object())]
+        spots = [n for n, e in enumerate(lists[parent.idnum])
+                 if e[0] == "keep" and isinstance(e[1], IndirectObject) and e[1].idnum == idnum]
+        if len(spots) != 1:
+            return "tags_do_not_match"
+        lists[parent.idnum][spots[0]] = ("lift", f, refs[idnum])
+        lists[idnum] = [("w", e[2], e[3]) if e[0] == "f" else ("keep", e[2]) if e[0] == "lift" else e
+                        for e in lists[idnum]]
+        return None
+
+
+def _is(entry, f: int) -> bool:
+    return entry[0] in ("f", "lift") and entry[1] == f
+
+
+def _fail(failed: dict, segs: list[Segment], why: str) -> None:
+    for s in segs:
+        if s.label != WORDS:
+            failed.setdefault(s.label[1], why)
+
+
+def _kid_list(elem) -> list:
+    k = elem.get("/K")
+    if k is None:
+        return []
+    obj = k.get_object() if isinstance(k, IndirectObject) else k
+    if isinstance(obj, ArrayObject):
+        return list(obj)
+    return [k]
+
+
+def _mcid_of(kid, own_page, page_ref) -> int | None:
+    """The MCID a kid names on this page (None for elements, other pages, and form streams)."""
+    obj = kid.get_object() if isinstance(kid, IndirectObject) else kid
+    if isinstance(obj, (int, NumberObject)) and not isinstance(obj, bool):
+        page = own_page
+        mcid = int(obj)
+    elif isinstance(obj, DictionaryObject) and "/MCID" in obj and obj.get("/Type", "/MCR") == "/MCR" \
+            and "/Stm" not in obj:
+        if obj.get("/Type") is None:                # the spec asks for /Type /MCR; without it readers disagree
+            raise ValueError("a marked-content reference with no /Type")
+        page = obj.get("/Pg", own_page)
+        mcid = _whole(obj["/MCID"])
+        if mcid is None:
+            raise ValueError("an MCID that is not a whole number")
+    else:
+        return None
+    if not isinstance(page, IndirectObject) or page.idnum != page_ref.idnum:
+        return None
+    return mcid
+
+
+def _mc_item(kid, seg: Segment):
+    """The kid for one segment, in the same form as the kid it was cut from (a number, or an MCR dictionary)."""
+    obj = kid.get_object() if isinstance(kid, IndirectObject) else kid
+    if not isinstance(obj, DictionaryObject):
+        return NumberObject(seg.mcid)
+    if seg.mcid == seg.old:
+        return kid
+    copy = DictionaryObject({key: value for key, value in obj.items()})
+    copy[NameObject("/MCID")] = NumberObject(seg.mcid)
+    return copy
+
+
+def _whole(value) -> int | None:
+    value = value.get_object() if isinstance(value, IndirectObject) else value
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) != int(value):
+        return None
+    return int(value)
+
+
+def _number_tree_get(node, key: int, depth: int):
+    if depth > 32:
+        return None
+    nums = node.get("/Nums")
+    if nums is not None:
+        nums = nums.get_object()
+        for k in range(0, len(nums) - 1, 2):
+            if int(nums[k]) == key:
+                return nums[k + 1]
+    for kid in node.get("/Kids", []) or []:
+        kid = kid.get_object()
+        limits = kid.get("/Limits")
+        if limits is not None and not int(limits[0]) <= key <= int(limits[1]):
+            continue
+        found = _number_tree_get(kid, key, depth + 1)
+        if found is not None:
+            return found
+    return None
 
 
 def _parent_keys(tree) -> set[int]:

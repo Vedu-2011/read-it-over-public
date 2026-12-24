@@ -103,6 +103,28 @@ which symbols would say what to add next.
   ratios cut at the start, fractions added in a column, a typed root before a bracket, Word-style fonts), all fixed and tested. New York, DEV and DEV-3
   readings did not change. No round came back empty, so more of these surely exist.
 
+### Job 060, last hunt and dry run (fh1)
+- Step 1: four more reviewer rounds on made-up pages (rounds 9 to 12) found 11, 14, 19 and 13 kinds of wrong readings with status ok. All fixed and
+  tested. No round came back empty, so more of these surely exist.
+- Three more fresh reviews looked at my own last changes, and each found something wrong in them. The first caught a crash I had just made: "v = 3 × 10⁸ m/s" lost the whole file. Fixed, and now
+  an error inside one formula only makes that formula "can't tell". That warns, and the tests and the guard fail on the warning, so an engine
+  mistake cannot pass as a careful "can't tell". The other two found places where I had made the checks too loose; those are strict again.
+- Step 2: the pieces missed on DEV-3 (practice) sorted by cause in `bench/worksheets-causes.json`; only general causes fixed. Found 162 to 166 of 201,
+  right with wording allowed 152 to 156, word for word 109, can't tell 6, wrong but ok 4, missed 35.
+- Step 3: `bench/run_frozen.py` runs the final test from one command. Tried on practice files only: `python -m bench.run_frozen --rehearse`.
+- The random pages then found one more stop: letters printed at font size 0. Fixed and tested. Two more fresh reviews after that found a whole file
+  lost to a word of size 0 beside a line, footnotes after "= 1" read as powers, and an old mistake on plain algebra: "5/8 x + 1/8 x" with a space
+  before the x lost the last x. All fixed and tested.
+- Step 5, on engine commit 1e0ab0f: 1,171 tests and the guard pass. 2,000 made-up pages, 34 real files (967 pages) and 17 worksheets (211 pages):
+  0 crashes, 1 worksheet page over 2 seconds (2.6, with the Mac busy). Browser and desktop gave the same answers on 4 files, 151 pages.
+- On the 703 made-up test formulas in DEV-TABLE.md, the trained reader now answers 555, not 635; all 555 are right. The new checks say "can't tell"
+  when the test page prints "3, 4, 5" right after the math, and on mixed numbers no book prints, such as 17 3/3. The app reads with the rules, not
+  with this reader.
+- What the whole hunt cost the app: on the practice files (17 worksheets and the state tests I may open, every 4th page of the tests), 97 of 7,162
+  sure readings from before the job are gone or changed, and 23 are new. 87 of the 97 are in two algebra books: "=" with a small "?" on top, sets,
+  one line of a rule with several lines, half of a bigger fraction. At least one of them was a wrong reading.
+- (fh1, Dec 23) Tell fh2, fh5 and fh6: copy the engine again before the last build. New file: `engine/around.py`. No reading shape changed.
+
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
 

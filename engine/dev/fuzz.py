@@ -27,6 +27,7 @@ from bench.score import frozen_path
 from engine import read
 from engine.fix import fix
 from engine.glyphs import read_pages
+from engine.reader import STOPPED
 
 from .synth import _font_obj, make_document
 from .worksheet import make_worksheet
@@ -200,7 +201,8 @@ def _run(pdf: bytes, doc: str, pages=None) -> tuple[float, int, str | None]:
             fix(pdf, readings)
     except Exception:  # noqa: BLE001 (the point of a fuzz run is to catch and list every crash)
         return time.process_time() - t0, 0, traceback.format_exc(limit=6)
-    return time.process_time() - t0, len(readings), None
+    caught = [p for r in readings for p in r["problems"] if STOPPED in p]          # read() turned these into "Can't tell"; still a crash here
+    return time.process_time() - t0, len(readings), caught[0] if caught else None
 
 
 def _one_made_up(k: int) -> tuple[int, str, float, str | None]:

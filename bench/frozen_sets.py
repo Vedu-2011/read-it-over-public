@@ -26,7 +26,7 @@ from bench.worksheets_report import add, counts, intervals, outcomes
 from data.fetch import MANIFEST, ROOT
 from data.labels_ma import extract_document
 from data.worksheets import DEV3
-from engine.reader import read
+from engine.reader import STOPPED, read
 
 REPO = Path(__file__).resolve().parents[1]
 STYLE = "over"          # the labels say "3 over 4" or "three fourths"; the scorer treats both the same
@@ -150,6 +150,8 @@ def run_engine(group: TestSet, labels: list[dict], mode: str) -> tuple[list[dict
         except Exception as exc:
             notes.append(f"the engine stopped on {doc} ({type(exc).__name__}); its labels count as missed")
             continue
+        if odd := sum(any(STOPPED in p for p in r.get("problems") or []) for r in got):
+            notes.append(f"the engine stopped on {odd} formula(s) in {doc}; they count as can't tell")
         readings += [{k: r[k] for k in ("doc", "page", "id", "bbox", "speech", "status", "confidence")} for r in got]
     return readings, notes
 

@@ -1,0 +1,146 @@
+"""Fonts the way Word writes its equations (Cambria Math).
+
+1. Word cuts the font down and keeps its Macintosh table, but the drawings that table leads to are emptied; the
+   Unicode table leads to the real ones. Viewers draw through the Unicode table, so "(", ")", "=" and "+" are read.
+2. Word's text map gives each slanted math letter twice ("𝑝𝑝"), and the pair is not always the drawn letter (one file
+   says "𝑎𝑎" for the b of "2ab"). Such a code has no reading: never "two a a" marked sure.
+"""
+import pytest
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
+
+from engine.fontfile import _tables
+
+from .pdfmaker import _stream, cmap, make_pdf
+from .test_adversary_ink import speeches
+from .test_adversary_r7 import truetype, tt
+
+SIGNS = "0123456789+=() "
+UNI = {ord(c): k + 1 for k, c in enumerate(SIGNS)}                   # the Unicode table: every sign has a real drawing
+# the Macintosh table: the digits' own drawings, and a second set for the signs
+MAC = {ord(c): UNI[ord(c)] if c in "0123456789 " else len(SIGNS) + 1 + k for k, c in enumerate(SIGNS)}
+COUNT = 2 * len(SIGNS) + 2
+
+
+def _assemble(tables: dict[bytes, bytes]) -> bytes:
+    out, at, data = b"\0\1\0\0" + len(tables).to_bytes(2, "big") + bytes(6), 12 + 16 * len(tables), b""
+    for tag, d in tables.items():
+        out += tag + bytes(4) + (at + len(data)).to_bytes(4, "big") + len(d).to_bytes(4, "big")
+        data += d
+    return out + data
+
+
+def outlined(maps, painted: set[int]) -> bytes:
+    """A TrueType file whose painted drawings have an outline and whose others are empty."""
+    tables = dict(_tables(truetype(maps)))
+    head = bytearray(54)
+    head[50:52] = (1).to_bytes(2, "big")                              # long offsets
+    offsets, glyf = [], b""
+    for g in range(COUNT):
+        offsets.append(len(glyf))
+        glyf += bytes(12) if g in painted else b""
+    offsets.append(len(glyf))
+    tables.update({b"head": bytes(head), b"loca": b"".join(o.to_bytes(4, "big") for o in offsets), b"glyf": glyf})
+    return _assemble(tables)
+
+
+def read(words: str, data: bytes, flags: int = 32) -> list[str]:
+    build = tt(data, flags=flags, to_unicode={ord(c): c for c in SIGNS})
+    content = f"BT /F1 12 Tf 72 700 Td ({words}) Tj ET".encode("latin-1")
+    return [s for status, s in speeches(make_pdf(content, {"/F1": build})) if status == "ok"]
+
+
+WORDS = "(1 + 2) = 3"
+SAID = "open parenthesis one plus two close parenthesis equals three"
+
+
+def test_a_word_font_whose_mac_drawings_are_empty_is_read():
+    data = outlined({(1, 0): MAC, (3, 1): UNI}, set(UNI.values()))
+    assert read(WORDS, data) == [SAID]
+
+
+def test_two_painted_drawings_are_still_two():
+    data = outlined({(1, 0): MAC, (3, 1): UNI}, set(UNI.values()) | set(MAC.values()))
+    assert read(WORDS, data) == []
+
+
+def test_an_empty_unicode_drawing_is_not_read():
+    data = outlined({(1, 0): MAC, (3, 1): UNI}, set(MAC.values()))
+    assert read(WORDS, data) == []
+
+
+@pytest.mark.parametrize("unicode_table", [(3, 0), (0, 3)])
+def test_without_a_windows_unicode_table_the_empty_mac_drawing_is_what_shows(unicode_table):
+    data = outlined({(1, 0): MAC, unicode_table: UNI}, set(UNI.values()))
+    assert read(WORDS, data) == []
+
+
+def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
+    data = outlined({(1, 0): MAC, (3, 1): UNI}, set(UNI.values()))
+    assert read(WORDS, data, flags=4) == []
+
+
+LETTERS = "0123456789+=() xyabh"
+DRAWN = {c: k + 1 for k, c in enumerate(LETTERS)}
+
+
+def ranges_cmap(codes: dict[int, str]) -> bytes:
+    """The same text map written as one-code ranges instead of single entries."""
+    lines = [b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap",
+             b"1 begincodespacerange <0000> <FFFF> endcodespacerange", f"{len(codes)} beginbfrange".encode()]
+    lines += [f"<{c:04X}> <{c:04X}> <{t.encode('utf-16-be').hex().upper()}>".encode() for c, t in codes.items()]
+    lines += [b"endbfrange", b"endcmap CMapName currentdict /CMap defineresource pop end end"]
+    return b"\n".join(lines)
+
+
+def word_equation(draws: str, says: list[str], ranges: bool = False) -> list[str]:
+    """A Type0 font of Word's kind: codes are drawing numbers; says[k] is the text map's entry for draws[k]."""
+    data = truetype({(3, 1): {ord(c): g for c, g in DRAWN.items()}})
+
+    def build(w):
+        d = DictionaryObject({NameObject("/Type"): NameObject("/FontDescriptor"), NameObject("/Flags"): NumberObject(32),
+                              NameObject("/FontFile2"): _stream(w, data)})
+        inner = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/CIDFontType2"),
+                                  NameObject("/BaseFont"): NameObject("/ABCDEF+CambriaMath"), NameObject("/DW"): NumberObject(500),
+                                  NameObject("/FontDescriptor"): w._add_object(d), NameObject("/CIDToGIDMap"): NameObject("/Identity")})
+        codes = {DRAWN[c]: s for c, s in zip(draws, says)}
+        f = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type0"),
+                              NameObject("/BaseFont"): NameObject("/ABCDEF+CambriaMath"), NameObject("/Encoding"): NameObject("/Identity-H"),
+                              NameObject("/DescendantFonts"): ArrayObject([w._add_object(inner)]),
+                              NameObject("/ToUnicode"): _stream(w, ranges_cmap(codes) if ranges else
+                                                                         cmap(codes, one_byte=False))})
+        return w._add_object(f)
+    content = f"BT /F1 14 Tf 72 640 Td <{''.join('%04X' % DRAWN[c] for c in draws)}> Tj ET".encode()
+    return [s for status, s in speeches(make_pdf(content, {"/F1": build})) if status == "ok"]
+
+
+def test_a_math_letter_given_once_is_read():
+    assert word_equation("2x + 3 = 9", list("2\U0001d465 + 3 = 9")) == ["two x plus three equals nine"]
+
+
+@pytest.mark.parametrize("draws,says", [
+    ("6x + 2x = 8x", ["6", "\U0001d465" * 2, " ", "+", " ", "2", "\U0001d465" * 2, " ", "=", " ", "8", "\U0001d465" * 2]),
+    # the drawn b says "𝑎𝑎": Word's map for a letter it doubles is not even always that letter
+    ("2ab", ["2", "\U0001d44e" * 2, "\U0001d44e" * 2]),
+    ("(y + 2)", ["(", "\U0001d466" * 2, " ", "+", " ", "2", ")"]),
+])
+def test_a_math_letter_given_twice_is_never_sure(draws, says):
+    assert word_equation(draws, says) == []
+
+
+def test_word_italic_h_given_twice_is_never_sure():
+    """Word's math italic h is U+210E, outside the math letter block; given twice it is still doubled."""
+    assert word_equation("2h + 3 = 9", ["2", "\u210e" * 2, " ", "+", " ", "3", " ", "=", " ", "9"]) == []
+
+
+def test_a_letter_given_twice_in_a_range_entry_is_never_sure():
+    x = "\U0001d465" * 2
+    assert word_equation("6x + 2x = 8x", ["6", x, " ", "+", " ", "2", x, " ", "=", " ", "8", x], ranges=True) == []
+
+
+def test_a_range_entry_given_once_is_read():
+    assert word_equation("2x + 3 = 9", list("2\U0001d465 + 3 = 9"), ranges=True) == ["two x plus three equals nine"]
+
+
+@pytest.mark.parametrize("entry", ["\U0001d465" * 3, "\U0001d465\U0001d466"])
+def test_a_map_entry_of_several_math_letters_is_never_sure(entry):
+    assert word_equation("2x + 3 = 9", ["2", entry, " ", "+", " ", "3", " ", "=", " ", "9"]) == []

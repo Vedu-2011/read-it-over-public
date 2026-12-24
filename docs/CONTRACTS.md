@@ -65,6 +65,13 @@ cut off before the math, a word and a dash before a number, "or less", "add 3", 
 fractions added in a column, a tall brace, and the letter O between numbers. Fonts of the kind Word and Chrome write are checked against their own file
 now (`unknown_symbol`).
 
+Job 060, last hunt (fh1, Dec 23). No new field and no new `why`. New file `engine/around.py`: the browser copy needs it.
+- More `low_confidence` problems: signs drawn as lines or shapes between numbers, raised footnote numbers and money cents, choice letters, half of a
+  bigger fraction, long division, column sums, limits of a sum sign, one line of a piecewise rule, "12 ÷ 6/2", and a sum that goes on after a unit.
+- An error inside one formula no longer stops the file. That formula comes back as `cant_tell`, `why: "low_confidence"`, `speech: null`, and its
+  `problems` say "the engine stopped on this math". The random page run (`engine/dev/fuzz.py`) still counts it as a crash. An error while looking
+  for the math on a page still stops the file.
+
 ## Speech normal form (used by the scorer for every system)
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
 Massachusetts writes "seven over four" and "48 divided by 6 equals n". That is only the scoring form; it is not what the app says. "seven fourths" and "seven over four" score as equal. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
@@ -98,6 +105,36 @@ app should tell the teacher a person needs to describe these. Left out to keep f
 words, tables of plain words, answer-bubble grids, logos and pictures with no text, cover pictures that fill half the page. Checked by
 eye on 80 TRAIN/DEV pages (numbers in docs/PROGRESS.md). Known gap: a second drawing beside a flagged one on the same page can be
 missed, so read it as "this page has at least these".
+
+**Pages that already have tags (fh4, job 040; `FIX_VERSION` "rules-2").** The fixer now also writes the math words into pages that
+already have accessibility tags. It keeps every tag, Alt and ActualText the file has. It cuts the marked piece that holds the math
+(words before, math, words after), gives the math its own MCID, and adds a `Formula` element with `Alt` inside the same parent tag,
+with the ParentTree updated. Anything it cannot prove safe is left as it was. Existing fields keep their meaning, with one change:
+- `report["pages_already_tagged"]`: tagged pages with math where **nothing** was written (before this job: every tagged page with math).
+  A page where only some of the math was written is no longer listed here.
+- NEW `report["pages_written_into_tags"]`: `[{"page": n, "written": k, "already_spoken": s, "left": l}]`, one entry per tagged page with
+  math. `written` = Formula tags added, `already_spoken` = math the file already says in words (its own Alt/ActualText), left alone on
+  purpose, `left` = math that was read but not written (sure or not). `written + already_spoken + left` = all math read on that page.
+- `report["formulas_written"]` now also holds the ids written into tagged pages.
+- `report["formulas_skipped"]` entries on tagged pages keep `"why": "page_already_tagged"` (so the extension's COVERED list still
+  works) and add `"tag_why"`, the plain reason:
+  `already_spoken` (the file already says it in words) · `tag_has_its_own_words` (its tag has an Alt/ActualText that is not this math) ·
+  `already_in_a_formula_tag` · `math_marked_as_decoration` (inside an Artifact) · `math_outside_every_tag` · `inside_form_xobject` ·
+  `page_has_no_tag_list` · `two_pages_share_a_tag_list` · `tags_do_not_match` (content and tag list disagree) · `tags_not_nested_properly` ·
+  `tag_details_kept_elsewhere` (a named property list) · `text_block_crosses_the_tag` · `text_block_inside_text_block` ·
+  `text_outside_a_text_block` · `drawing_state_crosses_the_cut` (a q/Q or colour change would be split) · `drawing_cut_in_half` ·
+  `words_inside_the_math` · `math_crosses_two_tags` · `inside_a_figure` (a Figure that also holds words) · `marked_piece_inside_is_cut` ·
+  `nothing_drawn_in_the_tag` · `glyph_in_two_formulas` · `cut_on_a_pixel_edge` (cutting one text command could move a glyph that sits
+  exactly on a whole or third of a pixel at 150 dpi by one step) · `drawing_next_to_the_math` (a picture, shading or drawn group would
+  land behind the math's Alt) · `tag_number_used_twice` (two marked pieces on the page share one MCID) · `command_split_across_streams`
+  (a string or word starts in one content stream and ends in the next) · `would_change_a_table_or_list` (the math spans
+  table cells, list items or other fixed parts, or would land straight in a row or list) · `tag_kind_not_known` (a PDF 2.0
+  tag in its own namespace, whose kind this version does not read) · or the reading's own reason when the reading was not sure.
+- For fh2: the site message for `pages_already_tagged` ("already had accessibility tags, so this version left it alone") is still true
+  for the pages listed there. `pages_written_into_tags` can show "added k math descriptions to this page's existing tags".
+- Checked by `engine/dev/tag_walk.py` (pikepdf, written apart from the fixer) and `engine/dev/tagged_check.py` on every practice file:
+  text and order reached through the tag tree are the same, every old tag kept, each piece reached once, pictures the same at 150 dpi,
+  fixing twice changes nothing, untagged files byte-identical to before. Numbers: docs/evidence/TAGGED-PAGES.md.
 
 ## Data split (decided before any model exists)
 - TRAIN: made-up expressions rendered to PDF with several fonts/layouts (answer known by construction) + Massachusetts MCAS math released items 2021–2023 (2019's release page is empty and gone, so it is left out; never say 2019) (their own Alt text = label).
