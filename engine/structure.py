@@ -164,14 +164,15 @@ class StructEditor:
                 mcid_owner[unit.mcid] = formulas[f]
                 continue
             for letter in unit.glyphs:
-                if key not in paragraphs and letter in numbers:
-                    div["/K"].append(numbers.pop(letter))
+                if letter in numbers:
+                    here = div["/K"].index(paragraphs[key]) if key in paragraphs else len(div["/K"])
+                    div["/K"].insert(here, numbers.pop(letter))      # a blank before the question may have opened its P
             p_ref = paragraph(key)
             p_ref.get_object()["/K"].append(NumberObject(unit.mcid))
             mcid_owner[unit.mcid] = p_ref
             for f in unit.then:
                 attach(f, p_ref)
-        for ref in numbers.values():            # its question already had a P: the number is read last, as drawn
+        for ref in numbers.values():            # never lost, whatever happened to its question
             div["/K"].append(ref)
         for f in formulas:                      # host text never drawn: fall back to the end of the page
             if f not in attached:

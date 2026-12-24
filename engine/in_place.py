@@ -16,6 +16,10 @@ TOUCHES = 0.1      # ... or only this much (a number set a little lower than its
 FARTHER = 1.5      # at least this many times as far away
 STACK = 2.5        # em: numbers this near above each other are a column of a table or an axis
 ONE_LINE = 0.15    # em: marks whose feet are this near stand on one line
+BAR = 6.0          # em: a drawn line no longer than this right above or under the number is the bar of a sum or a fraction
+BAR_NEAR = 0.8     # em: ... when it is this near
+FLAT = 0.2         # em: ... and no thicker than this; a box behind the number is no bar
+DIGITS = set("0123456789")
 MOST_DIGITS = 3
 AFTER_NUMBER = (".", ")")
 
@@ -43,8 +47,8 @@ def numbers_before_questions(page: PageContent, owners: dict[int, int], drawn_in
         if first is not None and first.i in drawn_in and first.i not in owners and starts[drawn_in[first.i]] == first.i \
                 and after.get(number[-1].i) != first.i:
             found.append((group, number, first))
-    found = [f for f in found if not any(_stacked(f[1], other) for other in alone if other is not f[1])]
-    if not _go_down_the_page(found):
+    found = [f for f in found if not _in_a_stack(page, marks, f[1])]
+    if not _go_down_the_page(found) or not all(_in_order(f[1], alone) for f in found):
         return {}
     return {g.i: first.i for group, _, first in found for g in group}
 
@@ -58,10 +62,34 @@ def _is_number(glyphs: list, owners: dict, drawn_in: dict) -> bool:
         and all(abs(g.origin[1] - glyphs[0].origin[1]) <= ONE_LINE * g.size for g in glyphs)
 
 
-def _stacked(a: list, b: list) -> bool:
-    """Is number b right above or under number a, as in a table or beside an axis?"""
-    em, down = a[0].size, abs(a[0].origin[1] - b[0].origin[1])
-    return down <= STACK * em and vbox(a[0]).x0 <= vbox(b[-1]).x1 + em and vbox(b[0]).x0 <= vbox(a[-1]).x1 + em
+def _in_a_stack(page: PageContent, marks: list, number: list) -> bool:
+    """Is something right above or under the number, as in a table, a sum in columns, a fraction or beside an axis?"""
+    em, foot, mine = number[0].size, number[0].origin[1], {g.i for g in number}
+    x0, x1 = vbox(number[0]).x0, vbox(number[-1]).x1
+    if any(g.i not in mine and ONE_LINE * em < abs(g.origin[1] - foot) <= STACK * em and vbox(g).x0 <= x1 + em * (g.ch in DIGITS)
+           and vbox(g).x1 >= x0 - em * (g.ch in DIGITS) for g in marks):
+        return True
+    return any(ln.visible and ln.bbox[3] - ln.bbox[1] <= FLAT * em and ln.bbox[0] < x1 and ln.bbox[2] > x0 and ln.bbox[2] - ln.bbox[0] <= BAR * em
+               and -BAR_NEAR * em <= ln.bbox[1] - foot <= (1 + BAR_NEAR) * em for ln in page.lines)
+
+
+def _in_order(number: list, alone: list) -> bool:
+    """Every lone number in the same column goes up down the page too: the numbers of an axis go the other way."""
+    value = lambda n: int("".join(g.ch for g in n if g.ch.isdigit()))
+    em = number[0].size
+    return all((value(number) - value(other)) * (number[0].origin[1] - other[0].origin[1]) < 0 for other in alone
+               if other is not number and min(abs(vbox(other[0]).x0 - vbox(number[0]).x0), abs(vbox(other[-1]).x1 - vbox(number[-1]).x1)) <= em / 2)
+
+
+def after_the_question(page: PageContent, plan) -> None:
+    """What was to be read after a number that moves (a drawing beside it) is read after its question's line."""
+    for i, first in plan.before.items():
+        waiting = plan.after.pop(i, None)
+        if waiting:
+            g = page.glyphs[first]
+            line = [h for h in page.glyphs[first:] if h.op.stream == () and h.i not in plan.owners and h.i not in plan.before
+                    and h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= ONE_LINE * g.size]
+            plan.after.setdefault(line[-1].i, []).extend(waiting)
 
 
 def _question(marks: list, number: list):

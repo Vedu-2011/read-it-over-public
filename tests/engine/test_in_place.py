@@ -12,6 +12,7 @@ from engine.dev.verify_fix import same_text
 from engine.fix import fix
 
 from .pdfmaker import make_pdf, simple_font
+from .test_added import order
 
 FONTS = {"/F1": lambda w: simple_font(w, width=556)}
 SAMPLE = Path(__file__).parents[2] / "web/public/samples/ny2023-grade3-page9.pdf"
@@ -75,3 +76,29 @@ def test_the_new_york_sample_reads_its_question_numbers_first(tmp_path):
     assert compare(str(SAMPLE), str(b))["same"] and same_text(pdf, out)["pages_with_text_changes"] == []
     assert said[0] == "15" and said[1].startswith("A rule was used")
     assert said[said.index("16") + 1].startswith("Which fraction is equivalent to")
+
+
+def test_a_blank_before_the_question_keeps_the_number_first(tmp_path):
+    """Reviewer round 1: the blank opened the question's paragraph early, and the number went to the end of the page."""
+    question = b"BT /F1 12 Tf 70 700 Td ( ) Tj /Span <</Lang (en)>> BDC (What is the next number?) Tj EMC ET\n"
+    assert read_as(at(42, 700, "15") + at(300, 760, "Name") + question + ANSWERS, tmp_path) == [
+        "Name", "15", "What is the next number?", "A square", "B circle"]
+
+
+@pytest.mark.parametrize("step", [31, 45, 60])
+def test_an_axis_with_wide_steps_stays_whole(step, tmp_path):
+    ticks = b"".join(at(60 - 7 * len(str(n)), 500 + k * step, str(n)) for k, n in enumerate((0, 10, 20, 30)))
+    assert read_as(at(80, 500 + 2 * step, "Red Team scores") + ticks, tmp_path) == ["Red Team scores", "0", "10", "20", "30"]
+
+
+@pytest.mark.parametrize("under", ["+ 7", "- 17", "w?"])
+def test_the_top_of_a_sum_in_columns_stays_with_the_rest(under, tmp_path):
+    assert read_as(at(110, 600, "Find the sum") + at(72, 600, "15") + at(66, 585, under), tmp_path) == ["Find the sum", "15", under]
+
+
+def test_a_drawing_after_a_number_that_moves_is_read_after_the_question(tmp_path):
+    pdf = make_pdf(b"42 600 40 80 re S\n" + at(300, 760, "Name") + at(74, 700, "What is the area?") + at(74, 540, "A nine") +
+                   at(42, 693, "15."), FONTS)
+    added = [{"id": "p1-a1", "page": 1, "box": [40, 598, 84, 682], "words": "a box"}]
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=added)
+    assert order(out, "a box") == ["Name", "15.", "What is the area?", "a box", "A nine"]

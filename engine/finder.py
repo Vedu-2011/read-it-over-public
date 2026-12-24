@@ -455,6 +455,8 @@ def percent_runs(pt: PageTokens) -> list[set[int]]:
             continue                                # "30% off $20 = $14", "$20 less 30%": part of a bigger sum
         if not after and _goes_on_below(pt, toks[run[-1]]):
             continue                                # "The tax is 25%" with "of 80" starting the next line
+        if len(run) == 2 and after and _of_something(pt, after[0]) or _range_above(pt, j):
+            continue                                # "20% of x is 12", "20% of" at the end of a line, "15 to" above "20%"
         out.append({i for q in run for i in toks[q].glyphs})
     return out
 
@@ -489,8 +491,9 @@ JOINING_WORDS = {"less", "more", "plus", "minus", "times", "of", "off", "than", 
 SIGN_WORDS = {"plus", "minus", "times", "over", "divided", "equals", "squared", "cubed"}
 
 
-def _goes_on_below(pt: PageTokens, t: Token) -> bool:
-    """The line below starts with "of" or with a sign, so a lone percent at the end of its line may go on there."""
+def _goes_on_below(pt: PageTokens, t: Token, letters: bool = False) -> bool:
+    """The line below starts with "of" or with a sign, so a lone percent at the end of its line may go on there.
+    letters: a letter that is no word may go on there too."""
     below = [j for j in pt._window(t.box.cy - 3.0 * t.size, t.box.cy - 0.62 * t.size)
              if pt.tokens[j].box.x0 < t.box.x1 and abs(pt.tokens[j].size - t.size) <= 0.2 * t.size]
     if not below:
@@ -498,7 +501,44 @@ def _goes_on_below(pt: PageTokens, t: Token) -> bool:
     top = max(pt.tokens[j].box.cy for j in below)
     first = min((j for j in below if abs(pt.tokens[j].box.cy - top) <= 0.3 * t.size), key=lambda j: pt.tokens[j].box.x0)
     f = pt.tokens[first]
+    if letters and (f.type == TYPE["money"] or f.type not in WORD_IDS and f.text not in "aAI" and f.text.isalpha()):
+        return True
     return f.text.lower() == "of" or f.type in OPERATOR_IDS | NUMBERS | {TYPE["percent"], TYPE["open"], TYPE["slash"]}
+
+
+def _of_something(pt: PageTokens, w: int) -> bool:
+    """The "of" after a lone percent goes on with math that was not taken in: "20% of x", "20% of -5", or the line ends
+    there and the next one starts with a number or a letter. "20% of the class" and "20% of a number" do not."""
+    of = pt.tokens[w]
+    if of.text.lower() != "of":
+        return False
+    after = [j for j in pt.right[w][:2] if pt.tokens[j].box.x0 - of.box.x1 <= 4 * of.size]
+    if not after:
+        return _goes_on_below(pt, of, letters=True)
+    t = pt.tokens[after[0]]
+    if t.text in ("a", "A") and len(after) > 1 and pt.tokens[after[1]].type in WORD_IDS:
+        return False
+    return t.type not in WORD_IDS and t.text not in QUOTES
+
+
+def _range_above(pt: PageTokens, j: int) -> bool:
+    """A percent that starts its line, when the line above ends with "15 to": the range began there."""
+    n = pt.tokens[j]
+    near = pt.left[j][:1]
+    if near and n.box.x0 - pt.tokens[near[0]].box.x1 <= LINE_START * n.size:
+        return False
+    above = [k for k in pt._window(n.box.cy + 0.62 * n.size, n.box.cy + 3.0 * n.size)
+             if abs(pt.tokens[k].size - n.size) <= 0.2 * n.size and pt.tokens[k].box.x1 > n.box.x0 - n.size]
+    if not above:
+        return False
+    low = min(pt.tokens[k].box.cy for k in above)
+    return any(_range_word(pt, k) and not any(pt.tokens[m].box.x0 - pt.tokens[k].box.x1 <= LINE_START * n.size
+                                              for m in pt.right[k][:1])
+               for k in above if pt.tokens[k].box.cy - low <= 0.3 * n.size)
+
+
+LINE_START = 2.0     # with this much paper before it a mark starts its line, and with this much after it a word ends it (em)
+QUOTES = set("\"'\u201c\u201d\u2018\u2019")
 
 
 def _percent_list(pt: PageTokens, b: int, n: Token) -> bool:

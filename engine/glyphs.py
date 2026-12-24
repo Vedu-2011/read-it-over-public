@@ -264,8 +264,12 @@ def _same_profile(space, kind: str) -> bool:
     """A Default space that is an ICC profile with as many parts as the device space it stands in for."""
     try:
         space = space.get_object()
-        return isinstance(space, list) and len(space) > 1 and str(space[0]) == "/ICCBased" and \
-            int(space[1].get_object().get("/N", 0)) == DEVICE_PARTS[kind]
+        if not (isinstance(space, list) and len(space) > 1 and str(space[0]) == "/ICCBased"):
+            return False
+        profile = space[1].get_object()
+        # a viewer that cannot use the profile falls back on /Alternate, so that must be the plain space too
+        return int(profile.get("/N", 0)) == DEVICE_PARTS[kind] and \
+            ("/Alternate" not in profile or profile["/Alternate"] == "/" + kind)
     except (TypeError, ValueError, AttributeError, KeyError):
         return False
 

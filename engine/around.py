@@ -564,6 +564,60 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
     return []
 
 
+def number_then_dash(page: PageContent, items: list[dict], before: list, size: float, safe) -> list[str]:
+    """"1-  8 + 11 =", "Card 7 - 3 + 4 =": the first number or letter names the problem and its hyphen is no minus."""
+    dash = next((k for k in (0, 1) if len(items) > k + 2 and items[k]["t"] == "op" and items[k]["v"] in MINUS - {"\u2212"}), None)
+    if dash is None:
+        return []
+    asks = items[-1].get("v") == "=" and items[-1]["t"] == "op"
+    if dash == 0:
+        word = before[0].text if before and before[0].kind == "word" else ""
+        apart = _apart(page, items[0], items[1])
+        return ["a letter or a word stands before this dash, so it may name the problem"] if asks and word and apart > TIGHT * size else []
+    first = items[0]
+    if not (first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 2 or first["t"] == "id" and len(first["v"]) == 1):
+        return []
+    room_before, room_after = _apart(page, first, items[1]), _apart(page, items[1], items[2])
+    if room_after - room_before > EQUAL_ROOM * size:
+        return ["more room after the hyphen than before it: the number of a problem, like 1-  8 + 11"]
+    if not asks:
+        return []
+    word = before[1] if len(before) > 1 and before[0].text in (":", "#") else before[0] if before else None
+    if word is not None and word.kind == "word" and word.text.lower() not in safe:
+        return [f"{word.text!r} stands before a number and a hyphen, so the number may be its name"]
+    if first["t"] == "num" and len(items) > 4 and _counts_on(page, first, size):
+        return ["the lines above or below start with the next number and a hyphen, so these number the problems"]
+    return []
+
+
+def _apart(page: PageContent, a: dict, b: dict) -> float:
+    from .rules import vbox
+    ga, gb = glyph_ids(a), glyph_ids(b)
+    return min(vbox(page.glyphs[i]).x0 for i in gb) - max(vbox(page.glyphs[i]).x1 for i in ga) if ga and gb else 0.0
+
+
+def _counts_on(page: PageContent, first: dict, size: float) -> bool:
+    """Is there a line close above or below, starting at the same place, with the number before or after this one and a hyphen?"""
+    from .rules import vbox
+    g = page.glyphs[glyph_ids(first)[0]]
+    x0, x1, value = vbox(g).x0, max(vbox(page.glyphs[i]).x1 for i in glyph_ids(first)), int(first["v"])
+    rows: dict[float, list] = {}
+    for h in page.marks_near(g.origin[1] - COUNT_FAR * size, g.origin[1] + COUNT_FAR * size):
+        if -size <= vbox(h).x0 - x0 <= 3 * size and abs(h.origin[1] - g.origin[1]) > 0.8 * size:
+            rows.setdefault(round(h.origin[1], 1), []).append(h)
+    for row in rows.values():
+        row.sort(key=lambda h: vbox(h).x0)
+        text = "".join(h.ch or "?" for h in row)
+        m = re.match(r"(\d{1,2})[-\u2010\u2011\u2013]", text)
+        if m and int(m[1]) in (value - 1, value + 1) and \
+                (abs(vbox(row[0]).x0 - x0) <= 0.3 * size or abs(vbox(row[len(m[1]) - 1]).x1 - x1) <= 0.3 * size):
+            return True
+    return False
+
+
+COUNT_FAR = 6.0       # the next problem of a list starts at most this far down, em
+
+
 def _word_and_letter(before: list, safe) -> bool:
     """"Test A 7 - 4": one letter right before the numbers, and a word before that letter. A letter alone may be a choice."""
     return len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].kind == "word" and \

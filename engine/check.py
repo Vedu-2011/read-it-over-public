@@ -519,7 +519,8 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
 
 
 GOES_ON = set("+\u2212\u00d7\u00f7")
-CARRY_WORDS = {"before": {"plus", "minus", "times"}, "after": {"plus", "minus", "times", "squared", "cubed", "per"}}
+CARRY_WORDS = {"before": {"plus", "minus", "times"}, "after": {"plus", "minus", "times", "squared", "cubed", "per",
+               "hundred", "thousand", "million", "billion", "trillion"}}
 UNITS = set(UNIT_WORDS)
 NEXT_TO_FACTORIAL = set("=+-\u2212\u00d7\u00f7<>\u2264\u2265\u2260)]}")
 
@@ -612,13 +613,16 @@ HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}      # not U+2212, the real minus 
 
 
 def _check_codes(page: PageContent, tree: dict) -> list[tuple[str, str]]:
-    """"2-A" standing alone, with a plain hyphen set tight, is the name of a section or a page, not "two minus A"."""
+    """"2-A", with a plain hyphen set tight, is the name of a section or a page, not "two minus A", as long as nothing in
+    the math says otherwise (an equals sign or the like). "1-A 2-B" and "2-A 3/4" are names too."""
     kids = tree["c"] if tree["t"] == "row" else []
-    if len(kids) == 3 and kids[0]["t"] == "num" and kids[1]["t"] == "op" and kids[2]["t"] in ("id", "text") and \
-            len(kids[2]["v"]) == 1 and kids[2]["v"].isupper() and \
-            all(page.glyphs[i].ch in HYPHENS for i in glyph_ids(kids[1])) and \
-            max(_gap(page, kids[0], kids[1]), _gap(page, kids[1], kids[2])) < 0.15 * _size(page, kids[1]):
-        return [("low_confidence", "a number, a hyphen and a capital letter may be a name, as in section 2-A")]
+    if any(c["t"] == "op" and c["v"] in RELATIONS for c in kids):
+        return []
+    for a, dash, b in zip(kids, kids[1:], kids[2:]):
+        if a["t"] == "num" and dash["t"] == "op" and b["t"] in ("id", "text") and len(b["v"]) == 1 and b["v"].isupper() and \
+                all(page.glyphs[i].ch in HYPHENS for i in glyph_ids(dash)) and \
+                max(_gap(page, a, dash), _gap(page, dash, b)) < 0.15 * _size(page, dash):
+            return [("low_confidence", "a number, a hyphen and a capital letter may be a name, as in section 2-A")]
     return []
 
 
