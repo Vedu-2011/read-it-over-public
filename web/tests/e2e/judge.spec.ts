@@ -186,17 +186,16 @@ for (const [what, size, dark, big] of [["zoom 200 percent", [720, 450], false, f
 test("a slow line: while the reader comes down, the wait shows a percentage, and it stays up between files", async ({ page, context }) => {
   let letGo = () => {};
   const held = new Promise<void>((done) => (letGo = done));
-  await context.route("**/py/numpy-*", async (route) => { await held; await route.continue(); }); // the last big file is stuck
+  await context.route("**/py/*.whl", async (route) => { await held; await route.continue(); }); // stuck after the first big files
   await page.goto("/fix/");
   await give(page, fixture("missed.pdf"));
   const wait = page.getByTestId("fix-wait");
-  const percent = async () => Number((await wait.textContent())?.match(/(\d+)%/)?.[1] ?? 0);
-  await expect.poll(percent, { timeout: 60_000 }).toBeGreaterThan(65); // everything else is here
-  await page.waitForTimeout(500);
-  const stuck = await percent();
-  expect(stuck).toBeGreaterThan(65);
-  expect(stuck).toBeLessThan(80);
-  await expect(page.locator(".pl-side")).toContainText(`${stuck}%`); // beside the page as well
+  const beside = page.locator(".pl-side");
+  await expect(beside).toContainText(/setting up the PDF tools, \d+%/, { timeout: 60_000 }); // the next step says a number before its files move
+  const stuck = Number((await wait.textContent())?.match(/(\d+)%/)?.[1] ?? 0);
+  expect(stuck).toBeGreaterThan(50);
+  expect(stuck).toBeLessThan(70);
+  await expect(beside).toContainText(`${stuck}%`);
   letGo();
   await readAll(page, 2);
   await expect(wait.filter({ hasText: "%" })).toHaveCount(0); // it is here now, so no number is left

@@ -227,7 +227,7 @@
     container-type: inline-size;
   }
   @container (max-width: 15rem) {
-    .score span {
+    .score :is(span, thead th) {
       white-space: normal;
     }
     .score :is(th, td) {
