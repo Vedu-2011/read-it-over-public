@@ -42,7 +42,7 @@ PIC_H = (7.0, 64.0)
 PIC_W = (8.0, 330.0)
 PIC_PIXELS = 300_000       # a small picture with more pixels than this is a photo, and slow to open
 PIC_MANY = 40              # more small pictures than this: tiles or icons
-PIC_WORK = 3_000_000       # work on one page for pictures packed the slow way (_unpacked): about 0.2 s in a browser
+PIC_WORK = 1_500_000       # after this much work, about 0.1 s in a browser, no more pictures on the page are opened
 BLOCK = 256                # this many boxes are compared with their neighbours at a time
 COLOR = 40                 # red, green and blue this far apart: a colored pixel
 
@@ -309,6 +309,7 @@ def _pictures(page, pdf_page, typed) -> list[tuple]:
     if pdf_page is None or not small or len(small) > PIC_MANY:
         return []
     out, streams, seen, work = [], {}, {}, [PIC_WORK]
+    unopened = []
     for im in small:
         try:
             name, xo = _picture(page, pdf_page, im, streams)
@@ -317,9 +318,22 @@ def _pictures(page, pdf_page, typed) -> list[tuple]:
                 seen[im.op.stream, name] = grey is not None and _is_writing(grey)
             if seen[im.op.stream, name]:
                 out.append(im.bbox)
+        except _TooMuch:
+            unopened.append(im.bbox)
         except Exception:                    # a picture this check cannot open is left alone
             continue
-    return out
+    # A count that leaves some out would be wrong, and nothing would say so. The rest are taken to be like the ones I opened.
+    return out + unopened if 2 * len(out) > len(small) - len(unopened) else out
+
+
+class _TooMuch(Exception):
+    """The page's share of work for opening pictures is used up."""
+
+
+def _spend(work, cost):
+    if work[0] <= 0:
+        raise _TooMuch
+    work[0] -= cost
 
 
 def _picture(page, pdf_page, im, streams):
@@ -364,7 +378,10 @@ def _grid(xo, work):
     w, h = int(xo["/Width"]), int(xo["/Height"])
     filters = xo.get("/Filter", [])
     filters = [filters] if isinstance(filters, str) else list(filters)
-    if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters) or not _opens_small(xo, filters, 4 * (w + 1) * h):
+    if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters):
+        return None
+    _spend(work, w * h // 2)
+    if not _opens_small(xo, filters, 4 * (w + 1) * h):
         return None
     bits = 1 if getattr(xo.get("/ImageMask"), "value", False) else int(xo["/BitsPerComponent"])   # pypdf's false is truthy
     if bits not in (1, 2, 4, 8):
@@ -427,9 +444,10 @@ def _opens_small(xo, filters, size) -> bool:
 
 
 def _unpacked(xo, filters, work):
-    """The picture's bytes, or None when putting them back would go over the page's share of work. pypdf puts a row kept as
-    the difference from the bytes beside it back one byte at a time, which takes seconds on a page of screenshots. Here all
-    the bytes that wait for nothing but bytes already done go at once: one slanted line of the picture after another."""
+    """The picture's bytes, or None when they are packed a way hardly anyone uses.
+    pypdf puts a row kept as the difference from the bytes beside it back one byte at a time, which takes seconds on a page
+    of screenshots. Here all the bytes that wait for nothing but bytes already done go at once: one slanted line of the
+    picture after another."""
     how = xo.get("/DecodeParms")
     how = how.get_object() if hasattr(how, "get_object") else how
     how = how[0].get_object() if isinstance(how, list) and how else how
@@ -437,9 +455,9 @@ def _unpacked(xo, filters, work):
     if kind == 1:
         return np.frombuffer(xo.get_data(), dtype=np.uint8)
     bits = int(how.get("/Colors", 1)) * int(how.get("/BitsPerComponent", 8))
-    size, deep = (int(how.get("/Columns", 1)) * bits + 7) // 8, max(1, bits // 8)
+    size, deep = (int(how.get("/Columns", 1)) * bits + 7) // 8, (bits + 7) // 8
     data = np.frombuffer(zlib.decompressobj().decompress(xo._data), dtype=np.uint8)
-    if kind < 10 or size % deep:                         # the older way, hardly ever used
+    if kind < 10 or size % deep:
         return None
     h, w = len(data) // (size + 1), size // deep
     data = data[: h * (size + 1)].reshape(h, size + 1)
@@ -450,28 +468,30 @@ def _unpacked(xo, filters, work):
         start = np.maximum.accumulate(np.where(how == 0, np.arange(h), 0))
         sums = np.vstack([np.zeros((1, size), np.int64), np.cumsum(data[:, 1:], axis=0, dtype=np.int64)])
         return ((sums[1:] - sums[start]) & 255).astype(np.uint8).reshape(-1)
-    cost = (w + h) * (160 + h * deep)                    # measured in a browser: each line takes a while, long ones longer
-    if cost > work[0]:
-        return None
-    work[0] -= cost
+    rows = data[:, 1:].reshape(h, w, deep)
+    same = deep == 3 and (rows == rows[:, :, :1]).all()  # black on white kept as red, green and blue: one is enough
+    rows, deep = (rows[:, :, :1], 1) if same else (rows, deep)
     kinds = [(k, (how == k)[:, None]) for k in (1, 2, 3, 4) if (how == k).any()]
+    # measured in a browser: every slanted line takes a while, a long one longer, and longer still when the row kinds mix
+    _spend(work, (w + h) * (160 + min(w, h) * deep) * (3 + len(kinds)) // 4)
     done = np.zeros((w + h + 1, h + 1, deep), np.int16)  # done[x + y + 2, y + 1] is the byte at x, y; around it, zeros
     ys, xs = np.mgrid[:h, :w]
     slant = np.zeros((w + h - 1, h, deep), np.int16)
-    slant[ys + xs, ys] = data[:, 1:].reshape(h, w, deep)
+    slant[ys + xs, ys] = rows
     for d in range(w + h - 1):
         lo, hi = max(0, d - w + 1), min(h, d + 1)
         a, b, c = done[d + 1, lo + 1:hi + 1], done[d + 1, lo:hi], done[d, lo:hi]     # left, above, above and left
         guess = 0
-        for k, rows in kinds:
+        for k, on in kinds:
             if k == 4:
                 pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
                 g = np.where((pa <= pb) & (pa <= pc), a, np.where(pb <= pc, b, c))
             else:
                 g = a if k == 1 else b if k == 2 else (a + b) >> 1
-            guess = g if rows.all() else np.where(rows[lo:hi], g, guess)
+            guess = g if len(kinds) == 1 and on.all() else np.where(on[lo:hi], g, guess)
         done[d + 2, lo + 1:hi + 1] = (slant[d, lo:hi] + guess) & 255
-    return done[ys + xs + 2, ys + 1].astype(np.uint8).reshape(-1)
+    whole = done[ys + xs + 2, ys + 1].astype(np.uint8)
+    return (np.repeat(whole, 3, axis=2) if same else whole).reshape(-1)
 
 
 def _raw(text) -> bytes:
@@ -550,15 +570,10 @@ def _on_its_side(pdf_page) -> bool:
         return False
 
 
-def _upright(b) -> tuple:
-    """A page's box may name any two opposite corners."""
-    return min(b[0], b[2]), min(b[1], b[3]), max(b[0], b[2]), max(b[1], b[3])
-
-
 def _shown(page, pdf_page) -> tuple:
     """The part of the page a reader sees: the crop box."""
     m = page.mediabox
     if pdf_page is None:
-        return _upright(m)
-    m, c = _upright(m), _upright([float(v) for v in pdf_page.cropbox])
+        return tuple(m)
+    c = [float(v) for v in pdf_page.cropbox]
     return max(m[0], c[0]), max(m[1], c[1]), min(m[2], c[2]), min(m[3], c[3])

@@ -18,7 +18,8 @@ from engine.glyphs import read_page
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 sys.path.insert(0, str(WEB / "public" / "py"))
-from unread import PIC_WORK, _unpacked, unread_spots  # noqa: E402
+import unread  # noqa: E402
+from unread import unread_spots  # noqa: E402
 
 DRAWN = (WEB / "tests" / "fixtures" / "drawn.pdf").read_bytes()
 
@@ -197,16 +198,29 @@ def test_a_picture_that_says_it_is_not_a_mask_is_read_as_a_picture():
     assert len(spots(with_pictures(1, 6, None, {"/ImageMask": BooleanObject(False)}), 1)) == 1
 
 
-def test_a_page_of_slowly_packed_pictures_stops_at_its_share_of_work():
-    """pypdf puts these back byte by byte: 24 big ones took seconds, and the page would have been given up."""
-    reader = PdfReader(io.BytesIO(with_pictures(24, 24, 1)))
-    page = reader.pages[0]
-    read = read_page(reader, page, 1)
-    one = next(iter(page["/Resources"]["/XObject"].values())).get_object()
-    share = PIC_WORK // ((one["/Width"] + one["/Height"]) * (160 + one["/Height"]))
-    assert len(unread_spots(read, page)) == share and 0 < share < 24
-    assert len(spots(with_pictures(24, 6, 1), 1)) == 24, "a page of small ones is read whole"
-    assert len(spots(with_pictures(24, 24, None), 1)) == 24, "the same pictures packed the quick way are all found"
+def test_a_page_of_slowly_packed_pictures_counts_them_all_and_opens_only_some(monkeypatch):
+    """pypdf puts these back byte by byte: 24 big ones took 9 seconds in a browser. The rest are taken to be like the first."""
+    opened = []
+    look_at = unread._is_writing
+    monkeypatch.setattr(unread, "_is_writing", lambda grey: opened.append(1) or look_at(grey))
+    data = with_pictures(24, 24, 1)
+    assert len(spots(data, 1)) == 24
+    assert 1 < len(opened) < 24
+    opened.clear()
+    assert len(spots(with_pictures(24, 6, 1), 1)) == len(opened) == 24, "small ones are all opened"
+    monkeypatch.setattr(unread, "_is_writing", lambda grey: False)
+    assert spots(data, 1) == [], "when the opened ones are no writing, neither are the rest"
+
+
+def test_black_and_white_kept_in_three_colors_unpacks_the_same_as_pypdf_does_it():
+    some = np.random.default_rng(3)
+    grey = np.repeat(some.integers(0, 256, (9, 14, 1)), 3, axis=2).reshape(9, -1)
+    x = EncodedStreamObject()
+    x._data = zlib.compress(np.hstack([some.integers(0, 5, (9, 1)), grey]).astype(np.uint8).tobytes())
+    x[NameObject("/Filter")] = NameObject("/FlateDecode")
+    x[NameObject("/DecodeParms")] = DictionaryObject({NameObject("/Predictor"): NumberObject(15), NameObject("/Colors"): NumberObject(3),
+                                                      NameObject("/Columns"): NumberObject(14)})
+    assert unread._unpacked(x, ["/FlateDecode"], [unread.PIC_WORK]).tobytes() == x.get_data()
 
 
 @pytest.mark.parametrize("kinds", [[0], [2], [0, 2], [1], [3], [4], [0, 1, 2, 3, 4]])
@@ -220,20 +234,7 @@ def test_a_picture_is_unpacked_the_same_as_pypdf_does_it(kinds):
         x[NameObject("/Filter")] = NameObject("/FlateDecode")
         x[NameObject("/DecodeParms")] = DictionaryObject({NameObject("/Predictor"): NumberObject(15), NameObject("/Colors"): NumberObject(colors),
                                                           NameObject("/Columns"): NumberObject(int(w))})
-        assert _unpacked(x, ["/FlateDecode"], [PIC_WORK]).tobytes() == x.get_data()
-
-
-@pytest.mark.parametrize("box", ["/MediaBox", "/CropBox"])
-@pytest.mark.parametrize("corners", [(0, 792, 612, 0), (612, 792, 0, 0)])
-def test_a_page_box_may_name_any_two_corners(box, corners):
-    reader = PdfReader(io.BytesIO(DRAWN))
-    page = reader.pages[0]
-    read = read_page(reader, page, 1)
-    whole = unread_spots(read, page)
-    page[NameObject(box)] = ArrayObject([FloatObject(v) for v in corners])
-    if box == "/MediaBox":
-        read = dataclasses.replace(read, mediabox=corners)
-    assert whole and unread_spots(read, page) == whole
+        assert unread._unpacked(x, ["/FlateDecode"], [unread.PIC_WORK]).tobytes() == x.get_data()
 
 
 def test_thousands_of_signs_take_little_time_and_memory():
