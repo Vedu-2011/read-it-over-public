@@ -628,10 +628,14 @@ def _without_blank(items: list[dict]) -> list[dict]:
 
 
 def _left_of(page: PageContent, node: dict, size: float) -> str:
+    return _left_of_mark(page, page.glyphs[glyph_ids(node)[0]], size)
+
+
+def _left_of_mark(page: PageContent, g, size: float) -> str:
     """The marks on the line left of this one, up to a tab away: "1.", "101", "= 7"."""
     from .rules import vbox
-    g = page.glyphs[glyph_ids(node)[0]]
-    row = [h for h in page.marks_near(g.origin[1] - 0.3 * size, g.origin[1] + 0.3 * size) if (h.ch or "").strip() and vbox(h).x1 <= vbox(g).x0]
+    row = [h for h in page.marks_near(g.origin[1] - 0.3 * size, g.origin[1] + 0.3 * size)
+           if (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.3 * size and vbox(h).x1 <= vbox(g).x0]
     text, edge = "", vbox(g).x0
     for h in sorted(row, key=lambda h: -vbox(h).x1):
         if edge - vbox(h).x1 > A_TAB * size or len(text) > 9:
@@ -648,11 +652,13 @@ def _apart(page: PageContent, a: dict, b: dict) -> float:
 
 def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bool:
     """Does another sum on the same line, or one starting at the same place above or below, start with the next number,
-    and a point or a hyphen after it as in this one? "1.8 + 11 =" above "2.9 - 4 =", "1 - 8 + 11 =" above "2 - 9 + 4 ="."""
+    and a point or a hyphen after it as in this one? "1.8 + 11 =" above "2.9 - 4 =", "1 - 8 + 11 =" above "2 - 9 + 4 =".
+    With a printed label before both, as in "1) 3.5 + 2.4 =" above "2) 4.2 + 1.3 =", the numbers after the labels name nothing."""
     from .rules import vbox
     g = page.glyphs[glyph_ids(first)[0]]
     x0, whole = vbox(g).x0, int(first["v"].split(".")[0])
     point = x0 + (vbox(page.glyphs[glyph_ids(first)[-1]]).x1 - x0) * len(str(whole)) / len(first["v"])
+    labelled = NAMED.fullmatch(_left_of_mark(page, g, size))
     rows: dict[float, list] = {}
     for h in page.marks_near(g.origin[1] - COUNT_FAR * size, g.origin[1] + COUNT_FAR * size):
         if (h.ch or "").strip():
@@ -663,12 +669,14 @@ def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bo
         for k, h in enumerate(row):
             if k and vbox(h).x0 - vbox(row[k - 1]).x1 < WORD_ROOM * size:
                 continue                                                # not the start of a number
-            if h.i in own:
-                continue
+            if h.i in own or k and row[k - 1].ch in SUM_SIGNS and vbox(h).x0 - vbox(row[k - 1]).x1 < NEAR_WORD * size:
+                continue                                                # "+ 2.9": a number inside a sum starts no problem
             m = re.match(r"(\d{1,3})\.[^\s.]" if "." in first["v"] else r"(\d{1,3})[-\u2010\u2011\u2013][^\s]", "".join(x.ch[:1] for x in row[k:k + 5]))
-            if m and "." in first["v"] and not row[k + len(m[1]) + 1].ch[:1].isdigit() and \
+            if m and "." in first["v"] and (labelled or not row[k + len(m[1]) + 1].ch[:1].isdigit()) and \
                     vbox(row[k + len(m[1]) + 1]).x0 - vbox(row[k + len(m[1])]).x1 >= WORD_ROOM * size:
-                continue                                                # "2. Find": the name of a problem, with room after it
+                continue                                                # "2. Find", or "2. 9.5 - 4 =" when this one has a label too
+            if m and labelled and NAMED.fullmatch(_left_of_mark(page, h, size)):
+                continue
             if m and abs(int(m[1]) - whole) == 1 and (beside or abs(vbox(h).x0 - x0) <= 0.5 * size
                                                       or abs(vbox(row[k + len(m[1]) - 1]).x1 - point) <= 0.5 * size):
                 return True
@@ -677,6 +685,7 @@ def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bo
 
 A_TAB = 3.5           # the name of a problem stands at most this far before the dash after it, em
 SPACED_SLASH = 0.55   # the two numbers of "24 / 3" stand further apart than this, those of "24/3" closer, em
+NAMED = re.compile(r"\(?(\d{1,3}|[A-Za-z])[.)]")      # a printed label: "1)", "(a)", "12."
 COUNT_FAR = 16.0      # the next problem of a list starts at most this far away up or down (room to work in between), em
 SAME_ROW = 0.8        # sums side by side stand at most this much higher or lower than each other, em
 

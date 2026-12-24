@@ -166,3 +166,25 @@ def test_a_label_with_room_after_it_does_not_count_a_decimal_on():
 @pytest.mark.parametrize("words", ["r = 2 mL/h", "r = 50 mL/s", "E = 5 V/m", "E = 5 N/C", "R = 4 V/A"])
 def test_more_unit_rates_are_never_sure(words):
     assert ok(t(words)) == [], said(t(words))
+
+
+@pytest.mark.parametrize("sums, heard", [
+    (("1) 9 - 4 + 2 =", "2) 8 - 3 + 5 ="), ["nine minus four plus two equals", "eight minus three plus five equals"]),
+    (("1) 3.5 + 2.4 =", "2) 4.2 + 1.3 ="), ["three point five plus two point four equals", "four point two plus one point three equals"]),
+    (("a. 3.5 + 2.4 =", "b. 4.2 + 1.3 ="), ["three point five plus two point four equals", "four point two plus one point three equals"])])
+def test_sums_with_their_own_labels_never_number_each_other(sums, heard):
+    """Reviewer round 5: 9 and 8, or 3.5 and 4.2, count on by chance; the printed labels already number the problems."""
+    for step in (15, 18, 24, 30, 72, 120):
+        assert ok(t(sums[0]) + t(sums[1], 72, 640 - step)) == heard, step
+        assert ok(answer_line(sums[0]) + answer_line(sums[1], y=640 - step)) == [h + " blank" for h in heard], step
+    assert ok(t(sums[0]) + t(sums[1], 300)) == heard
+
+
+def test_a_number_inside_the_sum_beside_it_numbers_nothing():
+    assert ok(t("1) 7.7 + 5.9 =") + t("2) 9.7 - 8.6 =", 300)) == ["seven point seven plus five point nine equals", "nine point seven minus eight point six equals"]
+    assert ok(t("1.8 + 11 =") + t("2.9 - 4 =", 150)) == []
+
+
+def test_the_label_of_the_next_sum_does_not_count_a_labelled_sum_on():
+    assert ok(t("1. 3.5 + 2.4 =") + t("4. 7.2 + 1.3 =", 300)) == ["three point five plus two point four equals", "seven point two plus one point three equals"]
+    assert ok(t("1.8 + 11 =") + t("2. 9 - 4 =", 300)) == ["nine minus four equals"]

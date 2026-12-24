@@ -176,3 +176,13 @@ def test_pictures_under_a_row_of_labels_stay_with_their_own_label(name, room, tm
     pdf = make_pdf(page, FONTS)
     out, _ = fix(pdf, engine.read(pdf, "t"), added=added)
     assert [w for w in order(out, "picture 1") if w.strip()] == want
+
+
+@pytest.mark.parametrize("label, x, words, wide", [
+    ("Step 1:", 140, "Draw a square.", 50), ("Example 1", 160, "Find the area of the square.", 70), ("1.", 108, "What fraction is shaded?", 30),
+    ("(A)", 108, "A square", 20)])
+def test_a_small_drawing_under_the_label_still_waits_for_the_words(label, x, words, wide, tmp_path):
+    """Reviewer round 5: a drawing narrower than the label and its gap was read before the words of the question."""
+    pdf = make_pdf(at(72, 700, label) + at(x, 700, words) + at(72, 600, "Name the next number.") + b"72 640 %d 40 re S\n" % wide, FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [71, 639, 73 + wide, 681], "words": "a shape"}])
+    assert order(out, "a shape") == [label, words, "a shape", "Name the next number."]
