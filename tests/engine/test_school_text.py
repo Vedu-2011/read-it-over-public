@@ -10,7 +10,7 @@ from .test_phones_and_ranges import LAYOUTS, readings, sure
 
 NOT_MATH = [
     # flyer
-    "Thursday, 12/17/2026, 6 - 8 PM", "Tickets $5 - $10 at the door", "Winter Break 12/21 - 1/1", "Open to grades K - 5",
+    "Thursday, 12/17/2026, 6 - 8 PM", "Tickets $5 - $10 at the door", "5 - $10", "Winter Break 12/21 - 1/1", "Open to grades K - 5",
     "Questions? Call 555-1234 x12", "Ages (3 - 5)", "(6 - 8)", "1/2 day Friday", "3/4 cup flour", "1/4 mile run",
     "3 kids + 1 adult", "2 adults + 2 kids", "Family (2 + 2) $20",
     # letterhead
@@ -33,7 +33,8 @@ def test_school_text_is_never_sure_math(line):
 REAL = [("1/4 - 1/8", "one fourth minus one eighth"), ("12 - 7", "twelve minus seven"), ("x = 4", "x equals four"),
         ("V = Bh", "v equals b h"), ("9 - 5M", "nine minus five m"), ("3/4 = 75%", "three fourths equals seventy five percent"),
         ("Total: $5 + $3 + $2 = $10", "five dollars plus three dollars plus two dollars equals ten dollars"),
-        ("1. 12 - 15", "twelve minus fifteen"), ("a. 6 - 8", "six minus eight"), ("Find 21 - 14", "twenty one minus fourteen")]
+        ("1. 12 - 15", "twelve minus fifteen"), ("a. 6 - 8", "six minus eight"), ("Find 21 - 14", "twenty one minus fourteen"),
+        ("$10 - 5", "ten dollars minus five"), ("3 - 8", "three minus eight")]
 
 
 @pytest.mark.parametrize("line,speech", REAL)

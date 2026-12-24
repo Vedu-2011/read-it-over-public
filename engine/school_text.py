@@ -69,8 +69,8 @@ def _dash(kids: list, k: int) -> list[str]:
         a = left[-2]
     va, vb = _value(a), _value(b)
     up = va is not None and vb is not None and va <= vb
-    if up and len(left) > 1 and _op(left[-2], {"$"}):
-        return ["two amounts of money with a dash, like $5 - $10: a price range, not a subtraction"]
+    if up and (len(left) > 1 and _op(left[-2], {"$"}) or _op(right[0], {"$"}) and _num(a)):
+        return ["two amounts of money with a dash, like $5 - $10 or 5 - $10: a price range, not a subtraction"]
     after = right[1:] if right[0] is b else right[2:]
     if up and (_op(left[-1], {"%", "\u00b0"}) or after and _op(after[0], {"%", "\u00b0"})):
         return ["a dash between two numbers that go up, with a percent or degree sign: a range like 90 - 100%"]
@@ -225,15 +225,29 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
             return []
     values = [_value(n) for n in core[::2]]
     plain = len(core) == 3 and None not in values
-    if plain and values[0] < values[1] and not _told(before):
+    worded = _near_word(before) and not _told(before)
+    if plain and values[0] < values[1] and worded:
         return ["two numbers with a dash that go up, with nothing setting a problem: a range, like 45 - 52"]
-    if plain and not _told(before) and after and (after[0].kind == "word" and len(after[0].text) > 1 or
+    if plain and not _told(before) and not (before and before[0].kind == "num") and after and (after[0].kind == "word" and len(after[0].text) > 1 or
                                                   len(after) > 2 and after[0].text == "," and after[1].kind == "num" and
                                                   after[2].text in TYPED):
         return ["two numbers with a dash and a word or another pair after them: a score or hours, like 21 - 14 Lions"]
-    if not _lead(before):
+    if plain and len(before) > 2 and before[0].text == "," and before[1].kind == "num" and before[2].text in TYPED:
+        return ["two numbers with a dash after another pair and a comma: a list of scores, like 25 - 20, 23 - 25"]
+    if _near_word(before) and not _lead(before):
         return ["numbers joined only by dashes, after words that set no problem: a range, a score or dates"]
     return []
+
+
+def _near_word(before: list) -> bool:
+    """A word is the nearest thing before the math (past a colon, a comma, a dot or a dash), not another sum on the
+    same line of a worksheet ("1. 5 + 3    2. 6 - 2")."""
+    for w in before[:3]:
+        if w.kind == "word":
+            return True
+        if w.text not in (":", ",", ".") and w.text not in TYPED:
+            return False
+    return False
 
 
 def _words(before: list) -> list:
