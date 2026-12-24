@@ -457,6 +457,8 @@ def percent_runs(pt: PageTokens) -> list[set[int]]:
             continue                                # "The tax is 25%" with "of 80" starting the next line
         if after and _range_word(pt, after[0]) and _ends_its_line(pt, after[0]):
             continue                                # "60% to" at the end of a line, "70%" on the next one
+        if _raised_beside(pt, j, k):
+            continue                                # "3." and a small raised "49%"
         if _dash_column(pt, j, k):
             continue                                # "90%   -   100%" in three columns of a table
         if len(run) == 2 and after and _of_something(pt, after[0]) or _range_above(pt, j):
@@ -516,6 +518,9 @@ def _of_something(pt: PageTokens, w: int) -> bool:
     of = pt.tokens[w]
     if of.text.lower() != "of":
         return False
+    if any(ln.visible and -0.1 * of.size <= ln.bbox[0] - of.box.x1 <= BLANK_NEAR * of.size and ln.bbox[2] - ln.bbox[0] >= of.size and
+           ln.bbox[1] < of.box.y1 and ln.bbox[3] > of.box.y0 - 0.5 * of.size for ln in pt.pm.page.lines):
+        return True                                 # "20% of ____ is 12": a drawn answer line or box
     after = [j for j in pt.right[w][:2] if pt.tokens[j].box.x0 - of.box.x1 <= 4 * of.size]
     if not after:
         return _goes_on_below(pt, of, letters=True)
@@ -557,14 +562,23 @@ def _sum_word(pt: PageTokens, k: int) -> bool:
     return prev is not None and (prev.type not in WORD_IDS or prev.text.lower() in PARTS)
 
 
+def _raised_beside(pt: PageTokens, j: int, sign: int) -> bool:
+    """A digit, a point or a money sign close before the percent at another height: cents set small and high."""
+    n = pt.tokens[j]
+    return any(q not in (j, sign) and (o.type in NUMBERS | {TYPE["money"]} or o.text in (".", ",")) and
+               abs(o.base - n.base) > 0.1 * n.size and min(o.box.y1, n.box.y1) > max(o.box.y0, n.box.y0) and
+               -0.3 * n.size <= n.box.x0 - o.box.x1 <= PERCENT_ALONE * max(o.size, n.size)
+               for q in pt._window(n.box.cy - 2 * n.size, n.box.cy + 2 * n.size) for o in (pt.tokens[q],))
+
+
 def _dash_column(pt: PageTokens, j: int, sign: int) -> bool:
-    """A percent that is one end of a range whose dash stands in a column of its own."""
+    """A percent that is one end of a range whose dash, or whose "to", stands in a column of its own."""
     t = pt.tokens[j]
     row = [q for q in pt._window(t.box.cy - 0.62 * t.size, t.box.cy + 0.62 * t.size) if q not in (j, sign)]
     before = sorted((q for q in row if pt.tokens[q].box.x1 <= t.box.x0), key=lambda q: -pt.tokens[q].box.x1)[:2]
     after = sorted((q for q in row if pt.tokens[q].box.x0 >= pt.tokens[sign].box.x1), key=lambda q: pt.tokens[q].box.x0)[:2]
     for near, edge in ((before, t.box.x0), (after, pt.tokens[sign].box.x1)):
-        if len(near) == 2 and pt.tokens[near[0]].type == TYPE["hyphen"] and pt.tokens[near[1]].type in NUMBERS | {TYPE["percent"]} and \
+        if len(near) == 2 and (pt.tokens[near[0]].type == TYPE["hyphen"] or pt.tokens[near[0]].text.lower() in COLUMN_WORDS) and pt.tokens[near[1]].type in NUMBERS | {TYPE["percent"]} and \
                 all(min(abs(pt.tokens[a].box.x0 - e), abs(e - pt.tokens[a].box.x1)) <= DASH_AWAY * t.size
                     for a, e in ((near[0], edge), (near[1], pt.tokens[near[0]].box.x0 if near is before else pt.tokens[near[0]].box.x1))):
             return True
@@ -573,7 +587,8 @@ def _dash_column(pt: PageTokens, j: int, sign: int) -> bool:
 
 LINE_START = 2.0     # with this much paper before it a mark starts its line, and with this much after it a word ends it (em)
 DASH_AWAY = 6.0      # the dash of a range in a table stands at most this far from its numbers (em)
-GOES_ON_WORDS = {"of", "to", "through", "plus", "minus", "times", "over", "divided", "hundred", "thousand", "million", "billion", "trillion"}
+BLANK_NEAR = 2.0     # a drawn blank after "of" starts at most this far away (em)
+GOES_ON_WORDS = {"of", "to", "through", "thru", "plus", "minus", "times", "over", "divided", "hundred", "thousand", "million", "billion", "trillion"}
 PARTS = {"half", "third", "thirds", "fourth", "fourths", "quarter", "quarters", "fifth", "fifths", "tenth", "tenths", "double", "twice", "triple"}
 QUOTES = set("\"'\u201c\u201d\u2018\u2019")
 
@@ -626,7 +641,8 @@ def _close_beside(other: Token, t: Token, size: float, right: bool = False) -> b
 
 PERCENT_ALONE = 1.0  # nothing but a word may stand this close before a lone percent, or a word or a stop after it (em)
 PERCENT_STOPS = {"comma", "period", "colon", "close", "question", "quote"}
-RANGE_WORDS = {"to", "and", "or", "from", "between", "through"}
+RANGE_WORDS = {"to", "and", "or", "from", "between", "through", "thru"}
+COLUMN_WORDS = {"to", "through", "thru"}
 LIST_WORDS = {"and", "or"}
 _PLAIN_NUMBER = re.compile(r"\d+(\.\d+)?")
 

@@ -1,7 +1,7 @@
 """Job fh7 050, reviewer round 1: problem numbers with a hyphen, and percents whose sentence goes on, were read as sure."""
 import pytest
 
-from .test_adversary_r6 import ok, said, t
+from .test_adversary_r6 import ok, said, t, width
 
 
 def rows(lines, dy=15):
@@ -61,3 +61,46 @@ def test_a_percent_in_a_sentence_still_reads(lines):
 
 def test_a_range_with_its_dash_in_a_column_of_its_own():
     assert ok(t("90%") + t("-", 136) + t("100%", 180)) == []
+
+
+# reviewer round 3
+
+@pytest.mark.parametrize("post", ["", "APR"])
+@pytest.mark.parametrize("big, small", [(12, 7.4), (12, 8), (14, 9), (18, 12)])
+def test_cents_set_small_and_high_before_a_percent_sign(big, small, post):
+    pre = "Rates from 3."
+    x = 72 + width(pre, big) + 0.6
+    page = t(pre, 72, 640, big) + t("49%", x, 640 + 0.718 * (big - small), small) + (t(post, x + width("49%", small) + 6, 640, big) if post else "")
+    assert ok(page) == []
+
+
+@pytest.mark.parametrize("word", ["to", "thru", "through", "-"])
+def test_a_grading_scale_with_its_range_word_in_a_column_of_its_own(word):
+    grades = [("A", "90", "100%"), ("B", "80", "89%"), ("C", "70", "79%")]
+    assert ok("".join(t(g, 72, 640 - 18 * k) + t(a, 110, 640 - 18 * k) + t(word, 140, 640 - 18 * k) + t(b, 185, 640 - 18 * k)
+                      for k, (g, a, b) in enumerate(grades))) == []
+
+
+@pytest.mark.parametrize("lines", [
+    ["1   - 8 + 11 =", "2   - 9 + 4 ="], ["A   - 8 + 11 =", "B   - 9 + 4 ="], ["101- 8 + 11 =", "102- 9 - 4 ="], ["101 - 8 + 11 =", "102 - 9 - 4 ="],
+    ["1 : 8 + 11 =", "2 : 9 - 4 ="], ["12:4 + 2 ="], ["1.  - 8 + 11 =", "2.  - 9 + 4 ="], ["1* 8 + 11 ="], ["1+ 8 + 11 ="]])
+def test_more_ways_to_number_a_sum_with_no_answer(lines):
+    assert ok(rows(lines, 24)) == [], said(rows(lines, 24))
+
+
+def test_a_dash_a_tab_after_the_number_of_the_problem():
+    assert ok(t("1") + t("- 8 + 11 =", 108)) == []
+
+
+@pytest.mark.parametrize("blank", ["95 638 m 160 638 l S\n", "0.8 g 95 636 40 14 re f 0 g\n"])
+def test_a_percent_of_a_drawn_blank_is_only_part_of_its_sentence(blank):
+    x = 72 + width("20% of", 12) + 5
+    assert ok(t("20% of") + blank.replace("95 ", f"{x:.0f} ", 1) + t("is 12", 180)) == []
+
+
+@pytest.mark.parametrize("words, heard", [
+    ("1.5 + 2.4 =", "one point five plus two point four equals"), ("3.25 - 2.75 =", "three point two five minus two point seven five equals"),
+    ("1) 9 - 4 + 2 =", "nine minus four plus two equals"), ("1. 12 - 5 + 3 =", "twelve minus five plus three equals"),
+    ("-8 + 11 =", "minus eight plus eleven equals"), ("100 - 8 =", "one hundred minus eight equals")])
+def test_plain_drills_still_read_after_round_3(words, heard):
+    assert ok(t(words)) == [heard], said(t(words))

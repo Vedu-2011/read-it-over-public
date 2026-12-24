@@ -1,6 +1,7 @@
 """Job fh7 050 step 3d (strict read, item 13): on a page without tags, a question number the file draws last is read
 before its question. Nothing that is drawn changes, and every page where the place is not plain keeps its order."""
 import io
+import re
 from pathlib import Path
 
 import pytest
@@ -87,7 +88,7 @@ def test_the_new_york_sample_reads_its_question_numbers_first(tmp_path):
 def test_a_blank_before_the_question_keeps_the_number_first(tmp_path):
     """Reviewer round 1: the blank opened the question's paragraph early, and the number went to the end of the page."""
     question = b"BT /F1 12 Tf 70 700 Td ( ) Tj /Span <</Lang (en)>> BDC (What is the next number?) Tj EMC ET\n"
-    assert read_as(boxed(42, 700, "15") + at(300, 760, "Name") + question + ANSWERS, tmp_path) == [
+    assert read_as(at(300, 760, "Name") + question + ANSWERS + boxed(42, 700, "15"), tmp_path) == [
         "Name", "15", "What is the next number?", "A square", "B circle"]
 
 
@@ -138,3 +139,23 @@ def test_a_drawing_waits_only_for_its_own_question(tmp_path):
     out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [59, 695, 71, 707], "words": "a box"}])
     said = order(out, "a box")
     assert said.index("a box") < said.index("What fraction of the shape below")
+
+
+@pytest.mark.parametrize("page", [
+    at(72, 700, "May") + b"".join(boxed(80 + 70 * k, 650, str(k + 1)) for k in range(3))
+    + b"".join(at(105 + 70 * k, 650, w) for k, w in enumerate(("Science", "Mathday", "Reading"))) + at(72, 600, "What day is Reading?"),
+    b"".join(boxed(80, 650 - 40 * k, str(k + 1)) for k in range(4)) + at(72, 480, "The first to reach four wins.") + at(105, 650, "Go back one space"),
+    at(72, 700, "1. Mia rolls two cubes.") + boxed(100, 650, "4") + boxed(160, 650, "6") + at(72, 610, "What is the sum?") + at(200, 650, "Roll again and write")])
+def test_boxed_numbers_drawn_before_the_words_beside_them_never_move(page, tmp_path):
+    """Reviewer round 3: calendars, game boards and number cubes. A question number that is out of place is drawn after its question."""
+    drawn = [w.decode() for w in re.findall(rb"\((.*?)\) Tj", page)]
+    assert " ".join(read_as(page, tmp_path)).split() == " ".join(drawn).split()
+
+
+@pytest.mark.parametrize("label, x", [("10.", 108), ("(A)", 108), ("Q12.", 116), ("Step 1:", 130), ("Example 1", 150)])
+def test_a_drawing_under_a_question_waits_for_the_words_after_its_number(label, x, tmp_path):
+    """Reviewer round 3: with a tab after a longer number, the drawing was read between the number and the question."""
+    pdf = make_pdf(at(72, 700, label) + at(x, 700, "What is the slope of the line?") + at(72, 600, "Name the next number.") +
+                   b"72 630 m 372 630 l S 72 630 m 72 680 l S\n", FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [68, 626, 376, 684], "words": "a line"}])
+    assert order(out, "a line") == [label, "What is the slope of the line?", "a line", "Name the next number."]

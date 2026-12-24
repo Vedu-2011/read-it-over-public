@@ -573,17 +573,17 @@ def number_then_dash(page: PageContent, items: list[dict], before: list, size: f
         return []
     asks = items[-1].get("v") == "=" and items[-1]["t"] == "op"
     if dash == 0:
-        word = before[0].text if before and before[0].kind == "word" else ""
+        named = _left_of(page, items[0], size)                # "1   - 8 + 11 =", "1.  - 8 + 11 =": a minus of a number is typed against it
         apart = _apart(page, items[0], items[1])
-        return ["a letter or a word stands before this dash, so it may name the problem"] if asks and word and apart > TIGHT * size else []
+        return ["something stands before this dash, so the dash may come after the name of the problem"] if asks and named and apart > TIGHT * size else []
     first = items[0]
-    if not (first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 2 or first["t"] == "id" and len(first["v"]) == 1):
+    if not (first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 3 or first["t"] == "id" and len(first["v"]) == 1):
         return []
     room_before, room_after = _apart(page, first, items[1]), _apart(page, items[1], items[2])
     if room_after - room_before > EQUAL_ROOM * size:
         return ["more room after the hyphen than before it: the number of a problem, like 1-  8 + 11"]
-    if not asks:
-        return []
+    if not asks or re.search(r"(^|[^A-Za-z\d.,])(\d{1,3}|[A-Za-z])[.)]$", _left_of(page, first, size)):
+        return []                                            # "1) 9 - 4 + 2 =": the problem has its number already
     word = before[1] if len(before) > 1 and before[0].text in (":", "#") else before[0] if before else None
     if word is not None and word.kind == "word" and word.text.lower() not in safe:
         return [f"{word.text!r} stands before a number and a hyphen, so the number may be its name"]
@@ -600,13 +600,31 @@ def open_sum(page: PageContent, items: list[dict], size: float) -> list[str]:
     if len(items) < 3 or items[-1]["t"] != "op" or items[-1]["v"] != "=":
         return []
     first = items[0]
+    if any(n["t"] == "op" and n["v"] == ":" for n in items) and any(n["t"] == "op" and n["v"] not in (":", "=") for n in items):
+        return ["a colon in a sum with no answer may end the number of the problem, or mean divided by"]      # "1 : 8 + 11 ="
+    if len(items) > 4 and first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 3 and items[1]["t"] == "op" \
+            and _apart(page, items[1], items[2]) - _apart(page, first, items[1]) > EQUAL_ROOM * size:
+        return ["more room after the first sign than before it, so it may belong to the number of the problem"]      # "1* 8 + 11 ="
     head = first["c"] if first["t"] == "row" else items
     if len(head) > 1 and head[0]["t"] == "num" and head[0]["v"].isdigit() and len(head[0]["v"]) <= 2 and head[1]["t"] == "id" \
             and len(items) > 3 and items[2]["t"] != "op" and _apart(page, items[1], items[2]) > TIGHT * size:
         return ["a number and a letter, then room, before a sum with no answer may be the name of the problem"]
-    if first["t"] == "num" and re.fullmatch(r"\d{1,2}\.\d+", first["v"]) and _counts_on(page, first, size):
+    if first["t"] == "num" and re.fullmatch(r"\d{1,2}\.\d+", first["v"]) and _counts_on(page, first, size, {i for n in items for i in glyph_ids(n)}):
         return ["the sums beside, above or below start with the next number and a point, so these may number the problems"]
     return []
+
+
+def _left_of(page: PageContent, node: dict, size: float) -> str:
+    """The marks on the line left of this one, up to a tab away: "1.", "101", "= 7"."""
+    from .rules import vbox
+    g = page.glyphs[glyph_ids(node)[0]]
+    row = [h for h in page.marks_near(g.origin[1] - 0.3 * size, g.origin[1] + 0.3 * size) if (h.ch or "").strip() and vbox(h).x1 <= vbox(g).x0]
+    text, edge = "", vbox(g).x0
+    for h in sorted(row, key=lambda h: -vbox(h).x1):
+        if edge - vbox(h).x1 > A_TAB * size or len(text) > 9:
+            break
+        text, edge = h.ch + text, vbox(h).x0
+    return text
 
 
 def _apart(page: PageContent, a: dict, b: dict) -> float:
@@ -615,8 +633,8 @@ def _apart(page: PageContent, a: dict, b: dict) -> float:
     return min(vbox(page.glyphs[i]).x0 for i in gb) - max(vbox(page.glyphs[i]).x1 for i in ga) if ga and gb else 0.0
 
 
-def _counts_on(page: PageContent, first: dict, size: float) -> bool:
-    """Does a sum on the same line, or one starting at the same place above or below, start with the next whole number and a point?"""
+def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bool:
+    """Does another sum on the same line, or one starting at the same place above or below, start with the next whole number and a point?"""
     from .rules import vbox
     g = page.glyphs[glyph_ids(first)[0]]
     x0, whole = vbox(g).x0, int(first["v"].split(".")[0])
@@ -631,6 +649,8 @@ def _counts_on(page: PageContent, first: dict, size: float) -> bool:
         for k, h in enumerate(row):
             if k and vbox(h).x0 - vbox(row[k - 1]).x1 < WORD_ROOM * size:
                 continue                                                # not the start of a number
+            if h.i in own:
+                continue
             m = re.match(r"(\d{1,2})\.\d", "".join(x.ch[:1] for x in row[k:k + 4]))
             if m and abs(int(m[1]) - whole) == 1 and (beside or abs(vbox(h).x0 - x0) <= 0.5 * size
                                                       or abs(vbox(row[k + len(m[1]) - 1]).x1 - point) <= 0.5 * size):
@@ -638,6 +658,7 @@ def _counts_on(page: PageContent, first: dict, size: float) -> bool:
     return False
 
 
+A_TAB = 3.5           # the name of a problem stands at most this far before the dash after it, em
 SPACED_SLASH = 0.55   # the two numbers of "24 / 3" stand further apart than this, those of "24/3" closer, em
 COUNT_FAR = 6.0       # the next problem of a list starts at most this far away up or down, em
 

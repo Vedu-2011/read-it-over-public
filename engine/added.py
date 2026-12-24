@@ -510,11 +510,25 @@ def _text_before(page: PageContent, owners: dict, box) -> int | None:
     end = near
     row = sorted(line, key=lambda g: g.bbox[0])
     for g in row:
-        so_far = sum(1 for h in row if h.bbox[0] <= end.bbox[0] and end.bbox[0] - h.bbox[0] < 3 * near.size)
-        room = 3 if g.op == end.op or so_far <= 2 else 1.2             # after a choice letter there is more room; else it is the next column
+        room = 3 if g.op == end.op or _LABEL.fullmatch(_run_up_to(row, end)) else 1.2    # after "10." or "(A)" there is more room; else it is the next column
         if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < room * near.size:
             end = g
     return end.i
+
+
+_LABEL = re.compile(r"\(?([A-Za-z\u2022]|[A-Za-z]{0,9}\d{1,3}[a-z]?)[.):]*")      # "A", "10.", "(b)", "Q12.", "Step 1:", "Example 1"
+
+
+def _run_up_to(row: list, end) -> str:
+    """What the line says from its start, or from the last wide gap, up to one mark; row goes from left to right."""
+    text, last = "", None
+    for g in row:
+        if last is not None and g.bbox[0] - last.bbox[2] >= 3 * end.size:
+            text = ""
+        text, last = text + g.ch, g
+        if g is end:
+            break
+    return text
 
 
 NO_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)   # as in fix.py

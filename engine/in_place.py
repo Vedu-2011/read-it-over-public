@@ -2,7 +2,7 @@
 would be read after answer D. Such a number is read just before its question instead (fh7 job 050, strict read 13).
 
 Only the tags change place; nothing the page draws does. It is done only where the place is plain to see: a number of
-one to three digits drawn by itself in a small box of its own (a bare number may be a side, a tick or a cell of a table: two reviewer
+one to three digits drawn after its question, by itself in a small box of its own (a bare number may be a side, a tick or a cell of a table: two reviewer
 rounds found such numbers moved), with nothing to its left and no other number right above or under it, and one line
 of words close on its right that starts with a capital letter and a text block of its own. Everything else keeps the order of the file."""
 from __future__ import annotations
@@ -49,7 +49,7 @@ def numbers_before_questions(page: PageContent, owners: dict[int, int], drawn_in
         if not _in_its_box(page, marks, number):
             continue
         first = _question(marks, number)
-        if first is not None and first.i in drawn_in and first.i not in owners and starts[drawn_in[first.i]] == first.i \
+        if first is not None and first.i < number[0].i and first.i in drawn_in and first.i not in owners and starts[drawn_in[first.i]] == first.i \
                 and after.get(number[-1].i) != first.i:
             found.append((group, number, first))
     found = [f for f in found if not _in_a_stack(page, marks, f[1])]
