@@ -24,6 +24,11 @@ describe("the line over a page with spots I can't read", () => {
     expect(unreadLine([picture(0, 0, 9, 9)])).toBe("I can’t read 1 spot on this page. It is a picture, not typed.");
     expect(unreadLine([A, picture(0, 0, 9, 9)])).toBe("I can’t read 2 spots on this page. They are drawn or pictures, not typed.");
   });
+  it("counts the pages of a long file instead of naming them all", () => {
+    const long = Array.from({ length: 230 }, (_, i) => ({ page: i + 1, spots: 10 }));
+    expect(unreadNote(long)).toBe("230 pages have 2,300 spots I can’t read. Until you add them, they have no words in the fixed PDF or the web copy.");
+    expect(statement(5, 0, 230, 230, undefined, 2300)).toContain("I can’t read 2,300 more spots.");
+  });
   it("says it once for a whole file", () => {
     expect(unreadNote([{ page: 3, spots: 1 }])).toBe("Page 3 has 1 spot I can’t read. Until you add it, it has no words in the fixed PDF or the web copy.");
     expect(unreadNote([{ page: 1, spots: 4 }, { page: 2, spots: 1 }])).toBe("Pages 1 and 2 have 5 spots I can’t read. Until you add them, they have no words in the fixed PDF or the web copy.");

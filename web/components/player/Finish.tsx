@@ -55,7 +55,7 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
     return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
   const done = `is in words ${where}`; // not "now": the page may be playing what the file says today
-  const more = `I can’t read ${unread} more ${unread === 1 ? "spot" : "spots"}.`;
+  const more = `I can’t read ${unread.toLocaleString("en-US")} more ${unread === 1 ? "spot" : "spots"}.`;
   if (unread > 0) return `The ${found === 1 ? "one piece" : `${found} pieces`} of math I could read ${found === 1 ? done : done.replace("is", "are")}. ${more}`;
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
   if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;

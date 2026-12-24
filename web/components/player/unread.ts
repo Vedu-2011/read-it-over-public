@@ -10,7 +10,10 @@ export type Unread = PageFacts["unread"][number];
 /** Room around a spot, so the box takes in all of it (PDF points). */
 const PAD_PT = 3;
 
-const spots = (n: number) => `${n} ${n === 1 ? "spot" : "spots"}`;
+/** A list of more pages than this is no help: the map and the line over each page show which. */
+const NAMED = 8;
+
+const spots = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "spot" : "spots"}`;
 
 /** What they are instead of typed letters. */
 function made(all: Unread[]): string {
@@ -27,7 +30,8 @@ export const unreadLine = (all: Unread[]) => `I can’t read ${spots(all.length)
 export function unreadNote(pages: { page: number; spots: number }[]): string {
   const n = pages.reduce((sum, p) => sum + p.spots, 0);
   const [it, has] = n === 1 ? ["it", "it has"] : ["them", "they have"];
-  return `${pageList(pages.map((p) => p.page))} ${pages.length === 1 ? "has" : "have"} ${spots(n)} I can’t read. Until you add ${it}, ${has} no words in the fixed PDF or the web copy.`;
+  const where = pages.length > NAMED ? `${pages.length} pages` : pageList(pages.map((p) => p.page));
+  return `${where} ${pages.length === 1 ? "has" : "have"} ${spots(n)} I can’t read. Until you add ${it}, ${has} no words in the fixed PDF or the web copy.`;
 }
 
 /** The spots nobody has put into words yet. */
