@@ -209,6 +209,7 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
     except Exception:                  # a broken font file says nothing: with no text map either, nothing vouches for it
         return frozenset() if mapped else frozenset(chars)
     by_char = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))]
+    windows = [m for key, m in maps.items() if key in ((3, 1), (3, 10))]
     out = set()
     for code, ch in chars.items():
         if len(ch) != 1:
@@ -222,7 +223,8 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
             except UnicodeEncodeError:
                 at = -1
             mac = _drawing(maps[1, 0], at) if at >= 0 and (at < 127 or not by_char) else 0
-            if not _mac_left_empty(tables, mac, found, symbolic):
+            unicode = {_drawing(m, ord(ch)) for m in windows} - {0}
+            if not _mac_left_empty(tables, mac, found, unicode, symbolic):
                 found.add(mac)
         found.discard(0)
         name = GLYPH_NAMES.get(names.get(min(found), "")) if found else None
@@ -236,11 +238,13 @@ def other_drawing(font_obj, chars: dict[int, str], symbolic: bool, mapped: bool,
     return frozenset(out)
 
 
-def _mac_left_empty(tables: dict[bytes, bytes], mac: int, found: set[int], symbolic: bool) -> bool:
+def _mac_left_empty(tables: dict[bytes, bytes], mac: int, found: set[int], unicode: set[int], symbolic: bool) -> bool:
     """Word keeps the Macintosh table of a font it cuts down, but empties the drawings it leads to (Cambria Math's "(" and
-    "=" lead to nothing there). A plain-text font with a Unicode table is drawn through that table (PDF 9.6.6.4; PDFium
-    and Apple's PDFKit both do), so an empty Macintosh drawing beside one drawing that paints is not a second drawing."""
-    if symbolic or not mac or len(found - {0}) != 1 or mac in found:
+    "=" lead to nothing there). A plain-text font with a Windows Unicode table is drawn through that table (PDF 9.6.6.4;
+    PDFium and Apple's PDFKit both do), so an empty Macintosh drawing beside the one painted drawing that table gives is
+    not a second drawing. unicode: the drawings the (3,1) or (3,10) table gives. Without such a table (only a (3,0)
+    symbol table, say) the viewer draws through the Macintosh table, so its empty drawing is what shows."""
+    if symbolic or not mac or len(unicode) != 1 or found - {0} != unicode or mac in found:
         return False
     return _paints(tables, mac) is False and _paints(tables, next(iter(found - {0}))) is True
 

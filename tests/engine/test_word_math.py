@@ -68,6 +68,12 @@ def test_an_empty_unicode_drawing_is_not_read():
     assert read(WORDS, data) == []
 
 
+@pytest.mark.parametrize("unicode_table", [(3, 0), (0, 3)])
+def test_without_a_windows_unicode_table_the_empty_mac_drawing_is_what_shows(unicode_table):
+    data = outlined({(1, 0): MAC, unicode_table: UNI}, set(UNI.values()))
+    assert read(WORDS, data) == []
+
+
 def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
     data = outlined({(1, 0): MAC, (3, 1): UNI}, set(UNI.values()))
     assert read(WORDS, data, flags=4) == []
