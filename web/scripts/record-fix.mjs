@@ -43,7 +43,6 @@ async function press(id) {
 
 await page.goto(url, { waitUntil: "load" });
 await until(3); await press("sample");
-await until(5.5); await press("play");
 await until(13); await press("mode-today-side");
 await until(19); await press("mode-fixed-side");
 await until(23.5); await press("again");
@@ -52,10 +51,10 @@ await page.getByTestId("file-input").setInputFiles(file); at("whole test opened"
 await page.waitForFunction(() => /^Read \d+ of/.test(document.querySelector('[data-testid="page-counter"]')?.textContent || ""), null, { timeout: 60_000 });
 at("all pages read");
 await until(35); // the first page with math has come up by itself
-const mark = page.getByTestId("map").getByRole("button", { name: /needs you/ }).first(); // the map: straight to the page that needs a person
+const mark = page.getByTestId("map").getByRole("button", { name: /can't tell/ }).first(); // the map: straight to the page that needs a person
 const spot = await mark.boundingBox();
 await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2, { steps: 25 });
-await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); at("map mark that needs you");
+await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); at("map mark I can't tell");
 await until(38.5); await press("jump-needs");
 await until(41.5); await press("type-answer");
 await page.keyboard.type(words, { delay: 45 });

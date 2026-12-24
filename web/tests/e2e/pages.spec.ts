@@ -123,6 +123,9 @@ test("keyboard only on a longer file: jump to what I can't tell, type the words,
   for (let i = 0; i < left; i++) expect(bytes.includes(Buffer.from(`zebra words ${i + 1}`))).toBe(true);
 });
 
+/** Where a page lands when the page glides down to it (Player.tsx LAND_MARGIN_PX). */
+const LANDED_PX = 20;
+
 /** How far a page's label sits from the top of the screen. */
 const labelTop = (page: Page, n: number) => page.locator(`#pl-page-${n}`).evaluate((el) => el.getBoundingClientRect().top);
 
@@ -134,7 +137,8 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     await page.goto("/fix/");
     await drop(page, "cover.pdf");
     await expect(page.getByTestId("page-counter")).toContainText("Read 5 of 5 pages", { timeout: 90_000 });
-    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - 120), { timeout: 5_000 }).toBeLessThan(6);
+    // gliding down, the header slides away and the page lands near the top, the end of the page before it out of view
+    await expect.poll(async () => Math.abs((await labelTop(page, 4)) - LANDED_PX), { timeout: 5_000 }).toBeLessThan(6);
     await expect(page.getByTestId("result-status")).toContainText("The first is on page 4.");
     await expect(page.getByTestId("headline")).toBeFocused(); // the eye moved, the keyboard did not
     await expect(page.locator('.pl-leaf[data-state="picture"]')).toHaveCount(1); // still there, still listed
@@ -144,6 +148,8 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     await expect.poll(async () => (await spoken(page)).length, { timeout: 15_000 }).toBeGreaterThan(0);
     const first = (await spoken(page))[0];
     expect(first).not.toMatch(/Practice Test|Directions|picture/);
+    // the lines above the page change when it plays: nobody scrolled, so the header stays off the words being read
+    if (width < 1024) await expect(page.locator("html")).toHaveAttribute("data-head", "away");
 
     // back up to the cover: it reads the cover when that is what I am looking at
     await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
@@ -155,6 +161,17 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     await expect.poll(async () => (await spoken(page))[heard], { timeout: 15_000 }).toContain("Practice Test");
   });
 }
+
+test("Home during the glide to the first math goes to the top and stays there", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await drop(page, "cover.pdf");
+  await page.waitForFunction(() => window.scrollY > 40, undefined, { polling: "raf", timeout: 90_000 }); // gliding
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(1500); // longer than the glide
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(5);
+});
 
 test("the page map: one mark per page, one Tab stop, arrows move, a press takes me there", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -181,7 +198,7 @@ test("the page map: one mark per page, one Tab stop, arrows move, a press takes 
   await expect.poll(async () => Math.abs((await labelTop(page, 1)) - 120)).toBeLessThan(60); // the top of the file
   await expect(marks.nth(0)).toHaveAttribute("aria-current", "true");
   await marks.nth(2).click();
-  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
+  await expect.poll(async () => Math.abs((await labelTop(page, 3)) - LANDED_PX)).toBeLessThan(6);
 });
 
 test("the page map on a phone: Pages opens it by the thumb, a tap goes there and closes it", async ({ browser }) => {
@@ -205,7 +222,7 @@ test("the page map on a phone: Pages opens it by the thumb, a tap goes there and
   await expect(map).toHaveCount(0);
   await expect(open).toBeFocused();
   await open.tap();
-  await map.getByRole("button", { name: "Page 3, a picture" }).tap();
+  await map.getByRole("button", { name: "Page 3, a picture, check by hand" }).tap();
   await expect(map).toHaveCount(0);
   await expect.poll(async () => Math.abs((await labelTop(page, 3)) - 120)).toBeLessThan(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
@@ -249,9 +266,13 @@ test("a thumb does all of it at 390: land on the math, answer, both sentences, t
   expect(await small()).toEqual([]);
 
   await page.getByTestId("open-map").tap();
-  await page.getByTestId("map-dock").getByRole("button", { name: /needs you/ }).first().tap();
-  await page.getByTestId("jump-needs").tap();
+  await page.getByTestId("map-dock").getByRole("button", { name: /can't tell/ }).first().tap();
+  // landed on the math, the top of the page is out of sight: what I found, and the way to the open ones, sit over the play button
+  await expect(page.getByTestId("dock-found")).toHaveText("10 found. Answer the 2 I can't tell");
+  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 8 read out loud, 2 can't tell/); // the same numbers as the finish
+  await page.getByTestId("dock-needs").tap();
   const need = page.getByTestId("need").first();
+  await expect(need).toBeInViewport();
   await need.getByTestId("type-answer").tap();
   await need.getByTestId("type-answer").fill("three out of four");
   expect(await small()).toEqual([]);
@@ -406,19 +427,23 @@ test("changing my mind while it speaks: the page never keeps the old words, and 
   expect(size.tall).toBeGreaterThan(3 * 1.2 * marksPt);
   expect(size.real).toBeGreaterThanOrEqual(Math.floor(size.shown));
 
-  // one main button on the card, and Enter in an empty box never takes my guess by accident
-  await expect(need.locator(".pl-btn")).toHaveCount(1);
+  // no main button until I type (a guess is never the loud choice), and Enter in an empty box never takes my guess by accident
+  await expect(need.locator(".pl-btn")).toHaveCount(0);
   await expect(need.getByTestId("use-guess")).toBeVisible();
   await need.getByTestId("type-answer").press("Enter");
   await expect(need).toContainText("Can't tell");
 
   await need.getByTestId("type-answer").fill("zebra words that take a good long while to say out loud so I can press change");
+  await expect(need.locator(".pl-btn")).toHaveCount(1); // now my words are the one main button
+  await expect(need.getByTestId("done-typed")).toHaveClass(/(^| )pl-btn( |$)/);
   await need.getByTestId("done-typed").click();
   const same = page.locator(`[data-id="${id}"]`).first();
   await same.evaluate((el: HTMLElement) => el.click());
-  await expect(page.locator(".pl-bubble-words")).toContainText("zebra words");
+  // too long for one clear line on the paper, so they are in the caption, not over the print
+  await expect(page.getByTestId("caption")).toContainText("zebra words");
   await need.getByRole("button", { name: "Change" }).evaluate((el: HTMLElement) => el.click());
   await expect(page.locator(".pl-bubble")).toHaveCount(0);
+  await expect(page.getByTestId("caption").filter({ hasText: "zebra words" })).toHaveCount(0);
 });
 
 test("a page that hangs in one file does not take the next file down with it", async ({ page }) => {
@@ -447,6 +472,7 @@ test("a Can't tell nobody answered is never called fixed: on the page, out loud,
   const mark = page.getByTestId("math-unsure").first();
   await mark.click();
   await expect(page.locator(".pl-bubble-tag").first()).toHaveText("can't tell yet");
+  await expect(page.getByTestId("caption").locator(".pl-caption-tag")).toHaveText("Can't tell yet");
   await expect.poll(async () => (await spoken(page)).at(-1)).toMatch(/^I can't tell yet\. The file says: /);
   const save = async () => {
     const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
@@ -495,6 +521,7 @@ test("a file with its own reading tags: I never claim what it said, and the web 
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
   await written; // the finish must stay the same once the writer has reported
   await page.waitForTimeout(500);
+  await expect(page.locator("main")).toContainText("This PDF came with its own reading tags, so the math goes in a web copy, not in the PDF."); // said at Check, not only at the end
   await expect(page.getByTestId("note-tagged")).toBeVisible();
   await expect(page.getByTestId("pair")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
@@ -507,7 +534,7 @@ test("the PDF could not be written: the finish says so and leads with the web co
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("finish").getByRole("alert")).toContainText("I couldn't write the fixed PDF.", { timeout: 90_000 });
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
-  await expect(page.locator("#pl-finish-title")).not.toContainText("loud now");
+  await expect(page.locator("#pl-finish-title")).not.toContainText("in the fixed PDF");
   await expect(page.getByTestId("finish")).not.toContainText("It says now");
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
   expect(web.suggestedFilename()).toContain("web copy");

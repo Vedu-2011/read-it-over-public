@@ -8,9 +8,10 @@ link: Fix a worksheet
 main: 
 status: 
 status: 
-region: Drop a worksheet.
-heading 1: Drop a worksheet.
-button: Choose a PDF, or drop it anywhere
-button: or try New York's 2023 Grade 3 test page
+region: Fix the math in a worksheet PDF
+heading 1: Fix the math in a worksheet PDF
+button: Choose a PDF
+button: Try New York’s 2023 Grade 3 test page , plays out loud
+button: Hear both
 contentinfo: 
 link: What it can’t do yet

@@ -235,12 +235,29 @@ function toParts(line: Token[], keep: Set<string>): Part[] {
   return parts;
 }
 
+/** A question number ("16", "3.") that the file stores after the question and reads
+ *  before, so it would look like a change. It is left off both sides, so only the math moves. */
+const QUESTION_NUMBER = /^\(?\d{1,3}[.)]?$/;
+function dropEdgeNumbers(a: Token[], b: Token[]): [Token[], Token[]] {
+  const isNum = (t?: Token) => !!t && !t.math && QUESTION_NUMBER.test(t.text);
+  // only a number that moved: first on one side and last on the other ("… of 9" ending both sides stays)
+  const pairs: [Token | undefined, Token | undefined][] = [
+    [a[0], b[b.length - 1]],
+    [a[a.length - 1], b[0]],
+  ];
+  const both = new Set(pairs.flatMap(([x, y]) => (isNum(x) && x!.key === y?.key ? x!.key : [])));
+  // the voice may skip the line a number stands on, so only one side would have it: that is not a change either
+  if (isNum(a[0]) && !b.some((t) => t.key === a[0].key)) both.add(a[0].key);
+  const keep = (ts: Token[]) => ts.filter((t) => !both.has(t.key));
+  return [keep(a), keep(b)];
+}
+
 /** The line that shows the fix best: the one the teacher just answered, or else the one that reads most like a sentence.
  *  Both sides hold the same words of the page: `said` in the order the file stores them, `says` the way it reads now.
  *  A line with a "Can't tell" still open is never used, and neither is a page in `skip`: its file already says something
  *  else than its printed text (it has its own reading tags), so I can't show what it said. */
 export function pickExample(today: Line[], fixed: Line[], answered: string[] = [], skip: number[] = []): Example | null {
-  let best: { score: number; page: number; now: Token[]; own: Piece[]; keep: Set<string> } | null = null;
+  let best: { score: number; page: number; now: Token[]; own: Token[]; keep: Set<string> } | null = null;
   for (const line of fixed) {
     const ids = line.pieces.flatMap((p) => p.mathId ?? []);
     if (!ids.length || skip.includes(line.page) || line.pieces.some((p) => p.unsure)) continue;
@@ -250,15 +267,22 @@ export function pickExample(today: Line[], fixed: Line[], answered: string[] = [
     const own = today.filter((l) => l.page === line.page).flatMap((l) => l.pieces.filter((p) => here.has(pieceKey(p))));
     const changed = own.some((p) => p.mathId && line.pieces.some((q) => q.mathId === p.mathId && q.text !== p.text));
     if (!changed) continue;
-    const now = tokens(shown);
+    const [now, ownTokens] = dropEdgeNumbers(tokens(shown), tokens(own));
     const keep = nearMath(now);
     const plain = line.pieces.filter((p) => !p.mathId).flatMap((p) => p.text.match(/[a-z]{2,}/gi) ?? []).length;
     const typed = Math.max(...ids.map((id) => answered.indexOf(id)));
     const cut = now.some((t) => !keep.has(t.key));
     const score = (typed + 1) * 100 + Math.min(plain, FULL_SENTENCE) - (ids.length > 2 ? 2 : 0) - (cut ? 3 : 0);
-    if (!best || score > best.score) best = { score, page: line.page, now, own, keep };
+    if (!best || score > best.score) best = { score, page: line.page, now, own: ownTokens, keep };
   }
-  return best && { page: best.page, said: toParts(tokens(best.own), best.keep), says: toParts(best.now, best.keep) };
+  return best && { page: best.page, said: toParts(best.own, best.keep), says: toParts(best.now, best.keep) };
+}
+
+/** Where Play starts on a page: its first line with anything in the part of the page on show. A printer's code in the
+ *  cut-away margin is never the first thing heard. Nothing on show = the page's own first line. */
+export function firstInView(lines: Line[], first: number, shown: (r: Rect) => boolean): number {
+  const seen = lines.findIndex((l, i) => i >= first && l.page === lines[first].page && l.pieces.some((p) => shown(p.rect)));
+  return Math.max(first, seen);
 }
 
 /** Which piece of a line holds a character offset. */

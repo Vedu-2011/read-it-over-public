@@ -15,9 +15,13 @@ import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
 import { getLenis } from "@/components/Motion";
+import { takeSample } from "@/lib/handoff";
+import { TAGGED_SHORT } from "./copy";
 import { Hero } from "./Hero";
-import { PageView, type NowMark, type PageState } from "./PageView";
+import { PageView, contentBox, type NowMark, type PageState } from "./PageView";
+import { boxOf, inside } from "./pages";
 import { Controls } from "./Controls";
+import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
@@ -25,6 +29,7 @@ import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPage
 import { standing, type FullReport } from "./report";
 import {
   cueTarget,
+  firstInView,
   fixedWords,
   matchSpot,
   pickExample,
@@ -56,6 +61,8 @@ const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
+/** How far an opened page rises into its place. */
+const PAGE_RISE_PX = 28;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
@@ -97,12 +104,28 @@ function stateOf(p: PageRead | null | undefined): PageState {
   return p.facts.blank ? "blank" : "read";
 }
 
-function scrollToEl(el: HTMLElement, reduced: boolean, margin = SCROLL_MARGIN_PX) {
+/** Gliding down, the site header slides away: a page lands this close to the top, so the end of the page before it is
+ *  out of view (the gap between pages is wider than this). */
+const LAND_MARGIN_PX = 20;
+/** A move smaller than this is no move. */
+const STILL_PX = 8;
+
+function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
   const lenis = getLenis();
-  const top = window.scrollY + el.getBoundingClientRect().top - margin;
+  const at = window.scrollY + el.getBoundingClientRect().top;
+  const down = at - LAND_MARGIN_PX > window.scrollY;
+  const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
+  lenis?.resize(); // the page may have just changed its height, and a glide stops at the height Lenis knows
   if (lenis) lenis.scrollTo(top, { duration: 0.7 });
   else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
+
+/** The reader's three start-up steps (public/engine-worker.js), in plain words. */
+const BOOT_WORDS: Record<number, string> = {
+  1: "fetching its code, the slow part",
+  2: "setting up the PDF tools",
+  3: "loading the math reader",
+};
 
 /** Past this the page has been scrolled by someone, so I leave it where they put it. */
 const SCROLLED_PX = 40;
@@ -130,7 +153,53 @@ function measureText(s: string): number {
   return measureCtx ? measureCtx.measureText(s).width : s.length;
 }
 
+/** Where an element sits in the window once every move is over: the page may still be gliding in when the voice starts. */
+function restingTop(el: HTMLElement): number {
+  let top = -window.scrollY;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) top += e.offsetTop;
+  return top;
+}
+
+/** From the first line with math to the last one. */
+function mathLines(lines: Line[]): Line[] {
+  const math = lines.flatMap((l, i) => (l.pieces.some((p) => p.mathId) ? i : []));
+  return math.length ? lines.slice(math[0], math[math.length - 1] + 1) : lines;
+}
+
+/** The fixer and its file picker. The picker lives out here, in every state of the page: a file chosen while the sample
+ *  opens behind the file window still arrives. */
 export function Player() {
+  const input = useRef<HTMLInputElement>(null);
+  const takeRef = useRef<(file: File) => void>(() => {});
+  const choose = useCallback(() => input.current?.click(), []);
+  return (
+    <>
+      <Fixer takeRef={takeRef} onChoose={choose} />
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-testid="file-input"
+        onChange={(ev) => {
+          const f = ev.target.files?.[0];
+          if (f) takeRef.current(f);
+          ev.target.value = "";
+        }}
+      />
+    </>
+  );
+}
+
+interface FixerProps {
+  /** where the file picker leaves a chosen file */
+  takeRef: React.RefObject<(file: File) => void>;
+  onChoose: () => void;
+}
+
+function Fixer({ takeRef, onChoose }: FixerProps) {
   const e = useEngineDoc();
   const { doc, pages, engine } = e;
   const [style, setStyle] = useState<FractionStyle>("teacher");
@@ -183,7 +252,9 @@ export function Player() {
     () => typeof window !== "undefined" && prefersReducedMotion(),
   );
   const stopVoice = useRef<(() => void) | null>(null);
-  const flipFrom = useRef<DOMRect | null>(null);
+  const [heard, setHeard] = useState(false); // this file has been played: its math goes on wearing its words
+  const ended = useRef(false); // the voice came to the end by itself, nobody paused it
+  const playSoon = useRef(false); // the sample was asked for: it plays as soon as it is open
   const headline = useRef<HTMLHeadingElement>(null);
   const problemRef = useRef<HTMLDivElement>(null);
 
@@ -200,7 +271,8 @@ export function Player() {
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
     const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
-    return [lines("today"), lines("fixed")];
+    // the New York page is here for Question 16: its lines with math, not the page number and "GO ON" under them
+    return doc?.sample ? [mathLines(lines("today")), mathLines(lines("fixed"))] : [lines("today"), lines("fixed")];
   }, [doc, pages, ready, answers]);
   // the voice reads from here, so pages that are read while it plays join the end of the line
   const lines = useRef<{ today: Line[]; fixed: Line[]; done: boolean }>({
@@ -217,6 +289,7 @@ export function Player() {
   );
 
   const stop = useCallback(() => {
+    ended.current = false;
     stopVoice.current?.();
     stopVoice.current = null;
     setPlaying(false);
@@ -229,7 +302,9 @@ export function Player() {
     setPressed(null);
     setExplore(null);
     setTouched(true);
+    setHeard(true);
     setPlaying(true);
+    ended.current = false;
     setNoVoice(false); // said again if there is still no voice this time
     stopVoice.current = readFrom({ at: (i) => lines.current[m][i], done: () => lines.current.done }, spot, {
       onWord: (c) => setCursor({ ...c, mode: m }),
@@ -240,6 +315,7 @@ export function Player() {
       },
       onEnd: () => {
         stopVoice.current = null;
+        ended.current = true;
         setPlaying(false);
         setCursor(null);
       },
@@ -247,7 +323,10 @@ export function Player() {
   }, []);
 
   const onPlay = useCallback(() => {
-    if (playing) return stop();
+    if (playing) {
+      getLenis()?.reset(); // paused: a glide to the next word ends here too, or it pulls back someone who scrolls away
+      return stop();
+    }
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
@@ -255,7 +334,12 @@ export function Player() {
       // not the cover.
       const gliding = performance.now() < landing.current.until ? landing.current.page : 0;
       const at = Math.min(gliding || (moved.current ? 0 : firstMath) || pageInView(), ready);
-      return Math.max(0, lines.current[mode].findIndex((l) => l.page >= at));
+      const script = lines.current[mode];
+      const first = Math.max(0, script.findIndex((l) => l.page >= at));
+      const n = (script[first]?.page ?? 1) - 1;
+      const [info, page] = [doc?.infos[n], pages[n]];
+      const crop = info && page ? contentBox(info, doc!.texts[n].items, page.readings, page.facts.drawings) : null;
+      return info && crop ? firstInView(script, first, (r) => inside(boxOf(info, r), crop)) : first;
     };
     const spot =
       cursor && cursor.mode === mode
@@ -264,7 +348,7 @@ export function Player() {
           ? matchSpot(lines.current[cursor.mode], cursor, lines.current[mode])
           : { line: startAt(), piece: 0 };
     playFrom(mode, spot);
-  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath]);
+  }, [playing, stop, cursor, mode, playFrom, count, ready, firstMath, doc, pages]);
 
   // the demo: flip mid-play and carry on from the same place on the page
   const onMode = useCallback(
@@ -276,16 +360,15 @@ export function Player() {
           ? "Today: what the file says now."
           : "Fixed: the fixed reading.",
       );
-      if (!cursor) return;
-      const spot = matchSpot(
-        lines.current[cursor.mode],
-        cursor,
-        lines.current[m],
-      );
+      const start = { line: 0, piece: 0 };
+      // the New York page has read its question to the end: the other side of the switch reads it too
+      if (!cursor) return void (doc?.sample && ended.current && playFrom(m, start));
+      // on the New York page the switch compares the question itself: past its first line, it starts there again
+      const spot = doc?.sample && cursor.line > 0 ? start : matchSpot(lines.current[cursor.mode], cursor, lines.current[m]);
       if (playing) playFrom(m, spot);
       else setCursor(null);
     },
-    [mode, cursor, playing, playFrom],
+    [mode, cursor, playing, playFrom, doc],
   );
 
   // ---- the line the page camera follows: only while the voice plays ----
@@ -336,6 +419,8 @@ export function Player() {
   }, [cursor, pressed, all, byMode]);
 
   const caption = useMemo(() => {
+    // one piece pressed on the page: its words are here in full, for when the paper has no clear room for them
+    if (!cursor && pressed) return pressed.mode !== mode ? null : { before: "", word: pressed.words, after: "", unsure: pressed.unsure };
     if (!cursor) return null;
     const line = byMode[cursor.mode][cursor.line];
     const piece = line?.pieces[cursor.piece];
@@ -347,8 +432,9 @@ export function Player() {
       word: line.text.slice(a, b),
       after: line.text.slice(b),
       note: line.note,
+      unsure: piece.unsure,
     };
-  }, [cursor, byMode]);
+  }, [cursor, pressed, mode, byMode]);
 
   // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
   // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
@@ -357,8 +443,13 @@ export function Player() {
       following.current = false;
       landing.current.until = 0; // the glide to the first math ends here too
     };
-    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leave();
-    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leave(); // the scroll bar
+    // a wheel or a finger stops a glide by itself; the keys and the scroll bar do not
+    const leaveNow = () => {
+      leave();
+      getLenis()?.reset();
+    };
+    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leaveNow();
+    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leaveNow(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
     window.addEventListener("wheel", leave, { passive: true });
     window.addEventListener("touchmove", leave, { passive: true });
@@ -391,8 +482,22 @@ export function Player() {
       return;
     }
     if (!following.current) return;
+    // a footer in the margin I cut away ("GO ON", "Page 8"): there is nothing to see there, so the page stays with the math
+    const paper = el.closest<HTMLElement>(".pl-page[data-cropped]")?.getBoundingClientRect();
+    if (paper && (r.top >= paper.bottom || r.bottom <= paper.top)) return;
     const lenis = getLenis();
-    const target = window.scrollY + r.top - window.innerHeight * 0.38;
+    const lift = window.innerHeight * 0.38;
+    // near the top of its page: land the page at the top, so the end of the page before is out of sight
+    const leafEl = el.closest<HTMLElement>(".pl-leaf");
+    const leaf = leafEl?.getBoundingClientRect();
+    // a page that fits above the bar lands whole, and then stays put for every word on it
+    const whole = !!leaf && leaf.height <= window.innerHeight - dock - LAND_MARGIN_PX;
+    const atPage = leaf && (whole || r.top - leaf.top < lift) ? restingTop(leafEl!) : null;
+    // going up the header comes back, so the page keeps room under it
+    const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
+    if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
+    const target = window.scrollY + move;
+    lenis?.resize(); // the page may have just changed its height
     if (lenis) lenis.scrollTo(target, { duration: 0.7 });
     else
       window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
@@ -403,6 +508,7 @@ export function Player() {
   useEffect(() => () => void ticket.current++, []); // left /fix while the file was still coming off the disk: let it go
   const clean = useCallback(() => {
     ticket.current++;
+    playSoon.current = false;
     following.current = true;
     stop();
     setCursor(null);
@@ -413,14 +519,14 @@ export function Player() {
     setFixError(null);
     setFailedKey("");
     setTouched(false);
+    setHeard(false);
   }, [stop]);
 
   const startFile = useCallback(
-    async (file: File, from: DOMRect | null) => {
+    async (file: File) => {
       clean();
       e.newer();
       const mine = ticket.current;
-      flipFrom.current = from;
       setLive(`Opening ${file.name}.`);
       const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
       if (tooBig) return e.fail(tooBig);
@@ -438,15 +544,23 @@ export function Player() {
     [e, clean],
   );
 
-  const startSample = useCallback(
-    async (from: DOMRect | null) => {
-      clean();
-      flipFrom.current = from;
-      setLive("Opening the New York page.");
-      await e.openSample();
-    },
-    [e, clean],
-  );
+  useLayoutEffect(() => {
+    takeRef.current = (file) => void startFile(file);
+  }, [takeRef, startFile]);
+
+  const startSample = useCallback(async () => {
+    clean();
+    setMode("fixed");
+    playSoon.current = true;
+    setLive("Opening the New York page.");
+    await e.openSample();
+  }, [e, clean]);
+
+  // came from "Hear a fixed worksheet" on the home page
+  const openWanted = useStable(() => {
+    if (takeSample()) void startSample();
+  });
+  useEffect(() => openWanted(), [openWanted]);
 
   // the whole screen takes a drop, at any time
   useEffect(() => {
@@ -472,10 +586,7 @@ export function Player() {
       depth = 0;
       setDragging(false);
       const f = ev.dataTransfer?.files?.[0];
-      const tile = document.querySelector<HTMLElement>(
-        '[data-testid="choose"]',
-      );
-      if (f) void startFile(f, tile?.getBoundingClientRect() ?? null);
+      if (f) void startFile(f);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -489,7 +600,6 @@ export function Player() {
     };
   }, [e, startFile]);
 
-  // the dropped page flies from the tile to its place, then focus goes to the headline
   const docKey = doc?.id ?? 0;
   // The old file can still be used while the new one opens. Nothing done to it may reach the new one: math is numbered
   // page by page, so the first piece in both files has the same id.
@@ -505,6 +615,7 @@ export function Player() {
     setFixError(null);
     setFailedKey("");
     setTouched(false);
+    setHeard(false);
     if (docKey) setLive(""); // no file = the page just said why, so that stays
   }
   useLayoutEffect(() => {
@@ -516,27 +627,22 @@ export function Player() {
     window.scrollTo(0, 0);
     moved.current = false;
     landing.current = { page: 0, until: 0 };
-    const from = flipFrom.current;
-    flipFrom.current = null;
     const el = document.querySelector<HTMLElement>(".pl-page");
-    if (!from || !el || prefersReducedMotion()) return;
-    const to = el.getBoundingClientRect();
-    if (!to.width) return;
-    const g = setupGsap();
-    const tween = g.from(el, {
-      x: from.left - to.left,
-      y: from.top - to.top,
-      scale: from.width / to.width,
-      rotate: -3,
-      transformOrigin: "0 0",
-      duration: 0.8,
-      ease: EASE.rise,
-      clearProps: "transform",
-    });
+    if (!el || prefersReducedMotion()) return;
+    // the page comes up at its real place and size: never small, tilted or over the words beside it
+    const tween = setupGsap().from(el, { y: PAGE_RISE_PX, duration: 0.55, ease: EASE.out, clearProps: "transform" });
     return () => {
       tween.kill();
     };
   }, [docKey]);
+
+  // The sample was asked for, so it plays without a second press. Runs after the page above is in place and its lines are known.
+  useEffect(() => {
+    if (!playSoon.current || !doc?.sample || !fixedLines.length) return;
+    playSoon.current = false;
+    following.current = true;
+    playFrom("fixed", { line: 0, piece: 0 });
+  }, [doc, fixedLines, playFrom]);
 
   // A state test opens on its cover. Once every page is read, the first page with math comes into view by itself, unless
   // the person has already scrolled, pressed play or picked something on a page.
@@ -598,9 +704,9 @@ export function Player() {
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
   // a long file says this with its buttons and its map; one page has neither
-  const sub = many && !reading && all.length ? "" : working
+  const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
-      ? `Getting the reader ready: ${e.progress.label.toLowerCase()}.`
+      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}.`
       : "Getting the reader ready."
     : reading
       ? "You can press play now. I'll keep reading the rest."
@@ -680,8 +786,8 @@ export function Player() {
     if (!doc) return;
     const notes: Record<number, string> = {};
     pages.forEach((p, i) => {
-      if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} A person needs to check it.`;
-      else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} A person needs to check it.`;
+      if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} Check it by hand.`;
+      else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} Check it by hand.`;
     });
     const html = buildWebCopy(baseName(doc.name), doc.texts, all, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
@@ -737,8 +843,9 @@ export function Player() {
   }, [today]);
   const ownText = useCallback((id: string) => ownWords.get(id) ?? "", [ownWords]);
 
-  // while the page plays, every piece of math wears what it says in the current mode, so a still frame shows Today vs Fixed
-  const wearing = playing || !!cursor;
+  // once the page has played or the switch says Today, every piece of math wears what it says in the current mode, so the
+  // page still shows Today against Fixed after the voice stops
+  const wearing = (heard || mode === "today") && !explore;
   const tagWords = useCallback(
     (r: Reading) => {
       if (mode === "today") return ownText(r.id) || "nothing";
@@ -859,9 +966,10 @@ export function Player() {
   );
 
   const cueId = useMemo(
-    () => (!touched && doc ? cueTarget(doc.texts, all) : null),
-    [touched, doc, all],
+    () => (!touched && !wearing && doc ? cueTarget(doc.texts, all) : null),
+    [touched, wearing, doc, all],
   );
+  const dockAway = finishInView && !playing; // while the voice goes on, its pause button stays in reach
   const canPlay = today.length > 0 || fixedLines.length > 0;
 
   // ---- screens ----
@@ -909,7 +1017,7 @@ export function Player() {
               <button
                 type="button"
                 className="pl-btn pl-btn-big"
-                onClick={() => void startSample(null)}
+                onClick={() => void startSample()}
                 data-testid="problem-sample"
               >
                 Use the New York page
@@ -934,8 +1042,8 @@ export function Player() {
       <div className="pl-root" data-dragging={dragging || undefined}>
         {liveRegion}
         <Hero
-          onFile={(f, from) => void startFile(f, from)}
-          onSample={(from) => void startSample(from)}
+          onChoose={onChoose}
+          onSample={() => void startSample()}
           onIntent={e.warm}
           dragging={dragging}
         />
@@ -984,6 +1092,7 @@ export function Player() {
       <div className="pl-grid">
         <div className="pl-top">
           <aside className="pl-side">
+            <Steps at={finishInView ? 3 : 2} />
             <p className="pl-file">
               {doc.sample
                 ? "New York 2023, Grade 3 math test, page 8"
@@ -1002,31 +1111,19 @@ export function Player() {
                 {sub}
               </p>
             )}
+            {working && engine === "loading" && (
+              <div className="pl-boot" aria-hidden="true" data-testid="boot">
+                {[1, 2, 3].map((k) => (
+                  <span key={k} data-done={(e.progress?.step ?? 0) > k || undefined} data-now={(e.progress?.step ?? 1) === k || undefined} />
+                ))}
+              </div>
+            )}
             {many && (
               <div className="pl-counter" data-testid="page-counter">
                 <p>{reading ? (engine === "reading" && e.readingPage ? `Reading page ${e.readingPage} of ${count}` : `${count} pages to read`) : `Read ${count - stands.failed.length} of ${count} pages`}</p>
                 <div className="pl-bar" role="progressbar" aria-label="Pages read" aria-valuemin={0} aria-valuemax={count} aria-valuenow={ready}>
                   <span style={{ transform: `scaleX(${ready / count})` }} />
                 </div>
-              </div>
-            )}
-            {many && (firstMath > 1 || !reading) && (
-              <div className="pl-jumps">
-                {reading && firstMath > 1 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
-                    See the first math, on page {firstMath}
-                  </button>
-                )}
-                {!reading && left > 0 && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
-                    Answer the {left === 1 ? "one" : left} I can&apos;t tell
-                  </button>
-                )}
-                {!reading && (
-                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
-                    Go to the downloads
-                  </button>
-                )}
               </div>
             )}
             {e.check && (
@@ -1050,6 +1147,25 @@ export function Player() {
                 </p>
               )}
             </div>
+            {many && (firstMath > 1 || !reading) && (
+              <div className="pl-jumps">
+                {reading && firstMath > 1 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump(`pl-page-${firstMath}`)} onFocus={() => (onJump.current = true)} onBlur={(ev) => (onJump.current = !ev.relatedTarget)} data-testid="jump-math">
+                    See the first math, on page {firstMath}
+                  </button>
+                )}
+                {!reading && left > 0 && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-needs-title")} data-testid="jump-needs">
+                    Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                  </button>
+                )}
+                {!reading && (
+                  <button type="button" className="pl-btn-quiet" onClick={() => jump("pl-finish-title")} data-testid="jump-finish">
+                    Go to the downloads
+                  </button>
+                )}
+              </div>
+            )}
             {many && <PageMap key={docKey} marks={marks} onPick={toPage} testId="map" />}
           </aside>
 
@@ -1090,7 +1206,7 @@ export function Player() {
         </div>
       </div>
 
-      <div className="pl-dock" data-away={finishInView || undefined} inert={finishInView || undefined}>
+      <div className="pl-dock" data-away={dockAway || undefined} inert={dockAway || undefined}>
         <Controls
           playing={playing}
           ready={canPlay}
@@ -1099,6 +1215,16 @@ export function Player() {
           onMode={onMode}
           caption={caption}
           dock
+          found={many && !reading && all.length ? (
+            <>
+              {all.length} found.{" "}
+              {left > 0 && (
+                <button type="button" onClick={() => jump("pl-needs-title")} data-testid="dock-needs">
+                  Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                </button>
+              )}
+            </>
+          ) : null}
         />
         {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
       </div>

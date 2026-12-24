@@ -73,6 +73,8 @@ export interface Crop {
   /** how wide it is meant to be shown, in screen pixels */
   width: number;
   height: number;
+  /** where the marks that were read sit in the cut, in % of it. The card draws the frame, so it can change once answered. */
+  frame?: { left: number; top: number; width: number; height: number };
 }
 
 /** What to cut out, in dots of the drawn page. Worked out after the page has been turned, so "both sides" means left and right
@@ -136,7 +138,7 @@ function rowsAndColumns(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 // One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).
-// `aroundPt` also shows that much of the page on both sides, with a frame around the marks that were read. Someone who has
+// `aroundPt` also shows that much of the page on both sides, and says where the marks that were read are, for a frame. Someone who has
 // to say the math needs what is printed next to it, like the blank in "__?__ x 3/6 = 15 x 1/6".
 export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 0): Promise<Record<string, Crop>> {
   const crops: Record<string, Crop> = {};
@@ -177,13 +179,12 @@ export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 
       const cut = c.getContext("2d");
       if (!cut) continue;
       cut.drawImage(drawn, -x0, -y0);
-      if (aroundPt) {
-        cut.strokeStyle = "#ff5a1f";
-        cut.lineWidth = 0.8 * scale;
-        cut.strokeRect(frame[0] - x0, frame[1] - y0, frame[2], frame[3]);
-      }
       const show = SHOW_PX_PER_PT / scale;
       crops[r.id] = { src: c.toDataURL("image/png"), width: Math.round(c.width * show), height: Math.round(c.height * show) };
+      if (aroundPt) {
+        const [across, down] = [100 / c.width, 100 / c.height];
+        crops[r.id].frame = { left: (frame[0] - x0) * across, top: (frame[1] - y0) * down, width: frame[2] * across, height: frame[3] * down };
+      }
     }
     page.cleanup();
   }

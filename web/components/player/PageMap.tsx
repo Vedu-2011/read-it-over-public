@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PageRead } from "./reading";
 
-/** math = every piece on the page is read; needs = at least one is waiting for the teacher */
+/** math = every piece on the page is read; needs = I can't tell at least one; picture and failed = check by hand */
 export type MarkKind = "waiting" | "math" | "needs" | "picture" | "failed" | "none";
 export interface PageMark {
   page: number;
@@ -30,9 +30,9 @@ export function markLabel(m: PageMark): string {
   const say: Record<MarkKind, string> = {
     waiting: "not read yet",
     math: `${pieces(m.n)} read`,
-    needs: `${pieces(m.n)} ${m.n === 1 ? "needs" : "need"} you`,
-    picture: "a picture",
-    failed: "I could not read it",
+    needs: `can't tell ${pieces(m.n)}`,
+    picture: "a picture, check by hand",
+    failed: "I could not read it, check by hand",
     none: "no math",
   };
   return `Page ${m.page}, ${say[m.kind]}`;
@@ -75,9 +75,8 @@ function usePageInView(): number {
 
 const KEY: [MarkKind, string][] = [
   ["math", "Math read"],
-  ["needs", "Needs you"],
-  ["picture", "Picture"],
-  ["failed", "Couldn't read"],
+  ["needs", "Can't tell"],
+  ["picture", "Check by hand"],
   ["none", "No math"],
 ];
 
@@ -119,7 +118,7 @@ export function PageMap({ marks, onPick, testId, focusOnOpen }: PageMapProps) {
     if (to >= 1 && to <= last) go(to);
   };
 
-  const key = KEY.filter(([kind]) => marks.some((m) => m.kind === kind));
+  const key = KEY.filter(([kind]) => marks.some((m) => m.kind === kind || (kind === "picture" && m.kind === "failed")));
   return (
     <div className="pl-map" data-testid={testId}>
       <div ref={list} className="pl-map-marks" role="toolbar" aria-label="Pages in this file" onKeyDown={onKey} onBlur={(ev) => !ev.currentTarget.contains(ev.relatedTarget) && setAt(null)}>
@@ -175,7 +174,7 @@ export function PagesButton({ marks, onPick }: Pick<PageMapProps, "marks" | "onP
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
-  const needYou = marks.filter((m) => m.kind === "needs").length;
+  const unsure = marks.filter((m) => m.kind === "needs").length;
   return (
     <div ref={box} className="pl-map-dock" onBlur={(ev) => ev.relatedTarget && !ev.currentTarget.contains(ev.relatedTarget) && setOpen(false)}>
       {open && (
@@ -197,7 +196,7 @@ export function PagesButton({ marks, onPick }: Pick<PageMapProps, "marks" | "onP
         className="pl-map-open"
         aria-expanded={open}
         aria-controls={open ? "pl-map-panel" : undefined}
-        aria-label={needYou ? `Pages, ${needYou} ${needYou === 1 ? "needs" : "need"} you` : "Pages"}
+        aria-label={unsure ? `Pages, ${unsure} with math I can't tell` : "Pages"}
         onClick={() => setOpen((o) => !o)}
         data-testid="open-map"
       >

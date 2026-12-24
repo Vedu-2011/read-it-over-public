@@ -1,6 +1,8 @@
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
+import { silentVoice } from "../../lib/silent-voice";
 import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 /** Waits for the page's opening move and the glow-in to finish, so axe measures the resting layout. */
@@ -24,7 +26,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   await stubSpeech(page);
 
   await page.goto("/fix/");
-  await expect(page.getByRole("heading", { level: 1, name: "Drop a worksheet." })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: "Fix the math in a worksheet PDF" })).toHaveCount(1);
   await tabTo(page, "sample");
   const t0 = Date.now();
   await page.keyboard.press("Enter");
@@ -53,7 +55,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 can't tell.");
   // One line of this file both ways, above the downloads.
   await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
   await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
@@ -70,14 +72,11 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   for (const h of hosts) expect([origin, "cdn.jsdelivr.net"]).toContain(h);
 });
 
-test("play reads the page; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {
+test("the New York page plays at once; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {
   await stubSpeech(page);
   await page.goto("/fix/");
   await page.getByTestId("sample").click();
-  await expect(page.getByTestId("check")).toHaveText(LIVE_CHECK, { timeout: 90_000 });
-
-  await page.getByTestId("play").click();
-  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause");
+  await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause"); // nobody pressed play
   await expect.poll(async () => (await spoken(page)).join(" "), { timeout: 20_000 }).toContain("four fourths");
   await expect(page.locator(".pl-math[data-now]")).toHaveCount(1);
 
@@ -125,7 +124,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 read out loud, 1 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 read out loud, 1 can't tell.");
 
   // Enter on the glowing mark takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
@@ -138,7 +137,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 left for you.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 read out loud, 0 can't tell.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
@@ -197,3 +196,98 @@ for (const width of [375, 1440]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+/** Every box inside `inside` (or the window) that runs past its right or left side, as "class text" lines. */
+async function cutOff(page: Page, sel: string, within: string | null) {
+  return page.evaluate(
+    ({ sel, within }) => {
+      const vw = document.documentElement.clientWidth;
+      const out: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || getComputedStyle(el).visibility === "hidden") continue;
+        const box = within ? el.closest(within)?.getBoundingClientRect() : null;
+        const [left, right] = box ? [box.left, box.right] : [0, vw];
+        const tall = box && el.matches(".pl-bubble") && (r.top < box.top - 1 || r.bottom > box.bottom + 1); // the lit words: whole from top to bottom too
+        if (r.right > right + 1 || r.left < left - 1 || tall) out.push(`${el.className.split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+      }
+      return out;
+    },
+    { sel, within },
+  );
+}
+
+/** Every tag or bubble that lies over math on another row, as "words over words" lines. */
+async function onOtherMath(page: Page) {
+  return page.evaluate(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>("[data-box]")].map((el) => el.getBoundingClientRect());
+    return [...document.querySelectorAll<HTMLElement>(".pl-tag, .pl-bubble")].flatMap((el) => {
+      const t = el.getBoundingClientRect();
+      const middle = t.top + t.height / 2;
+      const hit = boxes.filter((b) => (b.bottom < middle || b.top > middle) && b.left < t.right - 1 && b.right > t.left + 1 && b.top < t.bottom - 3 && b.bottom > t.top + 3);
+      return hit.length ? [`"${el.textContent}" covers math on another row`] : [];
+    });
+  });
+}
+
+for (const [width, height] of [
+  [375, 812],
+  [1366, 768],
+  [1440, 810],
+  [1920, 1080],
+]) {
+  test(`at ${width}x${height} the headline fits the window and every tag stays on its paper and off the other rows`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(silentVoice, { pace: "calm" as const }); // slow enough that each lit bubble stays up to be measured
+    await page.goto("/fix/");
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length), { timeout: 10_000 }).toBe(0);
+    expect(await cutOff(page, ".pl-head, .pl-head *", null)).toEqual([]);
+
+    await page.getByTestId("sample").click();
+    await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
+    for (const mode of ["fixed", "today"]) {
+      // on a phone the dock with the switch steps aside once the finish is in view: back up to it, as a person would
+      if (mode === "today") await page.evaluate(() => window.scrollTo(0, 0));
+      if (mode === "today") await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click();
+      for (const math of await page.getByTestId("math").all()) {
+        await math.click();
+        // the words are always in the caption; on the paper too, when there is room beside the math
+        await expect(page.getByTestId(width < 1024 ? "caption-dock" : "caption")).toContainText(/\S/);
+        await page.waitForTimeout(350); // the lit bubble grows in
+        expect(await cutOff(page, ".pl-tag, .pl-bubble", ".pl-page")).toEqual([]);
+        expect(await onOtherMath(page)).toEqual([]);
+        expect(await page.locator(".pl-page").evaluate((el) => el.scrollTop), "the print never moves inside its frame").toBe(0);
+      }
+    }
+  });
+}
+
+test("math the zoom has moved out of view comes back, and stays, when the keyboard lands on it (375px)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(silentVoice, { pace: "calm" as const });
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/mixed.pdf"));
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await page.getByTestId("play-dock").focus();
+  await page.keyboard.press("Enter");
+
+  /** how far the math is outside the frame of its page, in px: the worst one, or the one with the keyboard on it */
+  const outside = (onlyFocused: boolean) =>
+    page.evaluate((focusedOnly) => {
+      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")].filter((m) => !focusedOnly || m === document.activeElement);
+      const far = marks.map((m) => {
+        const [b, f] = [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()];
+        return { m, px: Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom) };
+      });
+      const worst = far.sort((a, b) => b.px - a.px)[0];
+      if (!focusedOnly && worst.px > 60) worst.m.focus(); // the last key was Enter, so this counts as the keyboard's focus
+      return worst.px;
+    }, onlyFocused);
+  await expect.poll(() => outside(false), { message: "the zoom leaves some math out of view", timeout: 60_000, intervals: [100] }).toBeGreaterThan(60);
+  await page.waitForTimeout(1000); // the camera moves back
+  for (let k = 0; k < 30; k++) {
+    expect(await outside(true), "the math with the keyboard on it stays in view while the voice reads on").toBeLessThanOrEqual(4);
+    await page.waitForTimeout(100);
+  }
+  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // the voice reads on
+});

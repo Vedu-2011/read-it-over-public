@@ -1,6 +1,7 @@
 "use client";
 import { Fragment } from "react";
 import type { FractionStyle } from "@/lib/types";
+import { STAYS, TAGGED_FILE, taggedPages } from "./copy";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
 import type { Example, Part } from "./script";
@@ -28,11 +29,26 @@ export interface FinishProps {
 
 const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawing", picture: "a picture" };
 
-/** One plain sentence that says where the page stands. */
-export function statement(found: number, left: number, pages = 1): string {
-  if (found === 0) return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
-  if (left > 0) return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
-  return found === 1 ? "The one piece of math I found reads out loud now." : "Every piece of math I found reads out loud now."; // found, not "on this page"
+/** The pages a person still has to look at: pictures, pages I could not read, and drawings nobody has described. */
+export function pagesToCheck(s: Pick<Standing, "picture" | "failed" | "drawings">): number[] {
+  return [...new Set([...s.picture, ...s.failed, ...s.drawings.map((d) => d.page)])].sort((a, b) => a - b);
+}
+
+/** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at. */
+export function statement(found: number, left: number, pages = 1, check = 0, where = "in the fixed PDF"): string {
+  const people = `Check ${check === 1 ? "one page" : `${check} pages`} by hand.`;
+  if (found === 0) {
+    if (check > 0) return `I found no math I could read. ${people}`;
+    return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
+  }
+  if (left > 0) {
+    const math = left === 1 ? "one piece of math" : `${left} pieces of math`;
+    return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
+  }
+  const done = `reads out loud ${where}`; // not "now": the page may be playing what the file says today
+  const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
+  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("reads", "read")}. ${people}`;
+  return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -51,8 +67,25 @@ const them = (n: number) => (n === 1 ? "it" : "them");
 /** Where the drawings nobody has described are, in one line however many pages have them. */
 export function drawingNote(ds: Standing["drawings"]): string {
   const kinds = ds.flatMap((d) => d.kinds);
-  return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. A person needs to describe ${them(kinds.length)}.`;
+  return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. Check ${them(kinds.length)} by hand.`;
 }
+
+/** The big line in two sizes: what is done, then (smaller, on its own line) what still needs a person. */
+export function splitSay(say: string): [string, string] {
+  const at = say.indexOf(". ");
+  return at < 0 ? [say, ""] : [say.slice(0, at + 1), say.slice(at + 2)];
+}
+
+/** Why a PDF with its own reading tags gets the web copy only. */
+function taggedWords(s: Standing): string {
+  const web = s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`;
+  return `${TAGGED_FILE} ${web}`;
+}
+
+/** A piece of math this short ("2 2", "four fourths") never breaks across two lines; a longer one may, so it fits a phone. */
+const MARK_WHOLE_CHARS = 18;
+/** a "?" or "." right after the math stays on the math's line instead of standing alone on the next */
+const GLUED = /^[?.!,:;]/;
 
 function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: boolean }) {
   return (
@@ -61,8 +94,8 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
       <p>
         {parts.map((p, i) => (
           <Fragment key={i}>
-            {i > 0 && " "}
-            {p.math ? <mark>{p.text}</mark> : p.text}
+            {i > 0 && (GLUED.test(p.text) ? "\u00a0" : " ")}
+            {p.math ? <mark data-short={p.text.length <= MARK_WHOLE_CHARS || undefined}>{p.text}</mark> : p.text}
           </Fragment>
         ))}
       </p>
@@ -78,29 +111,52 @@ export function Finish(p: FinishProps) {
   const none = !p.reading && s.found === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
-  const say = p.reading ? "I'm still reading this file." : noPdf && s.found > 0 && s.left === 0 ? "Every piece of math I found reads out loud in the web copy." : statement(s.found, s.left, p.count);
+  const check = p.reading ? [] : pagesToCheck(s);
+  const say = p.reading ? "I'm still reading this file." : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
+  const [lead, rest] = splitSay(say);
+  // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
+  const showLeft = s.left > 0 || check.length === 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagged.includes(x.page) || s.notFixed.some((n) => n.page === x.page));
-  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.tagged.length > 0;
+  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagged.length) > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
         <div className="pl-band-top">
           <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
-            {say}
+            {lead}
+            {rest && (
+              <>
+                {" "}
+                <span className="pl-band-rest">{rest}</span>
+              </>
+            )}
           </h2>
-          <p className="pl-count" data-testid="count">
+          <p className="pl-count" data-testid="count" data-n={2 + Number(showLeft) + Number(check.length > 0)}>
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.found}</span> pieces found<span className="pl-sep">,</span>
             </span>{" "}
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.read}</span> read out loud<span className="pl-sep">,</span>
             </span>{" "}
-            <span className="pl-stat" data-left={s.left > 0 || undefined}>
-              <span className="pl-count-n tnum">{s.left}</span> left for you<span className="pl-sep">.</span>
-            </span>
+            {showLeft && (
+              <span className="pl-stat" data-left={s.left > 0 || undefined}>
+                <span className="pl-count-n tnum">{s.left}</span> can&apos;t tell<span className="pl-sep">{check.length ? "," : "."}</span>
+              </span>
+            )}
+            {showLeft && check.length > 0 && " "}
+            {check.length > 0 && (
+              <span className="pl-stat" data-left data-testid="count-check">
+                <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check by hand<span className="pl-sep">.</span>
+              </span>
+            )}
           </p>
         </div>
+        {s.allTagged && !p.reading && (
+          <p className="pl-band-note" data-testid="note-tagged">
+            {taggedWords(s)}
+          </p>
+        )}
         {x && (
           <div className="pl-pair" role="group" aria-label={`One line from page ${x.page}, before and after`} data-testid="pair">
             <Sentence label="The file said" parts={x.said} />
@@ -157,12 +213,6 @@ export function Finish(p: FinishProps) {
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">
-          {s.allTagged && (
-            <li data-testid="note-tagged">
-              This PDF came with its own reading tags, and I don&apos;t write over those yet. So I can&apos;t put the math into this PDF.{" "}
-              {s.left === 0 ? "The web copy has all of it." : `The web copy has the ${s.read} that ${s.read === 1 ? "reads" : "read"} out loud, and marks the ${s.left} I can't tell.`}
-            </li>
-          )}
           {someWebOnly && (
             <li data-testid="note-partly">
               {s.inPdf} of the {s.read} pieces are in the fixed PDF. The web copy has all {s.read}.
@@ -170,19 +220,17 @@ export function Finish(p: FinishProps) {
           )}
           {!s.allTagged && s.tagged.length > 0 && (
             <li data-testid="note-tagged">
-              {pageList(s.tagged)} came with {s.tagged.length === 1 ? "its" : "their"} own reading tags, and I don&apos;t write over those yet. The math there is in the web copy only.
+              {taggedPages(pageList(s.tagged), s.tagged.length === 1)}
             </li>
           )}
           {s.picture.length > 0 && (
             <li data-testid="note-picture">
-              {pageList(s.picture)} {s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read {them(s.picture.length)}. A person needs to check{" "}
-              {s.picture.length === 1 ? "that page" : "those pages"}.
+              {pageList(s.picture)} {s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read {them(s.picture.length)}. Check {them(s.picture.length)} by hand.
             </li>
           )}
           {s.failed.length > 0 && (
             <li data-testid="note-failed">
-              I could not read {pageList(s.failed).replace("Page", "page")}. Nothing on {s.failed.length === 1 ? "it" : "them"} was changed. A person needs to check{" "}
-              {s.failed.length === 1 ? "that page" : "those pages"}.
+              I could not read {pageList(s.failed).replace("Page", "page")}. Nothing on {s.failed.length === 1 ? "it" : "them"} was changed. Check {them(s.failed.length)} by hand.
             </li>
           )}
           {s.notFixed.map((n) => (
@@ -200,7 +248,7 @@ export function Finish(p: FinishProps) {
             Try another worksheet
           </button>
         )}
-        <p className="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
+        <p className="pl-privacy">{STAYS} The reader runs here, in your browser.</p>
       </div>
     </section>
   );

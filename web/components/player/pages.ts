@@ -21,6 +21,12 @@ export interface Box {
   height: number;
 }
 
+/** The middle of a box is within another one. */
+export function inside(b: Box, frame: Box): boolean {
+  const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+  return x >= frame.left && x <= frame.left + frame.width && y >= frame.top && y <= frame.top + frame.height;
+}
+
 /** A PDF box as percentages of the drawn page, so the overlay stays glued at every page width. */
 export function boxOf(info: PageInfo, r: Rect, padPt = 0): Box {
   const [a, b, c, d, e, f] = info.t;
@@ -228,7 +234,13 @@ export interface DrawingTag {
   /** hangs from the right edge of the drawing, so it never runs off the page */
   fromRight: boolean;
   /** where the tag could sit, best first: above the drawings, below them, beside them, a little higher, or inside the top edge */
-  spots: Box[];
+  spots: Spot[];
+}
+
+/** A place for a tag. `end` = the tag hangs from the spot's right edge: its words end there, so a tag left of a drawing
+ *  touches the drawing however short the words are. */
+export interface Spot extends Box {
+  end: boolean;
 }
 
 /** Drawings in one crowd (a picture made of parts, answer choices in a grid) share the first one's tag, so tags never pile
@@ -239,7 +251,7 @@ export function drawingTags(boxes: Box[], room: { width: number; height: number 
   const tags = boxes.map((b) => {
     const fromRight = b.left + room.width > view.left + view.width;
     const top = b.top - room.height < view.top ? b.top : b.top - room.height;
-    const at: Box = { left: fromRight ? b.left + b.width - room.width : b.left, top, ...room };
+    const at: Spot = { left: fromRight ? b.left + b.width - room.width : b.left, top, ...room, end: fromRight };
     const crowd = crowds.find((c) => c.covers.some((x) => over(at, x)));
     if (crowd) {
       crowd.tag.count++;
@@ -260,13 +272,13 @@ export function drawingTags(boxes: Box[], room: { width: number; height: number 
     const inside = { ...at, top: first.top };
     const inView = (s: Box) => s.left >= view.left && s.left + s.width <= view.left + view.width && s.top >= view.top && s.top + s.height <= view.top + view.height;
     const free = (s: Box) => inView(s) && !boxes.some((x) => over(s, x));
-    const farEdge = { ...at, left: right - room.width };
-    const around = [
+    const farEdge: Spot = { ...at, left: right - room.width, end: true };
+    const around: Spot[] = [
       at,
       { ...at, top: bottom },
       { ...farEdge, top: bottom },
-      { ...at, left: right, top: first.top },
-      { ...at, left: left - room.width, top: first.top },
+      { ...at, left: right, top: first.top, end: false },
+      { ...at, left: left - room.width, top: first.top, end: true },
       farEdge,
       ...[1, 2].flatMap((up) => [at, farEdge, { ...farEdge, left: farEdge.left + room.width / 4 }].map((s) => ({ ...s, top: at.top - room.height * up }))),
     ].filter(free);

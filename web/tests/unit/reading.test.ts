@@ -74,13 +74,13 @@ describe("finish words", () => {
   it("counts drawings and tables", () => {
     expect(drawingWords(["diagram"])).toBe("a drawing");
     expect(drawingWords(["diagram", "diagram", "table"])).toBe("2 drawings and a table");
-    expect(drawingNote([{ page: 3, kinds: ["diagram"] }])).toBe("Page 3 has a drawing I did not read. A person needs to describe it.");
+    expect(drawingNote([{ page: 3, kinds: ["diagram"] }])).toBe("Page 3 has a drawing I did not read. Check it by hand.");
     expect(drawingNote([{ page: 3, kinds: ["diagram"] }, { page: 5, kinds: ["diagram", "table"] }])).toBe(
-      "Pages 3 and 5 have 2 drawings and a table I did not read. A person needs to describe them.",
+      "Pages 3 and 5 have 2 drawings and a table I did not read. Check them by hand.",
     );
   });
   it("says what is left", () => {
-    expect(statement(5, 1, 3)).toBe("One piece of math still needs you.");
+    expect(statement(5, 1, 3)).toBe("I can't tell one piece of math yet.");
     expect(statement(0, 0, 3)).toBe("I found no math to read in this file.");
   });
 });

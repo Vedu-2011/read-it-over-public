@@ -109,7 +109,6 @@ test("a voice that lives on a server is never used: the words light up in silenc
   await stubSpeech(page, false);
   await page.goto("/fix/");
   await page.getByTestId("sample").click();
-  await page.getByTestId("play").first().click();
   await expect(page.getByTestId("no-voice").first()).toBeVisible();
   await expect(page.locator(".pl-now, .pl-bubble").first()).toBeVisible();
   expect(await spoken(page)).toEqual([]);

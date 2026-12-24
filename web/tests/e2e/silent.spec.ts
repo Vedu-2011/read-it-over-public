@@ -25,7 +25,6 @@ const PLAYS: Record<string, (page: Page) => Promise<void>> = {
   },
   "/fix/": async (page) => {
     await page.getByTestId("sample").click();
-    await page.getByTestId("play").first().click();
   },
 };
 

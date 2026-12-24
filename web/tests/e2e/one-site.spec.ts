@@ -47,7 +47,6 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
     await page.waitForURL("**/fix/");
     const opened = Date.now();
     await page.locator('[data-testid="sample"]:visible').first().click();
-    await page.locator('[data-testid^="play"]:visible').first().click(); // phones have it in the bar at the bottom
     await expect.poll(async () => (await spoken(page)).length, { intervals: [50] }).toBeGreaterThan(before);
     expect(Date.now() - opened).toBeLessThan(FIRST_WORDS_MS);
     await expect(page.locator(".pl-caption-word:visible").first()).toBeVisible(); // a word is lit
@@ -149,7 +148,6 @@ test("a voice that breaks: the words keep lighting up one by one and the page sa
   await troubledVoice(page, true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/fix/");
-  await page.getByTestId("sample").click();
   await page.evaluate(() => {
     const lit: string[] = [];
     Object.assign(window, { __lit: lit });
@@ -158,10 +156,10 @@ test("a voice that breaks: the words keep lighting up one by one and the page sa
       if (word && word !== lit.at(-1)) lit.push(word);
     }).observe(document.body, { subtree: true, childList: true, characterData: true });
   });
-  await page.locator('[data-testid="play"]:visible').first().click();
+  await page.getByTestId("sample").click(); // it plays at once
   await expect(page.getByTestId("no-voice").first()).toBeVisible();
   // word by word along the first line, not racing down the page
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("15 A rule was used to create the number pattern shown below.");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: string[] }).__lit.join(" ")), { timeout: 20_000 }).toContain("16 Which fraction is equivalent to four fourths ?"); // the sample starts at Question 16
   expect((await calls(page)).filter((c) => c.startsWith("speak"))).toHaveLength(1);
   // the voice is back: the next press on the math clears the message
   await page.evaluate(() => { window.speechSynthesis.speak = (u) => void setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 20); });
