@@ -551,7 +551,15 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
         return ["the word after these two numbers makes them a name or a range"]
     if named and typed and up:
         return ["the word before these two numbers makes them a range"]
+    if typed and len(values) == 2 and not unit and (named or _word_and_letter(before, safe)):
+        return ["a word right before two numbers with a dash and no other sign: a range or a score, like Hours 9 - 5"]
     return []
+
+
+def _word_and_letter(before: list, safe) -> bool:
+    """"Test A 7 - 4": one letter right before the numbers, and a word before that letter. A letter alone may be a choice."""
+    return len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].kind == "word" and \
+        len(before[1].text) > 1 and before[1].text.lower() not in safe
 
 
 def _name_follows(after: list, safe) -> bool:

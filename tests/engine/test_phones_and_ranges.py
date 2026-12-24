@@ -80,7 +80,8 @@ def test_a_spaced_dash_after_a_word_is_never_sure_subtraction(line):
 REAL = [("9 - 5 = 4", "nine minus five equals four"), ("1. 12 - 7", "twelve minus seven"), ("Solve: 9 - 5", "nine minus five"),
         ("Find 12 - 7", "twelve minus seven"), ("What is 9 - 5?", "nine minus five"), ("Hours 9 - 5 = 4", "nine minus five equals four"),
         ("Simplify 21 - 14", "twenty one minus fourteen"), ("Evaluate 12 - 1", "twelve minus one"), ("x = 9 - 5", "x equals nine minus five"),
-        ("Compute 8 \u2013 4", "eight minus four"), ("12 - 7", "twelve minus seven")]
+        ("Compute 8 \u2013 4", "eight minus four"), ("12 - 7", "twelve minus seven"), ("Subtract 9 - 5", "nine minus five"),
+        ("a. 9 - 5", "nine minus five"), ("2) 12 - 7", "twelve minus seven")]
 
 
 @pytest.mark.parametrize("line,speech", REAL)
