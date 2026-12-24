@@ -49,7 +49,7 @@ export function QuestionScene() {
           </svg>
           {playing ? "Stop" : "Hear it"}
         </button>
-        <p>From New York’s 2023 grade 3 test</p>
+        <p>New York’s grade 3 test</p>
       </div>
     </section>
   );
