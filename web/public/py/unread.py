@@ -319,25 +319,21 @@ def _pictures(page, pdf_page, typed, inside) -> list[tuple]:
         try:
             name, xo = _picture(page, pdf_page, im, streams)
             if _is_plain(xo):
-                drawn.setdefault((im.op.stream, name), (_in_color(xo), xo, []))[2].append(im.bbox)
+                drawn.setdefault((im.op.stream, name), (int(xo["/Width"]) * int(xo["/Height"]), xo, []))[2].append(im.bbox)
         except Exception:                                # a picture this check cannot open is left alone
             continue
-    out, unopened, work, yes, no = [], [], [PIC_WORK], 0, 0
-    for color, xo, boxes in sorted(drawn.values(), key=lambda d: (d[0], d[1]["/Width"] * d[1]["/Height"])):
+    out, work = [], [PIC_WORK]
+    for _, xo, boxes in sorted(drawn.values(), key=lambda d: d[0]):                       # the small ones are quick
         try:
-            grey = _pixels(xo, work)
-        except _TooMuch:
-            unopened += [] if color else boxes
-            continue
+            try:
+                grey = _pixels(xo, work)
+                writing = grey is not None and _is_writing(grey)
+            except _TooMuch:                             # to leave it out would make the count wrong, and nothing would say so
+                writing = _seems_writing(xo) or "/SMask" in xo and _seems_writing(xo["/SMask"].get_object())
         except Exception:
             continue
-        if grey is not None and _is_writing(grey):
-            yes, out = yes + 1, out + boxes
-        elif not color:
-            no += 1
-    # A count that leaves some out would be wrong, and nothing would say so. The rest are taken to be like the ones I
-    # opened. A picture in color, such as a logo, says nothing about the others.
-    return out + unopened if yes and yes >= no else out
+        out += boxes if writing else []
+    return out
 
 
 def _filters(xo) -> list:
@@ -350,22 +346,32 @@ def _is_plain(xo) -> bool:
     return int(xo["/Width"]) * int(xo["/Height"]) <= PIC_PIXELS and all(f == "/FlateDecode" for f in _filters(xo))
 
 
-def _in_color(xo) -> bool:
-    """A quick look, before the bytes are put back: where the picture changes, red, green and blue change differently."""
+def _seems_writing(xo) -> bool:
+    """A rough look at a picture without putting its bytes back, for a page with more pictures than I have time for. The
+    packed bytes are 0 where nothing changes, so the paper between the letters is empty and the edges of the letters are not."""
     w, h, filters = int(xo["/Width"]), int(xo["/Height"]), _filters(xo)
-    if int(xo.get("/BitsPerComponent", 1)) != 8 or len(filters) > 1:
+    if not _is_plain(xo) or not _opens_small(xo, filters, 4 * (w + 1) * h):
         return False
-    size = h * (3 * w + 1)
-    data = np.frombuffer(zlib.decompressobj().decompress(xo._data, size + 1) if filters else xo.get_data(), dtype=np.uint8)
-    if len(data) not in (size, size - h):
+    how = xo.get("/DecodeParms")
+    how = how.get_object() if hasattr(how, "get_object") else how
+    how = how[0].get_object() if isinstance(how, list) and how else how
+    slow = bool(filters) and isinstance(how, dict) and int(how.get("/Predictor", 1)) >= 10
+    data = np.frombuffer(zlib.decompressobj().decompress(xo._data) if filters else xo.get_data(), dtype=np.uint8)
+    rows = data[: len(data) // h * h].reshape(h, -1)
+    plain, rows = (rows[:, 0] == 0, rows[:, 1:]) if slow else (np.ones(h, bool), rows)
+    if rows.shape[1] < w:                                # less than a byte for each pixel
+        rows = np.unpackbits(rows, axis=1)
+    deep = rows.shape[1] // w
+    rows = rows[:, : w * deep]
+    edge = rows[:, deep:] != 0                           # the first row and column have nothing before them
+    edge[plain] = rows[plain, deep:] != rows[plain, :-deep]
+    edge = edge[1:]
+    ink = edge[:, ::deep].copy()
+    for k in range(1, deep):
+        ink |= edge[:, k::deep]
+    if not 0.002 <= ink.mean() <= 0.35:
         return False
-    rows = data.reshape(h, -1)[::1 + h // 30, len(data) // h - 3 * w:].reshape(-1, 3)      # about 30 of its rows
-    rows = rows[rows.any(axis=1) & (rows < 250).any(axis=1)]
-    r, g, b = rows[:, 0], rows[:, 1], rows[:, 2]
-    far = np.zeros(len(rows), bool)
-    for one, two in ((r, g), (g, b), (r, b)):
-        far |= abs((one - two).view(np.int8).astype(np.int16)) > COLOR
-    return bool(far.sum() > 0.2 * len(rows))
+    return _reads_as_writing(ink)
 
 
 class _TooMuch(Exception):
@@ -549,6 +555,10 @@ def _is_writing(grey) -> bool:
     dark, light = ink.mean(), (grey > 200).mean()
     if not (0.015 <= dark <= 0.35 and light >= 0.55):
         return False
+    return _reads_as_writing(ink)
+
+
+def _reads_as_writing(ink) -> bool:
     rows, cols = np.flatnonzero(ink.any(axis=1)), np.flatnonzero(ink.any(axis=0))
     ink = ink[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
     h, w = ink.shape

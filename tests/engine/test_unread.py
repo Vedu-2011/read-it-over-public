@@ -178,7 +178,7 @@ def with_pictures(many: int, by: int, packed: int | None, more: dict | None = No
     if packed is None:
         rows = px.tobytes()
     else:                                                # white paper and flat strokes: from the left is right for 1 and 4
-        left = np.diff(px.astype(int), axis=1, prepend=0) if packed == 1 else np.zeros_like(px, dtype=int)
+        left = np.diff(px.astype(int), axis=1, prepend=0) if packed == 1 else np.diff(px.astype(int), axis=0, prepend=0) if packed == 2 else np.zeros_like(px, dtype=int)
         rows = np.hstack([np.full((h, 1), packed), left]).astype(np.uint8).tobytes()
     out = PdfWriter()
     page = out.add_blank_page(612, 792)
@@ -218,7 +218,7 @@ def test_a_picture_that_says_it_is_not_a_mask_is_read_as_a_picture():
 
 
 def test_a_page_of_slowly_packed_pictures_counts_them_all_and_opens_only_some(monkeypatch):
-    """pypdf puts these back byte by byte: 24 big ones took 9 seconds in a browser. The rest are taken to be like the first."""
+    """pypdf puts these back byte by byte: 24 big ones took 9 seconds in a browser. The rest get a rough look."""
     opened = []
     look_at = unread._is_writing
     monkeypatch.setattr(unread, "_is_writing", lambda grey: opened.append(1) or look_at(grey))
@@ -227,14 +227,18 @@ def test_a_page_of_slowly_packed_pictures_counts_them_all_and_opens_only_some(mo
     assert 1 < len(opened) < 24
     opened.clear()
     assert len(spots(with_pictures(24, 6, 1), 1)) == len(opened) == 24, "small ones are all opened"
-    monkeypatch.setattr(unread, "_is_writing", lambda grey: False)
-    assert spots(data, 1) == [], "when the opened ones are no writing, neither are the rest"
 
 
 @pytest.mark.parametrize("logos", [[(500, 660)], [(500, 745)], [(72 + 60 * k, 200) for k in range(6)]], ids=["one", "in the top edge", "six"])
 @pytest.mark.parametrize("many", [0, 3, 16])
 def test_a_logo_is_not_counted_and_hides_no_math(logos, many):
     assert len(spots(with_pictures(many, 24, 1, logos=logos), 1)) == many
+
+
+@pytest.mark.parametrize("packed", [None, 1, 2])
+def test_the_rough_look_tells_math_from_a_logo(packed, monkeypatch):
+    monkeypatch.setattr(unread, "PIC_WORK", 0)           # nothing is opened
+    assert len(spots(with_pictures(4, 6, packed, logos=[(72 + 60 * k, 200) for k in range(3)]), 1)) == 4
 
 
 def test_a_see_through_picture_that_was_begun_is_finished(monkeypatch):
