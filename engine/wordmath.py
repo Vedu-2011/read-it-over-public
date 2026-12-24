@@ -190,16 +190,26 @@ def _numbers(descendant, codes) -> dict[int, int]:
     return {code: int.from_bytes(data[2 * code:2 * code + 2], "big") for code in codes if 2 * code + 2 <= len(data)}
 
 
-def drawn(base_font: str, descendant, codes) -> dict[int, str]:
-    """code -> character, for the codes of a Cambria Math font whose glyph number and drawing both match KNOWN."""
+def _font_tables(base_font: str, descendant) -> dict[bytes, bytes] | None:
+    """The font file's tables when this is a Cambria Math TrueType font, else None."""
     if "CambriaMath" not in base_font.split("+")[-1].replace(" ", "").replace("-", ""):
-        return {}
+        return None
     descriptor = descendant.get("/FontDescriptor")
     descriptor = descriptor.get_object() if descriptor is not None else {}
     if str(descendant.get("/Subtype")) != "/CIDFontType2" or "/FontFile2" not in descriptor:
+        return None
+    try:
+        return dict(_tables(descriptor["/FontFile2"].get_object().get_data()))
+    except Exception:                  # a broken font file says nothing
+        return None
+
+
+def drawn(base_font: str, descendant, codes) -> dict[int, str]:
+    """code -> character, for the codes of a Cambria Math font whose glyph number and drawing both match KNOWN."""
+    tables = _font_tables(base_font, descendant)
+    if tables is None:
         return {}
     try:
-        tables = _tables(descriptor["/FontFile2"].get_object().get_data())
         out = {}
         for code, number in _numbers(descendant, codes).items():
             known = KNOWN.get(number)
@@ -212,3 +222,14 @@ def drawn(base_font: str, descendant, codes) -> dict[int, str]:
         return out
     except Exception:                  # a broken font file says nothing
         return {}
+
+
+def unchecked(base_font: str, descendant, chars: dict[int, str], checked) -> frozenset[int]:
+    """Codes of Word's cut-down Cambria Math (no character table in the file) that the map alone names.
+
+    Word's map for this font is known to name the wrong letter or digit, and the file cannot say otherwise, so a code is
+    only read when its drawing was checked against KNOWN (the codes in checked). Spaces stay as they are."""
+    tables = _font_tables(base_font, descendant)
+    if tables is None or b"cmap" in tables:
+        return frozenset()
+    return frozenset(code for code, ch in chars.items() if code not in checked and ch.strip())

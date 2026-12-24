@@ -14,7 +14,7 @@ from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObje
 
 from .fontfile import by_number, other_drawing, own_encoding
 from .glyphnames import GLYPH_NAMES, STANDARD_ENCODINGS, SYMBOL_ENCODING, raised_or_lowered
-from .wordmath import KNOWN as WORD_MATH, drawn as word_math_drawn
+from .wordmath import KNOWN as WORD_MATH, drawn as word_math_drawn, unchecked as word_math_unchecked
 
 DEFAULT_ASCENT = 0.75
 DEFAULT_DESCENT = -0.25
@@ -106,6 +106,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     # Word's equation font: a glyph whose number and drawing match a known Cambria Math glyph is that character, whatever
     # Word's map says (it doubles letters and sometimes names the wrong letter or digit). See engine/wordmath.py.
     drawn = word_math_drawn(name, descendant, set(to_unicode) | set(WORD_MATH)) if to_unicode else {}
+    unchecked = word_math_unchecked(name, descendant, to_unicode, set(drawn))
     to_unicode = {**to_unicode, **{code: _plain_letter(ch) for code, ch in drawn.items()}}
     letters = (_math_letters(font_obj.get("/ToUnicode")) - set(drawn)) | {code for code, ch in drawn.items() if _is_math_letter(ch)}
     encoding = font_obj.get("/Encoding")
@@ -122,7 +123,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         ascent=ascent,
         descent=descent,
         has_unicode_map=bool(to_unicode),
-        disputed=(by_number(descendant, to_unicode, True, _one_sign) | _doubled_math(font_obj.get("/ToUnicode"))) - set(drawn),
+        disputed=(by_number(descendant, to_unicode, True, _one_sign) | _doubled_math(font_obj.get("/ToUnicode")) | unchecked) - set(drawn),
         math_letters=frozenset(letters),
         # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
         # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.

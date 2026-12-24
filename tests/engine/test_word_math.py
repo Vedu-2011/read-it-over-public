@@ -80,7 +80,7 @@ def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
     assert read(WORDS, data, flags=4) == []
 
 
-LETTERS = "0123456789+=() xyabhkmno"
+LETTERS = "0123456789+=() xyabhkmnogi"
 DRAWN = {c: k + 1 for k, c in enumerate(LETTERS)}
 
 
@@ -256,3 +256,43 @@ def test_math_letters_that_spell_a_unit_are_said_one_by_one_when_no_number_comes
 def test_plain_letters_after_a_number_keep_their_old_reading():
     """Only letters the file marks as math letters change; plain letters keep what they did before job 060."""
     assert word_equation("5no + 6", list("5no + 6")) == word_equation("5no + 6", list("5no + 6"), name="/ABCDEF+Calibri")
+
+
+# Job 060 final reviewer: a KNOWN unit typed in math letters after a number ("5𝑘𝑚 + 3𝑘𝑚") was said "kilometers", marked sure,
+# while the same letters elsewhere are variables. Both readings are possible, so it is never sure.
+G, I = "\U0001d454", "\U0001d456"
+
+
+@pytest.mark.parametrize("draws,says", [
+    ("5km + 3km", ["5", K, M, " ", "+", " ", "3", K, M]),
+    ("3kg + 2kg = 5kg", ["3", K, G, " ", "+", " ", "2", K, G, " ", "=", " ", "5", K, G]),
+    ("2mi = 3", ["2", M, I, " ", "=", " ", "3"]),
+])
+def test_a_unit_typed_in_math_letters_is_never_sure(draws, says):
+    assert word_equation(draws, says) == []
+
+
+def test_a_unit_typed_in_plain_letters_is_still_read():
+    assert word_equation("5km + 3km", list("5km + 3km"), name="/ABCDEF+Calibri") == ["five kilometers plus three kilometers"]
+
+
+# Job 060 final reviewer: Word's own cut-down Cambria Math has no character table, so for a glyph missing from KNOWN the
+# lying text map was the only source ("2" for a drawn 5 gave "one plus two equals six", marked sure). Such a glyph is
+# now unread; a glyph the file's own table or KNOWN confirms is read as before.
+
+def word_font_without_a_table() -> bytes:
+    tables = dict(_tables(drawings()))
+    tables.pop(b"cmap")
+    return _assemble(tables)
+
+
+def test_a_word_glyph_only_the_map_names_is_never_sure(known):
+    known({"1": "1", "+": "+", "=": "=", "6": "6", " ": " "})
+    says = ["1", " ", "+", " ", "2", " ", "=", " ", "6"]
+    assert word_equation("1 + 5 = 6", says, data=word_font_without_a_table()) == []
+
+
+def test_a_word_glyph_known_by_its_drawing_is_read_without_a_table(known):
+    known({c: c for c in "1+=56 "})
+    says = ["1", " ", "+", " ", "2", " ", "=", " ", "6"]
+    assert word_equation("1 + 5 = 6", says, data=word_font_without_a_table()) == ["one plus five equals six"]
