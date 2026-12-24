@@ -230,7 +230,7 @@ export function AddMath(p: AddMathProps) {
             }}
             data-testid="add-keys"
           >
-            Use the arrow keys
+            Use the keyboard
           </button>
         </div>
       )}

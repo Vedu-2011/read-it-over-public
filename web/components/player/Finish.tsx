@@ -205,6 +205,11 @@ export function Finish(p: FinishProps) {
             <Sentence label={inWebOnly ? "The web copy says" : "It says now"} parts={x.says} now />
           </div>
         )}
+        {!none && !p.reading && (
+          <p className="pl-band-note" data-testid="can-miss">
+            I can miss some. Please look before you hand this out.
+          </p>
+        )}
         <div className="pl-downloads">
           {none ? (
             <button type="button" className="pl-btn pl-btn-big" onClick={p.onAgain} data-testid="again">

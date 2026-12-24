@@ -48,6 +48,7 @@ test("a press on Choose a PDF before the page's code is here opens the file wind
 test("saved is said on the screen under the buttons, and goes away once the answers change", async ({ page }) => {
   await mixedWithAnAnswer(page);
   await expect(page.getByTestId("saved")).toHaveCount(0);
+  await expect(page.getByTestId("can-miss")).toHaveText("I can miss some. Please look before you hand this out."); // before the button, not after it
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
   const saved = page.getByTestId("saved");
