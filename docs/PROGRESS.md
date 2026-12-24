@@ -157,3 +157,9 @@ which symbols would say what to add next.
 - If the PDF can't be written, the finish leads with the web copy and says what went wrong. If nothing was found, it offers another worksheet and no downloads.
 - `tests/real/laptop.mjs` checks the left column on short laptop screens with a real long file.
 - origin/site is merged in, so the next merge into site has no conflict in `web/app/layout.tsx`.
+
+### Engine freeze (fh7 job 050, Dec 24)
+- Freeze commit: **2b29e7a**. Evidence: docs/evidence/ENGINE-FREEZE-080.md. The commits after it add only evidence and notes. Fallback: a3b16bd.
+- For fh2: `web/public/engine/` still holds the older copy. Run `node scripts/sync-engine.mjs` from the site branch after taking next; three engine files are new
+  (`added.py`, `in_place.py`, `links.py`). Then rerun the site's checks: counts on the pages change because more is sure.
+- New behavior to expect: a repeating decimal with a drawn dot and "3 m/s" are "can't tell"; an open sum that can hide a problem number is "can't tell".

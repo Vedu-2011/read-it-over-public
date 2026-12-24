@@ -508,10 +508,54 @@ def _text_before(page: PageContent, owners: dict, box) -> int | None:
     if len({round(g.bbox[0]) for g in line}) < len({round(g.bbox[1]) for g in line}):
         return None                                                   # the text runs up the page: up is not "before"
     end = near
-    for g in sorted(line, key=lambda g: g.bbox[0]):
-        if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < 3 * near.size:
+    row = sorted(line, key=lambda g: g.bbox[0])
+    for k, g in enumerate(row):
+        # After "10." or "Step 1:" there is more room before its words. After "Shape 1" the next words may stand over the next drawing.
+        label = _run_up_to(row, end)
+        words_after = k and row[k - 1] is end and _LABEL.fullmatch(label) and (g.bbox[0] < box[2] or _starts_words(label, _run_from(row, g)))
+        room = 3 if g.op == end.op or words_after else 1.2
+        if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < room * near.size:
             end = g
     return end.i
+
+
+_LABEL = re.compile(r"\(?([A-Za-z\u2022]|[A-Za-z]{0,9}\d{1,3}[a-z]?)[.):]*")      # "A", "10.", "(b)", "Q12.", "Step 1:", "Example 1"
+
+
+_BEFORE_WORDS = re.compile(r"\(?([A-Za-z]|[A-Za-z]{0,9}\d{1,3}[a-z]?)[.):]+|(?i:step|example|problem|question|exercise|task|activity)\d{1,3}[a-z]?")
+_NEXT_LABEL = re.compile(r"\(?(\d{1,3}[a-z]?|[A-Za-z])[.)](?!\d)")
+
+
+def _starts_words(label: str, after: str) -> bool:
+    """Does the text after a label and some room belong to it: "Step 1:" then "Fold the paper", not "Step 2: Cut"?"""
+    if not _BEFORE_WORDS.fullmatch(label) or _LABEL.fullmatch(after) or _NEXT_LABEL.match(after):
+        return False
+    word = re.match(r"[A-Za-z]{2,}(?=\d)", label)
+    return not (word and re.match(re.escape(word[0]) + r"\d", after))
+
+
+def _run_up_to(row: list, end) -> str:
+    """What the line says from its start, or from the last wide gap, up to one mark; row goes from left to right."""
+    text, last = "", None
+    for g in row:
+        if last is not None and g.bbox[0] - last.bbox[2] >= 3 * end.size:
+            text = ""
+        text, last = text + g.ch, g
+        if g is end:
+            break
+    return text
+
+
+def _run_from(row: list, start) -> str:
+    """What the line says from one mark on, up to the next gap that is wider than the room between words."""
+    text, last = "", None
+    for g in row:
+        if last is None and g is not start:
+            continue
+        if last is not None and g.bbox[0] - last.bbox[2] >= 1.2 * start.size:
+            break
+        text, last = text + g.ch, g
+    return text
 
 
 NO_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)   # as in fix.py

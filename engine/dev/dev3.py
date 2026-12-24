@@ -5,7 +5,8 @@
 
 Same labels, matching and wording rules as bench/worksheets_report.py (which writes the evidence). DEV-3 is practice
 data; load_inputs refuses every document that is not DEV-3. `--set dev4` does the same on DEV-4 (practice since its one
-first look, docs/evidence/DEV4-FIRST-LOOK.md; bench/dev4_report.py checks its label lock and PDFs). Two processes, so
+first look, docs/evidence/DEV4-FIRST-LOOK.md; bench/dev4_report.py checks its label lock and PDFs). `--set dev5` the same on DEV-5 (practice since its first look,
+docs/evidence/DEV5-FIRST-LOOK.md; fh4 job 080). Two processes, so
 the Mac stays usable.
 """
 from __future__ import annotations
@@ -25,6 +26,9 @@ def _folder(which: str) -> Path:
     if which == "dev4":
         from data.worksheets4 import WS4
         return WS4
+    if which == "dev5":
+        from data.worksheets5 import WS5
+        return WS5
     return DEV3
 
 
@@ -32,6 +36,10 @@ def _inputs(which: str) -> tuple[list[dict], list[dict]]:
     if which == "dev4":
         from bench.dev4_report import load_inputs as dev4_inputs
         labels, pages, _ = dev4_inputs()
+        return labels, pages
+    if which == "dev5":
+        from bench.dev5_report import load_inputs as dev5_inputs
+        labels, pages, _ = dev5_inputs()
         return labels, pages
     return load_inputs()
 
@@ -65,7 +73,7 @@ def _kind(row: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", dest="which", choices=("dev3", "dev4"), default="dev3")
+    ap.add_argument("--set", dest="which", choices=("dev3", "dev4", "dev5"), default="dev3")
     ap.add_argument("--mode", default="rules")
     ap.add_argument("--doc")
     ap.add_argument("--show", nargs="*", default=["wrong"])
