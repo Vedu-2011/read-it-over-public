@@ -90,7 +90,7 @@ def around(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "sup" and (reason := _no_power(node)):
             out.append(reason)
         elif node["t"] == "row":
-            out += _hyphen_fraction(page, node) + _arrow_or_slash(node)
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)
@@ -304,6 +304,28 @@ def _worth(items: list[dict]) -> Fraction | None:
         else:
             return None
     return total + (term if sign == "+" else -term)
+
+
+def _digits(node: dict, count: int) -> bool:
+    return node["t"] == "num" and len(node["v"]) == count and node["v"].isdigit()
+
+
+def _phone_number(row: dict) -> list[str]:
+    """"(555) 123-4567", "[555] 123 - 4567", "(555)-123-4567", "555 - 123 - 4567": three digits (in brackets, or with a
+    dash after them), three digits, a dash and four digits are a phone number wherever they stand, never a sum (fh4 job 070)."""
+    kids = row["c"]
+    for k in range(len(kids)):
+        rest = kids[k:]
+        if len(rest) >= 6 and rest[0]["t"] == "op" and rest[2]["t"] == "op" and (rest[0]["v"], rest[2]["v"]) in (("(", ")"), ("[", "]")) and \
+                _digits(rest[1], 3):
+            tail = rest[4:] if rest[3]["t"] == "op" and rest[3]["v"] in MINUS | {"."} else rest[3:]
+        elif len(rest) >= 5 and _digits(rest[0], 3) and rest[1]["t"] == "op" and rest[1]["v"] in MINUS:
+            tail = rest[2:]
+        else:
+            continue
+        if len(tail) >= 3 and _digits(tail[0], 3) and tail[1]["t"] == "op" and tail[1]["v"] in MINUS | {"."} and _digits(tail[2], 4):
+            return ["three digits, three more, a dash and four digits: this is a phone number, not a sum"]
+    return []
 
 
 def _arrow_or_slash(row: dict) -> list[str]:
