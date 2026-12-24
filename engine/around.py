@@ -91,7 +91,7 @@ def around(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "sup" and (reason := _no_power(node)):
             out.append(reason)
         elif node["t"] == "row":
-            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node) + school_row(node)
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node) + school_row(node, node is tree)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)

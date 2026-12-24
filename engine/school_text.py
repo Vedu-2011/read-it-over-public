@@ -12,6 +12,8 @@ practice files real subtraction with the true minus is common, so it is left alo
 """
 from __future__ import annotations
 
+from math import gcd
+
 TYPED = set("-\u2010\u2011\u2013")
 YEARS = range(1900, 2100)
 GRADES = 12                  # "K - 5" ... "K - 12"
@@ -22,7 +24,11 @@ LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "ev
          "what", "whats", "equals"}
 ASKING = {"what", "how"}     # "What is 9 - 5?"
 IS = {"is", "are", "was", "were"}
-ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always"}
+ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always", "in", "at",
+           "out", "na"}
+PAGE = {"p", "P"}           # "p. 12 - 15" is a page range, not the item letter of a choice
+MONTHS, DAYS = range(1, 13), range(1, 32)
+ZIP, ZIP4 = 5, 4             # "95123-4567"
 
 
 def _op(node: dict, signs) -> bool:
@@ -40,13 +46,15 @@ def _value(node: dict) -> float | None:
         return None
 
 
-def school_row(row: dict) -> list[str]:
+def school_row(row: dict, whole: bool = True) -> list[str]:
+    """whole: this row is the whole math, not the top of a fraction or a bracket inside it."""
     kids = row["c"]
     out = []
     for k, node in enumerate(kids):
         if _op(node, TYPED):
             out += _dash(kids, k)
     out += _bracket_area_code(kids) + _label_before_percent(kids) + _price_after(kids) + _answer_word(kids)
+    out += (_only_a_range(kids) if whole else []) + _dates(kids) + _slash_then_word(kids) + _some_numbers_named(kids)
     return out[:1]
 
 
@@ -78,6 +86,66 @@ def _dash(kids: list, k: int) -> list[str]:
         return ["K, a dash and a number: a band of grades like K - 5"]
     if _section(left, right):
         return ["letters in brackets on both sides of a dash: a range of sections like 48900(a)-(e)"]
+    return []
+
+
+def _only_a_range(kids: list) -> list[str]:
+    """The whole math is "(6 - 8)", "60 - 70 F", "90-100 A", "9 - 5 M-F" or "95123-4567": two plain numbers and a dash,
+    alone in brackets, or followed only by capital letters (going up, or the letters joined by a dash too)."""
+    if len(kids) == 5 and _op(kids[0], {"("}) and _op(kids[4], {")"}) and _num(kids[1]) and _op(kids[2], TYPED) and _num(kids[3]):
+        return ["two plain numbers and a dash alone in brackets, like (6 - 8): a range of ages or grades"]
+    if len(kids) > 3 and _num(kids[0]) and _op(kids[1], TYPED) and _num(kids[2]) and kids[3]["t"] == "id" and \
+            all(n["t"] == "id" and len(n["v"]) == 1 and n["v"].isupper() or _op(n, TYPED) for n in kids[3:]) and \
+            (int(kids[0]["v"]) <= int(kids[2]["v"]) or any(_op(n, TYPED) for n in kids[3:])):
+        return ["two numbers that go up with a dash, then only capital letters: a range with a label, like 90-100 A or 9 - 5 M-F"]
+    if len(kids) == 3 and _num(kids[0], {ZIP}) and _op(kids[1], TYPED) and _num(kids[2], {ZIP4}):
+        return ["five digits, a dash and four digits: a ZIP code like 95123-4567"]
+    return []
+
+
+def _day(node: dict) -> tuple[int, int] | None:
+    """A fraction typed with a slash that can be a month and a day: 12/21, 3/23."""
+    if node["t"] != "frac" or node.get("bar") or not (_num(node["n"]) and _num(node["d"])):
+        return None
+    m, d = int(node["n"]["v"]), int(node["d"]["v"])
+    return (m, d) if m in MONTHS and d in DAYS else None
+
+
+def _odd_fraction(m: int, d: int) -> bool:
+    """Not how a worksheet writes a fraction: over 1, not in lowest terms, or over a number past 12 that is not 16,
+    20, 24 or 25 (12/21, 1/1, 3/23)."""
+    return d == 1 or gcd(m, d) > 1 or d > 12 and d not in (16, 20, 24, 25)
+
+
+def _dates(kids: list) -> list[str]:
+    """"12/21 - 1/1", "3/23 - 3/27": two month/day pairs with a dash, the second later (or in the next year), and at
+    least one written in a way no fraction problem is."""
+    if len(kids) != 3 or not _op(kids[1], TYPED):
+        return []
+    a, b = _day(kids[0]), _day(kids[2])
+    if a is None or b is None:
+        return []
+    later = a < b or a[0] >= 11 and b[0] <= 2
+    if later and (_odd_fraction(*a) or _odd_fraction(*b)):
+        return ["two dates with a dash, like 12/21 - 1/1: a break or a week, not fractions"]
+    return []
+
+
+def _slash_then_word(kids: list) -> list[str]:
+    """"1/2 day", "3/4 cup", "8/10 FT": a number, a slash, a number and then a word is a half day or a score, but it
+    would be said "one divided by two day"."""
+    for j in range(len(kids) - 3):
+        if _num(kids[j]) and _op(kids[j + 1], {"/"}) and _num(kids[j + 2]) and kids[j + 3]["t"] == "text":
+            return ["a number, a slash, a number and a word, like 1/2 day: said as a division it would be wrong"]
+    return []
+
+
+def _some_numbers_named(kids: list) -> list[str]:
+    """"3 kids + 1 adult" read as "three kids plus one": a word follows one number inside the math but the last number
+    has none, so the word after the math was left out."""
+    named = any(_num(kids[j]) and kids[j + 1]["t"] == "text" for j in range(len(kids) - 1))
+    if named and len(kids) > 2 and _num(kids[-1]) and _op(kids[-2], {"+", "-", "\u2013"}):
+        return ["a word follows one number in the math but not the last one: the last word was left out"]
     return []
 
 
@@ -136,6 +204,9 @@ def _answer_word(kids: list) -> list[str]:
         return []
     sides = kids[:eq[0]], kids[eq[0] + 1:]
     for word, other in (sides, sides[::-1]):
+        if len(word) == 1 and word[0]["t"] == "text" and word[0]["v"][:1].isupper() and word[0]["v"].lower() in ANSWERS and \
+                len(other) == 1 and other[0]["t"] in ("num", "id"):
+            return ["the word beside the equals sign is an answer on a form, like 2 = In"]
         if len(word) >= 2 and all(n["t"] == "id" and len(n["v"]) == 1 for n in word) and word[0]["v"].isupper() and \
                 "".join(n["v"] for n in word).lower() in ANSWERS and len(other) == 1 and other[0]["t"] in ("num", "id"):
             return ["the letters beside the equals sign spell an answer on a form, like 2 = No"]
@@ -156,6 +227,10 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
     plain = len(core) == 3 and None not in values
     if plain and values[0] < values[1] and not _told(before):
         return ["two numbers with a dash that go up, with nothing setting a problem: a range, like 45 - 52"]
+    if plain and not _told(before) and after and (after[0].kind == "word" and len(after[0].text) > 1 or
+                                                  len(after) > 2 and after[0].text == "," and after[1].kind == "num" and
+                                                  after[2].text in TYPED):
+        return ["two numbers with a dash and a word or another pair after them: a score or hours, like 21 - 14 Lions"]
     if not _lead(before):
         return ["numbers joined only by dashes, after words that set no problem: a range, a score or dates"]
     return []
@@ -167,7 +242,8 @@ def _words(before: list) -> list:
 
 def _told(before: list) -> bool:
     """A word that sets a sum to work on, or an item number ("1.", "b)"), stands right before the math."""
-    if len(before) > 1 and before[0].text in (".", ")") and (before[1].kind == "num" or before[1].kind == "word" and len(before[1].text) == 1):
+    if len(before) > 1 and before[0].text in (".", ")") and (before[1].kind == "num" or before[1].kind == "word" and
+                                                             len(before[1].text) == 1 and before[1].text not in PAGE):
         return True
     near = before[0] if before and before[0].kind == "word" else before[1] if len(before) > 1 and before[0].text == ":" and \
         before[1].kind == "word" else None
@@ -181,6 +257,7 @@ def _lead(before: list) -> bool:
     """Nothing before the math on its line, an item number, the letter of a choice, or a word that sets a problem."""
     if not before:
         return True
-    if before[0].kind == "word" and len(before[0].text) == 1 and (len(before) == 1 or before[1].kind != "word"):
+    if before[0].kind == "word" and len(before[0].text) == 1 and (len(before) == 1 or before[1].kind != "word" and
+                                                                  before[1].text not in TYPED):
         return True
     return _told(before)
