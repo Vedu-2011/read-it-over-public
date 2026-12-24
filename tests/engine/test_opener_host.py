@@ -10,7 +10,7 @@ import engine
 from engine.dev.reading_order import reading_order
 from engine.fix import fix
 
-from .pdfmaker import make_pdf
+from .pdfmaker import make_pdf, simple_font
 from .test_rules import FONTS, frac
 
 
@@ -116,3 +116,30 @@ def test_a_bracket_drawn_after_its_formula_then_a_smaller_word_or_power_stays_th
     order = _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8") + _big(92, "\\(")
                          + inside + _big(120, "\\)") + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n")
     assert order[:3] == ["1.", "(", "[math] three eighths"]
+
+
+ITALIC = {**FONTS, "/F2": lambda w: simple_font(w, base="Helvetica-Oblique", width=500)}
+
+
+@pytest.mark.parametrize("line_y", [617.0, 616.0, 615.5])
+def test_a_text_bracket_before_a_word_in_another_font_is_not_the_host(line_y):
+    # a seventh reviewer's page: a roman "(" then an italic "note", as LaTeX's (\emph{note}) draws it, on the line above
+    pdf = make_pdf(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8")
+                   + f"BT /F1 12 Tf 98 {line_y} Td (\\() Tj ET\n".encode()
+                   + f"BT /F2 12 Tf 104 {line_y} Td (note) Tj ET\n".encode()
+                   + f"BT /F1 12 Tf 128 {line_y} Td (\\)) Tj ET\n".encode()
+                   + f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
+                   + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n", ITALIC)
+    out, _ = fix(pdf, engine.read(pdf, "test"), {})
+    assert reading_order(out, 1)["reading_order"][:3] == ["1.", "[math] three eighths", "("]
+
+
+@pytest.mark.parametrize("line_y", [616.0, 615.5])
+def test_a_text_bracket_before_another_formula_of_its_size_is_not_the_host(line_y):
+    # a seventh reviewer's page: "( 1/2 )" on the line above, its "(" drawn right after the 3/8 and before the 1/2
+    order = _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8")
+                         + f"BT /F1 12 Tf 98 {line_y} Td (\\() Tj ET\n".encode() + frac(104, 632, "1", "2")
+                         + f"BT /F1 12 Tf 118 {line_y} Td (\\)) Tj ET\n".encode()
+                         + f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
+                         + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")
+    assert order[:2] == ["1.", "[math] three eighths"]

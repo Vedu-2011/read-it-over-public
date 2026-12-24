@@ -421,11 +421,11 @@ HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left
 OPENERS = set("([{\u27e8\u2329")
 OPENER_TOUCH = 0.05    # em: ... or end this little above it
 # ... but only when the glyph drawn right after it, past spaces, belongs to this same formula, or the glyph drawn
-# right before it does and what comes right after it is not its own word (a bracket drawn after its formula, then
-# ")", the next formula, or a word or power in another font or size): a text "(" on the line above, as in
-# "See (note)", is followed by its own letters in its own font and size, or by another formula. (Math fonts' big
-# brackets report a short box, so their height cannot tell them apart.)
-SAME_SIZE = 0.01       # share of the size two glyphs of one word may differ by
+# right before it does and no letter or digit of its own size comes right after it (a bracket drawn after its
+# formula, then ")", or the next formula, a word or a power in a smaller size): a text "(" on the line above, as in
+# "See (note)", "(\emph{note})" or "See (1/2)", is followed by its own words or another formula at its own size.
+# (Math fonts' big brackets report a short box, so their height cannot tell them apart.)
+SAME_SIZE = 0.01       # share of the size two glyphs of one line of text may differ by
 
 
 def _drawn_beside(page_content) -> dict[int, tuple[int | None, int | None]]:
@@ -441,14 +441,13 @@ def _opens(page_content, owners: dict[int, int], g, f: int, near) -> bool:
     before, after = near
     if after is not None and owners.get(after) == f:
         return True
-    return before is not None and owners.get(before) == f and (after is None or not _its_word(page_content, owners, g, after))
+    return before is not None and owners.get(before) == f and (after is None or not _text_after(page_content, g, after))
 
 
-def _its_word(page_content, owners: dict[int, int], g, after: int) -> bool:
-    """Is the glyph drawn right after bracket g a letter or digit of the bracket's own word, as "n" in "(note)"?"""
+def _text_after(page_content, g, after: int) -> bool:
+    """Is the glyph drawn right after bracket g a letter or digit at the bracket's own size, as "n" in "(note)"?"""
     a = page_content.glyphs[after]
-    return (after not in owners and a.ch.isalnum() and a.font == g.font
-            and abs(a.size - g.size) <= SAME_SIZE * max(g.size, 1.0))
+    return a.ch.isalnum() and abs(a.size - g.size) <= SAME_SIZE * max(g.size, 1.0)
 
 
 def _host_glyph(page_content, owners: dict[int, int], bbox, f: int, beside: dict) -> int | None:
