@@ -1,43 +1,41 @@
-/* /fix as a player. Lexend only, house tokens only. Never animates opacity on text; no hairline borders.
-   Cobalt = fixed math and the one action. Persimmon = what the file says today, and "Can't tell". */
+/* /fix as a player, on the same system as home (app/globals.css): the same left edge, cards, buttons and colors.
+   The worksheet is white paper on the peach field, the controls are on its left, the finish is the deep blue field.
+   Cobalt = fixed math and the one action. Persimmon = what the file says today, and "Can't tell". Warm = the word being read. */
 
 .pl-root {
-  --pl-head: 84px;
   --pl-white: #ffffff;
-  /* the home page's own sizes (app/home.css) */
-  --mid: clamp(1.3125rem, 1.75vw, 2.6rem);
-  --small: clamp(1rem, 1.2vw, 1.9rem);
-  --side: clamp(20px, 6.5vw, 190px);
-  --unit: clamp(1rem, 1vw, 1.9rem); /* the small words: 16 px on a laptop, bigger on a wall */
-  min-height: 100svh;
-  padding-top: var(--pl-head);
+  --mid: var(--lead);
+  --small: 1rem;
+  --side: var(--edge);
+  --unit: 1rem;
+  --r-paper: 10px;
 }
 
 /* ---------- first screen: the tool ---------- */
 .pl-hero {
-  min-height: calc(100svh - var(--pl-head));
+  min-height: calc(100svh - var(--head-h));
   /* a layer of its own, over the page's background */
   position: relative;
   z-index: 61;
   display: flex;
   flex-direction: column;
   gap: clamp(18px, 2.8vh, 32px);
-  padding: clamp(8px, 2vh, 28px) var(--side) clamp(28px, 5vh, 56px);
+  padding: clamp(8px, 2vh, 28px) var(--side) clamp(20px, 3vh, 40px);
 }
 .pl-intro h1 {
-  margin: 0;
-  max-width: none;
-  padding: 0;
-  font-size: clamp(2.5rem, 5.6vw, 9rem);
-  font-weight: 600;
-  letter-spacing: -0.045em;
+  font-size: var(--h1-page);
+  font-weight: 650;
+  letter-spacing: -0.05em;
   line-height: 1;
   text-wrap: balance;
 }
 .pl-intro p {
   margin-top: 0.7em;
-  font-size: var(--mid);
-  line-height: 1.35;
+  max-width: 48em;
+  font-size: var(--lead);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
   text-wrap: pretty;
 }
 
@@ -67,36 +65,36 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-rows: minmax(320px, 1fr) auto;
-  gap: 14px clamp(16px, 1.8vw, 32px);
-  max-height: 62vh;
+  gap: 18px 24px;
+  max-height: 66vh;
 }
 .pl-well {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: clamp(20px, 3vh, 36px);
-  padding: clamp(20px, 2.6vw, 48px);
-  border-radius: 14px;
-  background: var(--paper-2);
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
+  background: var(--field-peach-low);
 }
 .pl-well[data-over] {
-  background: var(--pl-white);
+  background: var(--cobalt-soft);
   box-shadow: inset 0 0 0 5px var(--cobalt);
 }
 .pl-well-say {
-  font-size: clamp(1.6rem, 2.7vw, 4.2rem);
+  font-size: clamp(1.625rem, 2.6vw, 2.375rem);
   text-wrap: balance;
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }
 .pl-well-size {
   display: block;
   margin-top: 0.5em;
-  font-size: max(1rem, 0.5em);
-  font-weight: 400;
+  font-size: 1rem;
+  font-weight: 450;
   letter-spacing: 0;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .pl-well-actions {
   display: grid;
@@ -115,35 +113,9 @@
   }
 }
 .pl-go {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-height: clamp(64px, 9vh, 130px);
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 9px;
-  font: inherit;
-  font-size: clamp(1.0625rem, 1.5vw, 2.2rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  width: 100%;
+  min-height: 64px;
   line-height: 1.22;
-  text-align: left;
-  color: #fff;
-  background: var(--cobalt);
-  cursor: pointer;
-}
-.pl-go svg {
-  flex: none;
-  width: 1.1em;
-  height: 1.1em;
-}
-.pl-go-sample {
-  color: var(--ink);
-  background: var(--pl-white);
-}
-.pl-go-sample svg {
-  color: var(--cobalt);
 }
 /* pressed, even before the page's code is here: the button says so at once */
 .pl-opening,
@@ -155,17 +127,9 @@
 :root[data-early-sample] .pl-go-sample .pl-opening {
   display: inline;
 }
-@media (hover: hover) and (pointer: fine) {
-  .pl-go:hover {
-    background: var(--cobalt-deep);
-  }
-  .pl-go-sample:hover {
-    background: color-mix(in oklab, var(--cobalt) 7%, var(--pl-white));
-  }
-}
 .pl-limits {
   grid-column: 1 / -1;
-  font-size: clamp(1rem, 1.08vw, 1.7rem);
+  font-size: 1rem;
   text-wrap: pretty;
   line-height: 1.45;
   color: var(--ink-2);
@@ -177,13 +141,14 @@
   grid-template-rows: 1fr auto auto;
   margin: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: var(--pl-white);
+  box-shadow: var(--shadow-card);
 }
 .pl-show-print {
   display: grid;
   align-items: center;
-  padding: 18px clamp(16px, 1.8vw, 32px);
+  padding: 18px var(--card-pad);
 }
 .pl-show-print svg {
   display: block;
@@ -205,7 +170,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.8vw, 32px) clamp(16px, 1.6vw, 28px);
+  padding: clamp(14px, 1.4vw, 24px) var(--card-pad) clamp(16px, 1.6vw, 28px);
 }
 .pl-show-was .pl-show-big {
   color: var(--persimmon-ink);
@@ -214,17 +179,17 @@
   color: var(--cobalt);
 }
 .pl-show[data-phase="before"] .pl-show-was [data-lit] {
-  border-radius: 5px;
-  color: #fff;
-  background: var(--persimmon-ink);
-  box-shadow: 0 0 0 0.12em var(--persimmon-ink);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--warm);
+  box-shadow: 0 0 0 0.12em var(--warm);
 }
 .pl-show-label {
   font-size: var(--small);
   line-height: 1.3;
 }
 .pl-show-big {
-  font-size: clamp(1.9rem, 2.9vw, 4.6rem);
+  font-size: clamp(1.9rem, 2.9vw, 2.755rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.08;
@@ -241,7 +206,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 6px clamp(16px, 1.8vw, 32px) clamp(14px, 1.6vw, 28px);
+  padding: 6px var(--card-pad) clamp(14px, 1.6vw, 28px);
   font-size: var(--small);
   line-height: 1.3;
   color: var(--ink-2);
@@ -250,22 +215,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  gap: 8px;
-  min-width: 128px;
-  min-height: 46px;
-  padding: 0 18px 0 14px;
-  border: 0;
-  border-radius: 9px;
-  font: inherit;
-  font-weight: 500;
-  color: var(--ink);
-  background: var(--paper-3);
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pl-show-play:hover {
-    background: color-mix(in oklab, var(--paper-3) 88%, var(--ink));
-  }
+  min-width: 136px;
 }
 
 .pl-show-choice {
@@ -347,10 +297,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
-  .pl-go {
-    min-height: 64px;
-    padding: 10px 16px;
-  }
 }
 
 /* ---------- open: the page and the player ---------- */
@@ -363,7 +309,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 12px 16px 170px;
+  padding: 12px var(--side) 170px;
 }
 .pl-side {
   display: flex;
@@ -376,16 +322,16 @@
   letter-spacing: -0.01em;
 }
 .pl-title {
-  font-size: clamp(2.3rem, 3.9vw, 6.2rem);
-  font-weight: 600;
+  font-size: clamp(2.375rem, 3.6vw, 3.25rem);
+  font-weight: 650;
   letter-spacing: -0.045em;
-  line-height: 1;
+  line-height: 1.02;
   color: var(--ink);
   outline: none;
   text-wrap: balance;
 }
 .pl-sub {
-  font-size: clamp(1.08rem, 1.3vw, 2rem);
+  font-size: clamp(1.08rem, 1.3vw, 1.235rem);
   line-height: 1.45;
   max-width: 44ch;
 }
@@ -463,20 +409,21 @@
 .pl-pages {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
   min-width: 0;
+  padding: clamp(20px, 3.4vw, 52px);
+  border-radius: var(--r-stage);
+  background: var(--field-peach);
 }
-/* Phone: the page runs edge to edge, so the math on it is as big as the screen allows. */
+/* Phone: the field runs edge to edge, so the math on the page is as big as the screen allows. */
 @media (max-width: 699px) {
   .pl-pages {
-    margin-inline: -16px;
-  }
-  .pl-pages .pl-page {
-    border-radius: 0;
+    margin-inline: calc(var(--side) * -1);
+    padding: 20px 8px;
   }
   .pl-leaf-label,
   .pl-leaf .pl-picture {
-    margin-inline: 16px;
+    margin-inline: 12px;
   }
 }
 /* the cards and the finish: a layer of their own */
@@ -499,20 +446,20 @@
 @media (min-width: 1024px) {
   /* The side column sticks only beside the pages; it lets go before the finish. */
   .pl-grid {
-    gap: 96px;
-    padding: 28px var(--side) 120px;
+    gap: var(--sp);
+    padding: 12px var(--side) 40px;
   }
   .pl-top {
     display: grid;
-    grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.22fr);
+    grid-template-columns: minmax(330px, 0.6fr) minmax(0, 1.4fr);
     grid-template-areas: "side pages";
-    column-gap: clamp(40px, 5vw, 96px);
+    column-gap: clamp(32px, 4vw, 64px);
   }
   .pl-side {
     grid-area: side;
     align-self: start;
     position: sticky;
-    top: calc(var(--pl-head) + 12px);
+    top: 24px;
     gap: 14px;
   }
   .pl-side-controls {
@@ -531,10 +478,12 @@
 .pl-page {
   position: relative;
   width: 100%;
-  max-width: max(860px, 46vw);
+  margin-inline: auto;
+  max-width: 860px;
   container-type: inline-size;
   background: var(--pl-white);
-  border-radius: 6px;
+  border-radius: var(--r-paper);
+  box-shadow: var(--shadow-paper);
 }
 .pl-sheet {
   position: absolute;
@@ -545,7 +494,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--r-paper);
 }
 .pl-overlay {
   position: absolute;
@@ -573,19 +522,25 @@
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  border-radius: 6px;
-  box-shadow: 0 0 0 2px var(--cobalt);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cobalt) 8%, transparent); /* on white paper: --cobalt-wash */
+  box-shadow: 0 0 0 2.5px var(--cobalt);
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-math:hover + .pl-math-box {
-    background: color-mix(in oklab, var(--cobalt) 10%, transparent);
+    background: color-mix(in srgb, var(--cobalt) 16%, transparent);
   }
+}
+/* what the file says today is orange, on every piece */
+.pl-open[data-mode="today"] .pl-math-box {
+  background: color-mix(in srgb, var(--persimmon) 10%, transparent);
+  box-shadow: 0 0 0 2.5px var(--persimmon);
 }
 .pl-math-box[data-now] {
   z-index: 4;
   box-shadow: 0 0 0 4px var(--cobalt);
 }
-.pl-math-box[data-now][data-mode="today"] {
+.pl-open[data-mode="today"] .pl-math-box[data-now] {
   box-shadow: 0 0 0 4px var(--persimmon);
 }
 .pl-math-box[data-unsure] {
@@ -596,14 +551,11 @@
 .pl-now {
   position: absolute;
   z-index: 1;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--cobalt) 24%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--cobalt) 35%, transparent);
+  border-radius: 4px;
+  background: var(--warm);
+  box-shadow: 0 0 0 3px var(--warm);
+  mix-blend-mode: multiply; /* a highlighter: the print stays black under it */
   pointer-events: none;
-}
-.pl-open[data-mode="today"] .pl-now {
-  background: color-mix(in oklab, var(--persimmon) 26%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--persimmon) 40%, transparent);
 }
 
 /* the words beside the math */
@@ -614,19 +566,21 @@
   flex-direction: column;
   gap: 0.15em;
   max-width: 46cqw;
-  padding: 0.5em 0.8em 0.55em;
-  border-radius: 8px;
+  padding: 0.5em 0.85em 0.55em;
+  border-radius: 14px;
   font-size: max(14px, 2.7cqw);
   line-height: 1.15;
   color: #fff;
   background: var(--cobalt);
+  box-shadow: 0 16px 30px -14px #1428b0a0;
   transform: translateY(-50%);
   pointer-events: none;
 }
 .pl-bubble[data-mode="today"],
 .pl-bubble[data-unsure] {
-  color: var(--night);
+  color: var(--on-persimmon);
   background: var(--persimmon);
+  box-shadow: 0 16px 30px -14px #ab3216a0;
 }
 .pl-bubble[data-explore] {
   background: var(--cobalt-ink);
@@ -660,11 +614,11 @@
   gap: 0.4em;
   padding: 0.35em 0.7em;
   border-radius: 6px;
-  font-size: max(13px, 2.1cqw);
+  font-size: max(14px, 2.1cqw);
   font-weight: 600;
   white-space: nowrap;
-  color: var(--cobalt-ink);
-  background: color-mix(in oklab, var(--cobalt) 12%, var(--pl-white));
+  color: var(--deep);
+  background: var(--cobalt-soft);
   --cue-y: -50%;
   transform: translateY(var(--cue-y));
   pointer-events: none;
@@ -699,7 +653,7 @@
   white-space: nowrap;
   padding: 0.2em 0.55em;
   border-radius: 5px;
-  font-size: max(12px, 1.7cqw);
+  font-size: max(14px, 1.7cqw);
   font-weight: 500;
   color: var(--night);
   background: var(--persimmon-soft);
@@ -707,14 +661,16 @@
 
 /* one page of the file: its number, a card if I could not read it, then the page itself */
 .pl-leaf {
-  max-width: max(860px, 46vw);
+  max-width: 860px;
+  width: 100%;
+  margin-inline: auto;
   min-width: 0;
 }
 .pl-leaf-label {
-  margin-block: 0 8px;
+  margin-block: 0 10px;
   font-size: calc(0.98 * var(--unit));
-  font-weight: 500;
-  color: var(--ink-2);
+  font-weight: 600;
+  color: var(--ink);
 }
 /* A page whose math is printed too close for a finger: the same math again, big enough to tap. */
 .pl-overlay[data-crowded] {
@@ -723,8 +679,8 @@
 .pl-taps {
   display: grid;
   gap: 12px;
-  padding: 18px 16px 0;
-  color: var(--ink-2);
+  padding: 18px 12px 0;
+  color: var(--ink);
 }
 .pl-taps ul {
   display: flex;
@@ -774,11 +730,11 @@
   padding: clamp(18px, 3vw, 30px);
   border-radius: 10px;
   color: var(--ink);
-  background: color-mix(in oklab, var(--persimmon-soft) 88%, var(--pl-white));
+  background: var(--pl-white);
   font-size: calc(1.05 * var(--unit));
 }
 .pl-picture-title {
-  font-size: clamp(1.4rem, 2.2vw, 3.5rem);
+  font-size: clamp(1.4rem, 2.2vw, 2.09rem);
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -794,34 +750,42 @@
 .pl-play {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-  min-height: 76px;
-  padding: 0 30px 0 22px;
+  gap: 16px;
+  min-height: 68px;
+  padding: 10px 30px 10px 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   font: inherit;
-  font-size: var(--mid);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: #fff;
   background: var(--cobalt);
+  box-shadow: 0 1px 0 #ffffff40 inset, 0 14px 30px -12px #2743f0aa;
   cursor: pointer;
+  transition: transform 250ms var(--ease-out), box-shadow 250ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pl-play:hover {
-    background: var(--cobalt-deep);
+  .pl-play:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 1px 0 #ffffff40 inset, 0 22px 36px -14px #2743f0cc;
   }
 }
 .pl-play:disabled {
   cursor: progress;
-  color: var(--cobalt-ink);
-  background: color-mix(in oklab, var(--cobalt) 16%, var(--paper));
+  color: var(--deep);
+  background: var(--cobalt-soft);
   box-shadow: none;
 }
 .pl-play-icon {
-  display: block;
-  width: 1.2em;
-  height: 1.2em;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border-radius: 50%;
+  color: var(--cobalt);
+  background: #fff;
   fill: currentColor;
 }
 .pl-switch {
@@ -830,7 +794,7 @@
   grid-template-columns: 1fr 1fr;
   min-width: 260px;
   padding: 5px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--paper-3);
 }
 .pl-switch-thumb {
@@ -839,7 +803,7 @@
   bottom: 5px;
   left: 5px;
   width: calc(50% - 5px);
-  border-radius: 7px;
+  border-radius: 999px;
   background: var(--cobalt);
   transform: translateX(100%);
 }
@@ -853,9 +817,9 @@
   min-height: 52px;
   padding: 0 22px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 999px;
   font: inherit;
-  font-size: clamp(1.12rem, 1.3vw, 2rem);
+  font-size: clamp(1.12rem, 1.3vw, 1.235rem);
   font-weight: 500;
   color: var(--ink);
   background: none;
@@ -872,7 +836,7 @@
   min-height: 4.4em;
   max-width: 24ch;
   margin-top: 28px;
-  font-size: clamp(1.45rem, 2.05vw, 3.4rem);
+  font-size: clamp(1.45rem, 2.05vw, 1.947rem);
   font-weight: 500;
   line-height: 1.22;
   letter-spacing: -0.03em;
@@ -882,7 +846,7 @@
 .pl-caption-tag {
   display: block;
   margin-bottom: 8px;
-  font-size: calc(0.86 * var(--unit));
+  font-size: 0.9375rem;
   letter-spacing: 0;
   font-weight: 600;
   color: var(--cobalt-ink);
@@ -894,10 +858,7 @@
   padding: 0 0.12em;
   border-radius: 4px;
   color: inherit;
-  background: color-mix(in oklab, var(--cobalt) 22%, transparent);
-}
-.pl-controls[data-mode="today"] .pl-caption-word {
-  background: color-mix(in oklab, var(--persimmon) 30%, transparent);
+  background: var(--warm);
 }
 .pl-caption-idle {
   display: block;
@@ -908,7 +869,7 @@
 }
 /* Today: the page sits in a wide, flat persimmon band, so the switch changes the page and not only a button */
 .pl-open[data-mode="today"] .pl-page {
-  box-shadow: 0 0 0 14px color-mix(in oklab, var(--persimmon) 22%, var(--paper));
+  box-shadow: 0 0 0 clamp(6px, 0.8vw, 12px) var(--persimmon), var(--shadow-paper);
 }
 
 /* while the page plays, each piece of math wears what it says right now */
@@ -917,19 +878,19 @@
   z-index: 4;
   padding: 0.18em 0.5em 0.22em;
   border-radius: 5px;
-  font-size: max(13px, 2.3cqw);
+  font-size: max(14px, 2.3cqw);
   font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
-  color: var(--cobalt-ink);
-  background: color-mix(in oklab, var(--cobalt) 14%, var(--pl-white));
+  color: var(--deep);
+  background: var(--cobalt-soft);
   transform: translateY(-50%);
   pointer-events: none;
 }
 .pl-tag[data-mode="today"],
 .pl-tag[data-unsure] {
-  color: var(--night);
-  background: color-mix(in oklab, var(--persimmon) 30%, var(--pl-white));
+  color: var(--on-persimmon);
+  background: var(--persimmon-soft);
 }
 /* no room on either side of the math in the frame: the words hang under it instead of past the paper's edge */
 .pl-tag[data-side="below"],
@@ -955,9 +916,9 @@
   right: 10px;
   bottom: calc(10px + env(safe-area-inset-bottom));
   padding: 10px;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: var(--paper);
-  box-shadow: 0 0 0 3px var(--paper-3); /* a flat edge, so the bar stands off the page behind it */
+  box-shadow: 0 20px 50px -10px #5a2a1080, 0 2px 8px #5a2a1030;
 }
 .pl-dock[data-away] {
   transform: translateY(calc(100% + 24px));
@@ -1010,7 +971,7 @@
   flex: none;
   width: 64px;
   min-height: 60px;
-  padding: 0;
+  padding: 6px;
   justify-content: center;
 }
 .pl-controls-dock .pl-switch {
@@ -1041,7 +1002,7 @@
   border: 0;
   border-radius: 5px;
   font: inherit;
-  font-size: calc(0.86 * var(--unit));
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1082,7 +1043,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 12px;
-  font-size: calc(0.92 * var(--unit));
+  font-size: 0.9375rem;
   color: var(--ink-2);
 }
 .pl-map-key span {
@@ -1097,7 +1058,7 @@
 }
 @media (min-width: 1024px) {
   .pl-side {
-    max-height: calc(100svh - var(--pl-head) - 28px);
+    max-height: calc(100svh - 48px);
   }
   .pl-side > .pl-map {
     order: 3;
@@ -1134,7 +1095,7 @@
     gap: 10px;
   }
   .pl-side:has(.pl-map) .pl-title {
-    font-size: clamp(1.8rem, 2.7vw, 4.3rem);
+    font-size: clamp(1.8rem, 2.7vw, 2.565rem);
   }
   .pl-side:has(.pl-map) .pl-side-controls {
     margin-top: 6px;
@@ -1177,9 +1138,9 @@
   min-height: 60px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 20px;
   font: inherit;
-  font-size: calc(0.86 * var(--unit));
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
   background: var(--paper-3);
@@ -1198,9 +1159,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 16px;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: var(--paper);
-  box-shadow: 0 0 0 3px var(--paper-3); /* a flat edge, so the bar stands off the page behind it */
+  box-shadow: 0 20px 50px -10px #5a2a1080, 0 2px 8px #5a2a1030;
 }
 .pl-map-panel .pl-map {
   display: block;
@@ -1216,10 +1177,10 @@
 
 /* ---------- can't tell ---------- */
 .pl-h2 {
-  font-size: clamp(1.6rem, 2.4vw, 3.8rem);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 }
 .pl-needs {
   display: flex;
@@ -1237,18 +1198,24 @@
   list-style: none;
   padding: 0;
 }
+/* on peach, the small gray and the orange are darker, so they read well at its deepest corner */
+.pl-need:not([data-done]) {
+  --ink-2: #4b4557;
+  --persimmon-ink: #7d1f08;
+}
 .pl-need {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 18px;
-  padding: clamp(18px, 2.4vw, 32px);
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
+  background: var(--field-peach-low);
   outline-offset: 4px;
 }
 .pl-need[data-done] {
-  background: var(--paper-2);
+  background: var(--pl-white);
+  box-shadow: var(--shadow-card);
 }
 /* the marks are the biggest thing on the card: nobody should have to lean in to answer */
 .pl-need-crop {
@@ -1257,7 +1224,7 @@
   place-items: center;
   min-height: 150px;
   padding: clamp(6px, 1.6vw, 20px);
-  border-radius: 10px;
+  border-radius: var(--r-small);
   background: var(--pl-white);
 }
 .pl-need-crop img {
@@ -1298,7 +1265,7 @@
 .pl-need-words > strong {
   display: block;
   max-width: 34ch;
-  font-size: clamp(1.5rem, 2.6vw, 4.2rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.47rem);
   font-weight: 600;
   line-height: 1.14;
   letter-spacing: -0.035em;
@@ -1333,7 +1300,7 @@
   min-height: 58px;
   padding: 14px 18px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-small);
   font: inherit;
   font-size: calc(1.2 * var(--unit));
   line-height: 30px;
@@ -1343,7 +1310,7 @@
   overflow: hidden;
 }
 .pl-need-row textarea::placeholder {
-  color: var(--stone);
+  color: var(--ink-2);
 }
 .pl-need-row textarea:focus-visible {
   outline: 3px solid var(--cobalt);
@@ -1410,28 +1377,37 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 20px;
+  padding: 10px 24px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   font: inherit;
-  font-size: clamp(1rem, 1.15vw, 1.8rem);
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
+  transition: transform 250ms var(--ease-out), box-shadow 250ms var(--ease-out), background-color 200ms;
 }
 .pl-btn {
   color: #fff;
   background: var(--cobalt);
+  box-shadow: 0 1px 0 #ffffff40 inset, 0 14px 30px -12px #2743f0aa;
 }
 .pl-btn-quiet {
   color: var(--ink);
   background: var(--paper-3);
 }
+.pl-need:not([data-done]) .pl-btn-quiet {
+  background: #ffffffb3; /* on the peach card */
+}
 @media (hover: hover) and (pointer: fine) {
-  .pl-btn:hover {
-    background: var(--cobalt-deep);
+  .pl-btn:not(:disabled, [aria-disabled]):hover {
+    transform: translateY(-2px);
   }
-  .pl-btn-quiet:hover {
-    background: color-mix(in oklab, var(--paper-3) 70%, var(--ink) 8%);
+  .pl-btn-quiet:not(:disabled):hover {
+    background: var(--peach);
+  }
+  .pl-need:not([data-done]) .pl-btn-quiet:not(:disabled):hover {
+    background: #fff;
   }
 }
 .pl-btn:disabled,
@@ -1440,12 +1416,12 @@
   cursor: not-allowed;
   color: var(--ink-2);
   background: var(--paper-2);
+  box-shadow: none;
 }
 .pl-btn-big {
-  min-height: 58px;
-  padding: 0.85em 1.35em;
-  font-size: clamp(1.1rem, 1.4vw, 2.1rem);
-  line-height: 1.2;
+  min-height: 64px;
+  padding: 14px 32px;
+  font-size: 1.125rem;
 }
 
 /* ---------- finish ---------- */
@@ -1455,16 +1431,17 @@
   align-items: flex-start;
   gap: 18px;
 }
-/* The finish is one bold cobalt band: three big numbers and the two ways to take the page with you. */
+/* The finish is the deep blue field of the home page: what is done, the numbers, and the two ways to take the page with you. */
 .pl-band {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: clamp(20px, 3vw, 36px);
-  padding: clamp(24px, 4.5vw, 64px);
-  border-radius: 14px;
-  background: var(--cobalt);
-  color: var(--paper);
+  gap: clamp(28px, 3.4vw, 48px);
+  margin-inline: calc(var(--field-out) - var(--side));
+  padding: clamp(48px, 6vw, 96px) calc(var(--side) - var(--field-out));
+  border-radius: var(--r-field);
+  background: var(--field-deep);
+  color: #fff;
 }
 .pl-band-top {
   display: grid;
@@ -1504,22 +1481,22 @@
   font-size: calc(1.05 * var(--unit));
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: color-mix(in oklab, var(--paper) 82%, var(--cobalt));
+  color: var(--on-deep);
 }
-/* a small swatch says which color means what: persimmon is what it said, paper is what it says now */
+/* the same dots as on home: persimmon is what it said, mint is what it says now */
 .pl-says h3::before {
   content: "";
   flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
   background: var(--persimmon);
 }
 .pl-says[data-now] h3::before {
-  background: var(--paper);
+  background: var(--mint);
 }
 .pl-says p {
-  font-size: clamp(1.45rem, 2.7vw, 4.3rem);
+  font-size: clamp(1.45rem, 2.7vw, 2.565rem);
   font-weight: 500;
   line-height: 1.32;
   letter-spacing: -0.035em;
@@ -1527,9 +1504,9 @@
   text-wrap: pretty;
 }
 .pl-says mark {
-  padding: 0 0.16em;
-  border-radius: 0.14em;
-  color: var(--night);
+  padding: 0.04em 0.3em;
+  border-radius: 0.36em;
+  color: var(--on-persimmon);
   background: var(--persimmon);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -1538,8 +1515,8 @@
   white-space: nowrap;
 }
 .pl-says[data-now] mark {
-  color: var(--cobalt-ink);
-  background: var(--paper);
+  color: var(--cobalt);
+  background: #fff;
 }
 .pl-wait,
 .pl-saved {
@@ -1547,12 +1524,12 @@
   color: var(--paper);
 }
 .pl-band-say {
-  max-width: 24ch;
-  font-size: clamp(2rem, 3.8vw, 6.1rem);
-  font-weight: 600;
+  max-width: 16ch;
+  font-size: var(--h2);
+  font-weight: 650;
   line-height: 1;
   letter-spacing: -0.05em;
-  color: var(--paper);
+  color: #fff;
   text-wrap: balance;
 }
 /* what still needs a person: its own line, smaller, in the "needs you" color */
@@ -1563,12 +1540,12 @@
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.03em;
-  color: var(--persimmon-soft);
+  color: var(--peach);
 }
 /* a PDF with its own reading tags has no before and after to show: the reason stands where the pair would */
 .pl-band-note {
   max-width: 52ch;
-  font-size: clamp(1.1rem, 1.6vw, 2.6rem);
+  font-size: clamp(1.1rem, 1.6vw, 1.52rem);
   line-height: 1.45;
   letter-spacing: -0.015em;
   color: var(--paper);
@@ -1586,7 +1563,7 @@
   display: grid;
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
   gap: clamp(12px, 3vw, 48px);
-  font-size: clamp(0.98rem, 1.4vw, 2.2rem);
+  font-size: clamp(0.98rem, 1.4vw, 1.33rem);
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -1596,7 +1573,7 @@
   gap: 6px;
 }
 .pl-count-n {
-  font-size: clamp(3rem, 5vw, 8rem);
+  font-size: clamp(3rem, 5vw, 4.75rem);
   font-weight: 600;
   line-height: 0.9;
   letter-spacing: -0.06em;
@@ -1628,36 +1605,28 @@
 }
 /* what is left for a person: the soft persimmon, light enough to read on the blue from the back of a room */
 .pl-stat[data-left] .pl-count-n {
-  color: var(--persimmon-soft);
+  color: var(--peach);
 }
 .pl-downloads {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-.pl-band .pl-btn {
-  background: var(--paper);
-  color: var(--cobalt-ink);
+.pl-band .btn:disabled,
+.pl-band .btn[aria-disabled="true"] {
+  background: var(--on-deep);
   box-shadow: none;
-}
-.pl-band .pl-btn:disabled,
-.pl-band .pl-btn[aria-disabled] {
-  background: color-mix(in oklab, var(--paper) 80%, var(--cobalt));
-  color: var(--cobalt-ink);
+  cursor: progress;
 }
 @media (hover: hover) and (pointer: fine) {
-  .pl-band .pl-btn:hover:not(:disabled, [aria-disabled]) {
-    background: #fff;
-  }
-  .pl-band .pl-btn-quiet:hover {
-    background: color-mix(in oklab, var(--paper) 17%, var(--cobalt));
+  .pl-band .pl-btn-quiet:not(:disabled):hover {
+    background: #ffffff38;
   }
 }
 /* the second way out: a tinted fill on the blue, not an outline */
 .pl-band .pl-btn-quiet {
-  background: color-mix(in oklab, var(--paper) 12%, var(--cobalt));
-  color: var(--paper);
-  box-shadow: none;
+  background: #ffffff24;
+  color: #fff;
 }
 .pl-saved {
   font-weight: 600;
@@ -1674,9 +1643,9 @@
   list-style: none;
 }
 .pl-notes li {
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: color-mix(in oklab, var(--persimmon-soft) 60%, var(--paper));
+  padding: 16px 20px;
+  border-radius: var(--r-small);
+  background: var(--paper-3);
   max-width: 60ch;
 }
 .pl-left-out summary {
@@ -1704,9 +1673,10 @@
   gap: 10px;
   border: 0;
   margin: 0;
-  padding: 18px clamp(16px, 2.4vw, 28px);
-  border-radius: 14px;
-  background: color-mix(in oklab, var(--pl-white) 55%, var(--paper));
+  padding: 24px var(--card-pad);
+  border-radius: var(--r-card);
+  background: var(--pl-white);
+  box-shadow: var(--shadow-card);
 }
 .pl-style legend {
   float: left;
@@ -1728,8 +1698,8 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 14px;
-  border-radius: 8px;
+  padding: 0 18px;
+  border-radius: 999px;
   background: var(--paper-2);
   cursor: pointer;
 }
@@ -1740,8 +1710,8 @@
   }
 }
 .pl-style-opt[data-on] {
-  background: color-mix(in oklab, var(--cobalt) 12%, var(--paper));
-  color: var(--cobalt-ink);
+  background: var(--cobalt-soft);
+  color: var(--deep);
   font-weight: 600;
 }
 .pl-style-opt input {
@@ -1763,18 +1733,18 @@
 
 /* ---------- a file I can't read ---------- */
 .pl-problem {
-  min-height: calc(100svh - var(--pl-head) - 40px);
+  min-height: calc(100svh - var(--head-h) - 40px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 16px;
-  max-width: 880px;
+  max-width: calc(880px + var(--side));
   padding: 0 var(--side) 60px;
   outline: none;
 }
 .pl-problem-title {
-  font-size: clamp(2.4rem, 6vw, 9.6rem);
-  font-weight: 600;
+  font-size: var(--h1-page);
+  font-weight: 650;
   letter-spacing: -0.05em;
   line-height: 1;
   text-wrap: balance;
@@ -1784,11 +1754,6 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
-}
-
-/* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
-body:has(.pl-open) .site-head {
-  background: linear-gradient(to bottom, var(--paper) 72%, color-mix(in oklab, var(--paper) 0%, transparent));
 }
 
 .pl-page {
@@ -1818,7 +1783,7 @@ body:has(.pl-open) .site-head {
   }
   .pl-open[data-playing] .pl-side .pl-caption {
     max-width: 16ch;
-    font-size: clamp(1.9rem, 2.9vw, 4.8rem);
+    font-size: clamp(1.9rem, 2.9vw, 2.755rem);
     line-height: 1.12;
   }
 }

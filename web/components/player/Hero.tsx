@@ -1,4 +1,5 @@
 "use client";
+import { ButtonIcon } from "@/components/Icon";
 import { CANT_YET, STAYS, TAGGED_KEEP } from "./copy";
 import { Preview } from "./Preview";
 import { Steps } from "./Steps";
@@ -33,7 +34,7 @@ export function Hero({ onChoose, onSample, onIntent, dragging, opening }: HeroPr
           <div className="pl-well-actions">
             <button
               type="button"
-              className="pl-go"
+              className="btn pl-go"
               onClick={() => {
                 onIntent();
                 onChoose();
@@ -42,19 +43,14 @@ export function Hero({ onChoose, onSample, onIntent, dragging, opening }: HeroPr
               data-early="choose"
               data-testid="choose"
             >
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Choose a PDF
+              Choose a PDF <ButtonIcon name="up" />
             </button>
-            <button type="button" className="pl-go pl-go-sample" onClick={onSample} onPointerEnter={onIntent} onFocus={onIntent} data-early="sample" data-opening={opening === "sample" || undefined} data-testid="sample">
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />
-              </svg>
+            <button type="button" className="btn light pl-go pl-go-sample" onClick={onSample} onPointerEnter={onIntent} onFocus={onIntent} data-early="sample" data-opening={opening === "sample" || undefined} data-testid="sample">
               <span className="pl-idle">
                 Try New York’s 2023 Grade 3 test page<span className="sr-only">, plays out loud</span>
               </span>
               <span className="pl-opening">Opening the New York page…</span>
+              <ButtonIcon name="play" />
             </button>
           </div>
         </div>

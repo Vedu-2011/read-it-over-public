@@ -1,17 +1,14 @@
-/* How it works: one calm page to read. Names of parts on the left, a few plain lines on the right. Nothing moves. */
+/* How it works: cream, one peach field (the four steps), cream, one deep blue field (the final test), cream. Nothing moves. */
 .how {
-  --text: clamp(1.0625rem, 1.2vw, 1.75rem);
-  --head: clamp(1.5rem, 2.1vw, 3rem);
-  --little: clamp(0.9375rem, 1vw, 1.4rem);
-  padding: 130px clamp(20px, 6.5vw, 190px) 80px;
-  font-size: var(--text);
+  font-size: 1.125rem;
 }
-.how :is(p, li, dd, td, th) {
+.how :is(p, li, dd) {
   line-height: 1.6;
 }
 .how a {
   color: var(--cobalt);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
 }
 .how b {
@@ -28,58 +25,50 @@
 }
 .how .small {
   color: var(--ink-2);
-  font-size: var(--little);
-}
-.how-top h1 {
-  margin-bottom: 0.45em;
-  font-size: clamp(2.6rem, 5vw, 7.5rem);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
-}
-.how-top p {
-  max-width: 34em;
-  margin-top: 0.8em;
-  font-size: clamp(1.1875rem, 1.45vw, 2.1rem);
+  font-size: var(--fine);
 }
 .how h2 {
-  font-size: var(--head);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
   text-wrap: balance;
-}
-#story,
-.part {
-  margin-top: clamp(80px, 9vw, 230px);
 }
 .how [id] {
   scroll-margin-top: 28px;
 }
 
-/* ---- four steps, one still picture each ---- */
+.how-top {
+  padding-block: clamp(20px, 3.4vw, 56px) clamp(48px, 5vw, 80px);
+}
+.how-top .lead {
+  max-width: 34em;
+  margin-top: 1.1em;
+}
+.how-top .lead + p {
+  margin-top: 1em;
+}
+
+/* ---- the peach field: four steps, one still picture each, on white paper ---- */
 .steps {
   display: grid;
-  gap: clamp(36px, 3.4vw, 90px);
-  margin: clamp(28px, 3vw, 80px) 0 1.6em;
+  gap: clamp(28px, 2.6vw, 40px);
+  margin-top: clamp(32px, 4vw, 64px);
 }
 .step {
   display: grid;
-  gap: 20px clamp(32px, 5vw, 130px);
+  gap: 20px clamp(28px, 4.4vw, 72px);
 }
 .step-pic {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: clamp(18px, 2vw, 50px);
-  min-height: clamp(150px, 16vw, 420px);
-  padding: 1.4em 1.6em;
-  border-radius: 14px;
+  gap: clamp(18px, 2vw, 32px);
+  min-height: clamp(170px, 18vw, 272px);
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
   background: #fff;
+  box-shadow: var(--shadow-card);
 }
 .step-pic svg {
   width: 100%;
-  max-width: 21em;
+  max-width: 27em;
   fill: var(--ink);
 }
 .step-pic .ln-broken {
@@ -94,31 +83,133 @@
 }
 .check {
   display: grid;
-  grid-template-columns: 8em 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: 1.4em;
   width: 100%;
-  max-width: 25em;
+  max-width: 30em;
   line-height: 1.35;
 }
 .step h3 {
-  margin-bottom: 0.35em;
-  font-weight: 600;
+  margin-bottom: 0.45em;
+  font-size: var(--h3);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 .step-say p {
   max-width: 34em;
 }
+/* on peach, the orange and the gray need to be darker to read well */
+#story .step-say .is-broken {
+  color: #7d1f08;
+  font-weight: 600;
+}
+#story .small {
+  margin-top: 2em;
+  color: var(--ink);
+}
 
-/* ---- every other part ---- */
+/* ---- the deep blue field: the final test ---- */
+#first-look .lead {
+  max-width: 30em;
+  margin-top: 1em;
+  color: var(--on-deep);
+}
+.score {
+  display: block;
+  margin-top: clamp(28px, 3vw, 48px);
+  text-align: left;
+}
+.score :is(thead, tbody) {
+  display: block;
+}
+.score tr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px clamp(20px, 4vw, 64px);
+}
+.score tbody tr {
+  padding-block: clamp(26px, 2.6vw, 40px);
+}
+.score :is(th, td) {
+  display: block;
+  padding: 0;
+  font-weight: 400;
+}
+.score thead td {
+  display: none;
+}
+.score thead th {
+  color: var(--on-deep);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.score tbody th {
+  grid-column: 1 / -1;
+  font-size: var(--lead);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.score td b {
+  display: block;
+  font-size: clamp(3.625rem, 6vw, 5.75rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+.score i {
+  display: block;
+  height: 12px;
+  margin-block: 14px 10px;
+  border-radius: 6px;
+  background: linear-gradient(var(--bar), var(--bar)) 0 / calc(100% * var(--part)) 100% no-repeat, #ffffff1f;
+}
+.score .found {
+  --bar: #aab6ff;
+}
+.score .right {
+  --bar: var(--peach);
+}
+.score span {
+  display: block;
+  color: var(--on-deep);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.score th span {
+  margin-top: 0.35em;
+}
+.score-say {
+  display: grid;
+  gap: 1em clamp(20px, 4vw, 64px);
+  margin-top: clamp(20px, 2vw, 32px);
+}
+
+/* ---- every other part: its name on the left, plain lines on the right ---- */
+.part {
+  display: grid;
+  gap: 20px clamp(28px, 5vw, 80px);
+  padding-top: clamp(64px, 6.4vw, 104px);
+}
+.part.big {
+  padding-block: var(--sp);
+}
+.part h2:not(.h2) {
+  font-size: var(--h3);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+.part-say {
+  max-width: 44em;
+}
 .part-say > * + *,
 .more-say > * + * {
   margin-top: 1em;
-}
-.part-say {
-  max-width: 41em;
-}
-.part h2 {
-  margin-bottom: 0.7em;
 }
 .lines > li + li {
   margin-top: 0.7em;
@@ -128,66 +219,42 @@
   list-style: decimal;
 }
 .sources {
-  font-size: var(--little);
-}
-.score {
-  width: 100%;
-  text-align: left;
-}
-.score :is(th, td) {
-  padding: 0.55em 0.9em;
-  font-weight: 400;
-  vertical-align: top;
-}
-.score tbody tr:nth-child(odd) {
-  background: #fff;
-}
-.score tr > :first-child {
-  border-radius: 9px 0 0 9px;
-}
-.score tr > :last-child {
-  border-radius: 0 9px 9px 0;
-}
-.score :is(tr > :last-child, thead th) {
-  font-weight: 600;
-}
-.score thead th {
-  white-space: nowrap;
-}
-.score span {
-  display: block;
-  white-space: nowrap;
-  color: var(--ink-2);
-  font-size: var(--little);
-  font-weight: 400;
+  font-size: var(--fine);
 }
 .pair {
   display: grid;
   gap: 1em;
-  padding: 1.2em 1.4em;
-  border-radius: 14px;
+  padding: var(--card-pad);
+  border-radius: var(--r-card);
   background: #fff;
+  box-shadow: var(--shadow-card);
 }
 .pair dt {
   color: var(--ink-2);
-  font-size: var(--little);
+  font-size: var(--fine);
 }
 .more summary {
   width: fit-content;
-  padding: 8px 0;
+  padding: 10px 0;
+  font-weight: 550;
   cursor: pointer;
 }
 .more summary:hover {
   text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.25em;
 }
 .more-say {
+  max-width: 44em;
   padding: 0.6em 0 0.4em;
 }
 .more img {
   width: 100%;
   height: auto;
-  border-radius: 9px;
+  border-radius: var(--r-small);
+}
+#first-look .more {
+  margin-top: 1em;
 }
 
 @media (min-width: 900px) {
@@ -195,33 +262,35 @@
     grid-template-columns: 1.1fr 1fr;
     align-items: center;
   }
+  .score tr {
+    grid-template-columns: 1.1fr 1fr 1fr;
+  }
+  .score thead td {
+    display: block;
+  }
+  .score tbody th {
+    grid-column: auto;
+    padding-top: 0.3em;
+  }
+  .score-say {
+    grid-template-columns: 1fr 1fr;
+  }
   .part {
-    display: grid;
-    grid-template-columns: 1fr 1.9fr;
-    gap: clamp(32px, 5vw, 130px);
+    grid-template-columns: 1fr 1.7fr;
+  }
+}
+@media (max-width: 599px) {
+  /* the scores under the marks stay readable on a phone */
+  .step-pic {
+    padding-inline: 12px;
+  }
+  .step-pic text {
+    font-size: 480px;
   }
 }
 @media (max-width: 899px) {
-  .how {
-    padding-top: 110px;
-  }
-  .step-pic {
-    padding: 1.3em 1em;
-  }
-  .score :is(th, td) {
-    padding: 0.55em 0.35em;
-  }
-  .score tbody th span {
-    white-space: normal;
-  }
   .check {
     grid-template-columns: 6.6em 1fr;
     gap: 1em;
-  }
-}
-/* the smallest phones: the counts may break too, so the table never runs past its column */
-@media (max-width: 374px) {
-  .score :is(thead th, td span) {
-    white-space: normal;
   }
 }

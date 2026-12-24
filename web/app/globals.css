@@ -36,6 +36,7 @@
   --wrap: 1360px;
   --pad: clamp(20px, 5vw, 80px);
   --edge: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
+  --field-out: clamp(8px, 1.2vw, 20px); /* a colored field stands this far from the window's sides */
   --sp: clamp(72px, 9vw, 136px);
   --head-h: 88px;
 
@@ -50,6 +51,7 @@
   --h1: clamp(3.625rem, 7.7vw, 7.625rem);
   --h1-page: clamp(2.5rem, 5vw, 4.75rem); /* a page that has work or reading to do under its title */
   --h2: clamp(2.5rem, 5vw, 4.75rem);
+  --h3: clamp(1.5rem, 2.4vw, 2.125rem);
   --lead: clamp(1.1875rem, 1.6vw, 1.5rem);
   --fine: 1rem;
 
@@ -345,17 +347,23 @@ a:focus-visible:not(.btn) {
 }
 
 /* ---- Surfaces ---- */
-.field-deep {
-  margin-inline: clamp(8px, 1.2vw, 20px);
+.field-deep,
+.field-peach {
+  margin-inline: var(--field-out);
   padding-block: var(--sp);
   border-radius: var(--r-field);
+}
+.field-deep {
   background: var(--field-deep);
   color: #fff;
 }
+.field-peach {
+  background: var(--field-peach);
+}
 /* inside a field, the words keep the same left edge as on the open page */
-.field-deep > .wrap {
-  max-width: calc(var(--wrap) - 2 * clamp(8px, 1.2vw, 20px));
-  padding-inline: calc(var(--pad) - clamp(8px, 1.2vw, 20px));
+:is(.field-deep, .field-peach) > .wrap {
+  max-width: calc(var(--wrap) - 2 * var(--field-out));
+  padding-inline: calc(var(--pad) - var(--field-out));
 }
 .card {
   position: relative;

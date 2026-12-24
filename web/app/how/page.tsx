@@ -23,11 +23,11 @@ const FINAL = [
 ];
 const sum = (k: "right" | "answered" | "wrong" | "wrongPowers" | "noKey") => A[k] + B[k] + C[k];
 
-/** One part of the page: its name on the left, a few plain lines on the right. */
-function Part({ id, title, testId, children }: { id: string; title: ReactNode; testId?: string; children: ReactNode }) {
+/** One part of the page: its name on the left, a few plain lines on the right. `big` is a part with a screen of its own. */
+function Part({ id, title, testId, big, children }: { id: string; title: ReactNode; testId?: string; big?: boolean; children: ReactNode }) {
   return (
-    <section id={id} className="part" aria-labelledby={`${id}-h`} data-testid={testId}>
-      <h2 id={`${id}-h`}>{title}</h2>
+    <section id={id} className={big ? "part big wrap" : "part wrap"} aria-labelledby={`${id}-h`} data-testid={testId}>
+      <h2 id={`${id}-h`} className={big ? "h2" : undefined}>{title}</h2>
       <div className="part-say">{children}</div>
     </section>
   );
@@ -58,17 +58,18 @@ function Step({ id, title, picture, says, children }: { id?: string; title: stri
 export default function HowPage() {
   return (
     <main id="main" className="how">
-      <header className="how-top">
-        <h1>How it works</h1>
-        <p>
+      <header className="how-top wrap">
+        <h1 className="h1 page">How it works</h1>
+        <p className="lead">
           A PDF can store a fraction as loose marks. Read It Over finds the marks, puts them back together, checks the result, and writes it
           into the same PDF as words.
         </p>
         <p id="private"><b>Your PDF is never uploaded.</b> It all runs in Python inside your browser tab.</p>
       </header>
 
-      <section id="story" aria-labelledby="story-h">
-        <h2 id="story-h">Four steps, on one real line</h2>
+      <section id="story" className="field-peach" aria-labelledby="story-h">
+       <div className="wrap">
+        <h2 id="story-h" className="h2">Four steps, on one real line</h2>
         <ol className="steps" role="list">
           <Step title="1. The file holds loose marks." picture={<StoredRow />} says={`The marks in the order the file stores them: ${story.story.expr.stored.split("").join(" ")}. The 9 and the 5 of the fraction come last.`}>
             <p>
@@ -103,11 +104,33 @@ export default function HowPage() {
           </Step>
         </ol>
         <p className="small">{story.story.source}.</p>
+       </div>
       </section>
 
-      <Part id="first-look" title="How well it does">
-        <p>I locked the app, then ran it once on files it had never practiced on. That was December 24, 2026, and I won&rsquo;t run it again.</p>
+      <Part big id="limits" title="What it can’t do yet">
+        <ul className="lines">
+          <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
+          <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
+          <li><b>Math drawn as shapes.</b> If the file stores no letters or numbers for it, the app can miss it and not know.</li>
+          <li>
+            <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math where it finds a safe place: {TAGGED.written} of {TAGGED.of} pieces on
+            my practice worksheets. The rest goes in a copy you can open as a web page.
+          </li>
+          <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
+          <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
+        </ul>
+        <p id="cant">
+          <b>&ldquo;Can&rsquo;t tell.&rdquo;</b> A wrong answer read out loud is worse than no answer. So when a check fails, like on a smudge or a symbol it
+          doesn&rsquo;t know yet (&pi; on a reference sheet), it shows you the spot and asks. Nothing it isn&rsquo;t sure of goes into the file unless a person confirms it.
+        </p>
+      </Part>
+
+      <section id="first-look" className="field-deep on-deep" aria-labelledby="first-look-h">
+       <div className="wrap">
+        <h2 id="first-look-h" className="h2">How well it does</h2>
+        <p className="lead">I locked the app, then ran it once on files it had never practiced on. That was December 24, 2026, and I won&rsquo;t run it again.</p>
         <ResultsTable rows={FINAL} />
+        <div className="score-say">
         <p data-testid="final-answered">
           <b>When it gave an answer, {percent(sum("right"), sum("answered"))} were right</b> ({sum("right")} of {sum("answered")}). Counting everything it missed or couldn&rsquo;t tell, it
           is the {percent(A.right, A.of)}, {percent(B.right, B.of)} and {percent(C.right, C.of)} above. It also answered {sum("noKey")} pieces my answer keys don&rsquo;t cover, so nobody has graded those.
@@ -116,6 +139,7 @@ export default function HowPage() {
           <b>The middle row is a bad result.</b> At least {KEYS.nothingStored} of its {B.of} pieces have no letters or numbers stored in the PDF at that spot, so there is nothing for
           the app to read there. The rest do, and it still missed most of them.
         </p>
+        </div>
         <More title="How I counted">
           <p>
             Other wording for the same math counts as right. Word for word, it is {percent(A.exact, A.of)}, {percent(B.exact, B.of)} and {percent(C.exact, C.of)}. A reading has to sit on the same spot as the
@@ -140,25 +164,8 @@ export default function HowPage() {
             when it did ({percent(RM.modelRight, RM.modelAnswered)} against {percent(RM.rulesRight, RM.rulesAnswered)}). Too close to call, so the rules stay.
           </p>
         </More>
-      </Part>
-
-      <Part id="limits" title="What it can’t do yet">
-        <ul className="lines">
-          <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
-          <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
-          <li><b>Math drawn as shapes.</b> If the file stores no letters or numbers for it, the app can miss it and not know.</li>
-          <li>
-            <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math where it finds a safe place: {TAGGED.written} of {TAGGED.of} pieces on
-            my practice worksheets. The rest goes in a copy you can open as a web page.
-          </li>
-          <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
-          <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
-        </ul>
-        <p id="cant">
-          <b>&ldquo;Can&rsquo;t tell.&rdquo;</b> A wrong answer read out loud is worse than no answer. So when a check fails, like on a smudge or a symbol it
-          doesn&rsquo;t know yet (&pi; on a reference sheet), it shows you the spot and asks. Nothing it isn&rsquo;t sure of goes into the file unless a person confirms it.
-        </p>
-      </Part>
+       </div>
+      </section>
 
       {EXPERTS.length > 0 && (
         <Part id="experts" title="What experts told me, and what I changed" testId="experts">

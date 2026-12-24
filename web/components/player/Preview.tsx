@@ -86,7 +86,7 @@ export function Preview() {
         </p>
       </div>
       <figcaption className="pl-show-foot">
-        <button type="button" className="pl-show-play" onClick={press} data-testid="preview-play">
+        <button type="button" className="btn-soft pl-show-play" onClick={press} data-testid="preview-play">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             {phase === "idle" ? <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" /> : <path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" fill="currentColor" />}
           </svg>

@@ -1,5 +1,6 @@
 "use client";
 import { Fragment } from "react";
+import { ButtonIcon } from "@/components/Icon";
 import type { FractionStyle } from "@/lib/types";
 import { spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
 import { pageList } from "./reading";
@@ -166,7 +167,7 @@ export function Finish(p: FinishProps) {
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
-      <div className="pl-band">
+      <div className="pl-band on-deep">
         <div className="pl-band-top">
           <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
             {lead}
@@ -227,17 +228,20 @@ export function Finish(p: FinishProps) {
         )}
         <div className="pl-downloads">
           {none ? (
-            <button type="button" className="pl-btn pl-btn-big" onClick={p.onAgain} data-testid="again">
+            <button type="button" className="btn light" onClick={p.onAgain} data-testid="again">
               Try another worksheet
+              <ButtonIcon name="arrow" />
             </button>
           ) : noPdf && !p.reading ? (
-            <button type="button" className="pl-btn pl-btn-big" onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
+            <button type="button" className="btn light" onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
               Download the web copy
+              <ButtonIcon name="down" />
             </button>
           ) : (
             <>
-              <button type="button" className="pl-btn pl-btn-big" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
+              <button type="button" className="btn light" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
                 Download the fixed PDF
+                <ButtonIcon name="down" />
               </button>
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
