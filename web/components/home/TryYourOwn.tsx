@@ -64,7 +64,7 @@ export function TryYourOwn() {
         <input ref={picker} type="file" accept="application/pdf,.pdf" hidden data-testid="own-input" onChange={(e) => { open([...(e.target.files ?? [])]); e.target.value = ""; }} />
       </div>
       <p className="try-proof" data-testid="proof">
-        24 of the 74 state math test PDFs I measured store words for even one piece of math. <Link href="/how/#survey">Source</Link>
+        I measured 74 state math test PDFs. I found words for any of the math in only 24. <Link href="/how/#survey">Source</Link>
       </p>
       <p className="note" role="status" data-on={say !== ""}>{say}</p>
     </section>

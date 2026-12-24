@@ -17,7 +17,7 @@ export function Hero() {
         </Link>
       </div>
       <div className="hero-card mid" data-testid="hero-card">
-        <p>Which fraction is equivalent to <MathFrac n="4" d="4" /> ?</p>
+        <p>Which fraction is equivalent <span className="whole">to <MathFrac n="4" d="4" /> ?</span></p>
         <p>The PDF stores: <b className="is-broken">? 4 4</b></p>
         <p>After: <b className="is-fixed">four fourths</b></p>
       </div>

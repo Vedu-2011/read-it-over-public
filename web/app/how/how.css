@@ -26,10 +26,6 @@
 .how .copied {
   white-space: nowrap;
 }
-.how math {
-  font-size: 1.5em;
-  vertical-align: middle;
-}
 .how .small {
   color: var(--ink-2);
   font-size: var(--little);

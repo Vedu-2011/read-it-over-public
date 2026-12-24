@@ -11,7 +11,7 @@ export function ResultsTable({ data }: { data: ResultsData }) {
   if (!ready) {
     return (
       <p data-testid="results-empty">
-        The final test, on files my app has never run on, is not run yet. I run it once, at the end, and the results go here.
+        The final test uses other files, which my app has not run on yet. I run it once, at the end, and the results go here.
       </p>
     );
   }

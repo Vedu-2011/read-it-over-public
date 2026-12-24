@@ -218,7 +218,7 @@ test("one clean headline for screen readers, and the question is real MathML", a
 
 test("the proof line has its source, and the source is on the How page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("proof")).toContainText("24 of the 74 state math test PDFs I measured");
+  await expect(page.getByTestId("proof")).toContainText("I measured 74 state math test PDFs. I found words for any of the math in only 24.");
   await page.getByTestId("proof").getByRole("link", { name: "Source" }).click();
   await expect(page).toHaveURL(/\/how\/#survey$/);
   await expect(page.locator("#survey")).toBeInViewport();

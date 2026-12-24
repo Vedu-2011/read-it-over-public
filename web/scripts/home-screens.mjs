@@ -12,7 +12,7 @@ const FIX_MS = 1200;
 const browser = await launchSilent(chromium);
 for (const size of sizes.split(",")) {
   const [width, height] = size.split("x").map(Number);
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 });
   page.on("pageerror", (e) => console.log(size, String(e)));
   await page.goto(base, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);

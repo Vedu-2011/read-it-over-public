@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { MathFrac } from "@/components/MathFrac";
 import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
 import { COPIED, CUT, PrintedLine, SPEECH, StoredRow, WORD_X_SCORE } from "@/components/how/LinePicture";
 import numbers from "@/data/evidence-numbers.json";
@@ -149,8 +148,8 @@ export default function HowPage() {
           <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
           <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
           <li>
-            <b>Some math on tagged pages.</b> It keeps the page&rsquo;s own reading tags and adds math only where it can show that&rsquo;s safe: {TAGGED.written} of {TAGGED.of} pieces on
-            my practice worksheets. The rest of what it read goes in a web copy.
+            <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math only where it can show that&rsquo;s safe: {TAGGED.written} of {TAGGED.of} pieces on
+            my practice worksheets. The rest goes in a copy you can open as a web page.
           </li>
           <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
           <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
@@ -172,7 +171,7 @@ export default function HowPage() {
             ))}
           </ul>
           <p id="say" data-testid="why-fourths">
-            Massachusetts writes its fractions with &ldquo;over&rdquo;, so at first <MathFrac n="4" d="4" /> came out as &ldquo;four over four&rdquo;. Now it says{" "}
+            Massachusetts writes its fractions with &ldquo;over&rdquo;, so at first 4/4 came out as &ldquo;four over four&rdquo;. Now it says{" "}
             <b className="is-fixed">&ldquo;four fourths&rdquo;</b>. You can still pick &ldquo;over&rdquo; on the Fix page, and 2/1 or x/4 always use it.
           </p>
         </Part>
@@ -180,7 +179,7 @@ export default function HowPage() {
 
       <Part id="claude" title="Claude finds more math from a picture. This app puts the words into the file." testId="vs-claude">
         <p>
-          On practice pages with an answer key, Claude (an AI model) read <b className="tnum">{PC.picture} of {PC.total}</b> right from a picture of the page. Mine
+          On practice pages that came with an answer key (a smaller set than the table above), Claude (an AI model) read <b className="tnum">{PC.picture} of {PC.total}</b> right from a picture of the page. Mine
           read <b className="tnum">{PC.mine} of {PC.total}</b>.
         </p>
         <p>Mine is free, keeps the PDF on your computer, writes the words into it, and says &ldquo;Can&rsquo;t tell&rdquo; when a check fails.</p>
@@ -210,7 +209,7 @@ export default function HowPage() {
       <div id="notes">
         <Part id="survey" title="How common is this?">
           <p>
-            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none, and 3 are sealed, so I can&rsquo;t tell.
+            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none, and 3 are saved for my final test, so I haven&rsquo;t looked.
           </p>
           <p id="counted">
             In New York&rsquo;s six released 2023 tests (grades 3 to 8), {COMMON.nyFlagged} of the {COMMON.nyFound} math expressions my detector found were stored out of order with no spoken

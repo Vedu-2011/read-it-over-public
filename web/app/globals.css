@@ -100,7 +100,7 @@ math {
   gap: clamp(12px, 2.4vw, 44px);
   min-height: 84px;
   padding: 0 clamp(20px, 6.5vw, 190px);
-  font-size: clamp(0.9rem, 1.1vw, 1.5rem);
+  font-size: clamp(0.9rem, 1.2vw, 1.9rem);
 }
 .site-head a {
   padding: 10px 0;
@@ -135,7 +135,7 @@ main > h1:first-child {
   gap: 4px 40px;
   min-height: var(--foot-h);
   padding: 0 clamp(20px, 6.5vw, 190px) 20px;
-  font-size: clamp(1rem, 1.1vw, 1.5rem);
+  font-size: clamp(1rem, 1.2vw, 1.9rem);
 }
 .site-foot ul {
   display: flex;

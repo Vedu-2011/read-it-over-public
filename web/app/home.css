@@ -3,7 +3,7 @@
 .home {
   --big: clamp(3.4rem, 7.4vw, 11.5rem);
   --mid: clamp(1.3125rem, 1.75vw, 2.6rem);
-  --small: clamp(1rem, 1.1vw, 1.6rem);
+  --small: clamp(1rem, 1.2vw, 1.9rem);
   --side: clamp(20px, 6.5vw, 190px);
 }
 .home > section {
@@ -24,8 +24,13 @@
   display: block;
 }
 .home math {
-  font-size: 1.24em;
+  font-size: 1.05em;
   vertical-align: middle;
+  math-style: normal; /* both numbers full size, like the print */
+}
+.home mn {
+  padding-inline: 0.16em;
+  font-family: var(--font-lexend), sans-serif;
 }
 .is-broken {
   color: var(--persimmon-ink);
@@ -91,6 +96,9 @@
   max-width: 24em;
   margin: 1.3em 0 1.5em;
 }
+.hero-card .whole {
+  white-space: nowrap;
+}
 .hero-card {
   display: grid;
   gap: 0.9em;
@@ -145,6 +153,9 @@
   background: #fff;
   border-radius: 14px;
 }
+.qp-source {
+  font-size: var(--small);
+}
 .qp-fixed .qp-band {
   background: var(--paper);
   clip-path: inset(0 100% 0 0);
@@ -172,7 +183,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 20px;
+  gap: 14px 16px;
 }
 /* the button keeps its place and its size when it turns into the quiet link, so nothing beside it moves */
 .qs-do > :first-child {
@@ -181,9 +192,6 @@
 }
 .qs-do .quiet {
   text-align: left;
-}
-.qs-do p {
-  font-size: var(--small);
 }
 
 /* ---- 3. your turn ---- */
@@ -245,7 +253,7 @@
 
 @media (min-width: 900px) {
   .hero {
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: 1.2fr 1fr;
     align-items: center;
   }
   .qs-panels {
@@ -257,7 +265,13 @@
     padding: 14px 0;
   }
   .qp-seen {
-    padding-inline: 1.5em;
+    padding: 14px 1.5em 1.4em;
+  }
+  .qp-seen math {
+    margin-block: -1em; /* the row is already tall enough: the words stay level with the words beside them */
+  }
+  .qp-source {
+    margin-top: 0.8em;
   }
   .qp-file,
   .qp-fixed {
@@ -278,7 +292,7 @@
   }
   .qp-seen {
     grid-row: 1;
-    padding: 6px 18px 12px;
+    padding: 6px 18px 16px;
   }
   .qp-seen ul {
     margin-top: 14px;
@@ -292,6 +306,12 @@
   .qp-fixed {
     grid-area: 2 / 1;
     padding-inline: 18px;
+  }
+  .qp-source {
+    margin-top: 12px;
+  }
+  .home .try h2 {
+    font-size: clamp(2.6rem, 13vw, 3.4rem);
   }
   .qp-stem {
     min-height: calc(var(--row) * 1.5);

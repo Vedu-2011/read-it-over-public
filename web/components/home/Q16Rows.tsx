@@ -20,6 +20,7 @@ export function SeenPanel() {
       <ul role="list">
         {CHOICES.map((c) => <li key={c.choice} className="qp-band"><b>{c.choice}</b> <MathFrac n={c.n} d={c.d} /></li>)}
       </ul>
+      <p className="qp-source">New York’s grade 3 test</p>
     </div>
   );
 }
