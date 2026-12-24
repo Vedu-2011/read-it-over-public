@@ -3,7 +3,7 @@
   "files": 51,
   "files_with_problems": 0,
   "readings": 20532,
-  "written": 13743,
+  "written": 13737,
   "written_into_tags": 2278,
   "already_spoken": 1088,
   "tag_why": {
@@ -11,7 +11,7 @@
    "drawing_state_crosses_the_cut": 262,
    "would_change_a_table_or_list": 72,
    "marked_piece_inside_is_cut": 46,
-   "tag_has_its_own_words": 44,
+   "tag_has_its_own_words": 42,
    "cut_on_a_pixel_edge": 41,
    "words_inside_the_math": 34,
    "inside_form_xobject": 16,
@@ -37,8 +37,7 @@
    "already_spoken": 0,
    "tag_why": {
     "cut_on_a_pixel_edge": 4,
-    "would_change_a_table_or_list": 2,
-    "tag_has_its_own_words": 1
+    "would_change_a_table_or_list": 2
    },
    "problems": [],
    "same_as_next": false,
@@ -104,7 +103,7 @@
    "doc": "orcca-p1",
    "readings": 6283,
    "tagged": false,
-   "written": 4513,
+   "written": 4508,
    "written_into_tags": 0,
    "already_spoken": 0,
    "tag_why": {},
@@ -289,7 +288,7 @@
    "doc": "wallace-algebra",
    "readings": 9559,
    "tagged": false,
-   "written": 6762,
+   "written": 6761,
    "written_into_tags": 0,
    "already_spoken": 0,
    "tag_why": {},
@@ -522,7 +521,7 @@
    "tag_why": {
     "already_spoken": 75,
     "words_inside_the_math": 6,
-    "tag_has_its_own_words": 4,
+    "tag_has_its_own_words": 3,
     "cut_on_a_pixel_edge": 1,
     "drawing_state_crosses_the_cut": 1
    },

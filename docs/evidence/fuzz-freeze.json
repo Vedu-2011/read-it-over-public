@@ -1,0 +1,81 @@
+{
+ "slow_limit_seconds": 2.0,
+ "clock": "processor seconds",
+ "made_up": {
+  "pages": 2000,
+  "kinds": {
+   "synth": 500,
+   "worksheet": 500,
+   "random": 500,
+   "mutated": 500
+  },
+  "crashes": [],
+  "slow": [],
+  "max_seconds": 0.617,
+  "median_seconds": 0.043
+ },
+ "real": {
+  "files": 34,
+  "pages": 967,
+  "crashes": [],
+  "slow": [],
+  "max_page_seconds": 1.064,
+  "max_page": "ma2024g10 p48",
+  "max_whole_file_seconds_per_page": 0.323,
+  "max_whole_file": "ma2024g8"
+ },
+ "worksheets": {
+  "files": 17,
+  "pages": 211,
+  "crashes": [],
+  "slow": [],
+  "max_page_seconds": 1.332,
+  "max_page": "sis-hm4 p11",
+  "max_whole_file_seconds_per_page": 0.453,
+  "max_whole_file": "sis-hm4"
+ },
+ "pixels": [
+  {
+   "doc": "ma2021g7",
+   "same": true,
+   "pages": 29,
+   "formulas_written": 10,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  },
+  {
+   "doc": "ma2022g5",
+   "same": true,
+   "pages": 27,
+   "formulas_written": 9,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  },
+  {
+   "doc": "ma2023g8",
+   "same": true,
+   "pages": 27,
+   "formulas_written": 5,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  },
+  {
+   "doc": "ma2024g10",
+   "same": true,
+   "pages": 50,
+   "formulas_written": 20,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  },
+  {
+   "doc": "ny2023g4",
+   "same": true,
+   "pages": 32,
+   "formulas_written": 20,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  },
+  {
+   "doc": "ny2023g6",
+   "same": true,
+   "pages": 34,
+   "formulas_written": 36,
+   "renderer": "PDFium (pypdfium2), 150 dpi"
+  }
+ ]
+}
