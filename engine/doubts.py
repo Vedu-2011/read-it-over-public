@@ -292,13 +292,26 @@ def _whole_number_before(page: PageContent, tree: dict, used: set[int]) -> list[
         bar = vbox(page.glyphs[ids[0]])
         for i in ids[1:]:
             bar = bar.union(vbox(page.glyphs[i]))
-    for g in page.marks_near(bar.cy - 0.3 * size, bar.cy):
+    near = page.marks_near(bar.cy - 0.3 * size, bar.cy)
+    for g in near:
         if g.i in used or g.i in page.labels or g.ch not in DIGITS:
             continue
         b = vbox(g)
-        if b.y0 <= bar.cy <= b.y1 + 0.3 * size and 0 <= bar.x0 - b.x1 <= WHOLE_REACH * size:
+        if b.y0 <= bar.cy <= b.y1 + 0.3 * size and 0 <= bar.x0 - b.x1 <= WHOLE_REACH * size and \
+                not _stop_between(near, g, b, bar, size):
             return ["a number just before the fraction may be its whole number (a mixed number)"]
     return []
+
+
+def _stop_between(near: list, g, b: Box, bar: Box, size: float) -> bool:
+    """A full stop between the number and the fraction: "5. 3/7 + 5" is problem 5, never five and three sevenths."""
+    for d in near:
+        if d.ch != "." or d.i == g.i:
+            continue
+        c = vbox(d)
+        if b.x1 - 0.05 * size <= c.x0 and c.x1 <= bar.x0 + 0.05 * size and abs(d.origin[1] - g.origin[1]) <= 0.1 * size:
+            return True
+    return False
 
 
 def _turned_text(page: PageContent, used: set[int]) -> list[str]:

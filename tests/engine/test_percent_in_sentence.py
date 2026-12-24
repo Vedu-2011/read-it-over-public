@@ -16,6 +16,9 @@ from .test_adversary_r6 import ok, said, t
     ("The price went up by 15% last year.", ["fifteen percent"]),
     ("What number is 20% of 60? Find it.", ["twenty percent of sixty"]),
     ("He got 94%, 88%, and 85%.", ["ninety four percent", "eighty eight percent"]),
+    ("You got 70% last week and 76% this week.", ["seventy percent", "seventy six percent"]),   # "and" after a word
+    ("Lisa: 10% or 20%?", ["ten percent", "twenty percent"]),      # a colon, then a list of percents
+    ("Prices (with PST and 5% GST).", ["five percent"]),
 ])
 def test_a_plain_percent_in_a_sentence_is_read(words, speech):
     assert ok(t(words)) == speech
@@ -35,6 +38,12 @@ def test_a_plain_percent_in_a_sentence_is_read(words, speech):
     "Tests 50% + HW 20%",                   # names of the parts of a grade
     "The original minus 20% of it.",        # a sum in words
     "It is 20% times the cost.",            # a sum in words
+    "Between 10 and 20% of people.",        # "and" right after a bare number joins a range
+    "It is 10 or 20% more.",                # "or" right after a bare number joins a range
+    "So 10% or 20 more.",                   # "or" and a bare number go on after it
+    "From 70% to 76% here.",                # "to" always joins a range
+    "Time 10:30% no",                       # a colon touching the number
+    "Add 10% and 5% equals 15%",            # one sum, not a list
 ])
 def test_a_percent_that_may_be_part_of_more_is_never_sure_alone(words):
     assert not any(s.endswith("percent") for s in ok(t(words)))
@@ -61,3 +70,7 @@ def test_the_rule_itself():
     assert runs("About 70 % of the class.") == 0      # the sign must touch the number
     assert runs("About 70%x of the class.") == 0      # something touches it after
     assert runs("No percent here at all.") == 0
+
+
+def test_a_list_of_percents_that_ends_in_a_sum_is_not_a_list():
+    assert "ten percent" not in ok(t("Add 10% and 5% = 15%"))

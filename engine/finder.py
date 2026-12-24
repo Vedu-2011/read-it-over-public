@@ -444,7 +444,8 @@ def percent_runs(pt: PageTokens) -> list[set[int]]:
         run = [j, k] + _percent_of([j, k], pt.right[k], toks, True)     # "20% of 60"
         before, after = pt.left[j][:1], pt.right[run[-1]][:1]
         if before and _close_beside(toks[before[0]], n, n.size) and not _percent_list(pt, before[0], n) and \
-                (toks[before[0]].type not in WORD_IDS or toks[before[0]].text.lower() in RANGE_WORDS):
+                not _colon_before(toks[before[0]], n) and \
+                (toks[before[0]].type not in WORD_IDS or _range_word(pt, before[0])):
             continue
         if after and _close_beside(toks[after[0]], toks[run[-1]], n.size, right=True) and \
                 toks[after[0]].type not in WORD_IDS and TYPES[toks[after[0]].type] not in PERCENT_STOPS:
@@ -466,6 +467,8 @@ def _math_nearby(pt: PageTokens, first: int, last: int) -> bool:
     for j in pt.right[last][:2]:
         if toks[j].box.x0 - edge.box.x1 > NEARBY * edge.size or toks[j].text == ",":
             break                                   # a comma: "94%, 88%" is a list
+        if toks[j].text.lower() in LIST_WORDS and _percent_next(pt, j):
+            break                                   # "10% or 20%": a list of percents
         if toks[j].type in mathy or toks[j].text.lower() in SIGN_WORDS:
             return True
         edge = toks[j]
@@ -507,6 +510,37 @@ def _percent_list(pt: PageTokens, b: int, n: Token) -> bool:
     return bool(prev) and pt.tokens[prev[0]].type == TYPE["percent"] and t.box.x0 - pt.tokens[prev[0]].box.x1 <= 0.12 * n.size
 
 
+def _range_word(pt: PageTokens, b: int) -> bool:
+    """A word that can join a range: "10 to 20%", "between 10 and 20%". "and" and "or" join a range only right after a
+    bare number ("10 and 20%"); after a word or a whole percent ("week and 76%", "10% or 20%") they join a list."""
+    word = pt.tokens[b].text.lower()
+    if word not in RANGE_WORDS:
+        return False
+    if word not in LIST_WORDS:
+        return True
+    prev = pt.left[b][:1]
+    return not prev or pt.tokens[prev[0]].type not in WORD_IDS | {TYPE["percent"]}
+
+
+def _percent_next(pt: PageTokens, w: int) -> bool:
+    """A list word followed by a number with a percent sign touching it: the "or 20%" of "10% or 20%"."""
+    nxt = pt.right[w][:2]
+    if len(nxt) < 2:
+        return False
+    n, s = pt.tokens[nxt[0]], pt.tokens[nxt[1]]
+    if n.type not in NUMBERS or s.type != TYPE["percent"] or not 0 <= s.box.x0 - n.box.x1 <= 0.12 * n.size:
+        return False
+    after = pt.right[nxt[1]][:1]                    # "10% and 5% = 15%" is one sum, not a list
+    return not after or not _close_beside(pt.tokens[after[0]], s, n.size, right=True) or \
+        pt.tokens[after[0]].type in WORD_IDS and pt.tokens[after[0]].text.lower() not in SIGN_WORDS or \
+        TYPES[pt.tokens[after[0]].type] in PERCENT_STOPS
+
+
+def _colon_before(t: Token, n: Token) -> bool:
+    """ "Lisa: 10%": a colon with a space after it ends the words before a percent, as a word would."""
+    return t.text == ":" and n.box.x0 - t.box.x1 >= 0.2 * n.size
+
+
 def _close_beside(other: Token, t: Token, size: float, right: bool = False) -> bool:
     gap = other.box.x0 - t.box.x1 if right else t.box.x0 - other.box.x1
     return gap <= PERCENT_ALONE * size and abs(other.base - t.base) <= 0.3 * size
@@ -515,6 +549,7 @@ def _close_beside(other: Token, t: Token, size: float, right: bool = False) -> b
 PERCENT_ALONE = 1.0  # nothing but a word may stand this close before a lone percent, or a word or a stop after it (em)
 PERCENT_STOPS = {"comma", "period", "colon", "close", "question", "quote"}
 RANGE_WORDS = {"to", "and", "or", "from", "between", "through"}
+LIST_WORDS = {"and", "or"}
 _PLAIN_NUMBER = re.compile(r"\d+(\.\d+)?")
 
 
