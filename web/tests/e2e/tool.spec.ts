@@ -97,6 +97,9 @@ test("home: opening the sample in a new tab leaves nothing behind in this one", 
   const tab = context.waitForEvent("page");
   await page.getByTestId("hear-worksheet").click({ modifiers: ["ControlOrMeta"] });
   await (await tab).close();
+  // the click above can scroll the page while the button is still sliding in, and the menu hides on the way down: scroll up like a reader would
+  await page.mouse.wheel(0, -3000);
+  await expect(page.locator("html")).toHaveAttribute("data-head", "top");
   await page.getByRole("link", { name: "Fix a worksheet" }).first().click();
   await expect(page.getByTestId("choose")).toBeVisible();
   await page.waitForTimeout(1500);
