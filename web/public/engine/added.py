@@ -2,8 +2,11 @@
 
 look() tells the person what sits under the box, before anything is written. fix() calls join() (their pieces go
 in after the app's own), fitting() (on a page with tags, a piece that would push out one of the app's is left out),
-on_drawings() (a picture that already has a tag of its own) and settle() (their pieces are reported apart, so the
-app's own counts never change). A piece here is {"id", "page", "box": [x0, y0, x1, y1], "words"}, in PDF points.
+in_order() (a drawing is read after the text above it), on_drawings() (a picture that already has a tag of its own)
+and settle() (their pieces are reported apart, so the app's own counts never change).
+A piece here is {"id", "page", "box": [x0, y0, x1, y1], "words", "holds"}, in PDF points. "holds" is what look() said
+the piece takes. It keeps those marks and no others, whatever is added, changed or removed around it. Without it the
+box is looked at again, after the pieces before it in the list.
 """
 from __future__ import annotations
 
@@ -34,7 +37,7 @@ class Found:
     lines: list[int] = field(default_factory=list)     # places in PageContent.lines
     groups: list[tuple] = field(default_factory=list)  # (operator, box) of whole pictures and drawn groups
     taken: list[dict] = field(default_factory=list)    # pieces with words that already hold marks in the box
-    replaces: list[str] = field(default_factory=list)  # pieces nobody has words for, whose marks go to this one
+    replaces: list[str] = field(default_factory=list)  # pieces nobody has words for, whose marks are all in added ones
     why: str | None = None                             # why it cannot go into this PDF
     bbox: list[float] | None = None
 
@@ -78,7 +81,8 @@ def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added
     real = _measured(page, pdf_page, doc)
     found = _find(real, pdf_page, doc, box, readings, answers or {}, _earlier(real, pdf_page, doc, readings, answers, added))
     out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
-           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": []}
+           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": [],
+           "holds": _holds(found)}
     if found.kind == "marks":
         out["guess"] = _guess(page, found, readings, style)
         out["parts"] = _parts(real, found.glyphs)
@@ -113,37 +117,55 @@ def _gap(a, b) -> float:
     return max(max(a[0], b[0]) - min(a[2], b[2]), max(a[1], b[1]) - min(a[3], b[3]))
 
 
+def _holds(found: Found) -> dict:
+    return {"glyphs": sorted(found.glyphs), "lines": sorted(found.lines), "groups": sorted(op for op, _ in found.groups)}
+
+
 def _earlier(page, pdf_page, doc, readings, answers, added) -> list[tuple[dict, Found]]:
     out: list[tuple[dict, Found]] = []
     for piece in added:
-        out.append((piece, _find(page, pdf_page, doc, piece["box"], readings, answers or {}, out)))
+        out.append((piece, _find(page, pdf_page, doc, piece["box"], readings, answers or {}, out, piece.get("holds"))))
     return out
 
 
-def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlier: list) -> Found:
+def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlier: list, holds: dict | None = None) -> Found:
     found = Found()
     if page.broken:
         found.why = "page_commands_broken"
         return found
     box = (min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3]))
-    glyph_of, line_of, worded = _owned(readings, answers, earlier)
+    glyph_of, line_of, group_of, worded = _owned(readings, answers, earlier)
+
+    def takes(ids) -> None:
+        found.taken += [{"id": i, "words": worded[i]} for i in dict.fromkeys(ids) if i not in [t["id"] for t in found.taken]]
+
     here = [g for g in page.glyphs if _middle_in(g.bbox, box) and (g.ch is None or g.ch.strip())]
     seen = [g for g in here if g.visible]
     use = [g for g in seen if g.op.stream == ()] or ([] if seen else [g for g in here if g.op.stream == ()])
-    for g in use:
-        if g.i in glyph_of and glyph_of[g.i] not in [t["id"] for t in found.taken]:
-            found.taken.append({"id": glyph_of[g.i], "words": worded[glyph_of[g.i]]})
+    if holds:
+        use = [g for g in use if g.i in holds["glyphs"]]
+    takes(glyph_of[g.i] for g in use if g.i in glyph_of)
     free = [g for g in use if g.i not in glyph_of]
     tagged = _is_tagged(page, pdf_page)
     inside, straddles = _drawn_in(page, box, line_of, small_only=bool(free))
     groups, cut = ([], False) if tagged and free else _groups_in(page, pdf_page, doc, box)
     grouped = {name for name, *_ in groups}
+    every = _all_lines(page)
+    takes(line_of[k] for k in line_of if k < len(every) and every[k].visible and _inside(every[k].bbox, box)
+          and (not holds or k in holds["lines"]))
+    if holds:
+        inside = [k for k in inside if k in holds["lines"]]
+        groups = [g for g in groups if g[1] in holds["groups"]]
+    takes(group_of[op] for _name, op, _b in groups if op in group_of)
+    groups = [g for g in groups if g[1] not in group_of]
     stuck = [g for g in seen if g.op.stream != () and g.op.stream[0] not in grouped]
+    mine = {g.i for g in free}
+    held = mine | {i for _piece, got in earlier for i in got.glyphs}
     found.replaces = [r["id"] for r in readings if r["id"] not in worded
-                      and {g["i"] for g in r["glyphs"]} & {g.i for g in free}]
+                      and {g["i"] for g in r["glyphs"]} & mine and {g["i"] for g in r["glyphs"]} <= held]
     if any(g.i in glyph_of for g in seen if g.op.stream != ()):     # the app already reads math in that group
         groups, stuck = [], stuck or [g for g in seen if g.op.stream != ()]
-        found.taken += [{"id": i, "words": worded[i]} for i in dict.fromkeys(glyph_of[g.i] for g in stuck if g.i in glyph_of)]
+        takes(glyph_of[g.i] for g in stuck if g.i in glyph_of)
     found.glyphs = [g.i for g in free]
     found.lines = inside
     found.groups = [(op, b) for _name, op, b in groups]
@@ -156,13 +178,15 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
     if found.kind == "nothing" or stuck:
         found.why = ("already_read" if found.taken else "inside_form_xobject" if stuck
                      else "part_of_a_picture" if cut else "part_of_a_drawing" if straddles else "nothing_here")
+    elif holds and _holds(found) != {k: sorted(v) for k, v in holds.items()}:
+        found.why = "already_read" if found.taken else "nothing_here"       # some of its marks have other words now
     return found
 
 
-def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict]:
-    """Which piece with words holds each glyph and each drawn line, and those words."""
+def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict, dict]:
+    """Which piece with words holds each glyph, each drawn line and each picture or drawn group, and those words."""
     from .fix import _bar_lines                 # fix.py imports this file, so this waits until it is asked
-    glyph_of, line_of, worded = {}, {}, {}
+    glyph_of, line_of, group_of, worded = {}, {}, {}, {}
     for r in readings:
         words = answers.get(r["id"]) or (r["speech"] if r["status"] == "ok" else None)
         if words:
@@ -173,7 +197,8 @@ def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict]:
         worded[piece["id"]] = piece["words"]
         glyph_of.update((i, piece["id"]) for i in got.glyphs)
         line_of.update((k, piece["id"]) for k in got.lines)
-    return glyph_of, line_of, worded
+        group_of.update((op, piece["id"]) for op, _ in got.groups)
+    return glyph_of, line_of, group_of, worded
 
 
 def _bbox(page: PageContent, found: Found) -> list[float]:
@@ -311,15 +336,19 @@ def join(added, pages: list, writer, by_page: dict, all_by_page: dict, answers: 
         n = page.page
         readings = list(all_by_page.get(n, []))
         earlier: list = []
+        pdf_page = writer.pages[n - 1]
         for piece in order.get(n, []):
-            found = _find(_measured(page, writer.pages[n - 1], writer), writer.pages[n - 1], writer, piece["box"], readings, answers, earlier)
-            if found.why:
-                state["skipped"].append({"id": piece["id"], "why": found.why})
+            found = _find(_measured(page, pdf_page, writer), pdf_page, writer, piece["box"], readings, answers, earlier, piece.get("holds"))
+            tag, why = None, found.why
+            if not why and found.kind == "drawing" and _is_tagged(page, pdf_page):
+                tag, why = _own_tag(page, pdf_page, writer, found)       # now, while the page is as it was read
+            if why:
+                state["skipped"].append({"id": piece["id"], "why": why})
                 continue
             earlier.append((piece, found))
             state["pieces"][piece["id"]] = n
-            if found.kind == "drawing" and _is_tagged(page, writer.pages[n - 1]):
-                state["drawings"].append((page, piece, found))
+            if tag is not None:
+                state["drawings"].append((piece, tag))
                 continue
             pages[k], lines = _with_groups(page, pages[k], found)
             reading = _reading(page, piece, found, lines)
@@ -348,6 +377,45 @@ def _reading(page: PageContent, piece: dict, found: Found, lines: list[int]) -> 
     return {"id": piece["id"], "page": page.page, "bbox": _bbox(page, found), "status": "ok", "why": None, "added": True,
             "glyphs": [page.glyphs[i].to_contract() for i in found.glyphs], "speech": piece["words"], "alt": piece["words"],
             "tree": {"t": "row", "c": [{"t": "text", "v": "", "g": [], "line": k} for k in lines]}}
+
+
+def in_order(page: PageContent, plan, readings: list[dict]) -> None:
+    """On a page without tags a drawing would be read where the file draws it, often after all the text. Read it after
+    the text beside or above it instead. plan: the PagePlan fix() made, changed here."""
+    hosted = {f for fs in plan.after.values() for f in fs}
+    mine = [f for f, r in enumerate(readings) if r.get("added") and not r["glyphs"] and f not in hosted]
+    for f in sorted(mine, key=lambda f: (-readings[f]["bbox"][3], readings[f]["bbox"][0])):
+        host = _text_before(page, plan.owners, readings[f]["bbox"])
+        if host is not None:
+            plan.after.setdefault(host, []).append(f)
+
+
+def _text_before(page: PageContent, owners: dict, box) -> int | None:
+    """The last letter of the line of text nearest to a drawing, beside it on the left or above it; when there is none,
+    of the first line below it. None leaves the drawing where the file draws it."""
+    words = [g for g in page.glyphs if g.i not in owners and g.op.stream == () and g.visible and g.ch and g.ch.strip()]
+
+    def far(g) -> float | None:
+        b, middle = g.bbox, (g.bbox[1] + g.bbox[3]) / 2
+        if middle > box[3]:
+            return max(b[1] - box[3], 0) + max(b[0] - box[2], box[0] - b[2], 0)
+        return box[0] - b[2] if middle > box[1] and b[2] <= box[0] + SLOP else None
+
+    before = [(far(g), g) for g in words if far(g) is not None]
+    if before:
+        near = min(before, key=lambda pair: pair[0])[1]
+    elif words:
+        near = max(words, key=lambda g: g.bbox[3])
+    else:
+        return None
+    line = [g for g in words if g.op == near.op or abs(g.bbox[1] - near.bbox[1]) < 0.3 * near.size]
+    if len({round(g.bbox[0]) for g in line}) < len({round(g.bbox[1]) for g in line}):
+        return None                                                   # the text runs up the page: up is not "before"
+    end = near
+    for g in sorted(line, key=lambda g: g.bbox[0]):
+        if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < 3 * near.size:
+            end = g
+    return end.i
 
 
 NO_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)   # as in fix.py
@@ -453,14 +521,10 @@ def _says_something(tag) -> bool:
     return True
 
 
-def on_drawings(writer, state: dict) -> None:
+def on_drawings(state: dict) -> None:
     """A picture that has a tag of its own, with no words: the tag becomes a Formula that says the person's words.
     Nothing on the page itself is touched."""
-    for page, piece, found in state["drawings"]:
-        tag, why = _own_tag(page, writer.pages[page.page - 1], writer, found)
-        if why:
-            state["skipped"].append({"id": piece["id"], "why": why})
-            continue
+    for piece, tag in state["drawings"]:
         tag[NameObject("/S")] = NameObject("/Formula")
         tag[NameObject("/Alt")] = TextStringObject(piece["words"])
         state["retagged"].append(piece["id"])

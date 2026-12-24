@@ -67,6 +67,8 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         if not page_content.glyphs and not by_page.get(n):      # with no glyphs, only an added drawing has words
             continue
         plan, alts, ids = _plan(page_content, by_page.get(n, []), report)
+        if hand:
+            by_hand.in_order(page_content, plan, by_page.get(n, []))
         in_forms = [r["id"] for r in by_page.get(n, []) if r["id"] not in ids.values() and _in_form(page_content, r)]
         if in_forms:
             report["pages_not_fixed"].append({"page": n, "formulas": in_forms, "why": FORM_WHY})
@@ -83,7 +85,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         report["formulas_written"].extend(ids[f] for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"}))
 
     if hand:
-        by_hand.on_drawings(writer, hand)
+        by_hand.on_drawings(hand)
         by_hand.settle(report, hand)
     catalog = writer._root_object
     mark_info = catalog.get("/MarkInfo")
