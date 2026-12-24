@@ -209,7 +209,7 @@
     padding: 1.3em 1em;
   }
   .score :is(th, td) {
-    padding: 0.55em 0.45em;
+    padding: 0.55em 0.35em;
   }
   .score tbody th span {
     white-space: normal;
@@ -217,5 +217,11 @@
   .check {
     grid-template-columns: 6.6em 1fr;
     gap: 1em;
+  }
+}
+/* the smallest phones: the counts may break too, so the table never runs past its column */
+@media (max-width: 374px) {
+  .score :is(thead th, td span) {
+    white-space: normal;
   }
 }

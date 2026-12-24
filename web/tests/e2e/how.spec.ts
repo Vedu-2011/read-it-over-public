@@ -61,9 +61,12 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   await expect(part).toContainText("At least 42 of its 72 pieces have no letters or numbers stored");
   await expect(part).toContainText("The rest do, and it still missed most of them.");
   // on a phone the table stays inside its column
-  await page.setViewportSize({ width: 375, height: 800 });
-  const over = await page.getByTestId("final-test").evaluate((t) => t.getBoundingClientRect().right - t.parentElement!.getBoundingClientRect().right);
-  expect(over).toBeLessThanOrEqual(0.5);
+  for (const width of [320, 360, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.getByTestId("final-test").evaluate((t) => t.getBoundingClientRect().right - t.parentElement!.getBoundingClientRect().right);
+    expect(over, `${width}px`).toBeLessThanOrEqual(0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+  }
   // practice and the first looks wait behind the fold out
   const practice = part.getByText("it reads 157 of 201 right");
   await expect(practice).toBeHidden();
