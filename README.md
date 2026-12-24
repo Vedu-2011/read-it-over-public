@@ -144,7 +144,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 engine also reads 58 question numbers on those tests before their questions instead of after them. The pages still look the same (`docs/evidence/ENGINE-FREEZE-080.md`).
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (with the PDFs below, 2,021 passed when I locked the engine, `docs/evidence/ENGINE-FREEZE-080.md`, and 48 more came with the drawn-math check I added to the site after it; 4 known failures are marked xfail). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -226,6 +226,8 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Pages that are one big picture are not read at all. That is 19 of the 198 pages in New York's 2023 tests. The report
   lists them (`pages_picture_only`).
 - Numbers and fractions inside drawn tables and diagrams are often shapes, not text, and are missed.
+- After the final test I added a check to the site that tells the teacher where a page holds math I can't read because it was drawn, not typed.
+  It does not change the final test's numbers. It misses some spots, so its count means "at least these".
 - Rules build the expressions by default. The relation model did not beat them on real DEV files, so it is opt-in.
   Fractions and mixed numbers are checked on real files most; powers and roots have few real examples.
 - Pages whose letters are drawn as shapes, with hidden machine-read text behind them, are not read.
