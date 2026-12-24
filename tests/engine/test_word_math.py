@@ -9,7 +9,7 @@ import pytest
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
 
 from engine.fontfile import _tables
-from engine.wordmath import FINGERPRINT_DIGITS, KNOWN, fingerprint
+from engine.wordmath import FINGERPRINT_DIGITS, KNOWN, fingerprint, unchecked
 
 from .pdfmaker import _stream, cmap, make_pdf
 from .test_adversary_ink import speeches
@@ -335,3 +335,26 @@ def test_a_word_glyph_its_table_reaches_from_the_same_sign_is_read():
     maps = {(3, 1): {**{c: g for c, g in EVERY.items() if c != ord("-")}, 0x2212: DRAWN["-"]}}
     said = word_equation("9 - 3 = 6", list("9 - 3 = 6"), data=word_font_with_table(maps))
     assert said == ["nine minus three equals six"]
+
+
+# A third reviewer: the map said plain k and m, but the file's own names say the drawings are math letters 𝑘 𝑚; the
+# letters were never marked as variables, so "5km + 3km" was said "five kilometers ...". A Cambria Math font that is not
+# in the file as TrueType skipped every check, and an all-capitals name skipped them too.
+
+def test_letters_the_file_names_as_math_letters_are_never_a_unit():
+    tables = dict(_tables(drawings()))
+    tables.update(_tables(truetype({(3, 1): {c: g for c, g in EVERY.items() if chr(c) not in "km"}},
+                                   names={DRAWN["k"]: "u1D458", DRAWN["m"]: "u1D45A"})))
+    said = word_equation("5km + 3km", list("5km + 3km"), data=_assemble(tables))
+    assert not [s for s in said if "kilometer" in s]
+
+
+def test_a_cambria_math_font_not_in_the_file_agrees_with_nothing():
+    descendant = DictionaryObject({NameObject("/Subtype"): NameObject("/CIDFontType2")})
+    same = lambda a, b: a == b  # noqa: E731
+    assert unchecked("/ABCDEF+CambriaMath", descendant, {1: "1", 2: " "}, set(), same) == (frozenset({1}), frozenset())
+    assert unchecked("/ABCDEF+Calibri", descendant, {1: "1"}, set(), same) == (frozenset(), frozenset())
+
+
+def test_the_cambria_math_name_is_found_in_any_case():
+    assert word_equation("1 + 5 = 6", LYING, data=word_font_without_a_table(), name="/ABCDEF+CAMBRIAMATH") == []

@@ -200,9 +200,13 @@ def _numbers(descendant, codes) -> dict[int, int]:
     return {code: int.from_bytes(data[2 * code:2 * code + 2], "big") for code in codes if 2 * code + 2 <= len(data)}
 
 
+def _is_cambria_math(base_font: str) -> bool:
+    return "cambriamath" in base_font.split("+")[-1].replace(" ", "").replace("-", "").lower()
+
+
 def _font_tables(base_font: str, descendant) -> dict[bytes, bytes] | None:
     """The font file's tables when this is a Cambria Math TrueType font, else None."""
-    if "CambriaMath" not in base_font.split("+")[-1].replace(" ", "").replace("-", ""):
+    if not _is_cambria_math(base_font):
         return None
     descriptor = descendant.get("/FontDescriptor")
     descriptor = descriptor.get_object() if descriptor is not None else {}
@@ -234,34 +238,56 @@ def drawn(base_font: str, descendant, codes) -> dict[int, str]:
         return {}
 
 
-def unchecked(base_font: str, descendant, chars: dict[int, str], checked, same) -> frozenset[int]:
-    """Codes of a Cambria Math font whose character only Word's map names.
+def unchecked(base_font: str, descendant, chars: dict[int, str], checked, same) -> tuple[frozenset[int], frozenset[int]]:
+    """(codes of a Cambria Math font whose character only Word's map names, codes the file says are math letters).
 
     Word's map for this font is known to name the wrong letter or digit, so a code is read only when something in the
     file agrees: its drawing was checked against KNOWN (the codes in checked), a Unicode table in the file leads from the
     map's character to that very drawing, or the drawing's own name is that character. Word's own cut-down font has no
-    character table at all; other files keep only a Mac table, or a Unicode table that leaves out the math letters.
-    Spaces stay as they are."""
+    character table at all; other files keep only a Mac table, or a Unicode table that leaves out the math letters. A
+    Cambria Math font that is not in the file as TrueType cannot agree with anything. Spaces stay as they are.
+    The second set: the file's own table or name says the drawing is a slanted math letter (𝑘) where the map may say a
+    plain k; such a letter is a variable, never part of a unit word."""
+    if not _is_cambria_math(base_font):
+        return frozenset(), frozenset()
+    wanted = {code: ch for code, ch in chars.items() if code not in checked and ch.strip()}
     tables = _font_tables(base_font, descendant)
     if tables is None:
-        return frozenset()
-    wanted = {code: ch for code, ch in chars.items() if code not in checked and ch.strip()}
+        return frozenset(wanted), frozenset()
     try:
         maps = _code_maps(tables.get(b"cmap", b"")) if b"cmap" in tables else {}
         plain = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))]
         names = _drawing_names(tables.get(b"post", b""))
         numbers = _numbers(descendant, wanted)
-        return frozenset(code for code, ch in wanted.items() if not _agrees(ch, numbers.get(code), plain, names, same))
+        disputed, slanted = set(), set()
+        for code, ch in wanted.items():
+            number = numbers.get(code)
+            says = _file_says(number, plain, names)
+            if not _agrees(ch, number, plain, says, same):
+                disputed.add(code)
+            if any(_math_letter(k) for k in says):
+                slanted.add(code)
+        return frozenset(disputed), frozenset(slanted)
     except Exception:                  # a broken table: nothing in the file agrees
-        return frozenset(wanted)
+        return frozenset(wanted), frozenset()
 
 
-def _agrees(ch: str, number: int | None, plain: list[bytes], names: dict[int, str], same) -> bool:
+def _file_says(number: int | None, plain: list[bytes], names: dict[int, str]) -> set[str]:
+    """The characters the font file itself gives a drawing: from its Unicode tables and its own name."""
+    if number is None:
+        return set()
+    says = {k for m in plain for _, k in _characters(m, {number})}
+    named = GLYPH_NAMES.get(names.get(number, ""))
+    return says | {named} if named is not None else says
+
+
+def _agrees(ch: str, number: int | None, plain: list[bytes], says: set[str], same) -> bool:
     """The file itself says the drawing is ch: a Unicode table leads to it from ch (or from ch's slanted or bold form), or
     its own name is ch."""
     if number is None or len(ch) != 1:
         return False
-    if any(_drawing(m, ord(ch)) == number for m in plain):
-        return True
-    named = GLYPH_NAMES.get(names.get(number, ""))
-    return named is not None and same(named, ch) or any(same(k, ch) for m in plain for _, k in _characters(m, {number}))
+    return any(_drawing(m, ord(ch)) == number for m in plain) or any(same(k, ch) for k in says)
+
+
+def _math_letter(ch: str) -> bool:
+    return len(ch) == 1 and ("\U0001d400" <= ch <= "\U0001d6a5" or ch == "\u210e") and ch.isalpha()
