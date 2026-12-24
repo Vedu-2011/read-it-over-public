@@ -24,6 +24,8 @@ describe("fileProblem", () => {
 describe("engineProblem", () => {
   it("tells a lost connection, a password and a locked file apart", () => {
     expect(engineProblem("TypeError: Failed to fetch")).toBe(NO_READER);
+    expect(engineProblem("TypeError: Load failed")).toBe(NO_READER); // Safari
+    expect(engineProblem("Could not load numpy.whl")).toBe(NO_READER); // the worker's own words for any lost download
     expect(engineProblem("File has not been decrypted")).toBe(LOCKED);
     expect(engineProblem("cryptography>=3.1 is required for AES algorithm").message).toMatch(/protected against changes/);
     expect(engineProblem("KeyError: '/Kids'")).toBe(TRIPPED);
