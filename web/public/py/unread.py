@@ -43,6 +43,7 @@ PIC_W = (8.0, 330.0)
 PIC_PIXELS = 300_000       # a small picture with more pixels than this is a photo, and slow to open
 PIC_MANY = 40              # more small pictures than this: tiles or icons
 PIC_WORK = 1_500_000       # after this much work, about 0.1 s in a browser, no more pictures on the page are opened
+PIC_MOST = 4_000_000       # one that takes more than this by itself is an odd shape, and never opened
 BLOCK = 256                # this many boxes are compared with their neighbours at a time
 COLOR = 40                 # red, green and blue this far apart: a colored pixel
 
@@ -65,15 +66,18 @@ def unread_spots(page, pdf_page=None, readings=(), drawings=None) -> list[dict]:
     figures = [_wider(d["bbox"], BESIDE) for d in drawings if _is_figure(d["bbox"], marks, points, curves, boxes)]
     drawn = [b for b, tall in _drawn(marks, points, typed) if _meeting(_wider(b, tall), art) < BUSY]
     spots = [(b, "drawn") for b in _whole_tables(drawn, marks, points, typed)]
-    spots += [(b, "picture") for b in _pictures(page, pdf_page, typed)]
     left, y0, right, y1 = _shown(page, pdf_page)
     across = _on_its_side(pdf_page)                      # a turned page has its top and bottom at the sides
     low, high = (left, right) if across else (y0, y1)
     low, high = low + EDGE * (high - low), high - EDGE * (high - low)
     edge = (left, right) if not across else (y0, y1)
-    read = [r["bbox"] for r in readings]
-    keep = [(b, k) for b, k in spots if b[1 - across] > low and b[3 - across] < high and b[across] >= edge[0] - 1 and b[2 + across] <= edge[1] + 1
-            and not any(_covers(q, b) for q in figures + read)]
+    taken = figures + [r["bbox"] for r in readings]
+
+    def inside(b):
+        return b[1 - across] > low and b[3 - across] < high and b[across] >= edge[0] - 1 and b[2 + across] <= edge[1] + 1 \
+            and not any(_covers(q, b) for q in taken)
+    keep = [(b, k) for b, k in spots if inside(b)]
+    keep += [(b, "picture") for b in _pictures(page, pdf_page, typed, inside)]
     if keep:
         said = _in_words(pdf_page)
         keep = [(b, k) for b, k in keep if not any(_covers(q, b) for q in said)]
@@ -303,27 +307,65 @@ def _merge(groups, pairs) -> list:
 
 # ------------------------------------------------------------------ small pictures of writing
 
-def _pictures(page, pdf_page, typed) -> list[tuple]:
+def _pictures(page, pdf_page, typed, inside) -> list[tuple]:
     small = [im for im in page.images if PIC_H[0] <= im.bbox[3] - im.bbox[1] <= PIC_H[1]
              and PIC_W[0] <= im.bbox[2] - im.bbox[0] <= PIC_W[1] and not _printed_on(im.bbox, typed)]
     if pdf_page is None or not small or len(small) > PIC_MANY:
         return []
-    out, streams, seen, work = [], {}, {}, [PIC_WORK]
-    unopened = []
+    streams, drawn = {}, {}                              # each picture once, and all the places it is drawn
     for im in small:
+        if not inside(im.bbox):
+            continue                                     # a logo at the top of the page
         try:
             name, xo = _picture(page, pdf_page, im, streams)
-            if (im.op.stream, name) not in seen:
-                grey = _pixels(xo, work)
-                seen[im.op.stream, name] = grey is not None and _is_writing(grey)
-            if seen[im.op.stream, name]:
-                out.append(im.bbox)
-        except _TooMuch:
-            unopened.append(im.bbox)
-        except Exception:                    # a picture this check cannot open is left alone
+            if _is_plain(xo):
+                drawn.setdefault((im.op.stream, name), (_in_color(xo), xo, []))[2].append(im.bbox)
+        except Exception:                                # a picture this check cannot open is left alone
             continue
-    # A count that leaves some out would be wrong, and nothing would say so. The rest are taken to be like the ones I opened.
-    return out + unopened if 2 * len(out) > len(small) - len(unopened) else out
+    out, unopened, work, yes, no = [], [], [PIC_WORK], 0, 0
+    for color, xo, boxes in sorted(drawn.values(), key=lambda d: (d[0], d[1]["/Width"] * d[1]["/Height"])):
+        try:
+            grey = _pixels(xo, work)
+        except _TooMuch:
+            unopened += [] if color else boxes
+            continue
+        except Exception:
+            continue
+        if grey is not None and _is_writing(grey):
+            yes, out = yes + 1, out + boxes
+        elif not color:
+            no += 1
+    # A count that leaves some out would be wrong, and nothing would say so. The rest are taken to be like the ones I
+    # opened. A picture in color, such as a logo, says nothing about the others.
+    return out + unopened if yes and yes >= no else out
+
+
+def _filters(xo) -> list:
+    filters = xo.get("/Filter", [])
+    return [filters] if isinstance(filters, str) else list(filters)
+
+
+def _is_plain(xo) -> bool:
+    """Small enough to open, and no photo (JPEG)."""
+    return int(xo["/Width"]) * int(xo["/Height"]) <= PIC_PIXELS and all(f == "/FlateDecode" for f in _filters(xo))
+
+
+def _in_color(xo) -> bool:
+    """A quick look, before the bytes are put back: where the picture changes, red, green and blue change differently."""
+    w, h, filters = int(xo["/Width"]), int(xo["/Height"]), _filters(xo)
+    if int(xo.get("/BitsPerComponent", 1)) != 8 or len(filters) > 1:
+        return False
+    size = h * (3 * w + 1)
+    data = np.frombuffer(zlib.decompressobj().decompress(xo._data, size + 1) if filters else xo.get_data(), dtype=np.uint8)
+    if len(data) not in (size, size - h):
+        return False
+    rows = data.reshape(h, -1)[::1 + h // 30, len(data) // h - 3 * w:].reshape(-1, 3)      # about 30 of its rows
+    rows = rows[rows.any(axis=1) & (rows < 250).any(axis=1)]
+    r, g, b = rows[:, 0], rows[:, 1], rows[:, 2]
+    far = np.zeros(len(rows), bool)
+    for one, two in ((r, g), (g, b), (r, b)):
+        far |= abs((one - two).view(np.int8).astype(np.int16)) > COLOR
+    return bool(far.sum() > 0.2 * len(rows))
 
 
 class _TooMuch(Exception):
@@ -364,7 +406,9 @@ def _pixels(xo, work):
     grey = _grid(xo, work)
     if grey is None or "/SMask" not in xo:
         return grey
-    mask = _grid(xo["/SMask"].get_object(), work)
+    mine = [1]                                           # a picture that was begun is finished
+    mask = _grid(xo["/SMask"].get_object(), mine)
+    work[0] -= 1 - mine[0]
     if mask is None:
         return None
     if mask.shape != grey.shape:                          # the black sheet under a mask is often one pixel
@@ -376,10 +420,9 @@ def _pixels(xo, work):
 
 def _grid(xo, work):
     w, h = int(xo["/Width"]), int(xo["/Height"])
-    filters = xo.get("/Filter", [])
-    filters = [filters] if isinstance(filters, str) else list(filters)
-    if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters):
+    if not _is_plain(xo):
         return None
+    filters = _filters(xo)
     _spend(work, w * h // 2)
     if not _opens_small(xo, filters, 4 * (w + 1) * h):
         return None
@@ -432,8 +475,7 @@ def _grid(xo, work):
 def _opens_small(xo, filters, size) -> bool:
     """Unpacked it is about as big as it says. A few bytes can unpack to gigabytes, and that would take the tab down."""
     if filters is None:
-        filters = xo.get("/Filter", [])
-        filters = [filters] if isinstance(filters, str) else list(filters)
+        filters = _filters(xo)
     if not filters:
         return True
     if filters != ["/FlateDecode"]:
@@ -473,7 +515,10 @@ def _unpacked(xo, filters, work):
     rows, deep = (rows[:, :, :1], 1) if same else (rows, deep)
     kinds = [(k, (how == k)[:, None]) for k in (1, 2, 3, 4) if (how == k).any()]
     # measured in a browser: every slanted line takes a while, a long one longer, and longer still when the row kinds mix
-    _spend(work, (w + h) * (160 + min(w, h) * deep) * (3 + len(kinds)) // 4)
+    cost = (w + h) * (160 + min(w, h) * deep) * (3 + len(kinds)) // 4
+    if cost > PIC_MOST or (w + h) * h * deep > 3 * PIC_MOST:         # too long, or too much memory
+        return None
+    work[0] -= cost
     done = np.zeros((w + h + 1, h + 1, deep), np.int16)  # done[x + y + 2, y + 1] is the byte at x, y; around it, zeros
     ys, xs = np.mgrid[:h, :w]
     slant = np.zeros((w + h - 1, h, deep), np.int16)

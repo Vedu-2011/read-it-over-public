@@ -153,8 +153,24 @@ def test_a_small_picture_that_unpacks_to_far_more_than_it_says_is_never_unpacked
 GLYPHS = ["11100100101", "00101100101", "01100100111", "00100100001", "11101110001"]      # 3 1 4, in blocks
 
 
-def with_pictures(many: int, by: int, packed: int | None, more: dict | None = None) -> bytes:
-    """A page with `many` pictures of the same marks, `by` pixels a block. packed: the PNG row kind, None for plain rows."""
+def logo() -> EncodedStreamObject:
+    y, x = np.mgrid[:400, :400]
+    px = np.full((400, 400, 3), 255)
+    px[(x - 200) ** 2 + (y - 200) ** 2 < 190 ** 2] = (30, 90, 200)
+    px[abs(x - y) < 40] = (240, 170, 20)
+    rows = np.hstack([np.full((400, 1), 1), np.diff(px, axis=1, prepend=0).reshape(400, -1)]).astype(np.uint8)
+    name, out = NameObject, EncodedStreamObject()
+    out._data = zlib.compress(rows.tobytes())
+    out.update({name("/Type"): name("/XObject"), name("/Subtype"): name("/Image"), name("/Width"): NumberObject(400), name("/Height"): NumberObject(400),
+                name("/BitsPerComponent"): NumberObject(8), name("/ColorSpace"): name("/DeviceRGB"), name("/Filter"): name("/FlateDecode"),
+                name("/DecodeParms"): DictionaryObject({name("/Predictor"): NumberObject(15), name("/Colors"): NumberObject(3),
+                                                        name("/Columns"): NumberObject(400)})})
+    return out
+
+
+def with_pictures(many: int, by: int, packed: int | None, more: dict | None = None, logos: tuple = ()) -> bytes:
+    """A page with `many` pictures of the same marks, `by` pixels a block. packed: the PNG row kind, None for plain rows.
+    logos: where on the page a big round logo in blue and orange is drawn, before the others."""
     small = np.array([[int(c) for c in row] for row in ["0" * 11] * 2 + GLYPHS + ["0" * 11] * 2])
     small = np.pad(small, ((0, 0), (3, 3)))
     px = (255 * (1 - np.kron(small, np.ones((by, by), int)))).astype(np.uint8)
@@ -169,6 +185,9 @@ def with_pictures(many: int, by: int, packed: int | None, more: dict | None = No
     name = NameObject
     font = DictionaryObject({name("/Type"): name("/Font"), name("/Subtype"): name("/Type1"), name("/BaseFont"): name("/Helvetica")})
     objects, body = DictionaryObject(), "BT /F1 14 Tf 72 720 Td (Solve each one) Tj ET\n"
+    for k, (left, low) in enumerate(logos):
+        objects[name(f"/L{k}")] = out._add_object(logo())
+        body += f"q 40 0 0 40 {left} {low} cm /L{k} Do Q\n"
     for k in range(many):
         x = EncodedStreamObject()
         x._data = zlib.compress(rows)
@@ -210,6 +229,35 @@ def test_a_page_of_slowly_packed_pictures_counts_them_all_and_opens_only_some(mo
     assert len(spots(with_pictures(24, 6, 1), 1)) == len(opened) == 24, "small ones are all opened"
     monkeypatch.setattr(unread, "_is_writing", lambda grey: False)
     assert spots(data, 1) == [], "when the opened ones are no writing, neither are the rest"
+
+
+@pytest.mark.parametrize("logos", [[(500, 660)], [(500, 745)], [(72 + 60 * k, 200) for k in range(6)]], ids=["one", "in the top edge", "six"])
+@pytest.mark.parametrize("many", [0, 3, 16])
+def test_a_logo_is_not_counted_and_hides_no_math(logos, many):
+    assert len(spots(with_pictures(many, 24, 1, logos=logos), 1)) == many
+
+
+def test_a_see_through_picture_that_was_begun_is_finished(monkeypatch):
+    """Its own mask is a second picture. The first one used up the work, the mask was refused, and the page said nothing."""
+    monkeypatch.setattr(unread, "PIC_WORK", 1)
+    reader = PdfReader(io.BytesIO(with_pictures(4, 6, 1)))
+    for x in reader.pages[0]["/Resources"]["/XObject"].values():
+        mask = EncodedStreamObject()
+        mask.update({k: v for k, v in x.get_object().items()})
+        mask._data = zlib.compress(b"\xff" * (x.get_object()["/Width"] * x.get_object()["/Height"]))
+        del mask["/DecodeParms"]
+        x.get_object()[NameObject("/SMask")] = mask
+    assert len(unread_spots(read_page(reader, reader.pages[0], 1), reader.pages[0])) == 4
+
+
+def test_one_odd_picture_is_not_opened():
+    """Long and thin, or with far more rows than it says: it would take a second and a lot of memory by itself."""
+    for h, w in ((10, 30000), (8000, 5)):
+        x = EncodedStreamObject()
+        x._data = zlib.compress(np.ones((h, w + 1), np.uint8).tobytes())
+        x[NameObject("/Filter")] = NameObject("/FlateDecode")
+        x[NameObject("/DecodeParms")] = DictionaryObject({NameObject("/Predictor"): NumberObject(15), NameObject("/Columns"): NumberObject(w)})
+        assert unread._unpacked(x, ["/FlateDecode"], [unread.PIC_WORK]) is None
 
 
 def test_black_and_white_kept_in_three_colors_unpacks_the_same_as_pypdf_does_it():
