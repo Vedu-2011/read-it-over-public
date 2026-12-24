@@ -27,6 +27,8 @@ export class EngineStopped extends Error {
 
 /** After one of these, the Python runtime answers nothing any more, so it has to start again. */
 const FATAL = /fatally failed|out of memory|memory access out of bounds|call stack|unreachable/i;
+/** The worker could not start, because a download was lost. Half a start can still be running in it, so the next try gets a new worker. */
+const NOT_STARTED = /^Could not load /;
 
 let worker: Worker | null = null;
 let nextId = 1;
@@ -46,7 +48,7 @@ function getWorker(): Worker {
     pending.delete(msg.id);
     clearTimeout(p.timer);
     if (msg.type === "done") return p.resolve(msg.result);
-    if (FATAL.test(msg.message)) {
+    if (FATAL.test(msg.message) || NOT_STARTED.test(msg.message)) {
       shutDown(msg.message);
       return p.reject(new EngineStopped(msg.message));
     }

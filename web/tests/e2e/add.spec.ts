@@ -286,11 +286,19 @@ test("Add with no words says what is missing, and an undo is never followed by '
   expect((await said()).at(-1)).toBe("Type the words first.");
   await page.getByTestId("add-words").fill("x squared");
   await page.getByTestId("add-save").click();
+  // on a slow computer the PDF can be written before the undo, and then "It is in the PDF" was true when it was said:
+  // the moment of the undo goes into the list, and what counts is what comes after it
+  await page.evaluate(() => {
+    const log = (window as unknown as { heard: string[] }).heard;
+    document.querySelector('[data-testid="add-undo"]')!.addEventListener("click", () => log.push("(undo)"), { capture: true });
+  });
   await page.getByTestId("add-undo").click();
   await page.getByTestId("add-close").click();
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
   await page.waitForTimeout(1500); // long enough for a late message
-  expect((await said()).filter((t) => t.includes("It is in the PDF"))).toEqual([]);
+  const all = await said();
+  expect(all).toContain("(undo)");
+  expect(all.slice(all.indexOf("(undo)")).filter((t) => t.includes("It is in the PDF"))).toEqual([]);
 });
 
 test("the PDF could not be written: the panel and the finish say that, not that the spot is wrong (SAMPLE: writing fails)", async ({ page }) => {
