@@ -315,7 +315,7 @@ test("a box that touches the next word leaves its letters alone, and says so", a
   expect((await said()).at(-1)).toContain("I left out “long”");
   await page.getByTestId("add-words").fill("three k");
   await page.getByTestId("add-save").click();
-  await expect(page.getByTestId("add-last")).toContainText("In the PDF: three k", { timeout: 60_000 });
+  await expect(page.getByTestId("add-last")).toContainText("It is in the PDF: three k", { timeout: 60_000 });
 });
 
 test("a box on a part of a picture: one press takes the whole picture, and the words go in the PDF", async ({ page }) => {
