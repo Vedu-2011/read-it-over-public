@@ -760,9 +760,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           : `I found ${pieces(all.length)}.`;
   const missed = `${MISS}${canAdd ? " If you see math, press Add math it missed." : ""}`;
   // a long file says this with its buttons and its map; one page has neither
+  // on a slow line the reader takes a minute to come down: a number that moves says it is not stuck
+  const percent = engine === "loading" && e.progress?.percent !== undefined && e.progress.step < 3 ? `, ${e.progress.percent}%` : "";
   const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
-      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}.`
+      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}${percent}.`
       : "Getting the reader ready."
     : reading
       ? "You can press play now. I'll keep reading the rest."
@@ -1315,6 +1317,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       reading={reading}
       rereading={!reading && !doc.sample && (engine === "loading" || engine === "reading")}
       writing={engine === "ready"}
+      coming={percent}
       fixReady={fixed?.key === fixKey}
       fixError={failedKey === fixKey ? fixError : null}
       style={style}

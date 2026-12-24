@@ -16,6 +16,8 @@ export interface FinishProps {
   rereading: boolean;
   /** the reader is done with every page, so the PDF is being written */
   writing: boolean;
+  /** ", 40%" while the reader itself is still on its way */
+  coming: string;
   fixReady: boolean;
   fixError: string | null;
   /** one line of this file, before and after */
@@ -229,7 +231,7 @@ export function Finish(p: FinishProps) {
               </button>
               {!p.fixReady && (
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
-                  {p.writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading."}
+                  {p.writing ? "Writing the fixed PDF…" : `The fixed PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
               )}
             </>
