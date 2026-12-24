@@ -106,7 +106,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     # Word's equation font: a glyph whose number and drawing match a known Cambria Math glyph is that character, whatever
     # Word's map says (it doubles letters and sometimes names the wrong letter or digit). See engine/wordmath.py.
     drawn = word_math_drawn(name, descendant, set(to_unicode) | set(WORD_MATH)) if to_unicode else {}
-    unchecked = word_math_unchecked(name, descendant, to_unicode, set(drawn))
+    unchecked = word_math_unchecked(name, descendant, to_unicode, set(drawn), _one_sign)
     to_unicode = {**to_unicode, **{code: _plain_letter(ch) for code, ch in drawn.items()}}
     letters = (_math_letters(font_obj.get("/ToUnicode")) - set(drawn)) | {code for code, ch in drawn.items() if _is_math_letter(ch)}
     encoding = font_obj.get("/Encoding")

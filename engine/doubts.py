@@ -94,8 +94,9 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
 
 
 def _math_letter_word(page: PageContent, node: dict) -> list[str]:
-    """A unit or word typed in math letters ("5𝑘𝑚 + 3𝑘𝑚", "3𝑘𝑔 + 2𝑘𝑔"): in an equation those are variables too."""
-    if len(node["g"]) > 1 and all(page.glyphs[i].math_letter for i in node["g"]):
+    """A unit or word with a letter typed in math letters ("5𝑘𝑚 + 3𝑘𝑚", "5𝑘m", "5𝑚𝑖/ℎ𝑟"): in an equation those are
+    variables too."""
+    if len(node["g"]) > 1 and any(page.glyphs[i].math_letter for i in node["g"]):
         return [f"{node['v']} is typed in math letters, so it may be letters multiplied together, not a unit"]
     return []
 

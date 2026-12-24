@@ -80,7 +80,7 @@ def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
     assert read(WORDS, data, flags=4) == []
 
 
-LETTERS = "0123456789+=() xyabhkmnogi"
+LETTERS = "0123456789+=() xyabhkmnogi/r-"
 DRAWN = {c: k + 1 for k, c in enumerate(LETTERS)}
 
 
@@ -267,6 +267,10 @@ G, I = "\U0001d454", "\U0001d456"
     ("5km + 3km", ["5", K, M, " ", "+", " ", "3", K, M]),
     ("3kg + 2kg = 5kg", ["3", K, G, " ", "+", " ", "2", K, G, " ", "=", " ", "5", K, G]),
     ("2mi = 3", ["2", M, I, " ", "=", " ", "3"]),
+    # a later reviewer: one plain letter, or a "/" in the unit, got past a check that wanted every glyph a math letter
+    ("5km + 3km", ["5", K, "m", " ", "+", " ", "3", K, "m"]),
+    ("5km + 3km", ["5", "k", M, " ", "+", " ", "3", "k", M]),
+    ("5mi/hr = 1", ["5", M, I, "/", "\u210e", "\U0001d45f", " ", "=", " ", "1"]),
 ])
 def test_a_unit_typed_in_math_letters_is_never_sure(draws, says):
     assert word_equation(draws, says) == []
@@ -296,3 +300,38 @@ def test_a_word_glyph_known_by_its_drawing_is_read_without_a_table(known):
     known({c: c for c in "1+=56 "})
     says = ["1", " ", "+", " ", "2", " ", "=", " ", "6"]
     assert word_equation("1 + 5 = 6", says, data=word_font_without_a_table()) == ["one plus five equals six"]
+
+
+# A later reviewer: the check above only ran when the font had no character table at all. A table that leaves out the
+# drawn glyph, or a Mac table alone, said nothing about it, and the lying map was trusted again.
+
+def word_font_with_table(maps) -> bytes:
+    tables = dict(_tables(drawings()))
+    tables[b"cmap"] = dict(_tables(truetype(maps)))[b"cmap"]
+    return _assemble(tables)
+
+
+EVERY = {ord(c): g for c, g in DRAWN.items()}
+LYING = ["1", " ", "+", " ", "2", " ", "=", " ", "6"]
+
+
+@pytest.mark.parametrize("maps", [
+    {(3, 1): {c: g for c, g in EVERY.items() if c != ord("5")}},
+    {(1, 0): {c: g for c, g in EVERY.items() if c != ord("5")}},
+    {(3, 1): {ord(" "): DRAWN[" "]}},
+])
+def test_a_word_glyph_no_table_leads_to_is_never_sure(maps):
+    assert word_equation("1 + 5 = 6", LYING, data=word_font_with_table(maps)) == []
+
+
+def test_a_word_glyph_its_unicode_table_leads_to_is_read():
+    data = word_font_with_table({(3, 1): EVERY})
+    assert word_equation("1 + 5 = 6", list("1 + 5 = 6"), data=data) == ["one plus five equals six"]
+    assert word_equation("1 + 5 = 6", LYING, data=data) == []
+
+
+def test_a_word_glyph_its_table_reaches_from_the_same_sign_is_read():
+    """The table leads from the minus sign (U+2212) to the drawing; the map says "-": the same sign, so it is read."""
+    maps = {(3, 1): {**{c: g for c, g in EVERY.items() if c != ord("-")}, 0x2212: DRAWN["-"]}}
+    said = word_equation("9 - 3 = 6", list("9 - 3 = 6"), data=word_font_with_table(maps))
+    assert said == ["nine minus three equals six"]

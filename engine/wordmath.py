@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import hashlib
 
-from .fontfile import _tables
+from .fontfile import _characters, _code_maps, _drawing, _drawing_names, _tables
+from .glyphnames import GLYPH_NAMES
 
 # glyph number -> (character, fingerprints of the drawing bytes: md5, first 12 hex digits; one per font version seen)
 KNOWN: dict[int, tuple[str, frozenset[str]]] = {
@@ -159,6 +160,15 @@ KNOWN: dict[int, tuple[str, frozenset[str]]] = {
     0x123D: ('}', frozenset(['5ff85a49e40f'])),  # }
     0x1240: ('(', frozenset(['a5cc36b18271'])),  # (
     0x1241: (')', frozenset(['5d1ac63e1d22'])),  # )
+    # Added after the job 060 last reviewer, when a glyph no table in the file confirms became unread: the glyphs of the
+    # practice files that no Unicode table leads to (size variants and Word's own symbols), drawn and checked by eye.
+    0x03BE: ('√', frozenset(['1f11e990c9f0'])),  # √ (wmcs-integers)
+    0x05F5: ('∴', frozenset(['838377a803d2'])),  # ∴ (wmcs-algebra)
+    0x0652: ('⊕', frozenset(['ab82d51945b9'])),  # ⊕ (wmcs-integers)
+    0x065A: ('⊝', frozenset(['efc560ba3daa'])),  # ⊝ (wmcs-integers)
+    0x0D24: ('\u0305', frozenset(['850e0ed67e47'])),  # the long bar over a root (umsmp-6ch6, umsmp-8ch7; kpu-decimals's map says U+FFFD)
+    0x0DA5: ('√', frozenset(['6d177ae454e6'])),  # a taller √ (umsmp-8ch7)
+    0x0DA7: ('√', frozenset(['42697fff3890'])),  # a still taller √ (umsmp-8ch7)
 }
 FINGERPRINT_DIGITS = 12
 
@@ -224,12 +234,34 @@ def drawn(base_font: str, descendant, codes) -> dict[int, str]:
         return {}
 
 
-def unchecked(base_font: str, descendant, chars: dict[int, str], checked) -> frozenset[int]:
-    """Codes of Word's cut-down Cambria Math (no character table in the file) that the map alone names.
+def unchecked(base_font: str, descendant, chars: dict[int, str], checked, same) -> frozenset[int]:
+    """Codes of a Cambria Math font whose character only Word's map names.
 
-    Word's map for this font is known to name the wrong letter or digit, and the file cannot say otherwise, so a code is
-    only read when its drawing was checked against KNOWN (the codes in checked). Spaces stay as they are."""
+    Word's map for this font is known to name the wrong letter or digit, so a code is read only when something in the
+    file agrees: its drawing was checked against KNOWN (the codes in checked), a Unicode table in the file leads from the
+    map's character to that very drawing, or the drawing's own name is that character. Word's own cut-down font has no
+    character table at all; other files keep only a Mac table, or a Unicode table that leaves out the math letters.
+    Spaces stay as they are."""
     tables = _font_tables(base_font, descendant)
-    if tables is None or b"cmap" in tables:
+    if tables is None:
         return frozenset()
-    return frozenset(code for code, ch in chars.items() if code not in checked and ch.strip())
+    wanted = {code: ch for code, ch in chars.items() if code not in checked and ch.strip()}
+    try:
+        maps = _code_maps(tables.get(b"cmap", b"")) if b"cmap" in tables else {}
+        plain = [m for (platform, form), m in maps.items() if platform == 0 or (platform, form) in ((3, 1), (3, 10))]
+        names = _drawing_names(tables.get(b"post", b""))
+        numbers = _numbers(descendant, wanted)
+        return frozenset(code for code, ch in wanted.items() if not _agrees(ch, numbers.get(code), plain, names, same))
+    except Exception:                  # a broken table: nothing in the file agrees
+        return frozenset(wanted)
+
+
+def _agrees(ch: str, number: int | None, plain: list[bytes], names: dict[int, str], same) -> bool:
+    """The file itself says the drawing is ch: a Unicode table leads to it from ch (or from ch's slanted or bold form), or
+    its own name is ch."""
+    if number is None or len(ch) != 1:
+        return False
+    if any(_drawing(m, ord(ch)) == number for m in plain):
+        return True
+    named = GLYPH_NAMES.get(names.get(number, ""))
+    return named is not None and same(named, ch) or any(same(k, ch) for m in plain for _, k in _characters(m, {number}))
