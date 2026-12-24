@@ -10,32 +10,33 @@ region: Math you can hear.
 heading 1: Math you can hear.
 button: Press to hear this fraction
 link: Hear a fixed worksheet
-region: What the file says, and what it should say
-heading 2: What the file says, and what it should say
+region: The page looks fine. The text inside is broken.
+heading 2: The page looks fine. The text inside is broken.
+heading 3: What you see
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
-button: Hear what the file says
-button: Hear what it should say
+heading 3: What the PDF gives a screen reader
+heading 3: After Read It Over
 button: Show the fix
+button: Hear it before
+button: Hear it after
 region: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
 heading 2: 133 of 133 math expressions my detector found in New York’s six released 2023 tests were stored out of order with no spoken label
 link: How I counted
 region: How it works
 heading 2: How it works
 heading 3: It reads every mark and its exact spot.
-heading 3: It finds the math. Here: five fractions.
-heading 3: It rebuilds each one, or says “Can’t tell”.
+heading 3: It finds the math: five fractions in Question 16.
+heading 3: It rebuilds each one, or says “Can’t tell”.
 heading 3: The words go into the same PDF.
 region: More from real tests.
 heading 2: More from real tests.
 button: Hear: twoandthreefourths The file stores: 2 3 4 New York 2023, grade 5
 button: Hear: yequalsminusninefifthsxminusfive The file stores: y = − x − 5 9 5 New York 2023, grade 8
 button: Hear: squarerootofonehundredfortyfive The file stores: 145 − − − √ New York 2023, grade 8
-button: Hear: oneandthirteenovertwentyfour The file stores: 1 13 24 New York 2023, grade 5
-button: Hear: beginfractionthreeopenparenthesissevenminustwocloseparenthesisplusfivecubedovertwoendfraction The file stores: 3 ( 7 − 2) + 5 3 2 New York 2023, grade 6
 region: Your worksheet is next.
 heading 2: Your worksheet is next.
 link: Bring your own worksheet

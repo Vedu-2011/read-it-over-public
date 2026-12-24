@@ -13,7 +13,7 @@ Run them: `cd web && npm run build && npx playwright test` (static export served
 | No autoplay | Nothing is spoken for 1.5 s after load with no key pressed | pass |
 | Can't tell | A SAMPLE fixture: the test marks the first engine reading as Can't tell, because the New York page has none. It must appear first with three radio choices ("Leave it out" is checked by default). A typed answer must reach the web copy | pass |
 | Headings and landmarks | One h1 per page, no skipped heading levels, one main, one nav, one footer | pass |
-| Rotor order | Chromium's accessibility tree, read over CDP. The list of headings, landmarks, links, buttons and math, in order, is saved in `rotor-home.txt`, `rotor-fix.txt` and `rotor-how.txt`. Skip link first, every control has a name, at least 5 math items on home | pass. It caught the h1's name reading "four”to a" with no space. Fixed |
+| Rotor order | Chromium's accessibility tree, read over CDP. The list of headings, landmarks, links, buttons and math, in order, is saved in `rotor-home.txt`, `rotor-fix.txt` and `rotor-how.txt` (made by `web/scripts/rotor.mjs`). Skip link first, every control has a name, at least 5 math items on home | pass. It caught the h1's name reading "four”to a" with no space. Fixed |
 | MathML | The question and the four choices are `<math><mfrac>`. Chromium exposes each one as MathMLMath | pass |
 | 200% zoom | A 640 px wide viewport (what 200% zoom of a 1280 px window gives). No sideways scroll on any page | pass |
 | 375 px | No sideways scroll on any page | pass |
