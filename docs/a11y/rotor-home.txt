@@ -29,8 +29,8 @@ link: How I counted
 region: How it works
 heading 2: How it works
 heading 3: It reads every mark and its exact spot.
-heading 3: It finds the math: five fractions in Question 16.
-heading 3: It rebuilds each one, or says “Can’t tell”.
+heading 3: It finds the math: five fractions in Question 16.
+heading 3: It rebuilds each one, or says “Can’t tell”.
 heading 3: The words go into the same PDF.
 region: More from real tests.
 heading 2: More from real tests.
