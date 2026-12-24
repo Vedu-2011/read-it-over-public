@@ -510,7 +510,8 @@ def _text_before(page: PageContent, owners: dict, box) -> int | None:
     end = near
     row = sorted(line, key=lambda g: g.bbox[0])
     for g in row:
-        room = 3 if g.op == end.op or _LABEL.fullmatch(_run_up_to(row, end)) else 1.2    # after "10." or "(A)" there is more room; else it is the next column
+        # After "10." or "(A)" there is more room when the drawing is wide enough to stand under the words too; else it is the next column.
+        room = 3 if g.op == end.op or g.bbox[0] < box[2] and _LABEL.fullmatch(_run_up_to(row, end)) else 1.2
         if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < room * near.size:
             end = g
     return end.i

@@ -82,7 +82,7 @@ Job 060, last hunt (fh1, Dec 23). No new field and no new `why`. New file `engin
 - Reading ids may have gaps ("p1-e1", "p1-e3"): marks inside a web or email address (`engine/links.py`) are dropped after numbering. Match
   readings by id, never by counting.
 - More `low_confidence` / `glyph_unused`: a dot drawn over a digit, unit rates ("3 m/s"), a section name ("2-A") on its own.
-- Pages without tags: a question number the file draws out of place is now its own `P` right before its question (`engine/in_place.py`), when it stands in a small painted box of its own, as on the New York tests. Only
+- Pages without tags: a question number the file draws after its question is now its own `P` right before its question (`engine/in_place.py`), when it stands in a small painted box of its own, as on the New York tests. Only
   the tags move. When the place is not plain, the order of the file stays.
 - Black ink is trusted under a page's own ICC profile for a device colour space when the number of parts is the same.
 

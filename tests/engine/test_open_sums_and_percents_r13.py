@@ -1,7 +1,7 @@
 """Job fh7 050, reviewer round 1: problem numbers with a hyphen, and percents whose sentence goes on, were read as sure."""
 import pytest
 
-from .test_adversary_r6 import ok, said, t, width
+from .test_adversary_r6 import bar, ok, said, t, width
 
 
 def rows(lines, dy=15):
@@ -104,3 +104,65 @@ def test_a_percent_of_a_drawn_blank_is_only_part_of_its_sentence(blank):
     ("-8 + 11 =", "minus eight plus eleven equals"), ("100 - 8 =", "one hundred minus eight equals")])
 def test_plain_drills_still_read_after_round_3(words, heard):
     assert ok(t(words)) == [heard], said(t(words))
+
+
+# reviewer round 4
+
+def answer_line(words, x=72, y=640, long=40):
+    return t(words, x, y) + bar(x + width(words, 12) + 3, y - 1.5, long)
+
+
+@pytest.mark.parametrize("first, second", [
+    ("1 - 8 + 11 =", "2 - 8 + 15 ="), ("1.8 + 11 =", "2.8 + 15 ="), ("1 - 24 / 3 =", "2 - 24 / 3 ="), ("1* 8 + 11 =", "2* 8 + 15 ="),
+    ("1 : 8 + 11 =", "2 : 8 + 15 ="), ("1b 9 - 4 =", "2b 9 - 4 ="), ("Card 7 - 3 + 4 =", "Card 8 - 3 + 4 ="), ("a - 8 + 11 =", "b - 8 + 15 =")])
+def test_a_drawn_line_for_the_answer_changes_nothing(first, second):
+    for step in (20, 30, 40):
+        assert ok(answer_line(first) + answer_line(second, y=640 - step)) == [], step
+    assert ok(answer_line(first) + answer_line(second, x=300)) == []
+
+
+def test_a_plain_drill_with_a_drawn_line_still_reads():
+    assert ok(answer_line("8 + 11 =")) == ["eight plus eleven equals blank"]
+    assert ok(answer_line("1) 9 - 4 + 2 =")) == ["nine minus four plus two equals blank"]
+
+
+@pytest.mark.parametrize("words", ["1 - ", "- ", "1 = ", "a - ", "1 - 8 ", "1 - 8 + "])
+def test_drawn_lines_after_any_sign_never_stop_the_reader(words):
+    x = 75 + width(words, 12)
+    said(t(words) + bar(x, 638.5, 30) + bar(x + 36, 638.5, 30))
+
+
+@pytest.mark.parametrize("words", [
+    "1. a - 8 + 11 =", "1) a - 24 / 3 =", "1. A - 9 + 4 =", "I. A - 9 + 4 =", "A. 1 - 8 + 11 =", "3 + 5 = 8.   3 - 8 + 11 =", "Set #5. 1 - 8 + 11 =",
+    "2-A. 1 - 8 + 11 ="])
+def test_a_part_letter_or_a_section_before_the_number_is_never_sure(words):
+    assert "eight plus eleven" not in " ".join(ok(t(words))) and not [s for s in ok(t(words)) if s.startswith(("a minus", "one minus"))], ok(t(words))
+
+
+def test_a_section_number_above_a_list_that_counts_on():
+    x = 72 + width("1. ", 12)
+    assert ok(t("1. 1 - 8 + 11 =") + t("2 - 9 + 4 =", x, 620) + t("3 - 6 + 5 =", x, 600)) == []
+
+
+@pytest.mark.parametrize("step", [72, 90, 100, 130, 160])
+def test_numbered_sums_with_room_to_work_in_between(step):
+    assert ok(t("1.8 + 11 =") + t("3.7 + 5 =", 300) + t("2.9 - 4 =", 72, 640 - step) + t("4.6 + 1 =", 300, 640 - step)) == []
+
+
+@pytest.mark.parametrize("lower", [0, 3, 5, 8])
+def test_numbered_sums_side_by_side_and_a_little_lower(lower):
+    assert ok(t("1.8 + 11 =") + t("2.9 - 4 =", 300, 640 - lower)) == []
+
+
+@pytest.mark.parametrize("second", ["2.(9 - 4) =", "2.x + 4 =", "2.$9 - 4 ="])
+def test_the_next_number_with_a_sign_right_after_its_point(second):
+    assert "one point eight plus eleven equals" not in ok(t("1.8 + 11 =") + t(second, 72, 610))
+
+
+def test_a_label_with_room_after_it_does_not_count_a_decimal_on():
+    assert "one point five plus two point four equals" in ok(t("1.5 + 2.4 =") + t("2. x + 4 = 9", 300))
+
+
+@pytest.mark.parametrize("words", ["r = 2 mL/h", "r = 50 mL/s", "E = 5 V/m", "E = 5 N/C", "R = 4 V/A"])
+def test_more_unit_rates_are_never_sure(words):
+    assert ok(t(words)) == [], said(t(words))

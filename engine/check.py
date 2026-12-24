@@ -561,8 +561,8 @@ def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
 DOT_WIDE = 0.25     # a drawn mark no bigger than this is a dot, em
 DOT_THIN = 0.08     # ... and one thinner than this is a piece of a dotted line, em
 DOT_REACH = 0.35    # ... and this far above a digit it still belongs to it, em
-RATE_TOPS = set("mgLlskNJW") | {u for u in UNITS if len(u) == 2}
-RATE_BOTTOMS = set("smhLlgdkNJ") | {u for u in UNITS if len(u) == 2} | {"min", "sec"}
+RATE_TOPS = set("mgLlskNJWV") | {"mL"} | {u for u in UNITS if len(u) == 2}
+RATE_BOTTOMS = set("smhLlgdkNJCA") | {"mL"} | {u for u in UNITS if len(u) == 2} | {"min", "sec"}
 ALWAYS_RATES = {("m", "s"), ("km", "h"), ("mi", "h"), ("g", "L"), ("mg", "L")}      # with or without a space before them
 
 

@@ -159,3 +159,20 @@ def test_a_drawing_under_a_question_waits_for_the_words_after_its_number(label, 
                    b"72 630 m 372 630 l S 72 630 m 72 680 l S\n", FONTS)
     out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [68, 626, 376, 684], "words": "a line"}])
     assert order(out, "a line") == [label, "What is the slope of the line?", "a line", "Name the next number."]
+
+
+@pytest.mark.parametrize("room", [18, 24, 30, 42])
+@pytest.mark.parametrize("name", ["Shape %d", "Step %d:", "Day %d"])
+def test_pictures_under_a_row_of_labels_stay_with_their_own_label(name, room, tmp_path):
+    """Reviewer round 4: a picture under "Shape 1" waited for "Shape 2"."""
+    x, page, added, want = 72, b"", [], []
+    for k in (1, 2, 3):
+        label = name % k
+        wide = round(len(label) * 0.556 * 12)
+        page += at(x, 700, label) + b"%d 640 %d 50 re S\n" % (x, wide)
+        added.append({"id": f"p1-a{k}", "page": 1, "box": [x - 1, 639, x + wide + 1, 691], "words": f"picture {k}"})
+        want += [label, f"picture {k}"]
+        x += wide + room
+    pdf = make_pdf(page, FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=added)
+    assert [w for w in order(out, "picture 1") if w.strip()] == want
