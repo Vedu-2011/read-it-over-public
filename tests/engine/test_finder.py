@@ -131,3 +131,12 @@ def test_a_repeating_bar_is_not_ignored():
     """0.3 with a line over the 3 is one third. Reading it as "zero point three" would be wrong."""
     content = b"BT /F1 12 Tf 72 700 Td (y = 0.3) Tj ET 108.5 710 5 0.6 re f"
     assert [r["status"] for r in read(make_pdf(content, FONTS))] == ["cant_tell"]
+
+
+@pytest.mark.parametrize("box", [(0, 0, 612, 792), (0, 0, 792, 612), (0, 0, 595, 842), (-50, 0, 742, 612)])
+def test_position_is_a_share_of_the_page_width(box):
+    page = read_pages(pdf("Solve 3x + 7 = 22 for x."))[0]
+    page.mediabox = box
+    pt = PageTokens(PageMath(page))
+    for t, row in zip(pt.tokens, pt.features()[1]):
+        assert row[-1] == pytest.approx(min((t.box.x0 - box[0]) / (box[2] - box[0]), 1.5))

@@ -111,8 +111,19 @@ def overlap(a, b) -> float:
     return intersection / union if union else 0.0
 
 
-def match_readings(labels, predictions):
-    """Pair shared IDs first when consistent with geometry, then by strongest IoU."""
+def _own_box(row):
+    return row.get("bbox")
+
+
+def _any_pair(label, prediction):
+    return True
+
+
+def match_readings(labels, predictions, box_of=_own_box, may_pair=_any_pair):
+    """Pair shared IDs first when consistent with geometry, then by strongest IoU.
+
+    box_of and may_pair give the second way to match (bench/same_height.py): both boxes rebuilt with one letter-height
+    rule, never a label with a neighbour's math. The defaults are the old rule."""
     indexed = {key(row): i for i, row in enumerate(predictions)}
     pages = defaultdict(list)
     for i, row in enumerate(predictions):
@@ -121,17 +132,17 @@ def match_readings(labels, predictions):
     matched, used, candidates = {}, set(), []
     for i, label in enumerate(labels):
         j = indexed.get(key(label))
-        box = label.get("bbox")
+        box = box_of(label)
         if j is not None:
-            prediction_box = predictions[j].get("bbox")
-            if not box or not prediction_box or overlap(box, prediction_box) >= 0.5:
+            prediction_box = box_of(predictions[j])
+            if not box or not prediction_box or (overlap(box, prediction_box) >= 0.5 and may_pair(label, predictions[j])):
                 matched[i] = j
                 used.add(j)
                 continue
         if box:
             for j in pages[key(label)[:2]]:
-                iou = overlap(box, predictions[j]["bbox"])
-                if iou >= 0.5:
+                iou = overlap(box, box_of(predictions[j]))
+                if iou >= 0.5 and may_pair(label, predictions[j]):
                     candidates.append((-iou, i, j))
     for _, i, j in sorted(candidates):
         if i not in matched and j not in used:

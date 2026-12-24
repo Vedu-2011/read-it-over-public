@@ -22,6 +22,7 @@ from pathlib import Path
 from pypdf import PdfReader
 
 from bench import score as scorer
+from bench.same_height import with_same_height
 from bench.worksheets_report import add, counts, intervals, outcomes
 from data.fetch import MANIFEST, ROOT
 from data.labels_ma import extract_document
@@ -171,9 +172,10 @@ def on_scans(group: TestSet, labels: list[dict]) -> int:
     return many
 
 
-def summary(labels: list[dict], readings: list[dict]) -> dict:
-    """Numbers only. `right` keeps the scorer's meaning (bench/score.py); `right_wording` adds the wording list."""
-    rows, extras = outcomes(labels, readings)
+def summary(labels: list[dict], readings: list[dict], rule: str = "old") -> dict:
+    """Numbers only. `right` keeps the scorer's meaning (bench/score.py); `right_wording` adds the wording list.
+    rule "same": labels and readings carry boxes rebuilt by bench/same_height.py, matched with its neighbour guard."""
+    rows, extras = outcomes(labels, readings, rule=rule)
     docs = sorted({lb["doc"] for lb in labels})
     by_doc = {d: counts([r for r in rows if r["label"]["doc"] == d]) for d in docs}
     kinds = {k: counts([r for r in rows if r["label"]["kind"] == k]) for k in (*scorer.KINDS, "other")}
@@ -183,19 +185,40 @@ def summary(labels: list[dict], readings: list[dict]) -> dict:
             "no_label": {"all": len(extras), "ok": sum(r["status"] == "ok" for r in extras)}}
 
 
-def table(result: dict) -> list[str]:
+def both_rules(group: TestSet, labels: list[dict], readings: list[dict]) -> dict:
+    """The two ways to match a label to a reading (docs/CONTRACTS.md, Dec 23, 2026). "same" leads: label and reading
+    boxes rebuilt with one letter-height rule, then the 0.50 cut. "old" is printed beside it: each box as it is. What
+    counts as a right reading is the same in both. The PDFs are opened for letter positions only."""
+    def pdf_of(doc: str) -> bytes:
+        return _pdf(group, doc)
+    return {"same": summary(with_same_height(labels, pdf_of), with_same_height(readings, pdf_of), rule="same"),
+            "old": summary(labels, readings)}
+
+
+SAME_RULE = ("Box rule: label and reading boxes rebuilt with the same letter height, then the 0.50 cut. This leads "
+             "(decided Dec 23, 2026, before any scored run).")
+OLD_RULE = "Old rule, printed beside it: each box as it was drawn, then the 0.50 cut."
+
+
+def table(result: dict, old: dict | None = None) -> list[str]:
+    """One set. With `old`, the old box rule's count and share stand beside the leading rule's (docs/CONTRACTS.md)."""
     def share(v):
         return "—" if v is None else f"{100 * v:.1f}%"
     total = result["total"]
-    lines = [f"{total['labels']} labels on {result['pages']} pages of {result['documents']} documents", "",
-             f"{'':<38}{'count':>7}{'share':>8}   95% range (whole documents redrawn)"]
+    lines = [f"{total['labels']} labels on {result['pages']} pages of {result['documents']} documents", ""]
+    if old:
+        lines += [SAME_RULE, OLD_RULE, ""]
+    lines.append(f"{'':<38}{'count':>7}{'share':>8}" + (f"{'old rule':>10}{'share':>8}" if old else "")
+                 + "   95% range (whole documents redrawn)")
     for name, title in NAMES.items():
         rate = result["rates"][name]
         ci = rate["ci95"]
-        lines.append(f"{title:<38}{total[RATES[name][0]]:>7}{share(rate['estimate']):>8}   "
+        beside = f"{old['total'][RATES[name][0]]:>10}{share(old['rates'][name]['estimate']):>8}" if old else ""
+        lines.append(f"{title:<38}{total[RATES[name][0]]:>7}{share(rate['estimate']):>8}{beside}   "
                      + (f"{share(ci[0])} to {share(ci[1])}" if ci and result["documents"] > 1 else "— (needs two documents)"))
-    lines += ["", f"Readings with no label on these pages: {result['no_label']['all']} ({result['no_label']['ok']} of them ok). "
-              "A label may be missing, so they count neither for nor against.", "",
+    lines += ["", f"Readings with no label on these pages: {result['no_label']['all']} ({result['no_label']['ok']} of them ok)"
+              + (f"; old rule {old['no_label']['all']} ({old['no_label']['ok']} ok)" if old else "")
+              + ". A label may be missing, so they count neither for nor against.", "",
               f"{'kind':<14}" + "".join(f"{h:>12}" for h in ("labels", "wording", "exact", "can't tell", "missed", "wrong ok"))]
     for kind, c in result["kinds"].items():
         lines.append(f"{kind:<14}" + "".join(f"{c[f]:>12}" for f in

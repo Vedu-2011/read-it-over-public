@@ -6,7 +6,8 @@
 
 Sets: A, B, C or several ("--sets A B C"). For each set it prints labels, found, right with wording allowed (this leads),
 right word for word, can't tell, missed and wrong but said ok, each with a 95% range that redraws whole documents
-(docs/CONTRACTS.md, "How the final test is reported"). It refuses when the engine files are not the ones of SHA.
+(docs/CONTRACTS.md, "How the final test is reported"). Each line is printed for two box rules: label and reading boxes
+rebuilt with the same letter height (this leads, decided Dec 23, 2026), and beside it the old rule (each box as drawn). It refuses when the engine files are not the ones of SHA.
 Everything that can go wrong for a silly reason (files, sha256, labels) is checked BEFORE the engine starts, and that
 check does not use up the run. The readings are saved before they are scored: if scoring stops, the same command scores
 the saved readings again and the engine never sees the files twice. An engine run that stopped halfway counts as a run.
@@ -123,14 +124,16 @@ def run_set(group, inputs, tag, mode, folder, evidence):
     scans = sets.on_scans(group, inputs.labels)
     if scans:
         notes.append(f"{scans} label(s) are on pages that are only a picture, with no text in the file; they count as missed")
-    result = sets.summary(inputs.labels, readings)
+    rules = sets.both_rules(group, inputs.labels, readings)
+    result = rules["same"]                                   # leads (docs/CONTRACTS.md, Dec 23, 2026)
     evidence.mkdir(parents=True, exist_ok=True)
     when = datetime.now().astimezone().isoformat(timespec="seconds")
     (evidence / f"set-{group.name}.json").write_text(json.dumps(
         {"set": group.name, "title": group.title, "engine": tag, "when": when, "seed": scorer.SEED, "resamples": 2000,
-         "notes": notes, **result}, indent=1) + "\n", encoding="utf-8")
+         "notes": notes, "box_rule": "same letter height (leads)", **result, "old_box_rule": rules["old"]},
+        indent=1) + "\n", encoding="utf-8")
     scorer.log_run(run_id, "completed", what)
-    return [f"SET {group.name}: {group.title}", *sets.table(result), *(f"Note: {n}" for n in notes), ""]
+    return [f"SET {group.name}: {group.title}", *sets.table(result, rules["old"]), *(f"Note: {n}" for n in notes), ""]
 
 
 def checked(group, run_id):

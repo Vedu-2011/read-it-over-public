@@ -1,0 +1,832 @@
+{
+ "summary": {
+  "files": 51,
+  "files_with_problems": 0,
+  "readings": 20529,
+  "written": 13751,
+  "written_into_tags": 2287,
+  "already_spoken": 1088,
+  "tag_why": {
+   "already_spoken": 932,
+   "drawing_state_crosses_the_cut": 262,
+   "would_change_a_table_or_list": 72,
+   "marked_piece_inside_is_cut": 46,
+   "tag_has_its_own_words": 42,
+   "cut_on_a_pixel_edge": 41,
+   "words_inside_the_math": 34,
+   "inside_form_xobject": 16,
+   "math_marked_as_decoration": 4,
+   "math_crosses_two_tags": 2
+  },
+  "untagged_same_as_next": [
+   "orcca-p1",
+   "wallace-algebra"
+  ],
+  "untagged_not_same": [],
+  "pages_changed": 0,
+  "pages_picture_changed": []
+ },
+ "files": [
+  {
+   "kind": "dev3",
+   "doc": "amsi-decimals",
+   "readings": 152,
+   "tagged": true,
+   "written": 63,
+   "written_into_tags": 63,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 4,
+    "would_change_a_table_or_list": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "amsi-fractions",
+   "readings": 282,
+   "tagged": true,
+   "written": 147,
+   "written_into_tags": 147,
+   "already_spoken": 0,
+   "tag_why": {
+    "marked_piece_inside_is_cut": 46,
+    "words_inside_the_math": 12,
+    "would_change_a_table_or_list": 4,
+    "cut_on_a_pixel_edge": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "amsi-lineq",
+   "readings": 166,
+   "tagged": true,
+   "written": 73,
+   "written_into_tags": 73,
+   "already_spoken": 0,
+   "tag_why": {
+    "would_change_a_table_or_list": 66,
+    "cut_on_a_pixel_edge": 4,
+    "words_inside_the_math": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "amsi-percent",
+   "readings": 83,
+   "tagged": true,
+   "written": 53,
+   "written_into_tags": 53,
+   "already_spoken": 0,
+   "tag_why": {
+    "math_crosses_two_tags": 2,
+    "cut_on_a_pixel_edge": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "orcca-p1",
+   "readings": 6283,
+   "tagged": false,
+   "written": 4508,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sis-em1",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sis-em7",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sis-hm4",
+   "readings": 6,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sis-mm5",
+   "readings": 15,
+   "tagged": true,
+   "written": 12,
+   "written_into_tags": 12,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 3
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sm35-4p50",
+   "readings": 3,
+   "tagged": true,
+   "written": 1,
+   "written_into_tags": 1,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sm35-5p23",
+   "readings": 7,
+   "tagged": true,
+   "written": 3,
+   "written_into_tags": 3,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sm35-p9",
+   "readings": 26,
+   "tagged": true,
+   "written": 21,
+   "written_into_tags": 21,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 3
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "sm67-7p76",
+   "readings": 9,
+   "tagged": true,
+   "written": 3,
+   "written_into_tags": 3,
+   "already_spoken": 0,
+   "tag_why": {
+    "cut_on_a_pixel_edge": 2,
+    "math_marked_as_decoration": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "umsmp-6ch6",
+   "readings": 1374,
+   "tagged": true,
+   "written": 972,
+   "written_into_tags": 972,
+   "already_spoken": 0,
+   "tag_why": {
+    "drawing_state_crosses_the_cut": 236,
+    "inside_form_xobject": 16,
+    "cut_on_a_pixel_edge": 4
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "umsmp-8ch1",
+   "readings": 459,
+   "tagged": true,
+   "written": 395,
+   "written_into_tags": 395,
+   "already_spoken": 0,
+   "tag_why": {
+    "drawing_state_crosses_the_cut": 15
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "umsmp-8ch7",
+   "readings": 443,
+   "tagged": true,
+   "written": 318,
+   "written_into_tags": 318,
+   "already_spoken": 0,
+   "tag_why": {
+    "drawing_state_crosses_the_cut": 9,
+    "words_inside_the_math": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "dev3",
+   "doc": "wallace-algebra",
+   "readings": 9558,
+   "tagged": false,
+   "written": 6766,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g3",
+   "readings": 52,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 43,
+   "tag_why": {
+    "already_spoken": 39,
+    "tag_has_its_own_words": 8
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g4",
+   "readings": 31,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 31,
+   "tag_why": {
+    "already_spoken": 30
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g5",
+   "readings": 56,
+   "tagged": true,
+   "written": 12,
+   "written_into_tags": 12,
+   "already_spoken": 43,
+   "tag_why": {
+    "already_spoken": 38
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g6",
+   "readings": 58,
+   "tagged": true,
+   "written": 9,
+   "written_into_tags": 9,
+   "already_spoken": 38,
+   "tag_why": {
+    "already_spoken": 38,
+    "tag_has_its_own_words": 3,
+    "cut_on_a_pixel_edge": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g7",
+   "readings": 79,
+   "tagged": true,
+   "written": 10,
+   "written_into_tags": 10,
+   "already_spoken": 63,
+   "tag_why": {
+    "already_spoken": 54,
+    "tag_has_its_own_words": 2,
+    "drawing_state_crosses_the_cut": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g8",
+   "readings": 64,
+   "tagged": true,
+   "written": 15,
+   "written_into_tags": 15,
+   "already_spoken": 45,
+   "tag_why": {
+    "already_spoken": 30
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2021g10",
+   "readings": 130,
+   "tagged": true,
+   "written": 30,
+   "written_into_tags": 30,
+   "already_spoken": 95,
+   "tag_why": {
+    "already_spoken": 70
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g3",
+   "readings": 59,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 43,
+   "tag_why": {
+    "already_spoken": 43
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g4",
+   "readings": 39,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 37,
+   "tag_why": {
+    "already_spoken": 30,
+    "math_marked_as_decoration": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g5",
+   "readings": 80,
+   "tagged": true,
+   "written": 9,
+   "written_into_tags": 9,
+   "already_spoken": 66,
+   "tag_why": {
+    "already_spoken": 58,
+    "tag_has_its_own_words": 3
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g6",
+   "readings": 44,
+   "tagged": true,
+   "written": 24,
+   "written_into_tags": 24,
+   "already_spoken": 16,
+   "tag_why": {
+    "already_spoken": 12,
+    "tag_has_its_own_words": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g7",
+   "readings": 66,
+   "tagged": true,
+   "written": 40,
+   "written_into_tags": 40,
+   "already_spoken": 18,
+   "tag_why": {
+    "already_spoken": 18
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g8",
+   "readings": 59,
+   "tagged": true,
+   "written": 7,
+   "written_into_tags": 7,
+   "already_spoken": 44,
+   "tag_why": {
+    "already_spoken": 29,
+    "cut_on_a_pixel_edge": 5
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2022g10",
+   "readings": 145,
+   "tagged": true,
+   "written": 12,
+   "written_into_tags": 12,
+   "already_spoken": 111,
+   "tag_why": {
+    "already_spoken": 75,
+    "words_inside_the_math": 6,
+    "tag_has_its_own_words": 3,
+    "cut_on_a_pixel_edge": 1,
+    "drawing_state_crosses_the_cut": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g3",
+   "readings": 44,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 39,
+   "tag_why": {
+    "already_spoken": 38,
+    "tag_has_its_own_words": 5
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g4",
+   "readings": 45,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 33,
+   "tag_why": {
+    "already_spoken": 33,
+    "words_inside_the_math": 12
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g5",
+   "readings": 62,
+   "tagged": true,
+   "written": 12,
+   "written_into_tags": 12,
+   "already_spoken": 34,
+   "tag_why": {
+    "already_spoken": 34,
+    "tag_has_its_own_words": 12,
+    "cut_on_a_pixel_edge": 3
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g6",
+   "readings": 59,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 47,
+   "tag_why": {
+    "already_spoken": 36,
+    "tag_has_its_own_words": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g7",
+   "readings": 36,
+   "tagged": true,
+   "written": 4,
+   "written_into_tags": 4,
+   "already_spoken": 30,
+   "tag_why": {
+    "already_spoken": 30
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g8",
+   "readings": 45,
+   "tagged": true,
+   "written": 5,
+   "written_into_tags": 5,
+   "already_spoken": 39,
+   "tag_why": {
+    "already_spoken": 30,
+    "cut_on_a_pixel_edge": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2023g10",
+   "readings": 98,
+   "tagged": true,
+   "written": 17,
+   "written_into_tags": 17,
+   "already_spoken": 73,
+   "tag_why": {
+    "already_spoken": 68,
+    "tag_has_its_own_words": 3,
+    "cut_on_a_pixel_edge": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g3",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g4",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g5",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g6",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g7",
+   "readings": 0,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g8",
+   "readings": 2,
+   "tagged": true,
+   "written": 0,
+   "written_into_tags": 0,
+   "already_spoken": 2,
+   "tag_why": {
+    "already_spoken": 2
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ma2024g10",
+   "readings": 119,
+   "tagged": true,
+   "written": 20,
+   "written_into_tags": 20,
+   "already_spoken": 98,
+   "tag_why": {
+    "already_spoken": 97,
+    "cut_on_a_pixel_edge": 1
+   },
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g3",
+   "readings": 31,
+   "tagged": true,
+   "written": 31,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g4",
+   "readings": 21,
+   "tagged": true,
+   "written": 20,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g5",
+   "readings": 34,
+   "tagged": true,
+   "written": 34,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g6",
+   "readings": 36,
+   "tagged": true,
+   "written": 36,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g7",
+   "readings": 32,
+   "tagged": true,
+   "written": 32,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  },
+  {
+   "kind": "state",
+   "doc": "ny2023g8",
+   "readings": 37,
+   "tagged": true,
+   "written": 37,
+   "written_into_tags": 0,
+   "already_spoken": 0,
+   "tag_why": {},
+   "problems": [],
+   "same_as_next": true,
+   "pages_changed": 0,
+   "second_written": 0
+  }
+ ]
+}

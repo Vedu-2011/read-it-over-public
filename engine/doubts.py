@@ -11,6 +11,7 @@ Each one only lowers a reading to cant_tell; none of them changes what is read.
 - Digits of different sizes or heights joined into one number: "101" with a small "2" below is base two, not 1012.
 - Math that starts or ends a printed line next to a sign on the line above or below: "Solve 3x +" / "7 = 22" wraps,
   so "7 = 22" alone is not what the page says.
+- A unit typed in math letters ("5𝑘𝑚 + 3𝑘𝑚"): in an equation the letters may be variables multiplied together.
 - An answer blank that touches a number or letter: "2__" is a missing digit, "x_1" is a typed index.
 - Digits of one number that were placed apart, each by its own text command, with a gap between them, or with a table
   rule (an upright piece of a grid or of a box drawn around a cell) between them: the cells of a table
@@ -87,7 +88,17 @@ def doubts(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "frac" and node["bar"]:
             out += _column_above(page, node, used, id(node) in in_a_sum)
             out += _segmented_bar(page, node)
+        elif node["t"] == "text":
+            out += _math_letter_word(page, node)
     return out
+
+
+def _math_letter_word(page: PageContent, node: dict) -> list[str]:
+    """A unit or word with a letter typed in math letters ("5𝑘𝑚 + 3𝑘𝑚", "5𝑘m", "5𝑚𝑖/ℎ𝑟"): in an equation those are
+    variables too."""
+    if len(node["g"]) > 1 and any(page.glyphs[i].math_letter for i in node["g"]):
+        return [f"{node['v']} is typed in math letters, so it may be letters multiplied together, not a unit"]
+    return []
 
 
 def _odd_widths(page: PageContent, used: set[int]) -> list[str]:
