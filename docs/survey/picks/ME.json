@@ -1,0 +1,51 @@
+{
+ "state": "ME",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.maine.gov/doe/Testing_Accountability/MECAS/NWEA"
+ ],
+ "note": "Maine posts paper math item type samplers for grades 3-8 and high school, hosted by NWEA; no year is printed in the link text.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Paper Item Type Samplers - Math, For Students",
+   "kind": "sample_items",
+   "linked_from": "https://www.maine.gov/doe/Testing_Accountability/MECAS/NWEA",
+   "pdf_url": "https://www.nwea.org/uploads/ME2404_G03_ITS_MATH_FINAL.pdf",
+   "other_versions": "Online Item Type Sampler; teacher answer key PDF; page also mentions a text-to-speech supplemental resource and paper-based accommodated forms",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Paper Item Type Samplers - Math, For Students",
+   "kind": "sample_items",
+   "linked_from": "https://www.maine.gov/doe/Testing_Accountability/MECAS/NWEA",
+   "pdf_url": "https://www.nwea.org/uploads/ME2404_G05_ITS_MATH_FINAL.pdf",
+   "other_versions": "Online Item Type Sampler; teacher answer key PDF; page also mentions a text-to-speech supplemental resource and paper-based accommodated forms",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Paper Item Type Samplers - Math, For Students",
+   "kind": "sample_items",
+   "linked_from": "https://www.maine.gov/doe/Testing_Accountability/MECAS/NWEA",
+   "pdf_url": "https://www.nwea.org/uploads/ME2404_G08_ITS_MATH_FINAL.pdf",
+   "other_versions": "Online Item Type Sampler; teacher answer key PDF; page also mentions a text-to-speech supplemental resource and paper-based accommodated forms",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2024",
+   "title": "Paper Item Type Samplers - Math, For Students",
+   "kind": "sample_items",
+   "course": "High School Math",
+   "linked_from": "https://www.maine.gov/doe/Testing_Accountability/MECAS/NWEA",
+   "pdf_url": "https://www.nwea.org/uploads/ME2404_GHS_ITS_MATH_FINAL.pdf",
+   "other_versions": "Online Item Type Sampler; teacher answer key PDF; page also mentions a text-to-speech supplemental resource and paper-based accommodated forms",
+   "runner_up": ""
+  }
+ }
+}

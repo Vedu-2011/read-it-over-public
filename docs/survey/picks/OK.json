@@ -1,0 +1,44 @@
+{
+ "state": "OK",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://oklahoma.gov/education/services/assessments/ostp-for-families.html"
+ ],
+ "note": "Treated as sealed: tags counted, no page opened. The state posts these for spring 2026, and they may repeat questions from the sealed 2024 to 2025 years.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Parent, Student, Teacher Guide, Grade 3, Spring 2026",
+   "kind": "sample_items",
+   "linked_from": "https://oklahoma.gov/education/services/assessments/ostp-for-families.html",
+   "pdf_url": "https://oklahoma.gov/content/dam/ok/en/osde/documents/services/assessments/pstgs/OK_Spg26_PSTG_G3_ADA.pdf",
+   "other_versions": "Spanish versions linked beside it.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Parent, Student, Teacher Guide, Grade 5, Spring 2026",
+   "kind": "sample_items",
+   "linked_from": "https://oklahoma.gov/education/services/assessments/ostp-for-families.html",
+   "pdf_url": "https://oklahoma.gov/content/dam/ok/en/osde/documents/services/assessments/pstgs/OK_Spg26_PSTG_G5_ADA.pdf",
+   "other_versions": "Spanish versions linked beside it.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Parent, Student, Teacher Guide, Grade 8, Spring 2026",
+   "kind": "sample_items",
+   "linked_from": "https://oklahoma.gov/education/services/assessments/ostp-for-families.html",
+   "pdf_url": "https://oklahoma.gov/content/dam/ok/en/osde/documents/services/assessments/pstgs/OK_Spg26_PSTG_G8_ADA.pdf",
+   "other_versions": "Spanish versions linked beside it.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The grade 11 guide covers science and US history. The high school math test is a national college entrance test, which is not counted."
+  }
+ }
+}

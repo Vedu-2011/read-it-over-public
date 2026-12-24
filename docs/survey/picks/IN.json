@@ -1,0 +1,38 @@
+{
+ "state": "IN",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.in.gov/doe/students/assessment/ilearn/",
+  "https://indiana.portal.cambiumast.com/resource-item/en/rir-scoring-guide-landing-page",
+  "https://www.in.gov/doe/students/assessment/istep-for-families",
+  "https://www.in.gov/doe/students/assessment/istep-for-educators",
+  "https://istep.portal.airast.org/"
+ ],
+ "note": "Current ILEARN released items are online. The one math question PDF found on the state site is the old ISTEP+ grade 10 item sampler.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "ILEARN released items are an online tool; the scoring guide page is disallowed by robots.txt and the old ISTEP+ vendor portal could not be read. No grade PDF on in.gov found."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "ILEARN released items are an online tool; the scoring guide page is disallowed by robots.txt and the old ISTEP+ vendor portal could not be read. No grade PDF on in.gov found."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "ILEARN released items are an online tool; the scoring guide page is disallowed by robots.txt and the old ISTEP+ vendor portal could not be read. No grade PDF on in.gov found."
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2017",
+   "title": "Grade 10 Math (ISTEP+ item sampler, 2016-17)",
+   "kind": "sample_items",
+   "course": "Grade 10 Mathematics",
+   "linked_from": "https://www.in.gov/doe/students/assessment/istep-for-educators",
+   "pdf_url": "https://www.in.gov/doe/files/istep-math_grade-10_item-sampler_2016-17_final.pdf",
+   "other_versions": "",
+   "runner_up": "https://www.in.gov/doe/files/istep-math-gr-10-part-1-item-sampler-2017-18-ppt-final.pdf",
+   "note": "A 2017-18 slide deck on the same page is newer. I passed over it because it is a teacher training deck with two sample questions, not a file made to show the test. The reviewer opened it and saw no spoken math there either."
+  }
+ }
+}

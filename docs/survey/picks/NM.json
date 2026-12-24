@@ -1,0 +1,44 @@
+{
+ "state": "NM",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://newmexico.onlinehelp.cognia.org/practice-nm-mssa/"
+ ],
+ "note": "New Mexico posts NM-MSSA math practice tests for grades 3-8 on its Cognia help site; no high school math test is listed there.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Grade 3 Math (NM-MSSA practice test)",
+   "kind": "practice_test",
+   "linked_from": "https://newmexico.onlinehelp.cognia.org/practice-nm-mssa/",
+   "pdf_url": "https://newmexico.onlinehelp.cognia.org/wp-content/uploads/sites/10/2024/10/NM_MSSA_Math_GR3_PracticeTest_English_PrintReady.pdf",
+   "other_versions": "Large print PDF, Spanish PDFs, browser and kiosk practice test online; a 2025 zip file (contents not checked)",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Grade 5 Math (NM-MSSA practice test)",
+   "kind": "practice_test",
+   "linked_from": "https://newmexico.onlinehelp.cognia.org/practice-nm-mssa/",
+   "pdf_url": "https://newmexico.onlinehelp.cognia.org/wp-content/uploads/sites/10/2024/10/NM_MSSA_Math_GR5_PracticeTest_English_PrintReady.pdf",
+   "other_versions": "Large print PDF, Spanish PDFs, browser and kiosk practice test online; a 2025 zip file (contents not checked)",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Grade 8 Math (NM-MSSA practice test)",
+   "kind": "practice_test",
+   "linked_from": "https://newmexico.onlinehelp.cognia.org/practice-nm-mssa/",
+   "pdf_url": "https://newmexico.onlinehelp.cognia.org/wp-content/uploads/sites/10/2024/10/NM_MSSA_Math_GR8_PracticeTest_English_PrintReady.pdf",
+   "other_versions": "Large print PDF, Spanish PDFs, browser and kiosk practice test online; a 2025 zip file (contents not checked)",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The NM-MSSA practice page lists grades 3-8 only; no state high school math test PDF was found."
+  }
+ }
+}

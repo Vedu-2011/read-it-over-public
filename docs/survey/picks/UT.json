@@ -1,0 +1,28 @@
+{
+ "state": "UT",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.schools.utah.gov/assessment/assessments/",
+  "https://www.schools.utah.gov/assessment/assessments/rise",
+  "https://www.schools.utah.gov/assessment/assessments/utahaspireplus"
+ ],
+ "note": "Utah links an online RISE portal for grades 3-8 and posts no math test PDF on its assessment pages.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "RISE practice is on the state-linked utahrise.org, whose robots.txt disallows it; the USBE assessment pages link no math test PDF."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "RISE practice is on the state-linked utahrise.org, whose robots.txt disallows it; the USBE assessment pages link no math test PDF."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "RISE practice is on the state-linked utahrise.org, whose robots.txt disallows it; the USBE assessment pages link no math test PDF."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The Utah Aspire Plus page on the USBE site links no math practice or sample PDF."
+  }
+ }
+}

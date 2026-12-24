@@ -1,6 +1,6 @@
 # Math missing from PDF stored order
 
-I ran `python -m data.audit_order --sheets` against the nonfrozen sources and checked 10 rendered page crops for each reported PDF. A crop is a check that a candidate really shows the type of math the detector counted. The local JSON records the page, PDF-point coordinates and glyph IDs for each sampled crop. The page crops and results are in `~/Hackathons/_data/forge/audit/`.
+I ran `python -m data.audit_order --sheets` against the nonfrozen sources and an AI agent looked at 10 rendered page crops for each reported PDF. A crop is a check that a candidate really shows the type of math the detector counted. The local JSON records the page, PDF-point coordinates and glyph IDs for each sampled crop. The page crops and results are in `~/Hackathons/_data/forge/audit/`.
 
 The detector looks for two numeric rows separated by a short rule, raised digits without a stored power marker, radical glyphs drawn after their radicands or accompanied by separate bar glyphs, and inline equations with characters stored out of visual order. It checks for an Alt tag attached to the expression or an Alt describing the relevant notation attached to one of its marks. It counts a mixed number's stacked fraction where detected. A power or fraction may be part of a larger expression.
 

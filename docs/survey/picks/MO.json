@@ -1,0 +1,58 @@
+{
+ "state": "MO",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://dese.mo.gov/quality-schools/assessment",
+  "https://dese.mo.gov/college-career-readiness/curriculum/mathematics",
+  "https://dese.mo.gov/quality-schools/assessment/grade-level",
+  "https://dese.mo.gov/quality-schools/assessment/end-course"
+ ],
+ "note": "Missouri posts paper/pencil math practice forms for grades 3-8 and end-of-course practice forms for Algebra I, Geometry and Algebra II.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "year": "",
+   "title": "3 Math Paper/Pencil",
+   "kind": "practice_test",
+   "linked_from": "https://dese.mo.gov/quality-schools/assessment/grade-level",
+   "other_versions": "Large print PDF and scoring guide posted; braille practice form ordered from DRC; online practice form in INSIGHT",
+   "runner_up": "",
+   "wanted_url": "https://dese.mo.gov/media/pdf/asmt-gl-practice-form-math-gr3",
+   "reason": "The first PDF link gave a web page and the next gave a page with a bot check, so I stopped asking this site."
+  },
+  "5": {
+   "status": "not_reachable",
+   "year": "",
+   "title": "5 Math Paper/Pencil",
+   "kind": "practice_test",
+   "linked_from": "https://dese.mo.gov/quality-schools/assessment/grade-level",
+   "other_versions": "Large print PDF and scoring guide posted; braille practice form ordered from DRC; online practice form in INSIGHT",
+   "runner_up": "",
+   "wanted_url": "https://dese.mo.gov/media/pdf/asmt-gl-practice-form-math-gr5",
+   "reason": "The first PDF link gave a web page and the next gave a page with a bot check, so I stopped asking this site."
+  },
+  "8": {
+   "status": "not_reachable",
+   "year": "",
+   "title": "8 Math Paper/Pencil",
+   "kind": "practice_test",
+   "linked_from": "https://dese.mo.gov/quality-schools/assessment/grade-level",
+   "other_versions": "Large print PDF and scoring guide posted; braille practice form ordered from DRC; online practice form in INSIGHT",
+   "runner_up": "",
+   "wanted_url": "https://dese.mo.gov/media/pdf/asmt-gl-practice-form-math-gr8",
+   "reason": "The first PDF link gave a web page and the next gave a page with a bot check, so I stopped asking this site."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "year": "",
+   "title": "Algebra I (End-of-Course practice form)",
+   "kind": "practice_test",
+   "course": "Algebra I",
+   "linked_from": "https://dese.mo.gov/quality-schools/assessment/end-course",
+   "other_versions": "",
+   "runner_up": "",
+   "wanted_url": "https://dese.mo.gov/quality-schools/assessment/end-course/media/pdf/asmt-eoc-practice-form-alg1",
+   "reason": "The first PDF link gave a web page and the next gave a page with a bot check, so I stopped asking this site."
+  }
+ }
+}

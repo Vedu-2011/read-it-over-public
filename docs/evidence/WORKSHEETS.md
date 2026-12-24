@@ -147,7 +147,7 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
 6. amsi-percent page 5, fraction. AI label: "one half". Engine said: nothing (not found).
 
-   ![case 6](worksheets/worst-06.png)
+   (No picture: this worksheet's license does not allow changed copies, and a crop with boxes is one.)
 
 7. sm35-4p50 page 2, equation. AI label: "height equals eighty millimeters equals three hundred thirty six centimeters". Engine said: nothing (not found).
 
@@ -163,7 +163,7 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
 10. amsi-percent page 6, other. AI label: "ninety eight percent". Engine said: nothing (not found).
 
-   ![case 10](worksheets/worst-10.png)
+   (No picture: this worksheet's license does not allow changed copies, and a crop with boxes is one.)
 
 ## Wrong with status ok: the list for lane fh1
 

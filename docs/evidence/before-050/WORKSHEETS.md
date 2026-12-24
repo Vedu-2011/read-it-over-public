@@ -75,43 +75,43 @@ Ranked: real wrong-with-ok first (most confident first), then hard kinds (fracti
 
 1. amsi-percent page 5, equation. AI label: "forty five and one half percent equals forty five and one half over one hundred equals ninety one over two hundred". Engine said: "forty five and one over two percent equals begin fraction forty five to the power of one over two end power over one hundred end fraction equals ninety one over two hundred" (confidence 0.9).
 
-   ![case 1](worksheets/worst-01.png)
+   (The picture for case 1 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 2. sm35-5p23 page 2, equation. AI label: "six thousand three hundred seventy eight over one thousand seven hundred thirty seven equals three point seven". Engine said: "one minus six thousand three hundred seventy eight divided by one thousand seven hundred thirty seven equals three point seven" (confidence 0.9).
 
-   ![case 2](worksheets/worst-02.png)
+   (The picture for case 2 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 3. sm35-5p23 page 2, equation. AI label: "three hundred eighty four thousand over six thousand three hundred seventy eight equals sixty point two". Engine said: "four minus three hundred eighty four thousand divided by six thousand three hundred seventy eight equals sixty point two" (confidence 0.9).
 
-   ![case 3](worksheets/worst-03.png)
+   (The picture for case 3 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 4. sm67-7p76 page 2, equation. AI label: "eighty eight over zero point four equals two hundred twenty". Engine said: "eighty eight divided by zero point four equals two hundred twenty" (confidence 0.9).
 
-   ![case 4](worksheets/worst-04.png)
+   (The picture for case 4 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 5. wallace-algebra page 391, equation. AI label: "y open parenthesis x close parenthesis equals x over x squared minus twenty five". Engine said: "ten y open parenthesis x close parenthesis equals begin fraction x over x squared minus twenty five end fraction" (confidence 0.9).
 
-   ![case 5](worksheets/worst-05.png)
+   (The picture for case 5 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 6. amsi-percent page 6, mixed number. AI label: "five and one seventh percent". Engine said: nothing (not found).
 
-   ![case 6](worksheets/worst-06.png)
+   (The picture for case 6 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 7. sis-em7 page 3, fraction. AI label: "blank over fifty". Engine said: nothing (not found).
 
-   ![case 7](worksheets/worst-07.png)
+   (The picture for case 7 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 8. amsi-percent page 5, fraction. AI label: "one half". Engine said: nothing (not found).
 
-   ![case 8](worksheets/worst-08.png)
+   (The picture for case 8 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 9. umsmp-6ch6 page 124, fraction. AI label: "t over s". Engine said: can't tell (low_confidence).
 
-   ![case 9](worksheets/worst-09.png)
+   (The picture for case 9 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 10. sm35-4p50 page 2, equation. AI label: "six point zero meters over one hundred forty four millimeters equals six hundred centimeters over one hundred forty four millimeters equals four point two centimeters per millimeter". Engine said: nothing (not found).
 
-   ![case 10](worksheets/worst-10.png)
+   (The picture for case 10 came from this older run and was replaced by the newer run; see ../WORKSHEETS.md.)
 
 ## Wrong with status ok: the list for lane fh1
 

@@ -1,0 +1,27 @@
+{
+ "state": "ID",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.sde.idaho.gov/about-us/departments/assessment-accountability/idaho-standards-achievement-test-isat/",
+  "https://idaho.portal.cambiumast.com/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt; its practice tests are online"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt; its practice tests are online"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt; its practice tests are online"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "The state page points to a testing portal that blocks crawlers in robots.txt; its practice tests are online"
+  }
+ }
+}

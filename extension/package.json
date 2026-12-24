@@ -1,0 +1,19 @@
+{
+  "name": "read-it-over-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "zip": "node scripts/build.mjs && node scripts/zip.mjs",
+    "test": "node scripts/build.mjs && playwright test",
+    "store": "node scripts/build.mjs && node scripts/store.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource/lexend": "^5.3.1",
+    "@fontsource/schibsted-grotesk": "^5.3.1",
+    "@playwright/test": "^1.66.1",
+    "pdfjs-dist": "6.5.438",
+    "pyodide": "314.0.8"
+  }
+}

@@ -1,6 +1,7 @@
 """Pictures of the worst DEV-3 cases: a crop of the page with the AI label box (green) and the engine's box (red)."""
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import pypdfium2 as pdfium
@@ -11,6 +12,17 @@ PAD = 18             # points of page shown around the boxes
 MAX_WIDTH = 900      # pixels
 GREEN = (22, 140, 70)
 RED = (200, 40, 40)
+LICENSES = Path(__file__).resolve().parents[1] / "data" / "worksheets.csv"
+
+
+def no_changes_allowed(doc: str, licenses: Path = LICENSES) -> bool:
+    """True for a source whose license forbids changed copies (Creative Commons "NoDerivs", "ND").
+    A crop with boxes drawn on it is a changed copy, so these get no picture."""
+    with licenses.open(newline="") as f:
+        for row in csv.DictReader(f):
+            if row["doc"] == doc:
+                return "-ND" in row["license"].upper().replace(" ", "-")
+    return False
 
 
 def _box_px(mapper, box):
@@ -46,12 +58,16 @@ def draw_case(pdf, case: dict, out: Path) -> Path:
     return out
 
 
-def draw_cases(cases: list[dict], folder: Path, out_dir: Path) -> list[Path]:
+def draw_cases(cases: list[dict], folder: Path, out_dir: Path) -> list[Path | None]:
+    """One picture per case, or None where the source's license forbids changed copies."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("worst-*.png"):   # this script's own output only, rebuilt every run
         old.unlink()
     paths = []
     for n, case in enumerate(cases, 1):
+        if no_changes_allowed(case["label"]["doc"]):
+            paths.append(None)
+            continue
         pdf = pdfium.PdfDocument(str(folder / f"{case['label']['doc']}.pdf"))
         try:
             paths.append(draw_case(pdf, case, out_dir / f"worst-{n:02d}.png"))

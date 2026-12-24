@@ -1,0 +1,890 @@
+{
+ "story": {
+  "source": "New York State Education Department, 2023 Grade 8 Mathematics Test, released questions, page 12, Question 20, choice A",
+  "doc": "ny2023g8",
+  "page": 12,
+  "id": "p12-e3",
+  "window": [
+   70.0,
+   172.0,
+   360.0,
+   231.2
+  ],
+  "image": {
+   "src": "/how/q20-window.png",
+   "w": 1160,
+   "h": 236
+  },
+  "marks": [
+   {
+    "i": 518,
+    "ch": "t",
+    "bbox": [
+     74.4,
+     217.6,
+     78.7,
+     230.7
+    ],
+    "score": 0.004,
+    "math": false
+   },
+   {
+    "i": 519,
+    "ch": "h",
+    "bbox": [
+     78.7,
+     217.6,
+     85.4,
+     230.7
+    ],
+    "score": 0.004,
+    "math": false
+   },
+   {
+    "i": 520,
+    "ch": "e",
+    "bbox": [
+     85.4,
+     217.6,
+     91.5,
+     230.7
+    ],
+    "score": 0.004,
+    "math": false
+   },
+   {
+    "i": 522,
+    "ch": "-",
+    "bbox": [
+     100.4,
+     217.6,
+     104.1,
+     230.7
+    ],
+    "score": 0.009,
+    "math": false
+   },
+   {
+    "i": 523,
+    "ch": "i",
+    "bbox": [
+     104.0,
+     217.6,
+     107.1,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 524,
+    "ch": "n",
+    "bbox": [
+     107.1,
+     217.6,
+     113.8,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 525,
+    "ch": "t",
+    "bbox": [
+     113.8,
+     217.6,
+     118.1,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 526,
+    "ch": "e",
+    "bbox": [
+     118.1,
+     217.6,
+     124.2,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 527,
+    "ch": "r",
+    "bbox": [
+     124.2,
+     217.6,
+     128.5,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 528,
+    "ch": "c",
+    "bbox": [
+     128.5,
+     217.6,
+     133.4,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 529,
+    "ch": "e",
+    "bbox": [
+     133.4,
+     217.6,
+     139.5,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 530,
+    "ch": "p",
+    "bbox": [
+     139.5,
+     217.6,
+     146.2,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 531,
+    "ch": "t",
+    "bbox": [
+     146.2,
+     217.6,
+     150.5,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 533,
+    "ch": "a",
+    "bbox": [
+     153.5,
+     217.6,
+     159.6,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 534,
+    "ch": "t",
+    "bbox": [
+     159.6,
+     217.6,
+     163.9,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 537,
+    "ch": "a",
+    "bbox": [
+     195.5,
+     217.6,
+     201.6,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 538,
+    "ch": "n",
+    "bbox": [
+     201.6,
+     217.6,
+     208.3,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 539,
+    "ch": "d",
+    "bbox": [
+     208.3,
+     217.6,
+     215.0,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 541,
+    "ch": "t",
+    "bbox": [
+     218.1,
+     217.6,
+     222.4,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 542,
+    "ch": "h",
+    "bbox": [
+     222.4,
+     217.6,
+     229.1,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 543,
+    "ch": "e",
+    "bbox": [
+     229.1,
+     217.6,
+     235.2,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 545,
+    "ch": "-",
+    "bbox": [
+     244.1,
+     217.6,
+     247.7,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 546,
+    "ch": "i",
+    "bbox": [
+     247.7,
+     217.6,
+     250.8,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 547,
+    "ch": "n",
+    "bbox": [
+     250.8,
+     217.6,
+     257.5,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 548,
+    "ch": "t",
+    "bbox": [
+     257.5,
+     217.6,
+     261.8,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 549,
+    "ch": "e",
+    "bbox": [
+     261.8,
+     217.6,
+     267.9,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 550,
+    "ch": "r",
+    "bbox": [
+     267.9,
+     217.6,
+     272.2,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 551,
+    "ch": "c",
+    "bbox": [
+     272.2,
+     217.6,
+     277.0,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 552,
+    "ch": "e",
+    "bbox": [
+     277.0,
+     217.6,
+     283.2,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 553,
+    "ch": "p",
+    "bbox": [
+     283.1,
+     217.6,
+     289.9,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 554,
+    "ch": "t",
+    "bbox": [
+     289.9,
+     217.6,
+     294.1,
+     230.7
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 556,
+    "ch": "a",
+    "bbox": [
+     297.2,
+     217.6,
+     303.3,
+     230.7
+    ],
+    "score": 0.067,
+    "math": false
+   },
+   {
+    "i": 557,
+    "ch": "t",
+    "bbox": [
+     303.3,
+     217.6,
+     307.6,
+     230.7
+    ],
+    "score": 0.067,
+    "math": false
+   },
+   {
+    "i": 560,
+    "ch": "?",
+    "bbox": [
+     347.1,
+     217.6,
+     352.6,
+     230.7
+    ],
+    "score": 0.012,
+    "math": false
+   },
+   {
+    "i": 561,
+    "ch": "x",
+    "bbox": [
+     94.6,
+     220.2,
+     100.1,
+     225.9
+    ],
+    "score": 0.009,
+    "math": false
+   },
+   {
+    "i": 562,
+    "ch": "(",
+    "bbox": [
+     168.3,
+     218.5,
+     170.9,
+     227.9
+    ],
+    "score": 0.952,
+    "math": false
+   },
+   {
+    "i": 563,
+    "ch": "9",
+    "bbox": [
+     171.9,
+     220.1,
+     176.9,
+     228.2
+    ],
+    "score": 0.916,
+    "math": false
+   },
+   {
+    "i": 564,
+    "ch": ",",
+    "bbox": [
+     177.6,
+     218.6,
+     179.9,
+     221.8
+    ],
+    "score": 0.921,
+    "math": false
+   },
+   {
+    "i": 565,
+    "ch": "0",
+    "bbox": [
+     182.0,
+     220.1,
+     187.0,
+     228.2
+    ],
+    "score": 0.872,
+    "math": false
+   },
+   {
+    "i": 566,
+    "ch": ")",
+    "bbox": [
+     188.3,
+     218.5,
+     190.8,
+     227.9
+    ],
+    "score": 0.011,
+    "math": false
+   },
+   {
+    "i": 567,
+    "ch": "y",
+    "bbox": [
+     238.1,
+     217.2,
+     243.8,
+     225.9
+    ],
+    "score": 0.095,
+    "math": false
+   },
+   {
+    "i": 568,
+    "ch": "(",
+    "bbox": [
+     312.0,
+     218.5,
+     314.5,
+     227.9
+    ],
+    "score": 0.994,
+    "math": false
+   },
+   {
+    "i": 569,
+    "ch": "0",
+    "bbox": [
+     315.7,
+     220.1,
+     320.7,
+     228.2
+    ],
+    "score": 0.993,
+    "math": false
+   },
+   {
+    "i": 570,
+    "ch": ",",
+    "bbox": [
+     321.2,
+     218.6,
+     323.5,
+     221.8
+    ],
+    "score": 0.984,
+    "math": false
+   },
+   {
+    "i": 571,
+    "ch": "−",
+    "bbox": [
+     326.3,
+     222.9,
+     333.1,
+     223.6
+    ],
+    "score": 0.874,
+    "math": false
+   },
+   {
+    "i": 572,
+    "ch": "5",
+    "bbox": [
+     334.1,
+     220.1,
+     339.2,
+     228.2
+    ],
+    "score": 0.944,
+    "math": false
+   },
+   {
+    "i": 573,
+    "ch": ")",
+    "bbox": [
+     340.6,
+     218.5,
+     343.1,
+     227.9
+    ],
+    "score": 0.995,
+    "math": false
+   },
+   {
+    "i": 574,
+    "ch": "A",
+    "bbox": [
+     75.5,
+     185.7,
+     84.3,
+     199.3
+    ],
+    "score": 0.0,
+    "math": false
+   },
+   {
+    "i": 575,
+    "ch": "y",
+    "bbox": [
+     101.8,
+     185.0,
+     107.5,
+     193.6
+    ],
+    "score": 0.997,
+    "math": true
+   },
+   {
+    "i": 576,
+    "ch": "=",
+    "bbox": [
+     111.5,
+     189.4,
+     118.3,
+     192.6
+    ],
+    "score": 0.997,
+    "math": true
+   },
+   {
+    "i": 577,
+    "ch": "−",
+    "bbox": [
+     123.1,
+     190.6,
+     129.9,
+     191.3
+    ],
+    "score": 0.994,
+    "math": true
+   },
+   {
+    "i": 578,
+    "ch": "x",
+    "bbox": [
+     140.6,
+     188.0,
+     146.0,
+     193.6
+    ],
+    "score": 0.988,
+    "math": true
+   },
+   {
+    "i": 579,
+    "ch": "−",
+    "bbox": [
+     149.3,
+     190.6,
+     156.1,
+     191.3
+    ],
+    "score": 0.997,
+    "math": true
+   },
+   {
+    "i": 580,
+    "ch": "5",
+    "bbox": [
+     159.4,
+     187.9,
+     164.5,
+     196.0
+    ],
+    "score": 0.996,
+    "math": true
+   },
+   {
+    "i": 581,
+    "ch": "9",
+    "bbox": [
+     133.0,
+     195.4,
+     138.0,
+     203.5
+    ],
+    "score": 0.998,
+    "math": true
+   },
+   {
+    "i": 582,
+    "ch": "5",
+    "bbox": [
+     132.9,
+     179.6,
+     138.0,
+     187.7
+    ],
+    "score": 0.997,
+    "math": true
+   }
+  ],
+  "bars": [
+   {
+    "k": 155,
+    "bbox": [
+     132.2,
+     191.1,
+     138.9,
+     191.9
+    ]
+   }
+  ],
+  "finderCut": 0.7,
+  "expr": {
+   "glyphs": [
+    575,
+    576,
+    577,
+    578,
+    579,
+    580,
+    581,
+    582
+   ],
+   "bbox": [
+    101.8,
+    179.64,
+    164.49,
+    203.48
+   ],
+   "tree": {
+    "t": "row",
+    "c": [
+     {
+      "t": "id",
+      "v": "y",
+      "g": [
+       575
+      ]
+     },
+     {
+      "t": "op",
+      "v": "=",
+      "g": [
+       576
+      ]
+     },
+     {
+      "t": "op",
+      "v": "−",
+      "g": [
+       577
+      ]
+     },
+     {
+      "t": "frac",
+      "n": {
+       "t": "num",
+       "v": "9",
+       "g": [
+        581
+       ]
+      },
+      "d": {
+       "t": "num",
+       "v": "5",
+       "g": [
+        582
+       ]
+      },
+      "bar": [
+       132.15,
+       191.12,
+       138.9,
+       191.88
+      ],
+      "line": 155
+     },
+     {
+      "t": "id",
+      "v": "x",
+      "g": [
+       578
+      ]
+     },
+     {
+      "t": "op",
+      "v": "−",
+      "g": [
+       579
+      ]
+     },
+     {
+      "t": "num",
+      "v": "5",
+      "g": [
+       580
+      ]
+     }
+    ]
+   },
+   "speech": "y equals minus nine fifths x minus five",
+   "mathml": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mi>y</mi><mo>=</mo><mo>−</mo><mfrac><mn>9</mn><mn>5</mn></mfrac><mi>x</mi><mo>−</mo><mn>5</mn></mrow></math>",
+   "status": "ok",
+   "stored": "y=−x−595",
+   "pdfiumText": " = −  − 5 9\r\n5"
+  },
+  "check": {
+   "good": {
+    "status": "ok",
+    "problems": [],
+    "speech": "y equals minus nine fifths x minus five"
+   },
+   "wrong": {
+    "status": "cant_tell",
+    "why": "layout_mismatch",
+    "problems": [
+     "layout_mismatch: fraction top is not right above its bar (gap -12.2 pt)",
+     "layout_mismatch: fraction bottom is not right below its bar (gap -12.4 pt)"
+    ],
+    "speech": "y equals minus five ninths x minus five"
+   }
+  },
+  "fixed": {
+   "alt": "y equals minus nine fifths x minus five",
+   "mcids": [
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "formulasOnPage": 6,
+   "formulasInFile": 37
+  }
+ },
+ "letters": {
+  "total": 127,
+  "pages": 24,
+  "pi": 5,
+  "pdfiumEmpty": 127,
+  "files": [
+   {
+    "doc": "ny2023g3",
+    "letters": 0,
+    "pages": 0
+   },
+   {
+    "doc": "ny2023g4",
+    "letters": 5,
+    "pages": 1
+   },
+   {
+    "doc": "ny2023g5",
+    "letters": 0,
+    "pages": 0
+   },
+   {
+    "doc": "ny2023g6",
+    "letters": 37,
+    "pages": 5
+   },
+   {
+    "doc": "ny2023g7",
+    "letters": 22,
+    "pages": 6
+   },
+   {
+    "doc": "ny2023g8",
+    "letters": 63,
+    "pages": 12
+   }
+  ],
+  "line": {
+   "source": "New York State Education Department, 2023 Grade 6 Mathematics Test, released questions, page 14",
+   "image": {
+    "src": "/how/letters-line.png",
+    "w": 1406,
+    "h": 140
+   },
+   "before": "What is the value of the expression when and ? 5 + 3 = 7 = 4",
+   "beforeTool": "PDFium 161 (the PDF engine inside Chrome), through pypdfium2",
+   "after": "What is the value of the expression 5b + c3 when b = 7 and c = 4 ?",
+   "afterParts": [
+    {
+     "t": "What is the value of the expression 5b + c",
+     "sup": false
+    },
+    {
+     "t": "3",
+     "sup": true
+    },
+    {
+     "t": " when b = 7 and c = 4 ?",
+     "sup": false
+    }
+   ]
+  }
+ }
+}

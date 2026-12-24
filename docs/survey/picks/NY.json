@@ -1,0 +1,52 @@
+{
+ "state": "NY",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.nysedregents.org/ei/ei-math.html",
+  "https://www.nysedregents.org/algebraone/"
+ ],
+ "note": "2026 items, not the sealed 2024 or 2025 ones.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2026",
+   "title": "2026 Released Items, Mathematics, Grade 3",
+   "kind": "released_items",
+   "linked_from": "https://www.nysedregents.org/ei/ei-math.html",
+   "pdf_url": "https://www.nysedregents.org/ei/math/2026/2026-released-items-math-g3.pdf",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2026",
+   "title": "2026 Released Items, Mathematics, Grade 5",
+   "kind": "released_items",
+   "linked_from": "https://www.nysedregents.org/ei/ei-math.html",
+   "pdf_url": "https://www.nysedregents.org/ei/math/2026/2026-released-items-math-g5.pdf",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2026",
+   "title": "2026 Released Items, Mathematics, Grade 8",
+   "kind": "released_items",
+   "linked_from": "https://www.nysedregents.org/ei/ei-math.html",
+   "pdf_url": "https://www.nysedregents.org/ei/math/2026/2026-released-items-math-g8.pdf",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Regents Examination in Algebra I, August 2026",
+   "kind": "released_test",
+   "linked_from": "https://www.nysedregents.org/algebraone/",
+   "pdf_url": "https://www.nysedregents.org/algebraone/826/algone-82026-exam.pdf",
+   "other_versions": "A large type version is linked beside it.",
+   "runner_up": "",
+   "course": "Algebra I"
+  }
+ }
+}

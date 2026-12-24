@@ -395,12 +395,12 @@
  },
  "cross_check": {
   "picture": {
-   "same": 157,
+   "same": 158,
    "different": 1
   },
   "text": {
-   "same": 111,
-   "different": 47
+   "same": 114,
+   "different": 45
   }
  },
  "disagree": {
@@ -876,30 +876,6 @@
     "one over two open parenthesis eighteen y minus two y plus ten close parenthesis",
     [
      "can t tell"
-    ]
-   ],
-   [
-    "ny2023g8",
-    11,
-    "open parenthesis two to power of minus four end power close parenthesis to power of minus one",
-    [
-     "one over sixteen",
-     "open parenthesis two to power of minus four close parenthesis to power of minus one",
-     "open parenthesis two to power of four close parenthesis to power of minus one",
-     "open parenthesis two to power of eight close parenthesis to power of minus two",
-     "open parenthesis two to power of minus eight close parenthesis to power of minus two"
-    ]
-   ],
-   [
-    "ny2023g8",
-    11,
-    "open parenthesis two to power of minus eight end power close parenthesis to power of minus two",
-    [
-     "one over sixteen",
-     "open parenthesis two to power of minus four close parenthesis to power of minus one",
-     "open parenthesis two to power of four close parenthesis to power of minus one",
-     "open parenthesis two to power of eight close parenthesis to power of minus two",
-     "open parenthesis two to power of minus eight close parenthesis to power of minus two"
     ]
    ],
    [
@@ -1628,11 +1604,6 @@
    "ny2023g8",
    9,
    "one point two five less than three point three repeating"
-  ],
-  [
-   "ny2023g8",
-   9,
-   "one point two five less than zero point three"
   ],
   [
    "ny2023g8",

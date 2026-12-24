@@ -1,0 +1,17 @@
+link: Skip to main content
+banner: 
+link: Read It Over
+navigation: Main
+link: How it works
+link: Home
+link: Fix a worksheet
+main: 
+status: 
+status: 
+region: Fix the math in a worksheet PDF
+heading 1: Fix the math in a worksheet PDF
+button: Choose a PDF
+button: Try New York’s 2023 Grade 3 test page , plays out loud
+button: Hear both
+contentinfo: 
+link: What it can’t do yet

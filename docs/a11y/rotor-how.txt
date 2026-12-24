@@ -1,0 +1,46 @@
+link: Skip to main content
+banner: 
+link: Read It Over
+navigation: Main
+link: How it works
+link: Home
+link: Fix a worksheet
+main: 
+heading 1: How one line of math gets read.
+region: One line from a real test
+heading 2: One line from a real test
+heading 3: The file stores marks, not math.
+heading 3: A small finder scores every mark.
+heading 3: Rules join them by where they sit.
+heading 3: The checker refuses a wrong one.
+heading 3: The words go into the same PDF.
+region: Your PDF is never uploaded.
+heading 2: Your PDF is never uploaded.
+region: Claude finds more math from a picture. This app puts the words into the file.
+heading 2: Claude finds more math from a picture. This app puts the words into the file.
+heading 3: Found and read right, on practice pages with an answer key. Other wording for the same math counts.
+link: how that went
+region: New York’s missing letters
+heading 2: New York’s missing letters
+region: Why it says “four fourths”
+heading 2: Why it says “four fourths”
+region: “Can’t tell”
+heading 2: “Can’t tell”
+region: Notes
+heading 2: Notes
+heading 3: Use it in Chrome
+heading 3: What it can’t do yet
+heading 3: How common is this?
+heading 3: How does it do on new worksheets?
+heading 3: Rules or a model?
+heading 3: What does the checker ask?
+region: What experts told me, and what I changed
+heading 3: What experts told me, and what I changed
+heading 3: The final test
+heading 3: Sources
+region: Now hand it yours.
+heading 2: Now hand it yours.
+link: Bring your own worksheet
+link: Or add it to Chrome
+contentinfo: 
+link: What it can’t do yet

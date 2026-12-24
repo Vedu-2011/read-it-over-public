@@ -1,0 +1,30 @@
+{
+ "state": "GA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://gadoe.org/Curriculum-Instruction-and-Assessment/Assessment/Pages/Milestones_Resources.aspx",
+  "https://gadoe.org/assessment-accountability/georgia-milestones/",
+  "https://gadoe.org/assessment-accountability/",
+  "https://www.gadoe.org/curriculum-instruction-and-assessment/assessment/pages/eog-study-resource-guides.aspx",
+  "https://lor2.gadoe.org/"
+ ],
+ "note": "Current math study guides appear to be online tools. The state pages read as plain HTML listed no links, and the state's file host (lor2.gadoe.org) disallows crawling.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "The state's file host (lor2.gadoe.org) is closed by robots.txt. The state pages I could read link no math test PDF, and old study guide links lead to a page with no links."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "The state's file host (lor2.gadoe.org) is closed by robots.txt. The state pages I could read link no math test PDF, and old study guide links lead to a page with no links."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The state's file host (lor2.gadoe.org) is closed by robots.txt. The state pages I could read link no math test PDF, and old study guide links lead to a page with no links."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "The state's file host (lor2.gadoe.org) is closed by robots.txt. The state pages I could read link no math test PDF, and old study guide links lead to a page with no links."
+  }
+ }
+}

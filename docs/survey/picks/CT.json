@@ -1,0 +1,49 @@
+{
+ "state": "CT",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://portal.ct.gov/sde/student-assessment/main-assessment/student-assessment",
+  "https://portal.ct.gov/sde/student-assessment/main-assessment/student-assessment/summative-assessment---end-of-year",
+  "https://portal.ct.gov/SDE/Student-Assessment/Smarter-Balanced/Smarter-Balanced-Interim-Assessments"
+ ],
+ "note": "These are parts of an old test handbook on the state's site. They came up in a web search. I found no state page that links to them now.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "no year printed",
+   "title": "Connecticut Mastery Test, Fourth Generation, Mathematics handbook, Part I: Grade 3 (sample items)",
+   "kind": "sample_items",
+   "linked_from": "web search only; no linking page found",
+   "pdf_url": "https://portal.ct.gov/-/media/sde/math/cmtgrade3.pdf",
+   "other_versions": "None noticed. The state's testing portal, which I could not read because of robots.txt, may have online practice tests.",
+   "runner_up": "",
+   "note": "Sample questions from a handbook for an older state test (Connecticut Mastery Test, Fourth Generation). The file was made in February 2006."
+  },
+  "5": {
+   "status": "picked",
+   "year": "no year printed",
+   "title": "Connecticut Mastery Test, Fourth Generation, Mathematics handbook, Part III: Grade 5 (sample items)",
+   "kind": "sample_items",
+   "linked_from": "web search only; no linking page found",
+   "pdf_url": "https://portal.ct.gov/-/media/sde/math/cmtgrade5.pdf",
+   "other_versions": "None noticed. The state's testing portal, which I could not read because of robots.txt, may have online practice tests.",
+   "runner_up": "",
+   "note": "Sample questions from a handbook for an older state test (Connecticut Mastery Test, Fourth Generation). The file was made in February 2006."
+  },
+  "8": {
+   "status": "picked",
+   "year": "no year printed",
+   "title": "Connecticut Mastery Test, Fourth Generation, Mathematics handbook, Part VI: Grade 8 (sample items)",
+   "kind": "sample_items",
+   "linked_from": "web search only; no linking page found",
+   "pdf_url": "https://portal.ct.gov/-/media/sde/math/cmtgrade8.pdf",
+   "other_versions": "None noticed. The state's testing portal, which I could not read because of robots.txt, may have online practice tests.",
+   "runner_up": "",
+   "note": "Sample questions from a handbook for an older state test (Connecticut Mastery Test, Fourth Generation). The file was made in February 2006."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The high school math test is a national college entrance test, which is not counted."
+  }
+ }
+}

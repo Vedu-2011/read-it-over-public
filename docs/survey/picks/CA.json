@@ -1,0 +1,27 @@
+{
+ "state": "CA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.cde.ca.gov/",
+  "https://www.caaspp-elpac.org/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.cde.ca.gov sent me to a bot check; www.caaspp-elpac.org gave HTTP 403"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.cde.ca.gov sent me to a bot check; www.caaspp-elpac.org gave HTTP 403"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.cde.ca.gov sent me to a bot check; www.caaspp-elpac.org gave HTTP 403"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.cde.ca.gov sent me to a bot check; www.caaspp-elpac.org gave HTTP 403"
+  }
+ }
+}

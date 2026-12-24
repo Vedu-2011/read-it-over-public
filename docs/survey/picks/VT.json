@@ -1,0 +1,29 @@
+{
+ "state": "VT",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://vermont.onlinehelp.cognia.org/",
+  "https://vermont.onlinehelp.cognia.org/vtcap/",
+  "https://vermont.onlinehelp.cognia.org/practice-test/",
+  "https://vermont.onlinehelp.cognia.org/practice-test-math/"
+ ],
+ "note": "Vermont (VTCAP, grades 3-9) posts online math practice tests plus alignment documents, no question PDF.",
+ "slots": {
+  "3": {
+   "status": "no_pdf_found",
+   "reason": "Math practice tests are online TestNav logins only; the PDFs beside them are alignment documents, not test questions."
+  },
+  "5": {
+   "status": "no_pdf_found",
+   "reason": "Math practice tests are online TestNav logins only; the PDFs beside them are alignment documents, not test questions."
+  },
+  "8": {
+   "status": "no_pdf_found",
+   "reason": "Math practice tests are online TestNav logins only; the PDFs beside them are alignment documents, not test questions."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "Math practice tests are online TestNav logins only; the PDFs beside them are alignment documents, not test questions."
+  }
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Read It Over",
+  "version": "0.2.0",
+  "description": "Finds math in a worksheet PDF and writes it in as words, like \"four fourths\". Runs on this computer; nothing is uploaded.",
+  "action": { "default_title": "Read It Over: fix and hear this PDF", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "contextMenus"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

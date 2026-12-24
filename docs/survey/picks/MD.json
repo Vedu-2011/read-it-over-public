@@ -1,0 +1,30 @@
+{
+ "state": "MD",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://msde.maryland.gov/academics/subjects/mathematics/mathematics-state-assessment",
+  "https://msde.maryland.gov/academics/testing-state-assessments",
+  "https://assessments.msde.maryland.gov/public/",
+  "https://assessments.msde.maryland.gov/public/coll-mathematics-algebra-1",
+  "https://assessments.msde.maryland.gov/public/math-3-2026"
+ ],
+ "note": "Maryland links practice tests on mstar.mdassessments.com (closed: robots.txt HTTP 403) and released items as web pages on assessments.msde.maryland.gov, where no PDF links were seen.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "Practice test site mstar.mdassessments.com gave HTTP 403 for robots.txt; the state's released items site shows questions as web pages with no PDF link seen."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "Practice test site mstar.mdassessments.com gave HTTP 403 for robots.txt; the state's released items site shows questions as web pages with no PDF link seen."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "Practice test site mstar.mdassessments.com gave HTTP 403 for robots.txt; the state's released items site shows questions as web pages with no PDF link seen."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "Practice test site mstar.mdassessments.com gave HTTP 403 for robots.txt; the state's released items site shows questions as web pages with no PDF link seen."
+  }
+ }
+}

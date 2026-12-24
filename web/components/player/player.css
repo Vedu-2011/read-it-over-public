@@ -1,0 +1,2096 @@
+/* /fix as a player. Lexend only, house tokens only. Never animates opacity on text; no hairline borders.
+   Cobalt = fixed math and the one action. Persimmon = what the file says today, and "Can't tell". */
+
+.pl-root {
+  --pl-head: 84px;
+  --pl-white: #ffffff;
+  min-height: 100svh;
+  padding-top: var(--pl-head);
+}
+
+/* ---------- first screen: the tool ---------- */
+.pl-hero {
+  min-height: calc(100svh - var(--pl-head));
+  /* above the warm edge glow, so it never washes over the words */
+  position: relative;
+  z-index: 61;
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.8vh, 32px);
+  padding: clamp(8px, 2vh, 28px) clamp(16px, 4vw, 72px) clamp(28px, 5vh, 56px);
+}
+.pl-intro h1 {
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  font-size: clamp(2rem, 3.5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.pl-intro p {
+  margin-top: 10px;
+  max-width: 62ch;
+  font-size: clamp(1.0625rem, 1.3vw, 1.4rem);
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* where you are: three words on one thick track, the part behind you filled in */
+.pl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1rem, 1.1vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+.pl-steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 13px;
+  background: linear-gradient(var(--paper-3), var(--paper-3)) 0 0 / 100% 5px no-repeat;
+}
+@media (min-width: 700px) {
+  .pl-steps li {
+    white-space: nowrap;
+  }
+}
+.pl-steps li[data-done],
+.pl-steps li[aria-current] {
+  background-image: linear-gradient(var(--cobalt), var(--cobalt));
+}
+.pl-steps li[aria-current] {
+  font-weight: 600;
+  color: var(--cobalt-ink);
+}
+.pl-step-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 6px;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--paper-3);
+}
+.pl-steps li:is([data-done], [aria-current]) .pl-step-n {
+  color: #fff;
+  background: var(--cobalt);
+}
+
+.pl-tool {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: minmax(320px, 1fr) auto;
+  gap: 14px clamp(16px, 1.8vw, 32px);
+  max-height: 620px;
+}
+.pl-well {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, 3vh, 36px);
+  padding: clamp(20px, 2.6vw, 48px);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--cobalt) 11%, var(--paper));
+  transition:
+    background-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+.pl-well[data-over] {
+  background: color-mix(in oklab, var(--cobalt) 22%, var(--paper));
+  box-shadow: inset 0 0 0 5px var(--cobalt);
+}
+.pl-well-say {
+  font-size: clamp(1.6rem, 2.7vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--cobalt-ink);
+}
+.pl-well-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .pl-well {
+    justify-content: stretch;
+  }
+  /* the words at the top of the drop area, the two buttons at its foot */
+  .pl-well-actions {
+    margin-top: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+}
+.pl-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: clamp(72px, 10vh, 96px);
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: clamp(1.0625rem, 1.5vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  text-align: left;
+  color: #fff;
+  background: var(--cobalt);
+  box-shadow: 0 16px 30px -18px color-mix(in oklab, var(--cobalt) 85%, transparent);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+.pl-go svg {
+  flex: none;
+}
+.pl-go-sample {
+  color: var(--cobalt-ink);
+  background: var(--pl-white);
+}
+.pl-go-sample svg {
+  color: var(--cobalt);
+}
+.pl-go:active,
+.pl-show-play:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-go:hover {
+    background: var(--cobalt-deep);
+  }
+  .pl-go-sample:hover {
+    background: color-mix(in oklab, var(--cobalt) 7%, var(--pl-white));
+  }
+}
+.pl-limits {
+  grid-column: 1 / -1;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* one real question: as printed, what the file says, what the fixed file says */
+.pl-show {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--pl-white);
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--night) 8%, transparent),
+    0 30px 60px -36px color-mix(in oklab, var(--night) 40%, transparent);
+}
+.pl-show-print {
+  display: grid;
+  align-items: center;
+  padding: 18px clamp(16px, 1.8vw, 32px);
+}
+.pl-show-print svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--ink);
+}
+.pl-show-print :is(path, rect) {
+  transition: fill 160ms var(--ease-out);
+}
+.pl-show-print [data-lit] {
+  fill: var(--cobalt);
+}
+.pl-show[data-phase="before"] .pl-show-print [data-lit] {
+  fill: var(--persimmon);
+}
+.pl-show-pair {
+  display: grid;
+  grid-template-columns: 0.72fr 1fr;
+}
+.pl-show-pair p {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: clamp(14px, 1.4vw, 24px) clamp(16px, 1.8vw, 32px) clamp(16px, 1.6vw, 28px);
+}
+.pl-show-was {
+  color: var(--persimmon-ink);
+  background: var(--persimmon-soft);
+}
+.pl-show-now {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-show-label {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.pl-show-big {
+  font-size: clamp(1.9rem, 2.75vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+.pl-show-was .pl-show-big {
+  letter-spacing: 0;
+}
+.pl-show-was .pl-show-big > span {
+  display: inline-block;
+  margin-right: 0.28em;
+  transition: transform 200ms var(--ease-out);
+}
+.pl-show-was .pl-show-big > [data-lit] {
+  transform: translateY(-0.16em);
+}
+.pl-show-now .pl-show-big {
+  transform-origin: 0 60%;
+  transition: transform 320ms var(--ease-out);
+}
+.pl-show[data-phase="after"] .pl-show-now .pl-show-big {
+  transform: scale(1.06);
+}
+.pl-show-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px clamp(16px, 1.8vw, 32px);
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.pl-show-play {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  min-width: 128px;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--cobalt-ink);
+  background: color-mix(in oklab, var(--cobalt) 12%, var(--pl-white));
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-show-play:hover {
+    background: color-mix(in oklab, var(--cobalt) 20%, var(--pl-white));
+  }
+}
+
+.pl-show-choice {
+  display: none;
+}
+/* a tall card has room for the question's four answers. All of them or none: half a list looks cut off */
+@media (min-width: 900px) {
+  .pl-show-print {
+    container-type: size;
+    padding-block: clamp(20px, 2.6vh, 36px) 10px;
+  }
+  .pl-show-print svg {
+    overflow: visible;
+  }
+  /* width over height of the room there is, against where answer D ends on the page (q16-order.ts) */
+  @container (max-aspect-ratio: 1.09) {
+    .pl-show-print svg {
+      align-self: start;
+    }
+    .pl-show-choice {
+      display: inline;
+    }
+  }
+}
+
+/* tablet and phone: the drop area, then the result under it */
+@media (max-width: 899px) {
+  .pl-tool {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    flex: none;
+    max-height: none;
+    gap: 14px;
+  }
+  .pl-limits {
+    order: 1;
+  }
+  .pl-show {
+    order: 2;
+  }
+}
+@media (max-width: 699px) {
+  .pl-hero {
+    gap: 12px;
+    padding-top: 4px;
+  }
+  /* the small print is four lines here, so the result card gives a little back and still ends on the first screen */
+  .pl-show-print {
+    padding-block: 12px;
+  }
+  .pl-show-foot {
+    padding-block: 9px;
+  }
+  .pl-steps {
+    grid-template-columns: 1.3fr 1fr 1.12fr; /* each as wide as its own words need */
+    gap: 6px;
+  }
+  .pl-steps li {
+    gap: 7px;
+    padding-top: 11px;
+    letter-spacing: -0.02em;
+  }
+  /* fingers don't drop files: the two buttons are the whole area */
+  .pl-well {
+    padding: 12px;
+  }
+  .pl-well:not([data-over]) .pl-well-say {
+    display: none;
+  }
+  .pl-well-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pl-go {
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+}
+
+/* ---------- open: the page and the player ---------- */
+.pl-open {
+  /* above the warm edge glow, like the first screen: it tints the paper around the work, never the words or the page */
+  position: relative;
+  z-index: 61;
+}
+.pl-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 16px 170px;
+}
+.pl-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pl-file {
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  letter-spacing: -0.01em;
+}
+.pl-title {
+  font-size: clamp(2.1rem, 3.3vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  color: var(--ink);
+  outline: none;
+  text-wrap: balance;
+}
+.pl-sub {
+  color: var(--ink-2);
+  font-size: 1.08rem;
+  max-width: 44ch;
+}
+/* the reader's three start-up steps: done ones are full, the one under way breathes, so a slow first start looks alive */
+.pl-boot {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 340px;
+}
+.pl-boot span {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+.pl-boot span[data-done] {
+  background: var(--cobalt);
+}
+.pl-boot span[data-now]::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cobalt);
+  transform-origin: 0 50%;
+  animation: pl-boot 2.4s var(--ease-out) infinite;
+}
+@keyframes pl-boot {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-boot span[data-now]::after {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
+/* how far the reading has come, for a file with more than one page */
+.pl-counter {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.pl-bar {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--paper-3);
+}
+.pl-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cobalt);
+  transform-origin: 0 50%;
+  transition: transform 300ms var(--ease-out);
+}
+.pl-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pl-check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.98rem;
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+.pl-check::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cobalt);
+  transform: translateY(-1px);
+}
+.pl-side-controls {
+  display: none;
+}
+.pl-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+/* Phone: the page runs edge to edge, so the math on it is as big as the screen allows. */
+@media (max-width: 699px) {
+  .pl-pages {
+    margin-inline: -16px;
+  }
+  .pl-pages .pl-page {
+    border-radius: 0;
+  }
+  .pl-leaf-label,
+  .pl-leaf .pl-picture {
+    margin-inline: 16px;
+  }
+}
+/* the cards and the finish stand above the warm edge glow, so it never washes over their words */
+.pl-more {
+  position: relative;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.pl-finish > :not(.pl-band, .pl-style, .pl-after) {
+  max-width: 760px;
+}
+.pl-top {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  /* The side column sticks only beside the pages; it lets go before the finish. */
+  .pl-grid {
+    gap: 96px;
+    padding: 28px clamp(24px, 4vw, 72px) 120px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  .pl-top {
+    display: grid;
+    grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.22fr);
+    grid-template-areas: "side pages";
+    column-gap: clamp(40px, 5vw, 96px);
+  }
+  .pl-side {
+    grid-area: side;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--pl-head) + 12px);
+    gap: 14px;
+  }
+  .pl-side-controls {
+    display: block;
+    margin-top: 22px;
+  }
+  .pl-pages {
+    grid-area: pages;
+  }
+  .pl-dock {
+    display: none;
+  }
+}
+
+/* ---------- the page ---------- */
+.pl-page {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  container-type: inline-size;
+  background: var(--pl-white);
+  border-radius: 6px;
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--night) 8%, transparent),
+    0 30px 70px -34px color-mix(in oklab, var(--night) 38%, transparent);
+  transform-origin: 0 0;
+}
+.pl-sheet {
+  position: absolute;
+  inset: 0;
+}
+.pl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+.pl-overlay {
+  position: absolute;
+  inset: 0;
+}
+.pl-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* the marks light up in the order the file stores them (real pdf.js output), then settle */
+.pl-mark {
+  position: absolute;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--persimmon) 30%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  animation: pl-mark 1100ms var(--ease-out) both;
+}
+@keyframes pl-mark {
+  0% {
+    transform: scaleX(0);
+    background-color: color-mix(in oklab, var(--persimmon) 34%, transparent);
+  }
+  30% {
+    transform: scaleX(1);
+    background-color: color-mix(in oklab, var(--persimmon) 30%, transparent);
+  }
+  100% {
+    transform: scaleX(1);
+    background-color: color-mix(in oklab, var(--persimmon) 0%, transparent);
+  }
+}
+
+/* math the engine found. The button is the tap area and is not drawn; the box after it is what you see. */
+.pl-math {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pl-math:focus-visible {
+  outline: none;
+}
+.pl-math:focus-visible + .pl-math-box {
+  z-index: 3;
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+.pl-math-box {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--cobalt) 9%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--cobalt) 70%, transparent),
+    0 0 26px 2px color-mix(in oklab, var(--cobalt) 30%, transparent);
+  animation: pl-found 900ms var(--ease-out) both;
+  transition:
+    transform 340ms var(--ease-out),
+    box-shadow 340ms var(--ease-out),
+    background-color 340ms var(--ease-out);
+}
+@keyframes pl-found {
+  0% {
+    transform: scale(0.6);
+    box-shadow:
+      0 0 0 0 color-mix(in oklab, var(--cobalt) 0%, transparent),
+      0 0 0 0 color-mix(in oklab, var(--cobalt) 0%, transparent);
+    background-color: color-mix(in oklab, var(--cobalt) 0%, transparent);
+  }
+  55% {
+    transform: scale(1.08);
+    box-shadow:
+      0 0 0 3px var(--cobalt),
+      0 0 44px 10px color-mix(in oklab, var(--cobalt) 45%, transparent);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pl-math-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  pointer-events: none;
+  transition: transform 340ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-math:hover + .pl-math-box {
+    background: color-mix(in oklab, var(--cobalt) 16%, transparent);
+  }
+}
+.pl-math-box[data-now] {
+  z-index: 4;
+  transform: translateY(-7%) scale(1.16);
+  background: var(--pl-white);
+  box-shadow:
+    0 0 0 3px var(--cobalt),
+    0 14px 30px -10px color-mix(in oklab, var(--cobalt) 60%, transparent);
+}
+.pl-math-box[data-now][data-mode="today"] {
+  box-shadow:
+    0 0 0 3px var(--persimmon),
+    0 14px 30px -10px color-mix(in oklab, var(--persimmon) 60%, transparent);
+}
+.pl-math-box[data-unsure] {
+  background: color-mix(in oklab, var(--persimmon) 12%, transparent);
+  box-shadow:
+    0 0 0 2px var(--persimmon),
+    0 0 26px 4px color-mix(in oklab, var(--persimmon) 40%, transparent);
+  animation:
+    pl-found 900ms var(--ease-out) both,
+    pl-wait 2.4s ease-in-out 900ms infinite;
+}
+@keyframes pl-wait {
+  50% {
+    box-shadow:
+      0 0 0 3px var(--persimmon),
+      0 0 40px 10px color-mix(in oklab, var(--persimmon) 55%, transparent);
+  }
+}
+
+/* the word being said */
+.pl-now {
+  position: absolute;
+  z-index: 1;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--cobalt) 24%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--cobalt) 35%, transparent);
+  pointer-events: none;
+  transition:
+    left 140ms var(--ease-out),
+    top 140ms var(--ease-out),
+    width 140ms var(--ease-out),
+    height 140ms var(--ease-out);
+}
+.pl-open[data-mode="today"] .pl-now {
+  background: color-mix(in oklab, var(--persimmon) 26%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--persimmon) 40%, transparent);
+}
+
+/* the words beside the math */
+.pl-bubble {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  max-width: 46cqw;
+  padding: 0.5em 0.8em 0.55em;
+  border-radius: 8px;
+  font-size: max(14px, 2.7cqw);
+  line-height: 1.15;
+  color: #fff;
+  background: var(--cobalt);
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--cobalt) 70%, transparent);
+  transform: translateY(-50%);
+  pointer-events: none;
+  animation: pl-bubble 420ms var(--ease-out) both;
+}
+.pl-bubble[data-mode="today"],
+.pl-bubble[data-unsure] {
+  color: var(--night);
+  background: var(--persimmon);
+  box-shadow: 0 16px 36px -14px color-mix(in oklab, var(--persimmon) 75%, transparent);
+}
+.pl-bubble[data-explore] {
+  background: var(--cobalt-ink);
+}
+.pl-bubble[data-slim] {
+  padding: 0.2em 0.8em;
+}
+.pl-bubble-tag {
+  font-size: 0.62em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.pl-bubble-words {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@keyframes pl-bubble {
+  from {
+    clip-path: inset(0 100% 0 0 round 8px);
+    transform: translateY(-50%) translateX(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: translateY(-50%);
+  }
+}
+
+.pl-part {
+  position: absolute;
+  z-index: 6;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--cobalt) 16%, transparent);
+  box-shadow: 0 0 0 3px var(--cobalt);
+  pointer-events: none;
+  transition:
+    left 200ms var(--ease-out),
+    top 200ms var(--ease-out),
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out);
+}
+
+.pl-cue {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 0.7em;
+  border-radius: 6px;
+  font-size: max(13px, 2.1cqw);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--cobalt-ink);
+  background: color-mix(in oklab, var(--cobalt) 12%, var(--pl-white));
+  --cue-y: -50%;
+  transform: translateY(var(--cue-y));
+  pointer-events: none;
+  animation: pl-cue 2.6s var(--ease-out) 1.2s infinite both;
+}
+.pl-cue[data-side="above"] {
+  --cue-y: calc(-100% - 0.3em);
+}
+.pl-cue[data-side="below"] {
+  --cue-y: 0.3em;
+}
+.pl-cue[data-side="right"]::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-block: 0.32em solid transparent;
+  border-right: 0.42em solid currentColor;
+}
+@keyframes pl-cue {
+  0%,
+  100% {
+    transform: translateY(var(--cue-y)) translateX(0);
+  }
+  12% {
+    transform: translateY(var(--cue-y)) translateX(-6px);
+  }
+  24% {
+    transform: translateY(var(--cue-y)) translateX(0);
+  }
+}
+
+.pl-drawing {
+  position: absolute;
+  z-index: 1;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--persimmon) 9%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--persimmon) 45%, transparent);
+}
+/* the tag sits beside the box where the paper is empty, so it never hides what a person needs to describe */
+.pl-drawing-tag {
+  position: absolute;
+  z-index: 1;
+  margin-block: 2px;
+  line-height: 1.25;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 0.2em 0.55em;
+  border-radius: 5px;
+  font-size: max(12px, 1.7cqw);
+  font-weight: 500;
+  color: var(--night);
+  background: var(--persimmon-soft);
+}
+
+/* one page of the file: its number, a card if I could not read it, then the page itself */
+.pl-leaf {
+  max-width: 860px;
+  min-width: 0;
+}
+.pl-leaf-label {
+  margin-block: 0 8px;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+/* A page whose math is printed too close for a finger: the same math again, big enough to tap. */
+.pl-overlay[data-crowded] {
+  cursor: pointer;
+}
+.pl-taps {
+  display: grid;
+  gap: 12px;
+  padding: 18px 16px 0;
+  color: var(--ink-2);
+}
+.pl-taps ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-taps li {
+  min-width: 0;
+  max-width: 100%;
+}
+.pl-tap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pl-white);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--night) 45%, transparent);
+}
+.pl-tap-marks {
+  display: block;
+}
+.pl-tap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pl-tap[data-now] {
+  box-shadow: 0 0 0 3px var(--cobalt);
+}
+.pl-tap[data-unsure] {
+  background: var(--persimmon-soft);
+}
+.pl-picture {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 10px;
+  color: var(--ink);
+  background: color-mix(in oklab, var(--persimmon-soft) 88%, var(--pl-white));
+  font-size: 1.05rem;
+}
+.pl-picture-title {
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- play and the switch ---------- */
+.pl-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.pl-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 0 30px 0 22px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+  background: var(--cobalt);
+  box-shadow: 0 18px 36px -18px color-mix(in oklab, var(--cobalt) 85%, transparent);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+.pl-play:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-play:hover {
+    background: var(--cobalt-deep);
+  }
+}
+.pl-play:disabled {
+  cursor: progress;
+  color: var(--cobalt-ink);
+  background: color-mix(in oklab, var(--cobalt) 16%, var(--paper));
+  box-shadow: none;
+}
+.pl-play-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+}
+.pl-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 260px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--paper-3);
+}
+.pl-switch-thumb {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  border-radius: 7px;
+  background: var(--cobalt);
+  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--cobalt) 90%, transparent);
+  transform: translateX(100%);
+  transition:
+    transform 360ms var(--ease-move),
+    background-color 360ms var(--ease-out);
+}
+.pl-switch[data-mode="today"] .pl-switch-thumb {
+  transform: translateX(0);
+  background: var(--persimmon);
+  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--persimmon) 90%, transparent);
+}
+.pl-switch-opt {
+  position: relative;
+  z-index: 1;
+  min-height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  cursor: pointer;
+  transition: color 300ms var(--ease-out);
+}
+.pl-switch-opt[aria-checked="true"] {
+  color: #fff;
+}
+.pl-switch[data-mode="today"] .pl-switch-opt[aria-checked="true"] {
+  color: var(--night);
+}
+/* The words being said are the star of the side column: big, beside the page they come from. */
+.pl-caption {
+  min-height: 4.4em;
+  max-width: 24ch;
+  margin-top: 28px;
+  font-size: clamp(1.45rem, 2.05vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.pl-caption-tag {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--cobalt-ink);
+}
+.pl-controls[data-mode="today"] .pl-caption-tag {
+  color: var(--persimmon-ink);
+}
+.pl-caption-word {
+  padding: 0 0.12em;
+  border-radius: 4px;
+  color: inherit;
+  background: color-mix(in oklab, var(--cobalt) 22%, transparent);
+}
+.pl-controls[data-mode="today"] .pl-caption-word {
+  background: color-mix(in oklab, var(--persimmon) 30%, transparent);
+}
+.pl-caption-idle {
+  display: block;
+  font-size: 0.62em;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+/* Today: the page wears a persimmon ring, so the switch changes the page you look at, not only a button. */
+.pl-page {
+  transition: box-shadow 260ms var(--ease-out, ease-out);
+}
+/* Today: the page sits in a wide persimmon wash instead of a thin ring */
+.pl-open[data-mode="today"] .pl-page {
+  box-shadow:
+    0 0 0 14px color-mix(in oklab, var(--persimmon) 22%, transparent),
+    0 30px 80px -30px color-mix(in oklab, var(--persimmon) 70%, transparent);
+}
+
+/* while the page plays, each piece of math wears what it says right now */
+.pl-tag {
+  position: absolute;
+  z-index: 4;
+  padding: 0.18em 0.5em 0.22em;
+  border-radius: 5px;
+  font-size: max(13px, 2.3cqw);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--cobalt-ink);
+  background: color-mix(in oklab, var(--cobalt) 14%, var(--pl-white));
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pl-tag[data-mode="today"],
+.pl-tag[data-unsure] {
+  color: var(--night);
+  background: color-mix(in oklab, var(--persimmon) 30%, var(--pl-white));
+}
+/* no room on either side of the math in the frame: the words hang under it instead of past the paper's edge */
+.pl-tag[data-side="below"],
+.pl-bubble[data-side="below"] {
+  transform: none;
+  margin-top: 0.3em;
+}
+.pl-bubble[data-side="below"] {
+  animation-name: pl-bubble-below;
+}
+.pl-tag[data-side="above"],
+.pl-bubble[data-side="above"] {
+  transform: translateY(-100%);
+  margin-top: -0.3em;
+}
+.pl-bubble[data-side="above"] {
+  animation-name: pl-bubble-above;
+}
+@keyframes pl-bubble-above {
+  from {
+    clip-path: inset(100% 0 0 0 round 8px);
+    transform: translateY(calc(-100% + 6px));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: translateY(-100%);
+  }
+}
+@keyframes pl-bubble-below {
+  from {
+    clip-path: inset(0 0 100% 0 round 8px);
+    transform: translateY(-6px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: none;
+  }
+}
+.pl-tag[data-mode="today"]::before {
+  content: "says ";
+  font-weight: 500;
+}
+
+/* phone dock */
+.pl-dock {
+  position: fixed;
+  z-index: 65;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 18px 40px -16px color-mix(in oklab, var(--night) 40%, transparent);
+}
+.pl-dock {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pl-dock[data-away] {
+  transform: translateY(calc(100% + 24px));
+}
+.pl-controls-dock {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+/* Phone: the words being read sit right above the play button, so they are seen next to the marks. */
+.pl-caption-dock {
+  order: -1;
+  flex: 1 0 100%;
+  min-height: 0;
+  max-width: none;
+  padding: 2px 4px 0;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pl-caption-dock .pl-caption-tag {
+  display: inline;
+  margin: 0 8px 0 0;
+}
+.pl-dock-found {
+  order: -1;
+  flex: 1 0 100%;
+  padding: 0 4px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.pl-dock-found button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cobalt-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  cursor: pointer;
+}
+.pl-controls-dock .pl-play {
+  flex: none;
+  width: 64px;
+  min-height: 60px;
+  padding: 0;
+  justify-content: center;
+}
+.pl-controls-dock .pl-switch {
+  flex: 1;
+  min-width: 0;
+}
+.pl-controls-dock .pl-switch-opt {
+  min-height: 50px;
+  padding: 0 8px;
+}
+
+/* ---------- the map: one small sheet per page ---------- */
+.pl-map {
+  display: none;
+}
+.pl-map-marks {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 6px;
+}
+.pl-map-mark {
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pl-map-mark,
+.pl-map-key i {
+  color: var(--ink-2);
+  background: var(--paper-2);
+  transition: background-color 420ms var(--ease-out);
+}
+.pl-map [data-kind="none"] {
+  background: var(--paper-3);
+}
+.pl-map [data-kind="math"] {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-map [data-kind="needs"] {
+  color: var(--night);
+  background: var(--persimmon);
+}
+.pl-map [data-kind="picture"],
+.pl-map [data-kind="failed"] {
+  color: var(--night);
+  background: repeating-linear-gradient(135deg, var(--persimmon-soft) 0 5px, color-mix(in oklab, var(--persimmon) 34%, var(--paper)) 5px 8px);
+}
+.pl-map-mark[aria-current] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 5px var(--ink);
+}
+.pl-map-mark:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-map-mark:hover {
+    transform: translateY(-2px);
+  }
+}
+.pl-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.pl-map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pl-map-key i {
+  width: 12px;
+  height: 15px;
+  border-radius: 3px;
+}
+@media (min-width: 1024px) {
+  .pl-side {
+    max-height: calc(100svh - var(--pl-head) - 28px);
+  }
+  .pl-side > .pl-map {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    margin-top: 6px;
+  }
+  /* a very long file scrolls inside the map; the padding keeps the rings whole */
+  .pl-side .pl-map-marks {
+    overflow-y: auto;
+    margin: -6px;
+    padding: 6px;
+  }
+  /* nothing is being read, so the words' room goes to the map */
+  .pl-open:not([data-playing]) .pl-side .pl-caption {
+    min-height: 0;
+  }
+  .pl-side .pl-caption:empty {
+    display: none;
+  }
+}
+/* A shorter screen has room for the words or the map: the words while the voice reads, the map the rest of the time. */
+@media (min-width: 1024px) and (max-height: 999px) {
+  .pl-open[data-voice] .pl-side > .pl-map,
+  .pl-open[data-playing]:not([data-voice]) .pl-side:has(.pl-map) .pl-caption {
+    display: none;
+  }
+}
+/* a laptop: the column gets tighter, so the map always shows whole rows of pages */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .pl-side:has(.pl-map) {
+    gap: 10px;
+  }
+  .pl-side:has(.pl-map) .pl-title {
+    font-size: clamp(1.8rem, 2.7vw, 2.4rem);
+  }
+  .pl-side:has(.pl-map) .pl-side-controls {
+    margin-top: 6px;
+  }
+  .pl-side .pl-jumps .pl-btn-quiet {
+    padding-inline: 14px;
+    font-size: 0.95rem;
+  }
+  .pl-side > .pl-map {
+    min-height: 92px;
+  }
+  .pl-side .pl-map-mark {
+    min-height: 34px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 690px) {
+  .pl-side .pl-map-key {
+    display: none;
+  }
+}
+
+/* phone: "Pages" sits beside the switch and opens the map above the bar */
+@media (max-width: 1023px) {
+  .pl-dock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+}
+.pl-dock > .pl-controls {
+  flex: 1;
+  min-width: 0;
+}
+.pl-map-open {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 60px;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper-3);
+  cursor: pointer;
+}
+.pl-map-open[aria-expanded="true"] {
+  color: #fff;
+  background: var(--ink);
+}
+.pl-map-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  max-height: 58svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 18px 50px -12px color-mix(in oklab, var(--night) 45%, transparent);
+}
+.pl-map-panel .pl-map {
+  display: block;
+}
+.pl-map-panel .pl-map-marks {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
+}
+.pl-map-panel .pl-map-mark {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+/* ---------- can't tell ---------- */
+.pl-h2 {
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.pl-needs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pl-needs > .pl-sub {
+  max-width: none;
+}
+.pl-need-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 10px;
+  list-style: none;
+  padding: 0;
+}
+.pl-need {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: clamp(18px, 2.4vw, 32px);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
+  box-shadow: 0 0 0 0 transparent, 0 20px 40px -26px color-mix(in oklab, var(--persimmon) 70%, transparent);
+  outline-offset: 4px;
+}
+.pl-need[data-done] {
+  background: var(--paper-2);
+  box-shadow: 0 20px 40px -30px color-mix(in oklab, var(--night) 40%, transparent);
+}
+/* the marks are the biggest thing on the card: nobody should have to lean in to answer */
+.pl-need-crop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the card, however long the marks are */
+  place-items: center;
+  min-height: 150px;
+  padding: clamp(6px, 1.6vw, 20px);
+  border-radius: 10px;
+  background: var(--pl-white);
+}
+.pl-need-crop img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pl-need-marks {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+/* the frame is the "can't tell" color only while I can't: answered, it turns to the cobalt of math that is read */
+.pl-need-frame {
+  position: absolute;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--persimmon);
+  transition: box-shadow 260ms var(--ease-out);
+}
+.pl-need[data-done] .pl-need-frame {
+  box-shadow: 0 0 0 3px var(--cobalt);
+}
+.pl-need-tag {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--persimmon-ink);
+}
+.pl-need[data-done] .pl-need-tag {
+  color: var(--cobalt-ink);
+}
+.pl-need-words {
+  color: var(--ink);
+}
+.pl-need-words > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink-2);
+}
+.pl-need-words > strong {
+  display: block;
+  max-width: 34ch;
+  font-size: clamp(1.5rem, 2.6vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pl-need-why {
+  color: var(--ink-2);
+}
+.pl-need-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pl-need-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pl-need-type label {
+  color: var(--ink);
+}
+.pl-need-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pl-need-row textarea {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 58px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 30px;
+  color: var(--ink);
+  background: var(--pl-white);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--night) 8%, transparent), 0 10px 24px -18px color-mix(in oklab, var(--persimmon-ink) 60%, transparent);
+  resize: none;
+  overflow: hidden;
+}
+.pl-need-row textarea::placeholder {
+  color: var(--stone);
+}
+.pl-need-row textarea:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 1px;
+}
+.pl-need-row > button {
+  flex: 1 1 auto;
+  min-height: 58px;
+}
+@media (max-width: 699px) {
+  /* nearly the whole width of the phone, so the marks are as big as they can be with the page still around them */
+  .pl-need-crop {
+    min-height: 110px;
+    margin-inline: -12px;
+  }
+  .pl-need-row > button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 900px) {
+  .pl-need-row textarea {
+    flex: 1 1 0;
+  }
+  /* the same width for both labels, so the box never moves while someone types in it */
+  .pl-need-row > button {
+    flex: 0 0 11em;
+  }
+}
+
+/* a wide screen: the marks on the left, the guess and the answer box right beside them, so the card has no empty half */
+@media (min-width: 1100px) {
+  .pl-need {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: clamp(28px, 3vw, 48px);
+    row-gap: 16px;
+    align-items: start;
+  }
+  .pl-need > * {
+    grid-column: 2;
+  }
+  .pl-need > .pl-need-tag {
+    grid-column: 1 / -1;
+  }
+  .pl-need > .pl-need-crop {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    align-self: stretch;
+  }
+  .pl-need-row textarea {
+    flex: 1 1 100%;
+  }
+  .pl-need-row > button {
+    flex: 1 1 0;
+  }
+}
+
+/* ---------- buttons ---------- */
+.pl-btn,
+.pl-btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+.pl-btn {
+  color: #fff;
+  background: var(--cobalt);
+}
+.pl-btn-quiet {
+  color: var(--ink);
+  background: var(--paper-3);
+}
+.pl-btn:active,
+.pl-btn-quiet:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-btn:hover {
+    background: var(--cobalt-deep);
+  }
+  .pl-btn-quiet:hover {
+    background: color-mix(in oklab, var(--paper-3) 70%, var(--ink) 8%);
+  }
+}
+.pl-btn:disabled,
+.pl-btn[aria-disabled],
+.pl-btn-quiet:disabled {
+  cursor: not-allowed;
+  color: var(--ink-2);
+  background: var(--paper-2);
+}
+.pl-btn-big {
+  min-height: 58px;
+  padding: 0 26px;
+  font-size: 1.1rem;
+}
+
+/* ---------- finish ---------- */
+.pl-finish {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+/* The finish is one bold cobalt band: three big numbers and the two ways to take the page with you. */
+.pl-band {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 3vw, 36px);
+  padding: clamp(24px, 4.5vw, 64px);
+  border-radius: 20px;
+  background: var(--cobalt);
+  color: var(--paper);
+  box-shadow: 0 40px 80px -40px color-mix(in oklab, var(--cobalt) 70%, transparent);
+}
+.pl-band-top {
+  display: grid;
+  gap: clamp(20px, 3vw, 36px);
+}
+/* on a wide screen the numbers stand beside the line, on the same two columns as the before and after under them */
+@media (min-width: 1000px) {
+  .pl-band-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 5vw, 80px);
+    align-items: end;
+  }
+}
+/* one line of this file, both ways: persimmon is what it said, paper is what it says now */
+.pl-pair {
+  display: grid;
+  gap: 12px;
+}
+/* two columns straight on the blue, with room between them instead of boxes inside the box */
+.pl-pair {
+  row-gap: 28px;
+}
+@media (min-width: 760px) {
+  .pl-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 5vw, 80px);
+  }
+}
+.pl-says {
+  color: var(--paper);
+}
+.pl-says h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: color-mix(in oklab, var(--paper) 82%, var(--cobalt));
+}
+/* a small swatch says which color means what: persimmon is what it said, paper is what it says now */
+.pl-says h3::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--persimmon);
+}
+.pl-says[data-now] h3::before {
+  background: var(--paper);
+}
+.pl-says p {
+  font-size: clamp(1.45rem, 2.7vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.pl-says mark {
+  padding: 0 0.16em;
+  border-radius: 0.14em;
+  color: var(--night);
+  background: var(--persimmon);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.pl-says mark[data-short] {
+  white-space: nowrap;
+}
+.pl-says[data-now] mark {
+  color: var(--cobalt-ink);
+  background: var(--paper);
+}
+.pl-wait {
+  flex-basis: 100%;
+  color: var(--paper);
+}
+.pl-band-say {
+  max-width: 24ch;
+  font-size: clamp(2rem, 3.8vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--paper);
+  text-wrap: balance;
+}
+/* what still needs a person: its own line, smaller, in the "needs you" color */
+.pl-band-rest {
+  display: block;
+  margin-top: 0.4em;
+  font-size: 0.6em;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--persimmon-soft);
+}
+/* a PDF with its own reading tags has no before and after to show: the reason stands where the pair would */
+.pl-band-note {
+  max-width: 52ch;
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  color: var(--paper);
+}
+/* the commas are for the sentence a screen reader hears; the eye gets three columns */
+.pl-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pl-count {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: clamp(12px, 3vw, 48px);
+  font-size: clamp(0.98rem, 1.4vw, 1.25rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.pl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pl-count-n {
+  font-size: clamp(3rem, 5vw, 4.8rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  color: var(--paper);
+}
+.pl-count[data-n="4"] {
+  --n: 4;
+}
+@media (min-width: 1000px) {
+  .pl-count[data-n="4"] {
+    --n: 2;
+    row-gap: 24px;
+  }
+}
+@media (max-width: 480px) {
+  .pl-count[data-n="4"] {
+    --n: 2;
+    row-gap: 18px;
+  }
+  .pl-stat {
+    font-size: 0.95rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  /* "pages to check by hand" is the long one: it may take two lines instead of pushing the page wider */
+  .pl-count .pl-stat:last-child {
+    white-space: normal;
+  }
+}
+/* what is left for a person: the soft persimmon, light enough to read on the blue from the back of a room */
+.pl-stat[data-left] .pl-count-n {
+  color: var(--persimmon-soft);
+}
+.pl-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pl-band .pl-btn {
+  background: var(--paper);
+  color: var(--cobalt-ink);
+  box-shadow: none;
+}
+.pl-band .pl-btn:disabled,
+.pl-band .pl-btn[aria-disabled] {
+  background: color-mix(in oklab, var(--paper) 80%, var(--cobalt));
+  color: var(--cobalt-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-band .pl-btn:hover:not(:disabled, [aria-disabled]) {
+    background: #fff;
+  }
+  .pl-band .pl-btn-quiet:hover {
+    background: color-mix(in oklab, var(--paper) 17%, var(--cobalt));
+  }
+}
+/* the second way out: a tinted fill on the blue, not an outline */
+.pl-band .pl-btn-quiet {
+  background: color-mix(in oklab, var(--paper) 12%, var(--cobalt));
+  color: var(--paper);
+  box-shadow: none;
+}
+.pl-warn {
+  color: var(--persimmon-ink);
+  font-weight: 500;
+}
+.pl-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.pl-notes li {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--persimmon-soft) 60%, var(--paper));
+  max-width: 60ch;
+}
+/* the one setting, right under the downloads it changes */
+.pl-style {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 18px clamp(16px, 2.4vw, 28px);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--pl-white) 55%, var(--paper));
+}
+.pl-style legend {
+  float: left;
+  width: 100%;
+  font-weight: 600;
+}
+.pl-style > p {
+  flex-basis: 100%;
+  color: var(--ink-2);
+}
+@media (min-width: 700px) {
+  .pl-style legend {
+    width: auto;
+    margin-right: 8px;
+  }
+}
+.pl-style-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .pl-style-opt {
+    gap: 6px;
+    padding: 0 9px;
+  }
+}
+.pl-style-opt[data-on] {
+  background: color-mix(in oklab, var(--cobalt) 12%, var(--paper));
+  color: var(--cobalt-ink);
+  font-weight: 600;
+}
+.pl-style-opt input {
+  accent-color: var(--cobalt);
+  width: 18px;
+  height: 18px;
+}
+.pl-privacy {
+  color: var(--ink-2);
+  font-size: 0.98rem;
+}
+
+.pl-after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+/* ---------- a file I can't read ---------- */
+.pl-problem {
+  min-height: calc(100svh - var(--pl-head) - 40px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  max-width: 880px;
+  padding: 0 clamp(16px, 4vw, 72px) 60px;
+  outline: none;
+}
+.pl-problem-title {
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.pl-problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* ---------- reduced motion: a finished, still page ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pl-math-box,
+  .pl-math-box[data-unsure],
+  .pl-bubble,
+  .pl-cue,
+  .pl-mark {
+    animation: none;
+  }
+  .pl-math-box,
+  .pl-math-img,
+  .pl-now,
+  .pl-part,
+  .pl-switch-thumb,
+  .pl-map-mark,
+  .pl-bar span,
+  .pl-show-big,
+  .pl-show-big > span {
+    transition: none;
+  }
+  .pl-math-box[data-now] {
+    transform: none;
+  }
+}
+
+/* /fix only: the floating site header gets a soft paper fade once the page is open, so scrolled words never sit under the links. */
+body:has(.pl-open) .site-head {
+  background: linear-gradient(to bottom, var(--paper) 72%, color-mix(in oklab, var(--paper) 0%, transparent));
+}
+
+/* The page camera: while the voice reads, the page zooms to the line being said and follows it down the page. */
+.pl-page {
+  /* clip, not hidden: a press on math while the page is zoomed must not scroll the print inside its own frame */
+  overflow: clip;
+}
+.pl-cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-cam {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* While the page plays, the words being read are the show: the side column drops its intro lines and the caption grows.
+   The intro lines sit last in the column, so hiding them never moves the play button or the switch under the pointer. */
+.pl-side > .pl-sub,
+.pl-side > .pl-boot,
+.pl-side > .pl-check {
+  order: 2;
+}
+/* play comes first; the jumps to the cards and the downloads are the next step, under it */
+.pl-side > .pl-jumps {
+  margin-top: 4px;
+}
+.pl-open[data-playing] .pl-side .pl-sub,
+.pl-open[data-playing] .pl-side .pl-check {
+  display: none;
+}
+/* while the voice reads, the jumps step aside; a pause brings them back */
+.pl-open[data-voice] .pl-side .pl-jumps {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .pl-open[data-playing] .pl-side .pl-caption {
+    max-width: 16ch;
+    font-size: clamp(1.9rem, 2.9vw, 3.1rem);
+    line-height: 1.12;
+  }
+}
+
+/* the voice never started on this device: say so plainly beside the controls */
+.pl-novoice {
+  margin: 12px 0 0;
+  max-width: 34ch;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--cobalt-ink);
+}
+
+/* headings a jump button lands on: focus is for the screen reader and the next Tab, the scroll shows the eye */
+.pl-h2:focus,
+.pl-leaf-label:focus,
+.pl-band-say:focus {
+  outline: none;
+}

@@ -65,6 +65,21 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 - Browser run with the finder: same bytes as desktop, 0.4 s or less per page.
 - Next: roots with a typed top line.
 
+### For fh1: what the new /fix player saw on 7 other files (fh6, Dec 23)
+Browser engine b7758fa, Playwright Chromium, files from `_data/forge` (not frozen) plus one Google-Docs-style worksheet I made.
+None crashed, no page errors. Time to the first page on screen: 0.3–0.9 s. Time to all readings: 5–16 s.
+| file | pages | found | read | Can't tell (why) |
+|---|---|---|---|---|
+| gdocs-fractions (made by me, Arial, stacked fractions, a table) | 1 | 9 | 8 | 1: unknown symbol (the `1/4 + 2/4 = ____` line) |
+| ma2021g4 | 30 | 31 | 30 | 1 |
+| ma2023g6 | 26 | 48 | 37 | 11: 4 unknown symbol, 4 marks left over, 3 not sure how marks fit |
+| ma2024g8 | 8 | 2 | 2 | 0. **Only 2 finds in 8 pages** (both "x cubed equals p"). Worth a look: likely misses. |
+| ma2022g10 | 52 | 136 | 97 | 39: 20 unknown symbol, 17 marks left over, 1 fit, 1 position mismatch |
+| ny2023g5 | 32 | 34 | 34 | 0 (pages 4, 7, 17, 30 reported as pictures) |
+| ny2023g8 | 36 | 35 | 35 | 0 (page 18 reported as a picture) |
+Engine asks: (1) ma2024g8 finder recall; (2) the most common Can't tell on grade 10 is "a symbol I don't know yet" — a list of
+which symbols would say what to add next.
+
 ### Job 050, real worksheets (fh1)
 - (fh1, Dec 23) Tell fh2 and fh6: a typed fraction ("1/2") is now a `frac` node with an empty `bar` and `"g": [slash]`. Anything that draws the bar must
   skip an empty one. See docs/CONTRACTS.md. The browser copy of the engine needs `engine/labels.py` too.
@@ -112,3 +127,33 @@ Dev tools (not run time): `python -m engine.dev.verify_fix orig.pdf fixed.pdf --
 
 ### Data lane notes (fh4)
 - (fh4, Dec 23) DEV-2 is ready for fh1: `~/Hackathons/_data/forge/labels/dev2.jsonl` (51 AI-labeled expressions on 12 of 30 seeded pages, New York 2023 grades 4-8, not frozen). Same fields as bench/ny2023g3-dev.jsonl plus `split:"dev2"`. Boxes are by eye on a 50-point grid. Rules in data/LABELS.md. Spoken-form scoring now treats "five twelfths" = "five over twelve" (bench/normalize.py).
+
+### /fix on real files (fh6 job 020, Dec 23)
+- For fh1: (1) every page of the six Massachusetts tests I tried is already tagged, so the engine writes no words into those PDFs and /fix offers only the
+  web copy. Should the engine add words to pages that are already tagged? (2) Optional: a `connect-src 'self'` header on the site would let the browser itself
+  block any upload.
+- For fh2: `scripts/record-gpu.mjs` presses the home page fraction with the browser's real voice, so the Mac can speak out loud. Use `tests/real/silent-voice.mjs`.
+  `lib/hear.ts:16` and `lib/speak.ts:23` can fall back to a voice that is not on the device; the home page only sends fixed words, but /fix now refuses those voices.
+  Two lint errors are in `components/home/FractionStage.tsx` and `components/three/FractionScene.tsx`.
+
+### Silent in every test and script (fh6 job 030, Dec 23)
+- `web/lib/silent-voice.ts` is the one silent voice. `app/layout.tsx` puts it on every page, before the page's other inline script, only when `navigator.webdriver` is true.
+- Every browser is opened by `web/tests/silent-browser.mjs` (`launchSilent`, `launchSilentContext`), and every spec takes `test` from `tests/e2e/helpers.ts`. `npm test` fails if a
+  file opens a browser any other way. It replaces `tests/real/silent-voice.mjs`.
+- For fh2 (job 060): after the merge `npm test` will name the `site` scripts and specs that still open a browser themselves; move them to the launcher. The two extension
+  tests are on the `NOT_YET` list in `tests/unit/silent.test.ts`: use `launchSilentContext`, then take them off the list.
+- For fh1: five files in `engine/browser_check/` and `engine/dev/` are on that list too. Their pages hold nothing that speaks. Both `engine/dev/chrome_*.mjs` files ask for the
+  real Chrome app and a Playwright path that is only on the MacBook.
+
+### /fix weak moments (fh6 job 040, Dec 23)
+- When reading ends, the first page with math comes into view by itself, unless the person has scrolled, typed or pressed something. Play starts there.
+- `components/player/PageMap.tsx` is the page map: one mark per page beside the file, or behind the Pages button on a phone.
+- The finish picks one line of the file with `pickExample()` in `components/player/script.ts`: the one the teacher just typed, or the one that reads most like a sentence. A line with an
+  open "Can't tell" is never used. When the words are only in the web copy, the label says "The web copy says".
+- `tests/real/moments.mjs` takes a still of every moment above with a real worksheet, silent, in under a minute.
+- The cropped math on a card is about 3.5 times bigger on a 1440 screen. On a 390 phone it is 2 times bigger: it fills the card, and more would cut off the blank next to it.
+- A file that already has its own tags gets no pair of sentences for those pages, because I don't change what is tagged.
+- The "Needs a person" tag on a drawing tries several spots and takes the first with no print under it (`drawingTags`, `inkIn`, `clearest` in `pages.ts`).
+- If the PDF can't be written, the finish leads with the web copy and says what went wrong. If nothing was found, it offers another worksheet and no downloads.
+- `tests/real/laptop.mjs` checks the left column on short laptop screens with a real long file.
+- origin/site is merged in, so the next merge into site has no conflict in `web/app/layout.tsx`.

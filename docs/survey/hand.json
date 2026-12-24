@@ -1,0 +1,296 @@
+{
+ "7154cafb": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "The words on marked text are single letters that repair the page headings, not math."
+ },
+ "08595fe0": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "Two marked pieces on the reference sheet (page 34) hold stray letters, not words for the math."
+ },
+ "bd06e7ec": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The figures with Alt are on the cover. No math has words."
+ },
+ "15edc416": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The figures with Alt are on the cover. No math has words."
+ },
+ "b5a5e6f5": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The words are on Formula tags."
+ },
+ "0f2f77c9": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The words are on Formula tags."
+ },
+ "f213ef1f": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "One marked piece (page 7) holds two zeros, a repair of odd characters, not words for the math."
+ },
+ "4b07ae7d": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Most Alts say only \"A graphic is shown.\""
+ },
+ "dae2037c": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Most Alts say only \"A graphic is shown.\""
+ },
+ "c9006b2c": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "yes",
+  "note": "The only spoken math is the reference sheet, one picture on page 5 with formulas read out. Most other Alts say only \"A graphic is shown.\""
+ },
+ "eb8c113b": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "yes",
+  "note": "The only spoken math is the reference sheet, one picture on page 5 with formulas read out. Most other Alts say only \"A graphic is shown.\""
+ },
+ "ad5ff8af": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Two picture fractions on page 26 read \"1 over 2\", and the reference sheet picture on page 5 is read out. Most other Alts say only \"A graphic is shown.\""
+ },
+ "330cf172": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Two picture fractions on page 26 read \"1 over 2\", and the reference sheet picture on page 5 is read out. Most other Alts say only \"A graphic is shown.\""
+ },
+ "953c6882": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "yes",
+  "note": "A picture of a table of equations on page 16 and the reference sheet picture on page 47 are read out. Most other Alts say only \"A graphic is shown.\""
+ },
+ "ec7ab13b": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt reads the whole question out, math included."
+ },
+ "0339089a": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt reads the whole question out, math included."
+ },
+ "0dc3a45d": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt reads the whole question out, math included."
+ },
+ "2b2f5f20": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt names the question and says the full content is best viewed on the online portal with text-to-speech or a screen reader. It does not read the math. A few answer graphs are described. The file prints questions in English and again in Spanish, so most pictures are counted twice."
+ },
+ "9e650e86": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt names the question and says the full content is best viewed on the online portal with text-to-speech or a screen reader. It does not read the math. A few answer graphs are described. The file prints questions in English and again in Spanish, so most pictures are counted twice."
+ },
+ "08958333": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt names the question and says the full content is best viewed on the online portal with text-to-speech or a screen reader. It does not read the math. A few answer graphs are described. The file prints questions in English and again in Spanish, so most pictures are counted twice."
+ },
+ "245b27f5": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Each question is one picture. Its Alt names the question and says the full content is best viewed on the online portal with text-to-speech or a screen reader. It does not read the math. A few answer graphs are described. The file prints questions in English and again in Spanish, so most pictures are counted twice."
+ },
+ "4f8f7e6b": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "Alts describe shapes, a dot plot and a grid. Other words are checkbox labels."
+ },
+ "650855bc": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "yes",
+  "close_call": "yes",
+  "note": "One picture on page 3, an expression with blank boxes, is read out. Four typed decimals on page 8 repeat themselves as ActualText."
+ },
+ "528c5d34": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "The words are on Formula tags. Figure Alts describe graphs and tables."
+ },
+ "982a9b7d": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "yes",
+  "close_call": "",
+  "note": "The words are on Formula tags, plus \"greater than or equal to\" on typed signs on page 12. Figure Alts describe graphs and tables."
+ },
+ "067fc441": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Typed math saved as pictures is read out, such as \"45 - 23 =\" on page 2."
+ },
+ "1f22479a": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Typed math saved as pictures is read out. On page 2 the picture shows two fifths plus four fifths, but the Alt says two fourths plus five fourths."
+ },
+ "1b00245a": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Typed math saved as pictures is read out, such as a square root on page 6. On page 2 the picture shows two fifths plus four fifths, but the Alt says two fourths plus five fourths."
+ },
+ "023a7382": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The Alts are automatic guesses about pictures (\"Graphical user interface\"), not math."
+ },
+ "86449960": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Alts name tables, number lines, a clock and a drawing with labels. The equations inside the table pictures are not read out."
+ },
+ "5d224eba": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Alts such as \"Answer choice equations.\" name the picture without reading the math."
+ },
+ "dc9e15b9": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "Fractions, expressions and equations saved as pictures are read out in words."
+ },
+ "763d4735": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "Fractions, expressions and equations saved as pictures are read out in words."
+ },
+ "c25fd594": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "Fractions, expressions and equations saved as pictures are read out in words."
+ },
+ "43e2e37b": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Eight inline pictures of math are read out in words (pages 8, 11, 24 and 25)."
+ },
+ "10a6144a": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Expressions and fractions saved as pictures are read out in words."
+ },
+ "7ffbfa22": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Expressions and fractions saved as pictures are read out in words."
+ },
+ "40a508fc": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Expressions and fractions saved as pictures are read out in words."
+ },
+ "c3171cb7": {
+  "figure_alt_is_math": "yes",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Expressions and fractions saved as pictures are read out in words."
+ },
+ "c3c0e002": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The one figure with Alt is the logo."
+ },
+ "ace141e0": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "The one figure with Alt is the logo."
+ },
+ "e77d3dff": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Alts name graphs and describe one triangle with labelled sides (page 4), which is a drawing."
+ },
+ "7ac7226b": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Every figure with Alt has the single word \"NONE\"."
+ },
+ "0d482e97": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Every figure with Alt has the single word \"NONE\"."
+ },
+ "cde3ea92": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Every figure with Alt has the single word \"NONE\"."
+ },
+ "3b42614c": {
+  "figure_alt_is_math": "no",
+  "other_words_are_math": "none",
+  "close_call": "",
+  "note": "Every figure with Alt has the single word \"NONE\"."
+ },
+ "80e69e6a": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "The words on marked text are single letters that repair the page headings, not math."
+ },
+ "ff202d4c": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "The words on marked text are single letters that repair the page headings, not math."
+ },
+ "cf66a35b": {
+  "figure_alt_is_math": "none",
+  "other_words_are_math": "no",
+  "close_call": "",
+  "note": "The words on marked text are single letters that repair the page headings, not math."
+ }
+}

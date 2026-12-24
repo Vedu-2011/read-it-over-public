@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read It Over: fix and hear a worksheet PDF</title>
+  <script src="silent-voice.js"></script>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="fix">
+  <header class="top">
+    <span class="mark">Read<span class="mark-dot" aria-hidden="true">•</span><span class="sr-only"> </span>It Over</span>
+    <span class="top-note">Runs on this computer. Nothing is uploaded.</span>
+  </header>
+
+  <main class="wrap" id="main">
+    <section id="start" class="hero" aria-labelledby="start-h">
+      <h1 id="start-h" class="hero-h">Choose a worksheet PDF.</h1>
+      <p class="hero-sub">I find the math, say how it should be read, and write it into the file as words. Your file stays on this computer.</p>
+      <div class="actions">
+        <button type="button" id="choose" class="pl-btn pl-btn-big">Choose a PDF</button>
+        <button type="button" id="sample" class="pl-btn-quiet pl-btn-big">Try the New York page</button>
+      </div>
+      <input type="file" id="file" accept="application/pdf,.pdf" class="sr-only" tabindex="-1" aria-hidden="true">
+      <p class="hint">Or drop a PDF anywhere on this page. On a website, right-click a PDF link and pick “Fix and hear this PDF”.</p>
+      <div class="warm" id="warm">
+        <div class="pl-boot" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p id="warm-label">Getting the reader ready on this computer.</p>
+      </div>
+    </section>
+
+    <section id="permission" class="ask" hidden aria-labelledby="perm-h">
+      <h1 id="perm-h" class="pl-title" tabindex="-1">One click to read this file</h1>
+      <p class="pl-sub">Chrome asks before an extension can download files from <b id="perm-host"></b>. The file is only downloaded to this computer, never sent anywhere.</p>
+      <div class="actions">
+        <button type="button" id="allow" class="pl-btn pl-btn-big">Allow and fix this PDF</button>
+        <button type="button" id="perm-choose" class="pl-btn-quiet pl-btn-big">Choose a saved PDF instead</button>
+      </div>
+    </section>
+
+    <section id="loading" hidden aria-labelledby="loading-h">
+      <p id="loading-name" class="pl-file"></p>
+      <h1 id="loading-h" class="pl-title">I'm still reading this file.</h1>
+      <div class="pl-boot" id="boot" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p id="load-label" class="pl-sub">Opening the PDF.</p>
+      <div id="preview" class="preview" hidden>
+        <canvas id="preview-canvas" aria-hidden="true"></canvas>
+        <div class="preview-words">
+          <h2 class="says-tag">This is what the file says.</h2>
+          <p id="preview-text" class="preview-text" data-measure="true"></p>
+          <p id="preview-pages" class="pl-file"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="error" class="pl-problem" hidden tabindex="-1" aria-labelledby="error-msg">
+      <h1 id="error-msg" class="pl-problem-title"></h1>
+      <p id="error-hint" class="pl-sub"></p>
+      <div class="pl-problem-actions">
+        <button type="button" id="retry" class="pl-btn pl-btn-big" hidden>Try again</button>
+        <button type="button" id="error-choose" class="pl-btn-quiet pl-btn-big">Choose a PDF</button>
+        <button type="button" id="error-sample" class="pl-btn-quiet pl-btn-big" hidden>Try the New York page</button>
+      </div>
+    </section>
+
+    <section id="results" hidden aria-labelledby="results-h">
+      <p id="results-name" class="pl-file"></p>
+      <div class="pl-finish" data-testid="finish">
+        <div class="pl-band">
+          <div class="pl-band-top">
+            <h1 id="results-h" class="pl-band-say" tabindex="-1" data-measure="done"></h1>
+            <p id="count" class="pl-count" data-testid="count"></p>
+          </div>
+          <div id="pair" class="pl-pair" role="group" data-testid="pair" hidden></div>
+          <div class="pl-downloads">
+            <button type="button" id="download" class="pl-btn pl-btn-big" data-testid="download-pdf">Download the fixed PDF</button>
+            <button type="button" id="webcopy" class="pl-btn-quiet pl-btn-big" data-testid="download-web">Web copy</button>
+            <button type="button" id="hear" class="pl-btn-quiet pl-btn-big">Hear the first math</button>
+            <p id="fix-wait" class="pl-wait" hidden></p>
+          </div>
+          <p id="heard" class="pl-heard" aria-live="polite" hidden></p>
+        </div>
+        <p id="fix-error" class="pl-warn" role="alert" hidden></p>
+
+        <fieldset id="style" class="pl-style">
+          <legend>Say fractions like</legend>
+          <label class="pl-style-opt"><input type="radio" id="style-teacher" name="style" value="teacher" checked aria-describedby="style-note"> four fourths</label>
+          <label class="pl-style-opt"><input type="radio" id="style-over" name="style" value="over" aria-describedby="style-note"> four over four</label>
+          <p id="style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
+        </fieldset>
+
+        <section id="unsure-wrap" class="pl-needs" hidden aria-labelledby="unsure-h" data-testid="needs">
+          <h2 id="unsure-h" class="pl-h2" tabindex="-1"></h2>
+          <p id="unsure-sub" class="pl-sub"></p>
+          <ol id="unsure" class="pl-need-list"></ol>
+        </section>
+
+        <section id="left" hidden aria-labelledby="left-h">
+          <h2 id="left-h" class="pl-h3">What I left for a person</h2>
+          <ul id="left-list" class="pl-notes" data-testid="report-notes"></ul>
+        </section>
+
+        <div class="pl-after">
+          <button type="button" id="again" class="pl-btn-quiet" data-testid="again">Try another worksheet</button>
+          <p class="pl-privacy">Your file never leaves this computer. The reader runs here, in your browser.</p>
+        </div>
+      </div>
+
+      <section id="pages-wrap" class="pages" aria-labelledby="pages-h">
+        <h2 id="pages-h" class="pl-h2">Page by page</h2>
+        <div id="map" class="pl-map" hidden></div>
+        <div id="pages"></div>
+      </section>
+
+      <section class="net" aria-labelledby="net-h" id="net">
+        <h2 id="net-h" class="pl-h3">Network check</h2>
+        <p id="net-summary"></p>
+        <ul id="net-list"></ul>
+      </section>
+    </section>
+
+    <p class="sr-only" role="status" aria-live="polite" id="status"></p>
+  </main>
+  <script type="module" src="fix.js"></script>
+</body>
+</html>

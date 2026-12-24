@@ -1,0 +1,376 @@
+/* "Add math it missed": the layer a teacher points on, the panel beside it, and the list on the finish. */
+.pl-add-side,
+.pl-add-page {
+  align-self: flex-start;
+}
+.pl-add-side {
+  display: none;
+}
+.pl-add-page {
+  margin-top: 12px;
+}
+@media (max-width: 699px) {
+  .pl-add-page {
+    margin-left: 16px; /* the page goes to the edge of a phone; a button does not */
+  }
+}
+@media (min-width: 1024px) {
+  .pl-add-side {
+    display: inline-flex;
+  }
+  .pl-add-page {
+    display: none;
+  }
+}
+.pl-open[data-voice] .pl-add-side {
+  display: none;
+}
+
+/* ---------- on the page ---------- */
+.pl-add-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom; /* a finger going up or down scrolls; across, it draws */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pl-add-box {
+  position: absolute;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--persimmon) 14%, transparent);
+  box-shadow: 0 0 0 3px var(--persimmon);
+  cursor: move;
+  touch-action: none;
+}
+.pl-add-box:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 5px;
+}
+/* the dot is small, the area a finger can catch is not */
+.pl-add-corner {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.pl-add-corner::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--persimmon);
+  box-shadow: 0 0 0 3px var(--pl-white);
+}
+.pl-add-corner[data-corner="nw"] {
+  right: calc(100% - 14px);
+  bottom: calc(100% - 14px);
+  cursor: nwse-resize;
+}
+.pl-add-corner[data-corner="ne"] {
+  left: calc(100% - 14px);
+  bottom: calc(100% - 14px);
+  cursor: nesw-resize;
+}
+.pl-add-corner[data-corner="sw"] {
+  right: calc(100% - 14px);
+  top: calc(100% - 14px);
+  cursor: nesw-resize;
+}
+.pl-add-corner[data-corner="se"] {
+  left: calc(100% - 14px);
+  top: calc(100% - 14px);
+  cursor: nwse-resize;
+}
+
+.pl-add form > .pl-btn-quiet {
+  align-self: flex-start;
+}
+
+/* ---------- the panel ---------- */
+.pl-open[data-adding] .pl-side > :not(.pl-add, .sr-only) {
+  display: none;
+}
+.pl-add,
+.pl-add form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pl-add {
+  position: fixed;
+  z-index: 66;
+  inset: auto 0 0;
+  max-height: 60svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -14px 34px -14px color-mix(in oklab, var(--night) 40%, transparent);
+}
+.pl-add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pl-add-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  outline: none;
+}
+.pl-add-how {
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+.pl-add-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.pl-add-keys label {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-2);
+}
+.pl-add select,
+.pl-add input,
+.pl-add textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: var(--pl-white);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--night) 12%, transparent), 0 8px 20px -16px color-mix(in oklab, var(--night) 60%, transparent);
+}
+.pl-add textarea {
+  flex: none;
+  line-height: 28px;
+  resize: none;
+  overflow: hidden;
+}
+.pl-add textarea::placeholder {
+  color: var(--stone);
+}
+.pl-add :is(select, input, textarea):focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 1px;
+}
+.pl-add-crop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 84px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--pl-white);
+}
+.pl-add-crop[aria-busy="true"] {
+  opacity: 0.6;
+}
+.pl-add-crop img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 130px;
+  height: auto;
+}
+.pl-add-crop .pl-need-marks {
+  width: auto !important;
+}
+.pl-add-frame {
+  position: absolute;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--persimmon);
+}
+.pl-add-note {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
+  line-height: 1.4;
+}
+.pl-add-note label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pl-add-label {
+  margin-bottom: -6px;
+  font-weight: 600;
+}
+.pl-add-shorts,
+.pl-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pl-add-shorts .pl-btn-quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.98rem;
+}
+.pl-add-shorts .pl-btn-quiet[aria-expanded="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.pl-add-short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.pl-add-short label {
+  flex: 1 1 76px;
+  color: var(--ink-2);
+}
+.pl-add-short p {
+  flex-basis: 100%;
+  color: var(--persimmon-ink);
+}
+.pl-add-actions .pl-btn {
+  flex: 1 1 auto;
+  min-height: 54px;
+}
+.pl-add-actions .pl-btn-quiet {
+  min-height: 54px;
+}
+.pl-add-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--cobalt) 9%, var(--paper));
+}
+.pl-add-last[data-web] {
+  background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
+}
+@media (max-width: 1023px) {
+  .pl-add-crop {
+    min-height: 60px;
+  }
+  .pl-add-crop img {
+    max-height: 90px;
+  }
+  /* room to scroll the last lines of the page up from under the panel */
+  .pl-open[data-adding] .pl-grid {
+    padding-bottom: 62svh;
+  }
+}
+@media (min-width: 1024px) {
+  .pl-add {
+    position: static;
+    max-height: none;
+    margin-top: 8px;
+    padding: 6px 0;
+    gap: 20px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .pl-add form {
+    gap: 18px;
+  }
+  .pl-add-title {
+    font-size: clamp(1.9rem, 2.7vw, 2.8rem);
+    letter-spacing: -0.045em;
+  }
+  .pl-add-how {
+    font-size: 1.3rem;
+    line-height: 1.35;
+  }
+  .pl-open[data-adding] .pl-side {
+    overflow-y: auto;
+    /* room for the focus ring, which a scrolling column would cut off */
+    margin-inline: -6px;
+    padding-inline: 6px;
+  }
+  .pl-add-crop {
+    min-height: 130px;
+    padding: 14px;
+  }
+  .pl-add-crop img {
+    max-height: 220px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  .pl-add,
+  .pl-add form {
+    gap: 12px;
+  }
+  .pl-add-crop img {
+    max-height: 130px;
+  }
+}
+
+@media (max-width: 699px) {
+  /* the four shortcuts on one row */
+  .pl-add-shorts {
+    gap: 6px;
+  }
+  .pl-add-shorts .pl-btn-quiet {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    font-size: 0.92rem;
+  }
+}
+
+/* ---------- on the finish ---------- */
+.pl-count-added {
+  margin-top: 18px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--paper);
+}
+.pl-added {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.pl-added-title {
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  outline: none;
+}
+.pl-added ul {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 0;
+  list-style: none;
+}
+.pl-added-words {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.pl-added-where {
+  margin: 2px 0 10px;
+  color: var(--ink-2);
+}
+.pl-added li[data-web] .pl-added-where {
+  color: var(--persimmon-ink);
+}

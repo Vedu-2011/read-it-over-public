@@ -1,0 +1,51 @@
+{
+  "_source": "Built by web/scripts/evidence-numbers.mjs from data/HOW-COMMON.md and docs/evidence (dev-table, plain-ai, worksheets, dev4-first-look, tagged-practice). Do not edit by hand. tests/unit/evidence-numbers.test.ts fails when it drifts.",
+  "common": {
+    "nyFlagged": 133,
+    "nyFound": 133,
+    "nyFiles": 6,
+    "maFlagged": 7,
+    "maFound": 681,
+    "maFiles": 22
+  },
+  "rulesOrModel": {
+    "total": 108,
+    "rulesRight": 59,
+    "rulesAnswered": 90,
+    "modelRight": 58,
+    "modelAnswered": 79
+  },
+  "plainClaude": {
+    "total": 108,
+    "picture": 106,
+    "text": 103,
+    "mine": 90,
+    "agreeTotal": 159,
+    "agreePicture": 158,
+    "agreeText": 114,
+    "pictureItems": 341,
+    "onlyPicture": 188,
+    "dollars": 3.95
+  },
+  "practice": {
+    "files": 17,
+    "of": 201,
+    "found": 166,
+    "right": 156,
+    "cantTell": 6
+  },
+  "firstLook": {
+    "files": 12,
+    "pages": 40,
+    "of": 293,
+    "found": 154,
+    "right": 110,
+    "cantTell": 43,
+    "written": 90
+  },
+  "tagged": {
+    "of": 144,
+    "written": 101,
+    "writtenBefore": 0
+  }
+}

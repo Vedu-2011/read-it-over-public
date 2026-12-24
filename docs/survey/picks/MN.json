@@ -1,0 +1,26 @@
+{
+ "state": "MN",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://education.mn.gov/MDE/dse/test/mn/sam/"
+ ],
+ "note": "Minnesota's pages could not be read under the rules.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "education.mn.gov returned a 'Quick security check' page; minnesota.pearsonaccessnext.com robots.txt gave HTTP 403; testingservices.mn.gov robots.txt could not be read."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "education.mn.gov returned a 'Quick security check' page; minnesota.pearsonaccessnext.com robots.txt gave HTTP 403; testingservices.mn.gov robots.txt could not be read."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "education.mn.gov returned a 'Quick security check' page; minnesota.pearsonaccessnext.com robots.txt gave HTTP 403; testingservices.mn.gov robots.txt could not be read."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "education.mn.gov returned a 'Quick security check' page; minnesota.pearsonaccessnext.com robots.txt gave HTTP 403; testingservices.mn.gov robots.txt could not be read."
+  }
+ }
+}

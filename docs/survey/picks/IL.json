@@ -1,0 +1,54 @@
+{
+ "state": "IL",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.isbe.net/iar",
+  "https://www.isbe.net/Pages/Performance-Level-Descriptors.aspx",
+  "https://resources.newmeridiancorp.org/released-items/",
+  "https://il.mypearsonsupport.com/practice-items/"
+ ],
+ "note": "The state posts Samples to Success PDFs (sample items by performance level). The New Meridian released items page it links has a 2021 math item set for grade 8 only.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Mathematics Grade 3 Samples to Success",
+   "kind": "sample_items",
+   "linked_from": "https://www.isbe.net/Pages/Performance-Level-Descriptors.aspx",
+   "pdf_url": "https://www.isbe.net/Documents/Math-Grade-03-Samples-for-Success.pdf",
+   "other_versions": "Online practice items are linked from https://www.isbe.net/iar (il.mypearsonsupport.com), which is closed to my rules. I noticed no accessible version linked beside this PDF.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Mathematics Grade 5 Samples to Success",
+   "kind": "sample_items",
+   "linked_from": "https://www.isbe.net/Pages/Performance-Level-Descriptors.aspx",
+   "pdf_url": "https://www.isbe.net/Documents/Math-Grade-05-Samples-for-Success.pdf",
+   "other_versions": "Online practice items are linked from https://www.isbe.net/iar (il.mypearsonsupport.com), which is closed to my rules. I noticed no accessible version linked beside this PDF.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2025",
+   "title": "Mathematics Grade 8 Samples to Success",
+   "kind": "sample_items",
+   "linked_from": "https://www.isbe.net/Pages/Performance-Level-Descriptors.aspx",
+   "pdf_url": "https://www.isbe.net/Documents/Math-Grade-08-Samples-for-Success.pdf",
+   "other_versions": "Online practice items are linked from https://www.isbe.net/iar (il.mypearsonsupport.com), which is closed to my rules. I noticed no accessible version linked beside this PDF.",
+   "runner_up": "https://resources.newmeridiancorp.org/wp-content/uploads/2022/01/Grade-8-Math-Item-Set-2021.pdf"
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2025",
+   "title": "High School Mathematics (Grades 9-12) Algebra Samples to Success",
+   "kind": "sample_items",
+   "course": "Algebra",
+   "linked_from": "https://www.isbe.net/Pages/Performance-Level-Descriptors.aspx",
+   "pdf_url": "https://www.isbe.net/Documents/Math-Algebra-Samples-to-Success.pdf",
+   "other_versions": "Online practice items are linked from https://www.isbe.net/iar (il.mypearsonsupport.com), which is closed to my rules. I noticed no accessible version linked beside this PDF.",
+   "runner_up": ""
+  }
+ }
+}

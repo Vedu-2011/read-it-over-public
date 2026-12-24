@@ -1,0 +1,51 @@
+{
+ "state": "MA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.doe.mass.edu/mcas/2026/release/"
+ ],
+ "note": "2026 items, not the sealed 2025 ones.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2026",
+   "title": "MCAS 2026 released items, Grade 3 Mathematics",
+   "kind": "released_items",
+   "linked_from": "https://www.doe.mass.edu/mcas/2026/release/",
+   "pdf_url": "https://www.doe.mass.edu/mcas/2026/release/g3-math.pdf",
+   "other_versions": "Spanish versions linked beside it. The state's test accessibility page is linked too.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2026",
+   "title": "MCAS 2026 released items, Grade 5 Mathematics",
+   "kind": "released_items",
+   "linked_from": "https://www.doe.mass.edu/mcas/2026/release/",
+   "pdf_url": "https://www.doe.mass.edu/mcas/2026/release/g5-math.pdf",
+   "other_versions": "Spanish versions linked beside it. The state's test accessibility page is linked too.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2026",
+   "title": "MCAS 2026 released items, Grade 8 Mathematics",
+   "kind": "released_items",
+   "linked_from": "https://www.doe.mass.edu/mcas/2026/release/",
+   "pdf_url": "https://www.doe.mass.edu/mcas/2026/release/g8-math.pdf",
+   "other_versions": "Spanish versions linked beside it. The state's test accessibility page is linked too.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2026",
+   "title": "MCAS 2026 released items, Grade 10 Mathematics",
+   "kind": "released_items",
+   "linked_from": "https://www.doe.mass.edu/mcas/2026/release/",
+   "pdf_url": "https://www.doe.mass.edu/mcas/2026/release/g10-math.pdf",
+   "other_versions": "Spanish versions linked beside it. The state's test accessibility page is linked too.",
+   "runner_up": "",
+   "course": "Grade 10"
+  }
+ }
+}

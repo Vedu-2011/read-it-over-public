@@ -1,0 +1,51 @@
+{
+ "state": "TX",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://tea.texas.gov/data-reports/staar/staar-released-test-questions"
+ ],
+ "note": "The 2023 to 2026 released tests are online only. The newest PDFs with questions are the 2023 paper samplers.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2023",
+   "title": "STAAR Grade 3 Math Paper Sampler",
+   "kind": "sample_items",
+   "linked_from": "https://tea.texas.gov/data-reports/staar/staar-released-test-questions",
+   "pdf_url": "https://tea.texas.gov/student-assessment/staar/released-test-questions/2023-staar-3-math-item-sampler.pdf",
+   "other_versions": "Online practice tests and online released tests are linked from the same page.",
+   "runner_up": "https://tea.texas.gov/data-reports/staar/released-test-questions/2022-staar-may-grade-3-math-releasedtest.pdf"
+  },
+  "5": {
+   "status": "picked",
+   "year": "2023",
+   "title": "STAAR Grade 5 Math Paper Sampler",
+   "kind": "sample_items",
+   "linked_from": "https://tea.texas.gov/data-reports/staar/staar-released-test-questions",
+   "pdf_url": "https://tea.texas.gov/student-assessment/staar/released-test-questions/2023-staar-5-math-item-sampler.pdf",
+   "other_versions": "Online practice tests and online released tests are linked from the same page.",
+   "runner_up": "https://tea.texas.gov/data-reports/staar/released-test-questions/2022-staar-may-grade-5-math-releasedtest.pdf"
+  },
+  "8": {
+   "status": "picked",
+   "year": "2023",
+   "title": "STAAR Grade 8 Math Paper Sampler",
+   "kind": "sample_items",
+   "linked_from": "https://tea.texas.gov/data-reports/staar/staar-released-test-questions",
+   "pdf_url": "https://tea.texas.gov/student-assessment/staar/released-test-questions/2023-staar-8-math-item-sampler.pdf",
+   "other_versions": "Online practice tests and online released tests are linked from the same page.",
+   "runner_up": "https://tea.texas.gov/data-reports/staar/released-test-questions/2022-staar-may-grade-8-math-releasedtest.pdf"
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2023",
+   "title": "STAAR Algebra I Paper Sampler",
+   "kind": "sample_items",
+   "linked_from": "https://tea.texas.gov/data-reports/staar/staar-released-test-questions",
+   "pdf_url": "https://tea.texas.gov/student-assessment/staar/released-test-questions/2023-staar-algebra-i-item-sampler.pdf",
+   "other_versions": "Online practice tests and online released tests are linked from the same page.",
+   "runner_up": "https://tea.texas.gov/data-reports/staar/released-test-questions/2022-staar-may-algebra-i-releasedtest.pdf",
+   "course": "Algebra I"
+  }
+ }
+}

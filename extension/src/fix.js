@@ -1,0 +1,524 @@
+// The extension's fix page: get the PDF (a link, a chosen or dropped file, or the sample), read it with the engine in a
+// worker, show the finish line the website shows, let the teacher settle "Can't tell" items, and save the fixed copy.
+// The reader starts loading the moment this page opens, so it is usually ready by the time a file is chosen.
+import * as pdfjs from "./vendor/pdfjs/pdf.min.mjs";
+import { DAMAGED, engineProblem, fileProblem, LOCKED, NO_READER, pictureWords, SCAN } from "./site/reading.js";
+import { fixedScript, pickExample, todayScript } from "./site/script.js";
+import { buildWebCopy } from "./site/webcopy.js";
+import { orderForReview } from "./site/readings.js";
+import { standing } from "./site/report.js";
+import { download as downloadUrl, NO_DOWNLOAD } from "./get-pdf.js";
+import { el, finishModel, notes, renderCount, renderDownloads, renderMap, renderNeeds, renderNotes, renderPages, renderPair } from "./fix-view.js";
+import { baseName, fileNameFromUrl, networkSummary } from "./util.js";
+
+pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
+
+const $ = (id) => document.getElementById(id);
+const src = new URLSearchParams(location.search).get("src");
+const SAMPLE = "samples/ny2023-grade3-page9.pdf";
+const READER_FAILED = {
+  message: "The math reader didn't start.",
+  hint: "Close this tab and open it again. If it keeps happening, reload Read It Over on chrome://extensions.",
+  offerSample: false, // the sample needs the same reader
+};
+const UNREADABLE = { message: "I couldn't open that file.", hint: "Check that it is still there, then choose it again." };
+const VIEWS = ["start", "permission", "loading", "error", "results"];
+
+const state = {
+  name: "", bytes: null, texts: [], picture: [], readings: [], crops: {}, picks: {}, style: "teacher",
+  runId: 0, reading: false, report: null, fixed: null, fixing: null, fixError: null, sample: false,
+};
+
+// ---------- the engine worker: started now, so Python loads while the visitor finds a file ----------
+const worker = new Worker("engine-worker.js", { type: "module" });
+let nextId = 1;
+const pending = new Map();
+worker.onmessage = (e) => {
+  const m = e.data;
+  const p = pending.get(m.id);
+  if (!p) return;
+  if (m.type === "progress") return p.onProgress?.(m);
+  pending.delete(m.id);
+  m.type === "done" ? p.resolve(m.result) : p.reject(new Error(m.message));
+};
+// If the worker can't load or Chrome stops it, every waiting call fails (and later ones fail at once) instead of
+// leaving the page on the loading screen.
+let workerStopped = null;
+function stopAll(why) {
+  workerStopped = new Error(why);
+  for (const p of pending.values()) p.reject(workerStopped);
+  pending.clear();
+}
+worker.onerror = (e) => { e.preventDefault?.(); stopAll("The reader stopped."); };
+worker.onmessageerror = () => stopAll("The reader sent a message I couldn't read.");
+function call(payload, onProgress) {
+  if (workerStopped) return Promise.reject(workerStopped);
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject, onProgress });
+    worker.postMessage({ id, ...payload });
+  });
+}
+
+const boot = { step: 0, total: 3, label: "Starting", done: false, failed: false };
+function showBoot() {
+  for (const bars of document.querySelectorAll(".pl-boot")) {
+    [...bars.children].forEach((b, i) => {
+      b.toggleAttribute("data-done", boot.done || i < boot.step - 1);
+      b.toggleAttribute("data-now", !boot.done && !boot.failed && i === boot.step - 1);
+    });
+  }
+  $("warm-label").textContent = boot.failed ? READER_FAILED.message
+    : boot.done ? "The reader is ready. Choose a PDF and it starts at once."
+    : `Getting the reader ready on this computer: step ${Math.max(1, boot.step)} of ${boot.total}.`;
+  if (!$("loading").hidden && state.reading) $("load-label").textContent = loadingWords();
+}
+const booted = call({ cmd: "boot" }, (p) => { Object.assign(boot, { step: p.step, total: p.total, label: p.label }); showBoot(); })
+  .then(() => { boot.done = true; showBoot(); })
+  .catch((err) => { console.error("Read It Over reader did not start", err); boot.failed = true; showBoot(); throw err; });
+booted.catch(() => {});
+showBoot();
+
+function loadingWords() {
+  if (!boot.done) return `Starting the math reader, step ${Math.max(1, boot.step)} of ${boot.total}: ${boot.label}.`;
+  const n = state.texts.length;
+  return `Reading the math on ${n === 1 ? "this page" : `${n} pages`}.`;
+}
+
+// ---------- views ----------
+function say(text) { $("status").textContent = text; }
+function view(name) { for (const v of VIEWS) $(v).hidden = v !== name; }
+
+function fail(problem) {
+  view("error");
+  $("error-msg").textContent = problem.message;
+  $("error-hint").textContent = problem.hint || "";
+  $("retry").hidden = !(problem.retry && src);
+  $("error-sample").hidden = problem.offerSample === false;
+  $("error").focus();
+  say(`${problem.message} ${problem.hint || ""}`);
+}
+
+/** fail(), but only while this file is still the one on screen (an older file's error never covers a newer one). */
+function failFor(id, problem) {
+  if (id === state.runId) fail(problem);
+}
+
+function startOver() {
+  state.runId++;
+  Object.assign(state, { reading: false, bytes: null, readings: [], picks: {}, report: null, fixed: null, fixing: null, fixError: null });
+  history.replaceState(null, "", "fix.html");
+  view("start");
+  $("choose").focus();
+  say("Ready for another worksheet.");
+}
+
+// ---------- getting the PDF ----------
+async function fromUrl(url) {
+  const id = ++state.runId;
+  const name = fileNameFromUrl(url);
+  showLoading(name, `Downloading ${name} from ${new URL(url).host}.`);
+  const got = await downloadUrl(url);
+  if (id !== state.runId) return;
+  if (got.problem) return fail(got.problem);
+  if (got.blocked) return askPermission(url);
+  return readFile(id, name, got.bytes);
+}
+
+async function askPermission(url) {
+  const origin = new URL(url).origin;
+  const has = await chrome.permissions.contains({ origins: [origin + "/*"] }).catch(() => false);
+  if (has) return fail(NO_DOWNLOAD);
+  view("permission");
+  $("perm-host").textContent = new URL(url).host;
+  $("perm-h").focus();
+  say("Chrome needs your OK to download this file.");
+  $("allow").onclick = async () => {
+    const ok = await chrome.permissions.request({ origins: [origin + "/*"] });
+    if (ok) return fromUrl(url);
+    fail({ message: "No problem. I didn't download anything.", hint: "You can save the PDF yourself and choose the file instead." });
+  };
+}
+
+async function fromFile(file) {
+  if (!file) return;
+  const id = ++state.runId;
+  state.sample = false;
+  showLoading(file.name, "Opening the PDF.");
+  // a file over the limit is turned away before it is read into memory
+  if (file.size > 25 * 1024 * 1024) return fail(fileProblem(new Uint8Array(0), file.size));
+  let bytes;
+  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return failFor(id, UNREADABLE); }
+  return readFile(id, file.name, bytes);
+}
+
+async function fromSample() {
+  const id = ++state.runId;
+  showLoading("ny2023-grade3-page9.pdf", "Opening the New York page.");
+  let bytes;
+  try { bytes = new Uint8Array(await (await fetch(SAMPLE)).arrayBuffer()); } catch { return failFor(id, READER_FAILED); }
+  state.sample = true;
+  return readFile(id, "ny2023-grade3-page9.pdf", bytes);
+}
+
+const pickFile = () => $("file").click();
+for (const b of ["choose", "error-choose", "perm-choose"]) $(b).addEventListener("click", pickFile);
+for (const b of ["sample", "error-sample"]) $(b).addEventListener("click", fromSample);
+$("retry").addEventListener("click", () => src && fromUrl(src));
+$("again").addEventListener("click", startOver);
+$("file").addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  fromFile(file);
+});
+document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.dataset.drop = ""; });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) delete document.body.dataset.drop; });
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  delete document.body.dataset.drop;
+  fromFile(e.dataTransfer?.files?.[0]);
+});
+
+// ---------- reading ----------
+function showLoading(name, label) {
+  view("loading");
+  $("loading-name").textContent = name;
+  $("load-label").textContent = label;
+  $("preview").hidden = true;
+  showBoot();
+}
+
+/** Text of one page in PDF points, bottom-left origin (the same as the website's lib/pdf.ts pageText). */
+async function pageText(pdf, n) {
+  const tc = await (await pdf.getPage(n)).getTextContent();
+  const items = [];
+  for (const it of tc.items) {
+    if (!("str" in it)) continue;
+    const [, , , d, e, f] = it.transform;
+    items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d) });
+  }
+  return { page: n, items };
+}
+
+async function openPdf(bytes) {
+  try {
+    return { pdf: await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise };
+  } catch (err) {
+    return { problem: String(err?.name).includes("Password") ? LOCKED : DAMAGED };
+  }
+}
+
+async function readFile(id, name, bytes) {
+  state.reading = true;
+  const bad = fileProblem(bytes);
+  if (bad) return failFor(id, bad);
+  const { pdf, problem } = await openPdf(bytes);
+  if (problem) return failFor(id, problem);
+  const texts = [];
+  try {
+    for (let n = 1; n <= pdf.numPages; n++) texts.push(await pageText(pdf, n));
+  } catch (err) {
+    console.error("page text failed", err);
+    return failFor(id, DAMAGED);
+  }
+  if (id !== state.runId) return;
+  if (texts.every((t) => !t.items.some((i) => i.str.trim()))) return fail(SCAN);
+  state.texts = texts;
+  $("load-label").textContent = loadingWords();
+  void showPreview(pdf, texts).catch((err) => console.error("preview failed", err));
+  say("Reading the math in this PDF.");
+
+  let readings;
+  try {
+    await booted;
+    readings = (await call({ cmd: "read", bytes: bytes.slice(), name, style: state.style })).readings;
+  } catch (err) {
+    console.error("Read It Over engine error", err);
+    if (id !== state.runId) return;
+    const p = workerStopped ? NO_READER : engineProblem(String(err?.message || err));
+    return fail(p === NO_READER ? READER_FAILED : p);
+  }
+  if (id !== state.runId) return;
+  Object.assign(state, { name, bytes, readings, picks: {}, report: null, fixed: null, fixError: null, reading: false });
+  state.picture = texts.filter((t) => !t.items.some((i) => i.str.trim())).map((t) => t.page);
+  try { state.crops = await cropReadings(pdf, readings); } catch (err) { console.error("crop failed", err); state.crops = {}; }
+  void pdf.cleanup();
+  if (id !== state.runId) return;
+  // The first fixed PDF is written before the results show, so the finish line never says more than the file holds
+  // (a PDF that came with its own reading tags may have no safe place for some of the math).
+  $("load-label").textContent = "Writing the math into the PDF.";
+  await writeFix();
+  if (id !== state.runId) return;
+  view("results");
+  render();
+  $("results-h").focus();
+  say(`Done. ${$("results-h").textContent}`);
+  void showNetwork();
+}
+
+/** While the reader works: page 1 and its first lines, exactly as the file says them today. */
+async function showPreview(pdf, texts) {
+  const words = todayScript([texts[0]], []).slice(0, 4).map((l) => l.text).join(" ");
+  $("preview-text").textContent = words || "Page 1 has no words I can pick out.";
+  $("preview-pages").textContent = texts.length === 1 ? "1 page" : `${texts.length} pages`;
+  $("preview").hidden = false;
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 1.2 });
+  const canvas = $("preview-canvas");
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvas, canvasContext: canvas.getContext("2d"), viewport }).promise;
+}
+
+const CROP_SCALE = 3;
+const SHOW_SCALE = 2; // shown at half size, so the crop stays sharp on a high-density screen
+const PAD_PT = 5;
+const NEED_PAD_PT = { x: 36, y: 12 }; // a "Can't tell" crop shows what is printed next to the marks too
+async function cropReadings(pdf, readings) {
+  const crops = {};
+  for (const n of [...new Set(readings.map((r) => r.page))]) {
+    if (n < 1 || n > pdf.numPages) continue;
+    const page = await pdf.getPage(n);
+    const viewport = page.getViewport({ scale: CROP_SCALE });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvas, canvasContext: canvas.getContext("2d"), viewport }).promise;
+    for (const r of readings.filter((x) => x.page === n)) {
+      const pad = r.status === "ok" ? { x: PAD_PT, y: PAD_PT } : NEED_PAD_PT;
+      const [x0, y0, x1, y1] = r.bbox;
+      const [ax, ay] = viewport.convertToViewportPoint(x0 - pad.x, y0 - pad.y);
+      const [bx, by] = viewport.convertToViewportPoint(x1 + pad.x, y1 + pad.y);
+      const left = Math.max(0, Math.floor(Math.min(ax, bx)));
+      const top = Math.max(0, Math.floor(Math.min(ay, by)));
+      const w = Math.min(canvas.width - left, Math.ceil(Math.abs(bx - ax)));
+      const h = Math.min(canvas.height - top, Math.ceil(Math.abs(by - ay)));
+      if (w <= 0 || h <= 0) continue;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(canvas, left, top, w, h, 0, 0, w, h);
+      crops[r.id] = { src: c.toDataURL("image/png"), width: Math.round(w / SHOW_SCALE), height: Math.round(h / SHOW_SCALE) };
+    }
+    page.cleanup();
+  }
+  return crops;
+}
+
+// ---------- what is decided ----------
+/** The teacher's answers. My own guess, taken as it is, still follows the fraction setting. */
+function answers() {
+  const speech = new Map(state.readings.map((r) => [r.id, r.speech]));
+  return Object.fromEntries(Object.entries(state.picks).map(([id, p]) => [id, (p.guess && speech.get(id)) || p.text]));
+}
+
+const inReadingOrder = (a, b) => a.page - b.page || (Math.abs(a.bbox[3] - b.bbox[3]) > 2 ? b.bbox[3] - a.bbox[3] : a.bbox[0] - b.bbox[0]);
+
+/** Pages in the website's shape (PageRead), with what the engine's report says about each. */
+function pageReads() {
+  const rep = state.report;
+  return state.texts.map(({ page }) => ({
+    readings: state.readings.filter((r) => r.page === page).sort(inReadingOrder),
+    facts: {
+      picture: rep ? (rep.pages_picture_only || []).includes(page) : state.picture.includes(page),
+      blank: false,
+      tagged: !!rep && (rep.pages_written_into_tags || []).some((t) => t.page === page), // one row per page with its own tags
+      broken: false,
+      drawings: (rep?.pages_with_unread_drawings || []).find((d) => d.page === page)?.drawings || [],
+    },
+    failed: false,
+  }));
+}
+
+function example(now) {
+  const a = answers();
+  const typed = Object.entries(state.picks).flatMap(([id, p]) => (p.guess ? [] : id));
+  return pickExample(todayScript(state.texts, state.readings), fixedScript(state.texts, state.readings, a), typed, now.tagged);
+}
+
+// ---------- drawing the results ----------
+/**
+ * Redraws the results. The cards are rebuilt, so two things are carried across by id: words typed in a box but not
+ * used yet, and focus. A control that is turned off while the file is re-read (the style choice, the download) gets
+ * focus back as soon as it is on again.
+ */
+let refocus = null;
+function render() {
+  const active = document.activeElement;
+  const had = active?.id || (!active || active === document.body ? refocus : null); // never pull focus from where you went
+  const typed = [...document.querySelectorAll("#unsure-wrap textarea[id]")].map((t) => [t.id, t.value, t.selectionStart]);
+  draw();
+  for (const [id, value, at] of typed) {
+    const box = document.getElementById(id);
+    if (!box || !value || box.value) continue;
+    box.value = value;
+    box.dispatchEvent(new Event("input")); // the buttons follow the box
+    box.setSelectionRange(at, at);
+  }
+  const back = had && document.getElementById(had);
+  refocus = back && back.matches(":disabled, fieldset:disabled *") ? had : null;
+  const lost = !document.activeElement || document.activeElement === document.body;
+  if (back && !refocus && (lost || document.activeElement.id !== had)) back.focus({ preventScroll: true });
+}
+
+function draw() {
+  const pages = pageReads();
+  const a = answers();
+  // words just typed on a page with its own tags: only the writer knows if they fit, so wait for its report
+  const now = standing(pages, a, state.fixing && pages.some((p) => p.facts.tagged) ? null : state.report);
+  const x = example(now);
+  const m = finishModel(now, pages.length, x, state.fixError);
+  $("results-name").textContent = state.name;
+  $("results").dataset.found = String(now.found);
+  $("results-h").textContent = m.say;
+  renderCount(now, m);
+  renderPair(x, m.inWebOnly);
+  renderDownloads(m, { fixReady: !!state.fixed && !state.fixing, writing: !!state.fixing, busy: state.reading });
+  $("style").hidden = m.none;
+  $("style").disabled = state.reading;
+  for (const r of document.querySelectorAll('input[name="style"]')) r.closest("label").toggleAttribute("data-on", r.value === state.style);
+  $("fix-error").hidden = !state.fixError || m.none;
+  $("fix-error").textContent = state.fixError || "";
+  renderNotes(state.report ? notes(now, m) : []);
+  renderNeeds(orderForReview(state.readings).filter((r) => r.status !== "ok"), a, state.crops, now.tagLeft.flatMap((t) => t.ids), { hear, answer: onAnswer });
+  renderMap(pages, a, (n) => jump(`page-${n}-h`));
+  renderPages(pages, a, state.crops, (id) => jump(`need-${id}`));
+  const hearBtn = $("hear");
+  hearBtn.hidden = m.none;
+  hearBtn.textContent = x ? "Hear this line" : "Hear the first math";
+  hearBtn.disabled = !(x || firstSpoken(a));
+  hearBtn.onclick = () => hear(x ? x.says.map((p) => p.text).join(" ") : firstSpoken(a));
+}
+
+function jump(id) {
+  const target = $(id);
+  if (!target) return;
+  target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  target.focus({ preventScroll: true });
+}
+
+function onAnswer(id, text, guess) {
+  const picks = { ...state.picks };
+  delete picks[id];
+  if (text) picks[id] = { text, guess: !!guess };
+  state.picks = picks;
+  render();
+  $(`need-${id}`)?.focus();
+  say(text ? `It will say: ${text}.` : "Changed back. Type or pick again.");
+  writeFix();
+}
+
+// "The first math" = the first piece in reading order that has words (an answer counts).
+function firstSpoken(a) {
+  for (const r of [...state.readings].sort(inReadingOrder)) {
+    const words = a[r.id] || (r.status === "ok" ? r.speech : "");
+    if (words) return words;
+  }
+  return "";
+}
+
+speechSynthesis.getVoices(); // the list arrives a moment after it is first asked for
+function hear(words) {
+  if (!words) return;
+  speechSynthesis.cancel();
+  // Only a voice that runs on this computer: some voices send the words to a server, and the worksheet stays here.
+  const local = speechSynthesis.getVoices().find((v) => v.localService && v.lang.toLowerCase().startsWith("en"));
+  if (local) {
+    const u = new SpeechSynthesisUtterance(words);
+    u.voice = local;
+    speechSynthesis.speak(u);
+  }
+  $("heard").textContent = local ? `Saying: “${words}”` : `I found no English voice on this computer to say it. The words are: “${words}”`;
+  $("heard").hidden = false;
+}
+
+// ---------- the fixed PDF: written as soon as the file is read, and again after every change ----------
+const fixKey = () => JSON.stringify([state.style, answers()]);
+
+/** Writes the fixed PDF for the current answers. Returns when it is written (or failed); never throws. */
+function writeFix() {
+  if (!state.bytes || !state.readings.length) return Promise.resolve(render());
+  const key = fixKey();
+  const job = call({ cmd: "fix", bytes: state.bytes.slice(), readings: state.readings, answers: answers() })
+    .then(({ bytes, report }) => {
+      if (state.fixing !== job) return;
+      Object.assign(state, { fixed: { key, bytes, report }, report, fixing: null, fixError: null });
+    })
+    .catch((err) => {
+      if (state.fixing !== job) return;
+      console.error("fix failed", err);
+      Object.assign(state, { fixed: null, fixing: null, fixError: "I couldn't write the fixed PDF. Your original file is unchanged, and the web copy still has every piece." });
+    })
+    .finally(() => { if (!state.fixing && $("results").hidden === false) render(); });
+  Object.assign(state, { fixing: job, fixed: null });
+  if (!$("results").hidden) render();
+  return job;
+}
+
+function save(data, type, filename) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = el("a", { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+$("download").addEventListener("click", async () => {
+  if (state.fixing) await state.fixing.catch(() => {});
+  const f = state.fixed;
+  if (!f || f.key !== fixKey()) return;
+  save(f.bytes, "application/pdf", `${baseName(state.name)} - read it over.pdf`);
+  const n = f.report.formulas_written?.length ?? 0;
+  say(`Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`);
+  void showNetwork();
+});
+
+$("webcopy").addEventListener("click", () => {
+  const notesByPage = {};
+  for (const p of pageReads()) if (p.facts.picture) notesByPage[p.readings[0]?.page ?? 0] = "";
+  for (const n of state.report?.pages_picture_only || state.picture) notesByPage[n] = `${pictureWords(n)} A person needs to check it.`;
+  delete notesByPage[0];
+  save(buildWebCopy(baseName(state.name), state.texts, state.readings, answers(), notesByPage), "text/html", `${baseName(state.name)} - web copy.html`);
+  say("Web copy saved. Check your downloads.");
+});
+
+// ---------- the fraction setting: read again, keep the teacher's typed words ----------
+for (const r of document.querySelectorAll('input[name="style"]')) r.addEventListener("change", (e) => restyle(e.target.value));
+async function restyle(style) {
+  state.style = style;
+  if (!state.bytes) return;
+  const id = ++state.runId;
+  state.reading = true;
+  render();
+  say("Changing how fractions are said.");
+  try {
+    const { readings } = await call({ cmd: "read", bytes: state.bytes.slice(), name: state.name, style });
+    if (id !== state.runId) return;
+    Object.assign(state, { readings, reading: false });
+    writeFix();
+    say(style === "teacher" ? "Done. Fractions are now said like “four fourths”." : "Done. Fractions are now said like “four over four”.");
+  } catch (err) {
+    if (id !== state.runId) return;
+    console.error(err);
+    state.reading = false;
+    fail({ message: "I couldn't change how fractions are said.", hint: "Choose the file again." });
+  }
+}
+
+// ---------- network check: every address this page and its reader asked for ----------
+async function showNetwork() {
+  const pageEntries = performance.getEntriesByType("resource").map((e) => e.name);
+  const workerEntries = await call({ cmd: "net" }).catch(() => []);
+  const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src);
+  const parts = [`Requests that left this computer: ${total}.`];
+  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of this PDF from ${new URL(src).host}.`);
+  parts.push(other.length ? `${other.length} went somewhere else:` : "Nothing else went out. Your file was not uploaded. The reader itself is packed inside the extension.");
+  parts.push("The Hear buttons use a voice on this computer when Chrome has one.");
+  $("net-summary").textContent = parts.join(" ");
+  $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));
+  $("net").dataset.other = String(other.length);
+}
+
+if (src) fromUrl(src);
+else view("start");

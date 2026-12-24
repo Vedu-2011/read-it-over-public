@@ -1,0 +1,149 @@
+"use client";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Crop } from "@/lib/pdf";
+import type { Reading } from "@/lib/types";
+import { whyText } from "@/lib/readings";
+import { TAGGED_NEED } from "./copy";
+
+export interface NeedsProps {
+  items: Reading[];
+  answers: Record<string, string>;
+  crops: Record<string, Crop>;
+  /** answered pieces the engine found no safe place for in the page's own tags: those words are in the web copy only */
+  webOnlyIds: string[];
+  onHear: (text: string) => void;
+  /** `guess` = my own guess was taken as it is, so it still follows the fraction setting */
+  onAnswer: (id: string, text: string | null, guess?: boolean) => void;
+}
+
+/** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
+export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: NeedsProps) {
+  if (!items.length) return null;
+  const left = items.filter((r) => !answers[r.id]).length;
+  return (
+    <section className="pl-needs" aria-labelledby="pl-needs-title" data-testid="needs">
+      <h2 id="pl-needs-title" className="pl-h2" tabIndex={-1}>
+        {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you"}
+      </h2>
+      <p className="pl-sub">
+        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so please check my guess.</> : "Said the way you chose."}
+      </p>
+      <ol className="pl-need-list">
+        {items.map((r) => (
+          <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const HEADER_PX = 96; // the site header covers this much of the top of the screen
+
+function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answer?: string; crop?: Crop; webOnly: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
+  const [typed, setTyped] = useState("");
+  const inputId = `pl-type-${r.id}`;
+  const card = useRef<HTMLLIElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // the box grows with the words, so a long sentence is never cut off
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [typed, answer]);
+  // the card gets shorter once it is answered: on a phone that would leave the new words above the screen
+  const said = useRef<HTMLParagraphElement>(null);
+  const justAnswered = useRef(false);
+  useLayoutEffect(() => {
+    if (!justAnswered.current) return;
+    justAnswered.current = false;
+    if (said.current && said.current.getBoundingClientRect().top < HEADER_PX) card.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [answer]);
+  /** The button just pressed goes away with the answer, so the keyboard waits on the card instead of getting lost. */
+  const answerWith = (text: string | null, guess = false) => {
+    card.current?.focus({ preventScroll: true });
+    justAnswered.current = true;
+    onAnswer(r.id, text, guess);
+  };
+  const words = typed.replace(/\s+/g, " ").trim();
+  // I am not sure of my guess, so nothing is pushed until you type: then your words are the main button
+  const useMine = !words && !!r.speech;
+  return (
+    <li ref={card} className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
+      <p className="pl-need-tag">{answer ? `Done, page ${r.page}` : `Can't tell, page ${r.page}`}</p>
+      <div className="pl-need-crop">
+        {crop ? (
+          <span className="pl-need-marks" style={{ width: crop.width }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={crop.src} width={crop.width} height={crop.height} alt={`The marks on page ${r.page}, in a frame, with what is printed next to them`} />
+            {crop.frame && <span className="pl-need-frame" style={{ left: `${crop.frame.left}%`, top: `${crop.frame.top}%`, width: `${crop.frame.width}%`, height: `${crop.frame.height}%` }} aria-hidden="true" data-testid="need-frame" />}
+          </span>
+        ) : (
+          <span>Page {r.page}</span>
+        )}
+      </div>
+      {answer ? (
+        <>
+          <p ref={said} className="pl-need-words">
+            <span>It will say:</span> <strong>{answer}</strong>
+          </p>
+          {webOnly && <p className="pl-need-why">{TAGGED_NEED}</p>}
+          <div className="pl-need-actions">
+            <button type="button" className="pl-btn-quiet" onClick={() => onHear(answer)} data-testid="hear-answer">
+              Hear it
+            </button>
+            <button type="button" className="pl-btn-quiet" onClick={() => answerWith(null)}>
+              Change
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="pl-need-words">
+            <span>{r.speech ? "My guess:" : "I don't have a guess for this one."}</span> {r.speech && <strong>{r.speech}</strong>}
+          </p>
+          <p className="pl-need-why">{whyText(r)}</p>
+          <form
+            className="pl-need-type"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (words) answerWith(words); // Enter in an empty box never takes my guess by accident
+            }}
+          >
+            <label htmlFor={inputId}>{r.speech ? "Not right? Type how it should be said" : "Type how it should be said"}</label>
+            <div className="pl-need-row">
+              <textarea
+                ref={box}
+                id={inputId}
+                rows={1}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+                placeholder="Type the words here"
+                autoComplete="off"
+                enterKeyHint="done"
+                data-testid="type-answer"
+              />
+              <button type="button" className="pl-btn-quiet" disabled={!words && !r.speech} onClick={() => onHear(words || r.speech)} data-testid={useMine ? "hear-guess" : "hear-typed"}>
+                {useMine ? "Hear my guess" : "Hear your words"}
+              </button>
+              <button
+                type={useMine ? "button" : "submit"}
+                className={useMine ? "pl-btn-quiet" : "pl-btn"}
+                disabled={!words && !r.speech}
+                onClick={useMine ? () => answerWith(r.speech, true) : undefined}
+                data-testid={useMine ? "use-guess" : "done-typed"}
+              >
+                {useMine ? "Use my guess" : "Use your words"}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </li>
+  );
+}
