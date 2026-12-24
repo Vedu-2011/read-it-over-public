@@ -21,6 +21,7 @@ import numpy as np
 from .glyphs import PageContent
 from .answers import empty_room
 from .labels import find_labels, take_out
+from .links import address_marks
 from .speech import UNIT_WORDS
 from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
 
@@ -838,8 +839,9 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     page.open_signs = set()
     page.answer_signs = {i for i in pt.pm.answers.values() if pt.pm.g(i).ch == "="}
     page.maybe_labels = {i: why for k, why in maybe.items() for i in pt.tokens[k].glyphs}
+    links = address_marks(pt.pm)
     if probs is None:
-        return find_expressions(page, pm=pt.pm)
+        return _off_links(find_expressions(page, pm=pt.pm), links)
     runs = math_runs(pt, probs, model.cut, sure)
     taken = set().union(*runs) if runs else set()
     runs += [r for r in point_runs(pt) + algebra_runs(pt) if not r & page.labels]
@@ -847,5 +849,10 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     agree = None
     if finder == "trained":
         agree = {i for t, p in zip(pt.tokens, probs) if p >= model.cut for i in t.glyphs}
-    return find_expressions(page, pm=pt.pm, extra=runs, agree=agree,
-                            letters=lambda box, size: letters_after(pt, box, size))
+    return _off_links(find_expressions(page, pm=pt.pm, extra=runs, agree=agree,
+                                       letters=lambda box, size: letters_after(pt, box, size)), links)
+
+
+def _off_links(found: list[Expression], links: set[int]) -> list[Expression]:
+    """Without the pieces that lie in a web address. The others keep their ids."""
+    return [e for e in found if not e.glyphs or 2 * len(links & set(e.glyphs)) < len(e.glyphs)]
