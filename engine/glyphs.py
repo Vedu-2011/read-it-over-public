@@ -139,6 +139,7 @@ class PageContent:
     notes: list[tuple[float, float, float, float]] = field(default_factory=list)  # notes a viewer draws on top
     labels: set[int] = field(default_factory=set)    # glyphs of list labels, "4)" (engine/labels.py, set by find_math)
     maybe_labels: dict[int, str] = field(default_factory=dict)  # glyphs that may be a list label: why
+    open_signs: set[int] = field(default_factory=set)  # an "=" with blank paper after it, a place to write (set by find_math)
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)

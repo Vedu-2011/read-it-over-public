@@ -53,6 +53,88 @@ def _empty(pm, k: int, size: float) -> bool:
     return True
 
 
+ROOM = 3.0                          # an empty place to write after "=" is at least this wide, em
+ROOM_BAND = (-0.4, 0.85)            # ... and nothing stands in it from this far below the baseline to this far above, em
+SENTENCE_GAP = 2.0                  # words of one line stand closer than this, em
+NEXT_LINE = 2.2                     # the next line of a paragraph starts within this depth, em
+RELATION_SIGNS = set("=<>\u2264\u2265\u2260")
+
+
+def empty_room(pm, sign: int) -> bool:
+    """"8 + 11 =" and then only blank paper: a place to write the answer, with no line, box or picture drawn there and no
+    printed answer further along the row. Rows of a table drawn just above and below the writing do not count."""
+    g, b = pm.g(sign), pm.box[sign]
+    size = g.size
+    if size <= 0:
+        return False
+    x0, x1 = b.x1 + 0.05 * size, b.x1 + ROOM * size
+    y0, y1 = g.origin[1] + ROOM_BAND[0] * size, g.origin[1] + ROOM_BAND[1] * size
+
+    def hits(box) -> bool:
+        return box[2] > x0 and box[0] < x1 and box[3] > y0 and box[1] < y1
+    page = pm.page
+    if any(i != sign and hits((pm.box[i].x0, pm.box[i].y0, pm.box[i].x1, pm.box[i].y1)) for i in pm.atoms):
+        return False
+    if any(ln.visible and hits(ln.bbox) for ln in page.lines + page.pieces) or any(hits(im.bbox) for im in page.images):
+        return False
+    for ln in page.drawn:
+        if not ln.visible:
+            continue
+        if any(x0 < x < x1 and lo < y1 and hi > y0 for x, lo, hi in ln.uprights):
+            return False
+        if not ln.uprights and hits(ln.bbox) and not (ln.bbox[0] <= x0 and ln.bbox[2] >= x1 and ln.bbox[1] <= y0 and ln.bbox[3] >= y1):
+            return False                          # a drawn shape partly in the room; one that holds the whole row is a frame
+    return not _printed_answer(pm, sign, b.x1, size) and not _sentence_wraps(pm, sign, size)
+
+
+def _wall(page, edge: float, base: float, size: float) -> float:
+    """The x of the nearest drawn upright line after edge that crosses the row: the wall of a table cell. What stands
+    beyond it is another cell, not part of this one."""
+    lo, hi = base, base + 0.6 * size
+    xs = [ln.bbox[0] for ln in page.lines if ln.visible and ln.kind == "vbar" and ln.bbox[0] > edge
+          and ln.bbox[1] < lo and ln.bbox[3] > hi]
+    xs += [x for ln in page.drawn if ln.visible for x, y0, y1 in ln.uprights if x > edge and y0 < lo and y1 > hi]
+    return min(xs, default=float("inf"))
+
+
+def _sentence_wraps(pm, sign: int, size: float) -> bool:
+    """"Check -8 in the equation 2/3(a + 1) + 5 =" at the end of a line of words, with "1/3, we find" on the next line:
+    the sentence and its math go on below, so the blank paper after the "=" is only the end of the line."""
+    base, edge = pm.g(sign).origin[1], pm.box[sign].x0
+    row = sorted((i for i in pm.atoms if i != sign and pm.box[i].x1 <= edge + 0.05 * size
+                  and abs(pm.g(i).origin[1] - base) <= 0.3 * size), key=lambda i: -pm.box[i].x0)
+    line: list[int] = []
+    for i in row:
+        if pm.box[i].x1 < edge - SENTENCE_GAP * size:
+            break
+        line.append(i)
+        edge = min(edge, pm.box[i].x0)
+    letters = run = 0
+    for i in sorted(line, key=lambda i: pm.box[i].x0):
+        run = run + 1 if (pm.g(i).ch or "").isalpha() else 0
+        letters = max(letters, run)
+    if letters < 3:
+        return False                              # no word on the line: a list of sums, not a sentence
+    lo, hi = base - NEXT_LINE * size, base - 0.25 * size
+    return any(pm.box[i].y1 > lo and pm.box[i].y1 < hi and pm.box[i].x1 > edge and pm.box[i].x0 < pm.box[sign].x1
+               for i in pm.atoms)
+
+
+def _printed_answer(pm, sign: int, edge: float, size: float) -> bool:
+    """Something is printed further along the row and it is not the next problem: maybe the answer itself, as in
+    "8 + 11 =        19" or a fraction in an answer column. The next problem has an "=" or another relation of its own."""
+    base = pm.g(sign).origin[1]
+    wall = _wall(pm.page, edge, base, size)
+    row = sorted((i for i in pm.atoms if i != sign and edge <= pm.box[i].x0 < wall and pm.box[i].y1 > base - 0.6 * size
+                  and pm.box[i].y0 < base + 1.0 * size), key=lambda i: pm.box[i].x0)
+    cell: list[int] = []
+    for i in row:
+        if cell and pm.box[i].x0 - max(pm.box[j].x1 for j in cell) >= ROOM * size:
+            break
+        cell.append(i)
+    return bool(cell) and not any(pm.g(i).ch in RELATION_SIGNS for i in cell)
+
+
 def name_before(pm, sign: int) -> list[int]:
     """The one word right before an "=" when it is the whole left side: the "Minimum" of "Minimum = ____". A word
     with other words before it is part of a sentence, not a name."""

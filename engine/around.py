@@ -97,9 +97,15 @@ def around(page: PageContent, tree: dict) -> list[str]:
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)
     if printed:
         out += _lines_of_a_brace(page, printed[0], used)
-    if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS for n in [*printed, *_walk(tree)]):
+    if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS
+           and not (n is tree and _open_sign(page, n["c"][-1])) for n in [*printed, *_walk(tree)]):
         out.append("the math ends on a sign with nothing after it, so the rest is missing or the sign is no math")
     return out
+
+
+def _open_sign(page: PageContent, node: dict) -> bool:
+    """"8 + 11 =" with blank paper after the "=": a place to write the answer (engine/answers.py empty_room)."""
+    return node.get("v") == "=" and len(node.get("g", ())) == 1 and node["g"][0] in page.open_signs
 
 
 def _walk(node: dict):

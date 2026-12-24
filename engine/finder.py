@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from .glyphs import PageContent
+from .answers import empty_room
 from .labels import find_labels, take_out
 from .speech import UNIT_WORDS
 from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
@@ -306,9 +307,25 @@ def math_runs(pt: PageTokens, probs: np.ndarray, cut: float, labels: set[int] = 
         for part in _split(members, toks):
             part = _trim(part, toks)
             if part:
-                part = _leading_sign(_whole(_touching(part, pt), pt), pt)
+                part = _open_equals(_leading_sign(_whole(_touching(part, pt), pt), pt), pt)
                 out.append({i for k in part for i in toks[k].glyphs})
     return out
+
+
+def _open_equals(part: list[int], pt: PageTokens) -> list[int]:
+    """"8 + 11 =" with blank paper after it: the "=" belongs to the problem, which asks for the answer there. Only a
+    part with no sign of its own between equal sides, so "3 + 4 = 7 =" is left alone."""
+    toks = pt.tokens
+    chain = pt.right[part[-1]][:1]
+    if not chain or toks[chain[0]].text != "=" or not _within(toks[part[-1]], toks[chain[0]], True):
+        return part
+    if any(toks[k].type in (TYPE["equals"], TYPE["compare"]) for k in part):
+        return part
+    eq = toks[chain[0]]
+    if len(eq.glyphs) != 1 or not empty_room(pt.pm, eq.glyphs[0]):
+        return part
+    pt.pm.page.open_signs.add(eq.glyphs[0])
+    return part + chain
 
 
 def _is_word(t: Token) -> bool:
@@ -783,6 +800,7 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     sure, maybe = find_labels(pt)
     take_out(pt, sure)
     page.labels = pt.pm.labels = {i for k in sure for i in pt.tokens[k].glyphs}
+    page.open_signs = set()
     page.maybe_labels = {i: why for k, why in maybe.items() for i in pt.tokens[k].glyphs}
     if probs is None:
         return find_expressions(page, pm=pt.pm)

@@ -332,7 +332,7 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
         out.append(("glyph_unused", "a bracket has no partner in the region"))
     if text[0] in JOINERS and not (follows and text[0] == "="):
         out.append(("glyph_unused", f"the region starts with {text[0]!r}, so something before it is missing"))
-    if text[-1] in JOINERS | {"+", "-", "\u2212", "/"}:
+    if text[-1] in JOINERS | {"+", "-", "\u2212", "/"} and not (text[-1] == "=" and marks[-1].i in page.open_signs):
         out.append(("glyph_unused", f"the region ends with {text[-1]!r}, so something after it is missing"))
     if text[-1] == "$" and len(text) > 1 and not text[-2].isdigit():
         out.append(("glyph_unused", "the region ends with '$' and no amount, so something after it is missing"))
