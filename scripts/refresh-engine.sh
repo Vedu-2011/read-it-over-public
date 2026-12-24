@@ -118,11 +118,11 @@ browser() {
 next_steps() {
   say "All checks passed. Now:"
   cat <<'NEXT'
-  1. If step 5 said a number moved, change the same number in README.md and submission/ (the site reads it by itself).
+  1. If step 5 said a number moved, change the same number in README.md and the write-ups (the site reads it by itself).
      README.md and docs/evidence/RELEASE-CHECK.md also say how many engine tests pass (step 7 printed it).
   2. git status --short, then git add -u plus any new file you mean to keep, then git commit -m "Refresh: newer engine" && git push origin release
-  3. cd web && ~/Hackathons/shared/netlify-preview.sh read-it-over release
-  4. BASE_URL=https://release--read-it-over-previews.netlify.app npx playwright test --workers=1
+  3. cd web, then put the folder out/ on a preview link
+  4. BASE_URL=<that link> npx playwright test --workers=1
 NEXT
 }
 

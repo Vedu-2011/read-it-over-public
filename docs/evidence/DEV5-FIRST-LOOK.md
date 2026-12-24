@@ -104,5 +104,5 @@ Every miss and every wrong but ok is sorted by cause, with a picture, in ~/Hacka
 
 Note added after the run (the numbers above did not change): bench/dev5_report.py still had DEV-4's page name, so this one run wrote
 the text above over docs/evidence/DEV4-FIRST-LOOK.md. I copied it here byte for byte, put DEV4-FIRST-LOOK.md back from git
-unchanged, and fixed the name in the script. A copy of the page as the run wrote it is kept outside git at ~/Hackathons/private-notes and it matches the top of this page. At the run the working tree was clean (engine/ had no changes; the one commit between the lock and the run, 96b6fb4, changed only bench/dev5_causes.py). The engine was not run again. causes.md also covers every can't tell, not only
+unchanged, and fixed the name in the script. A copy of the page as the run wrote it is kept outside git, and it matches the top of this page. At the run the working tree was clean (engine/ had no changes; the one commit between the lock and the run, 96b6fb4, changed only bench/dev5_causes.py). The engine was not run again. causes.md also covers every can't tell, not only
 misses and wrong but ok.

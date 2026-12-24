@@ -29,9 +29,8 @@ its Alt hides it (Table 2).
 Check it yourself (about two hours, most of it Chromium; `--no-chrome` takes about 30 minutes):
 
 ```
-cd ~/Hackathons/work/forgehacks--proof
-~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run                      # this branch's engine
-~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine 4d91bfd        # Table 2; any engine commit works
+python -m outside_readers.run                      # this branch's engine
+python -m outside_readers.run --engine 4d91bfd    # Table 2; any engine commit works
 ```
 
 It writes `results.json`, `summary.json` and `tables.md` to `/tmp/fh12-outside/<engine>/`. Saved fixes and reader
@@ -243,13 +242,12 @@ Compared before and after for all 51 files:
 
 ## Table 2: second engine (`tagged`)
 
-`origin/tagged` at 4d91bfd (engine/ tree bcb83da; its handoff is
-`private-notes`). This engine also writes into pages the
+`origin/tagged` at 4d91bfd (engine/ tree bcb83da). This engine also writes into pages the
 publisher already tagged: it cuts the publisher's marked text at the formula and puts a Formula tag in its place
 in the publisher's tag tree. Same 51 files, same readers, same checks:
 
 ```
-~/Hackathons/ForgeHacks/.venv/bin/python -m outside_readers.run --engine origin/tagged
+python -m outside_readers.run --engine 4d91bfd
 ```
 
 Copy of its output: [`outside-readers/tables-4d91bfd.md`](outside-readers/tables-4d91bfd.md) and
