@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
+import { Mark } from "@/components/Icon";
 import { Voices } from "@/components/Voices";
 import { PdfCarrier } from "@/components/PdfCarrier";
 import { REPO_URL } from "@/lib/links";
@@ -8,15 +9,15 @@ import { KEEP_EARLY_PRESSES } from "@/lib/early";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import "./globals.css";
 
-// One geometric face, used large and plain (Lexend was drawn for reading ease).
-const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"], weight: ["400", "500", "600"] });
+// One geometric face, used large and plain (Lexend was drawn for reading ease). The variable file: one download, every weight.
+const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Read It Over · Math you can hear", template: "%s · Read It Over" },
   description: "Finds the math in a worksheet PDF and writes it into the file as words, like “four fourths”. Runs in your browser.",
 };
 
-export const viewport: Viewport = { themeColor: "#faf6ef" };
+export const viewport: Viewport = { themeColor: "#fbf6ee" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -30,18 +31,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to main content
         </a>
         <header className="site-head">
-          <nav aria-label="Main">
+          <nav aria-label="Main" className="wrap">
             <Link href="/" className="wordmark">
-              Read It Over<span className="sr-only">, home</span>
+              <Mark />
+              <span>Read It Over<span className="sr-only">, home</span></span>
             </Link>
-            <Link href="/how/">How it works</Link>
+            <Link href="/how/" className="to-how">How it works</Link>
             <Link href="/fix/">Fix a worksheet</Link>
           </nav>
         </header>
         <Voices />
         <PdfCarrier />
         {children}
-        <footer className="site-foot">
+        <footer className="site-foot wrap">
           <p>Made by Vedhanth.</p>
           <ul role="list">
             <li><Link href="/how/">How it works</Link></li>

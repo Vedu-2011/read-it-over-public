@@ -1,242 +1,514 @@
-/* Home: three plain screens. Two type sizes on each, plus small print. The one thing that moves is the right side of
-   Question 16, row by row, when "Show the fix" is pressed. */
-.home {
-  --big: clamp(3.4rem, 7.4vw, 11.5rem);
-  --mid: clamp(1.3125rem, 1.75vw, 2.6rem);
-  --small: clamp(1rem, 1.2vw, 1.9rem);
-  --side: clamp(20px, 6.5vw, 190px);
-}
-.home > section {
-  min-height: 100svh;
-  padding: 100px var(--side) 48px;
-}
-.home .mid {
-  font-size: var(--mid);
-  line-height: 1.45;
-}
-.home :is(h1, .try h2) {
-  font-size: var(--big);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
-.home :is(h1, .try h2) span {
-  display: block;
-}
-.home math {
-  font-size: 1.05em;
+/* Home: three screens. What moves: the worksheet slides up and is read once (4 seconds, plain CSS, then still), the loose
+   tiles turn into words when "Show the fix" is pressed, and the things you point at. */
+
+/* ---- a printed fraction: real MathML, drawn like the test page ---- */
+.fr {
+  display: inline-grid;
+  place-items: center;
+  min-height: 2.86em;
+  padding: 0 0.4em;
+  border-radius: 9px;
   vertical-align: middle;
+  line-height: 1.12;
+}
+.fr math {
+  font-size: 1.05em;
   math-style: normal; /* both numbers full size, like the print */
 }
-.home mn {
-  padding-inline: 0.16em;
-  font-family: var(--font-lexend), sans-serif;
-}
-.home .is-broken {
-  color: var(--persimmon-ink);
-  font-weight: 600;
-}
-.home .is-fixed {
-  color: var(--cobalt);
-  font-weight: 600;
-}
-
-/* ---- buttons: one blue one per screen, everything else quiet ---- */
-.home .go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.85em 1.35em;
-  border-radius: 9px;
-  background: var(--cobalt);
-  color: #fff;
-  font-size: var(--mid);
-  font-weight: 500;
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-}
-.home .quiet {
-  padding: 0.85em 0;
-  font-size: var(--small);
-  line-height: 1.2;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-.home .hear {
-  align-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  min-width: 7.4em;
-  padding: 0.85em 1.1em;
-  border-radius: 9px;
-  background: var(--paper-3);
-  font-size: var(--small);
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.hear svg {
-  width: 1.2em;
-}
-@media (hover: hover) and (pointer: fine) {
-  .home .go:hover {
-    background: var(--cobalt-deep);
-  }
-  .home .hear:hover {
-    background: color-mix(in oklab, var(--paper-3) 88%, var(--ink));
-  }
+.fr mn {
+  padding: 0.04em 0.18em;
+  font-family: Georgia, "Times New Roman", serif;
 }
 
 /* ---- 1. what it is ---- */
 .hero {
   display: grid;
-  align-content: center;
-  gap: clamp(36px, 6vw, 150px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(32px, 4vw, 72px);
+  min-height: calc(100svh - var(--head-h) - 32px);
+  padding-bottom: 32px;
 }
-.hero-say > p {
-  max-width: 24em;
-  margin: 1.3em 0 1.5em;
+.hero-say {
+  align-self: center;
+  padding: 24px 0;
 }
-.hero-card .whole {
+.hero-say h1 span {
+  display: block;
+}
+.hero-say h1 span + span {
+  color: var(--cobalt);
+}
+.hero-say .lead {
+  margin: 32px 0 40px;
+}
+.hero-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+.stage {
+  container-type: inline-size;
+  position: relative;
+  align-self: center;
+  width: 100%;
+  height: 100%;
+  min-height: 540px;
+  max-height: 780px;
+  border-radius: var(--r-stage);
+  background: var(--field-peach);
+  overflow: hidden;
+}
+.paper {
+  position: absolute;
+  inset: 9% 7% -2px;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(96px, 14vh, 130px) clamp(22px, 2.6vw, 44px) 28px;
+  border-radius: var(--r-small) var(--r-small) 0 0;
+  background: #fff;
+  box-shadow: var(--shadow-paper);
+  animation: rise 800ms var(--ease-out) both;
+}
+.q {
+  display: flex;
+  gap: 18px;
+  font-size: clamp(1.0625rem, 3.5cqw, 1.5625rem);
+  line-height: 1.9;
+  letter-spacing: -0.01em;
+}
+.q > p {
+  position: relative;
   white-space: nowrap;
 }
-.hero-card {
+.q .num {
+  flex: none;
   display: grid;
-  gap: 0.9em;
-  padding: 1.5em 1.5em 1.6em;
-  border-radius: 14px;
-  background: #fff;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 6px;
+  border-radius: 6px;
+  background: #dad7de;
+  font-size: 1.125rem;
+  font-weight: 650;
 }
-
-/* ---- 2. Question 16 ---- */
-.qs {
-  --row: clamp(3.1rem, 8.6svh, 7.5rem);
+.q .w {
+  margin: 0 -3px;
+  padding: 2px 3px;
+  border-radius: 6px;
+}
+.whole {
+  white-space: nowrap;
+}
+.paper .fr {
+  background: var(--cobalt-wash);
+  box-shadow: 0 0 0 2.5px var(--cobalt);
+}
+.ans {
   display: grid;
-  align-content: center;
-  gap: clamp(24px, 4.4svh, 64px);
+  gap: clamp(10px, 2vh, 26px);
+  margin: clamp(14px, 2.4vh, 30px) 0 0 58px;
+  font-size: clamp(1.125rem, 3.9cqw, 1.6875rem);
 }
-.qs-panels {
-  display: grid;
-  font-size: var(--mid);
-}
-.qp-band {
+.ans li {
   display: flex;
   align-items: center;
-  gap: 1.1em;
-  min-height: var(--row);
-  line-height: 1.3;
+  gap: 20px;
 }
-.qp-label {
-  font-size: var(--small);
-  font-weight: 500;
-}
-.qp b {
+.ans b {
   width: 1em;
   font-weight: 600;
 }
-.qp-loose {
-  word-spacing: 0.35em;
-  white-space: nowrap;
-}
-.qp [data-on="true"] {
-  border-radius: 5px;
-  color: #fff;
-}
-.qp-file [data-on="true"] {
-  background: var(--persimmon-ink);
-  box-shadow: 0 0 0 0.16em var(--persimmon-ink);
-}
-.qp-fixed [data-on="true"] {
-  background: var(--cobalt);
-  box-shadow: 0 0 0 0.16em var(--cobalt);
-}
-.qp-seen {
-  background: #fff;
-  border-radius: 14px;
-}
-.qp-source {
-  font-size: var(--small);
-}
-.qp-fixed .qp-band {
-  background: var(--paper);
-  clip-path: inset(0 100% 0 0);
-}
-.qp-fixed {
-  visibility: hidden;
-}
-.qs[data-part="fixed"] .qp-fixed {
-  visibility: visible;
-}
-.qs[data-part="fixed"] .qp-fixed .qp-band {
-  clip-path: inset(0);
-  transition: clip-path 380ms var(--ease-out) calc(var(--i, 0) * 80ms);
-}
-.qs[data-part="fixed"] .qp-file {
-  visibility: hidden;
-  transition: visibility 0s 800ms;
-}
-.qp-stem { --i: 1; }
-.qp li:nth-child(1) { --i: 2; }
-.qp li:nth-child(2) { --i: 3; }
-.qp li:nth-child(3) { --i: 4; }
-.qp li:nth-child(4) { --i: 5; }
-.qs-do {
-  display: flex;
-  flex-wrap: wrap;
+/* what the voice says, in blue */
+.say {
+  display: inline-flex;
   align-items: center;
-  gap: 14px 16px;
+  gap: 10px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  background: var(--cobalt-soft);
+  color: var(--deep);
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  transform-origin: 0 50%;
 }
-/* the button keeps its place and its size when it turns into the quiet link, so nothing beside it moves */
-.qs-do > :first-child {
-  width: calc(var(--mid) * 9);
-  min-height: calc(var(--mid) * 2.9);
+.say.big {
+  position: absolute;
+  right: -3.2em;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  padding: 0.5em 0.85em;
+  border-radius: 18px;
+  background: var(--cobalt);
+  color: #fff;
+  font-size: clamp(1.25rem, 4.2cqw, 1.75rem);
+  box-shadow: 0 20px 40px -14px #1428b0a0;
+  transform-origin: 50% 120%;
 }
-.qs-do .quiet {
-  text-align: left;
+.say.big::after {
+  content: "";
+  position: absolute;
+  left: 44%;
+  bottom: -8px;
+  z-index: -1;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--cobalt);
+  transform: rotate(45deg);
+}
+.bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.bars i {
+  width: 4px;
+  height: 40%;
+  border-radius: 3px;
+  background: currentColor;
+}
+.bars i:nth-child(2) { height: 100%; }
+.bars i:nth-child(3) { height: 65%; }
+.bars i:nth-child(4) { height: 85%; }
+.bars i:nth-child(5) { height: 35%; }
+.from {
+  margin-top: auto;
+  padding-left: 58px;
+  font-size: 0.8125rem;
+  color: #6b6675;
+}
+
+/* The reading, once: the highlight goes over five words, the big words pop out of the fraction, then the four answers.
+   Everything ends in the state the rules above draw, so with no motion the page is simply finished. */
+.q .w {
+  animation: read 330ms linear calc(900ms + var(--k) * 230ms) both;
+}
+.paper .fr {
+  animation: light 300ms ease calc(var(--at)) backwards;
+}
+.say {
+  animation: pop 450ms var(--ease-pop) calc(var(--at)) backwards;
+}
+.q { --at: 2050ms; }
+.ans li:nth-child(1) { --at: 2950ms; }
+.ans li:nth-child(2) { --at: 3130ms; }
+.ans li:nth-child(3) { --at: 3310ms; }
+.ans li:nth-child(4) { --at: 3490ms; }
+.bars i {
+  animation: bars 330ms ease-in-out 2050ms 5 alternate-reverse;
+}
+.bars i:nth-child(2n) { animation-delay: 2130ms; }
+.bars i:nth-child(3n) { animation-delay: 2210ms; }
+@keyframes rise {
+  from { transform: translateY(60px); opacity: 0; }
+}
+@keyframes read {
+  0%, 100% { background-color: transparent; }
+  20%, 70% { background-color: var(--warm); }
+}
+@keyframes light {
+  from { background-color: transparent; box-shadow: 0 0 0 2.5px transparent; }
+}
+@keyframes pop {
+  from { transform: scale(0.6); opacity: 0; }
+  45% { opacity: 1; }
+}
+@keyframes bars {
+  from { transform: scaleY(0.4); }
+}
+
+/* ---- 2. Question 16: what you see, and what the file gives ---- */
+.qs {
+  margin-top: var(--sp);
+}
+.qs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 40px;
+  margin-bottom: clamp(36px, 4.5vw, 64px);
+}
+.qs-head h2 > span {
+  display: block;
+}
+.qs-head h2 > .swap {
+  display: grid;
+  color: var(--peach);
+}
+/* words that change keep the room of the longest ones, so nothing beside them moves */
+.swap {
+  display: inline-grid;
+}
+.swap > span,
+.swap::after {
+  grid-area: 1 / 1;
+}
+.swap::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+.qs-do {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hear {
+  min-width: 7.4em;
+}
+.hear svg {
+  width: 1.1em;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.see {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 40px 70px -30px #000a;
+}
+.got {
+  background: var(--deep-2);
+  box-shadow: inset 0 0 0 1.5px #ffffff1f;
+}
+.lab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.lab::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--cobalt);
+}
+.got .lab::before {
+  background: var(--persimmon);
+  transition: background-color 400ms;
+}
+.qs[data-part="fixed"] .got .lab::before {
+  background: var(--mint);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: clamp(58px, 5vw, 74px);
+  font-size: clamp(1.1875rem, 1.7vw, 1.625rem);
+  letter-spacing: -0.01em;
+}
+.row > b {
+  width: 1.1em;
+  font-weight: 600;
+}
+.row.top {
+  gap: 10px;
+  min-height: 88px;
+  font-size: clamp(1.0625rem, 1.42vw, 1.375rem);
+}
+.slot {
+  display: inline-grid;
+  align-items: center;
+}
+.slot > * {
+  grid-area: 1 / 1;
+}
+.tiles {
+  display: inline-flex;
+  gap: 8px;
+  transition: visibility 0s;
+}
+.tiles b {
+  display: grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0 0.3em;
+  border-radius: 11px;
+  background: var(--persimmon);
+  color: var(--on-persimmon);
+  font-weight: 650;
+  box-shadow: 0 5px 0 var(--persimmon-edge);
+  transition: transform 500ms var(--ease-out) var(--d), opacity 350ms var(--d), background-color 120ms;
+}
+.tiles b:nth-child(odd) {
+  transform: rotate(-4deg);
+}
+.tiles b:nth-child(even) {
+  transform: rotate(3deg) translateY(3px);
+}
+.word {
+  justify-self: start;
+  padding: 0.24em 0.65em;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--cobalt);
+  font-weight: 650;
+  white-space: nowrap;
+  transform: scale(0.5);
+  transform-origin: 20% 50%;
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 550ms var(--ease-pop) calc(var(--d) + 220ms), opacity 200ms calc(var(--d) + 220ms), visibility 0s calc(var(--d) + 420ms), background-color 120ms;
+}
+.qs[data-part="fixed"] .tiles {
+  visibility: hidden;
+  transition: visibility 0s calc(var(--d) + 500ms);
+}
+.qs[data-part="fixed"] .tiles b {
+  opacity: 0;
+  transform: translateX(calc((1 - var(--i)) * 1.2em)) scale(0.5) rotate(0);
+}
+.qs[data-part="fixed"] .word {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: transform 550ms var(--ease-pop) calc(var(--d) + 220ms), opacity 200ms calc(var(--d) + 220ms), visibility 0s var(--d), background-color 120ms;
+}
+.row { --d: 0ms; }
+.got li:nth-child(1) { --d: 80ms; }
+.got li:nth-child(2) { --d: 160ms; }
+.got li:nth-child(3) { --d: 240ms; }
+.got li:nth-child(4) { --d: 320ms; }
+/* the word the voice is on: the same warm highlight as on the worksheet */
+.got [data-on="true"] {
+  background: var(--warm);
+  color: var(--ink);
+}
+.got [data-on="true"]:not(.word, .tiles b) {
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--warm);
 }
 
 /* ---- 3. your turn ---- */
-.home > .try {
-  min-height: calc(100svh - var(--foot-h));
-  display: grid;
-  align-content: center;
-  justify-items: start;
+.own {
+  padding-top: var(--sp);
 }
-.home .try h2 {
-  line-height: 1.1;
-  max-width: 9em;
-  text-wrap: balance;
+.own h2 {
+  margin-bottom: clamp(32px, 4vw, 56px);
 }
-.try-drop {
+.own .two {
+  grid-template-columns: 1.45fr 1fr;
+}
+.drop {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 1.1em;
-  width: 100%;
-  margin: 1.9em 0 1.4em;
-  padding: 1.7em;
-  border-radius: 14px;
-  background: var(--paper-3);
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 380px;
+  background: var(--field-peach-low);
+  overflow: hidden;
+  cursor: pointer;
 }
-/* nobody drags a file with a finger */
-@media (pointer: coarse) {
-  .try-drop span {
-    display: none;
+.drop p {
+  max-width: 13em;
+  font-size: clamp(1.375rem, 2.1vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.drop .btn {
+  position: relative;
+  z-index: 2;
+}
+.sheets {
+  position: absolute;
+  right: 6%;
+  bottom: -26px;
+  width: min(34%, 230px);
+  aspect-ratio: 0.8;
+}
+.sheets span {
+  position: absolute;
+  inset: 0;
+  padding: 22px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 20px 34px -16px #5a2a1077;
+  transform: rotate(-4deg);
+  transition: transform 500ms var(--ease-out);
+}
+.sheets span:first-child {
+  transform: rotate(9deg) translate(16px, 6px);
+}
+.sheets i {
+  display: block;
+  height: 9px;
+  margin-bottom: 13px;
+  border-radius: 5px;
+  background: #e9e4ec;
+}
+.sheets .m {
+  width: 34%;
+  background: var(--cobalt);
+}
+.drop[data-over="true"] {
+  outline: 4px solid var(--cobalt);
+  outline-offset: 4px;
+}
+.drop[data-over="true"] .sheets span {
+  transform: rotate(-7deg) translateY(-16px);
+}
+.drop[data-over="true"] .sheets span:first-child {
+  transform: rotate(14deg) translate(28px, -4px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .drop:hover .sheets span {
+    transform: rotate(-7deg) translateY(-16px);
+  }
+  .drop:hover .sheets span:first-child {
+    transform: rotate(14deg) translate(28px, -4px);
   }
 }
-.try-drop[data-over="true"] {
-  outline: 4px solid var(--cobalt);
+.stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
 }
-.try-proof {
-  max-width: 46em;
-  font-size: var(--small);
+.stat .n {
+  font-size: clamp(3.625rem, 6vw, 5.75rem);
+  font-weight: 650;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
 }
-.try-proof a {
+.stat .n span {
+  font-size: 0.42em;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  color: var(--ink-2);
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(19, 1fr);
+  gap: clamp(4px, 0.45vw, 7px);
+}
+.dots i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.dots .y {
+  background: var(--cobalt);
+}
+.stat p:last-child {
+  font-size: var(--fine);
+  color: var(--ink-2);
+}
+.stat a {
   text-decoration: underline;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.2em;
 }
 .note {
   position: fixed;
@@ -246,8 +518,8 @@
   width: max-content;
   max-width: calc(100vw - 32px);
   translate: -50% 0;
-  padding: 14px 20px;
-  border-radius: 9px;
+  padding: 14px 22px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   opacity: 0; /* not visibility: a screen reader has to be watching this line before the words arrive */
@@ -257,121 +529,111 @@
   opacity: 1;
 }
 
-@media (min-width: 900px) {
+@media (max-width: 860px) {
   .hero {
-    grid-template-columns: 1.2fr 1fr;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    min-height: 0;
+    padding-bottom: 0;
   }
-  /* the buttons sit under the side they change and read out */
-  .qs {
-    grid-template-columns: 1fr 1fr;
-    gap: 0 clamp(36px, 5vw, 130px);
+  .hero-say {
+    padding: 20px 0 0;
   }
-  .qs-panels {
-    display: contents;
+  .hero-say .lead {
+    margin: 18px 0 24px;
   }
-  .qp {
-    grid-row: 1;
-    padding: 14px 0;
-    font-size: var(--mid);
+  .stage {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin-inline: -8px;
+    padding: 50px 6% 0;
+  }
+  /* in the flow here: the paper is as tall as its question */
+  .paper {
+    position: static;
+    padding: 26px 20px;
+  }
+  .q {
+    gap: 12px;
+  }
+  .q > p {
+    white-space: normal;
+  }
+  .q .num {
+    width: 32px;
+    height: 32px;
+    font-size: 0.9375rem;
+  }
+  .say.big {
+    position: static;
+    display: flex;
+    width: max-content;
+    margin-top: 10px;
+  }
+  .say.big::after {
+    display: none;
+  }
+  .ans {
+    margin-left: 44px;
+  }
+  .from {
+    margin-top: 26px;
+    padding-left: 44px;
+    font-size: 0.75rem;
+  }
+
+  .qs-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 26px;
+  }
+  .qs-head h2 {
+    font-size: 2.375rem;
   }
   .qs-do {
-    grid-area: 2 / 2;
-    padding-top: 14px;
+    flex-wrap: wrap;
+    justify-content: space-between; /* "Hear it" stays where it is when the words on the other button change */
+    gap: 10px;
   }
-  .qp-seen {
-    grid-row: 1 / span 2;
-    padding: 14px 1.5em 1.4em;
+  .hear {
+    min-width: 0;
+    gap: 7px;
+    padding-inline: 12px;
   }
-  .qp-seen math {
-    margin-block: -1em; /* the row is already tall enough: the words stay level with the words beside them */
+  .hear svg {
+    display: none; /* the two buttons fit side by side on a phone */
   }
-  .qp-seen li math {
-    font-size: 0.94em;
+  .two,
+  .own .two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
-  .qp-source {
-    margin-top: 0.8em;
+  .row {
+    min-height: 54px;
   }
-  .qp-file,
-  .qp-fixed {
-    grid-column: 2;
+  .row.top {
+    flex-wrap: wrap;
+    min-height: 84px;
   }
-}
-@media (max-width: 899px) {
-  .home > section {
-    padding-top: 84px;
-    padding-bottom: 32px;
-  }
-  .home > .qs {
-    --row: clamp(2.5rem, 5.4svh, 3.6rem);
-    padding-block: 24px;
-  }
-  .qs-panels {
-    row-gap: 18px;
-  }
-  .qp-seen {
-    grid-row: 1;
-    padding: 6px 18px 16px;
-  }
-  .qp-seen ul {
-    margin-top: 14px;
+  .see ul {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 18px;
   }
-  .qp-seen li {
-    gap: 0.55em;
+  .see li {
+    gap: 0;
+    font-size: 1.125rem;
   }
-  .qp-file,
-  .qp-fixed {
-    grid-area: 2 / 1;
-    padding-inline: 18px;
+  .drop {
+    min-height: 330px;
   }
-  .qp-source {
-    margin-top: 12px;
+  .drop p {
+    max-width: 11em;
   }
-  .home .try h2 {
-    font-size: clamp(2.6rem, 13vw, 3.4rem);
-  }
-  .qp-stem {
-    min-height: calc(var(--row) * 1.5);
-  }
-  .qp-seen .qp-stem {
-    min-height: calc(var(--mid) * 4.5);
-    line-height: 1.7;
-  }
-  .try-drop {
-    padding: 1.2em;
-  }
-}
-/* a small phone: the question and its buttons still fit one screen */
-@media (max-width: 899px) and (max-height: 720px) {
-  .home > .hero {
-    padding-block: 72px 16px;
-    gap: 20px;
-  }
-  .hero-say > p {
-    margin: 0.8em 0 1em;
-  }
-  .hero-card {
-    gap: 0.5em;
-    padding: 1em 1.2em;
-  }
-  .home > .qs {
-    --row: 2rem;
-    padding-block: 12px;
-    gap: 14px;
-  }
-  .qs-panels {
-    row-gap: 6px;
-  }
-  .qp-seen {
-    padding-bottom: 12px;
-  }
-  .qp-seen .qp-stem {
-    min-height: calc(var(--mid) * 3.9);
-  }
-  .qp-seen ul,
-  .qp-source {
-    margin-top: 6px;
+  .sheets {
+    right: 5%;
+    width: 104px;
   }
 }

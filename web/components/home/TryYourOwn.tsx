@@ -2,8 +2,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ButtonIcon } from "@/components/Icon";
 import { isPdf, leaveFile } from "@/lib/handoff";
 
+/** The count behind this is on /how/#survey. */
+const MEASURED = 74;
+const HAVE_WORDS = 24;
 const NOTE_MS = 4500;
 const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
 
@@ -55,17 +59,29 @@ export function TryYourOwn() {
   }, [open]);
 
   const say = over ? "Drop it anywhere." : note;
+  const choose = () => picker.current?.click();
   return (
-    <section className="try" aria-labelledby="try-title">
-      <h2 id="try-title">Try your own worksheet.</h2>
-      <div className="try-drop mid" data-over={over}>
-        <button type="button" className="go" data-testid="choose-own" onClick={() => picker.current?.click()}>Choose a PDF</button>
-        <span>or drop it here</span>
-        <input ref={picker} type="file" accept="application/pdf,.pdf" hidden data-testid="own-input" onChange={(e) => { open([...(e.target.files ?? [])]); e.target.value = ""; }} />
+    <section className="own wrap" id="own" tabIndex={-1} aria-labelledby="own-title">
+      <h2 id="own-title" className="h2">Try your own worksheet.</h2>
+      <div className="two">
+        {/* the whole card takes a click; the button inside it is the one for the keyboard, and its press lands here too */}
+        <div className="card drop" data-over={over} onClick={choose}>
+          <p>Drop a PDF here. It never leaves your computer.</p>
+          <button type="button" className="btn" data-testid="choose-own">
+            Choose a PDF <ButtonIcon name="up" />
+          </button>
+          <div className="sheets" aria-hidden="true">
+            <span><i /><i /></span>
+            <span><i /><i style={{ width: "70%" }} /><i className="m" /><i /><i className="m" style={{ width: "50%" }} /></span>
+          </div>
+        </div>
+        <div className="card white stat" data-testid="proof">
+          <p className="n">{HAVE_WORDS} <span>of {MEASURED}</span></p>
+          <div className="dots" aria-hidden="true">{Array.from({ length: MEASURED }, (_, i) => <i key={i} className={i < HAVE_WORDS ? "y" : undefined} />)}</div>
+          <p>I measured {MEASURED} state math test PDFs. I found math words for a screen reader in only {HAVE_WORDS}. <Link href="/how/#survey">Source</Link></p>
+        </div>
       </div>
-      <p className="try-proof" data-testid="proof">
-        I measured 74 state math test PDFs. I found math words for a screen reader in only 24. <Link href="/how/#survey">Source</Link>
-      </p>
+      <input ref={picker} type="file" accept="application/pdf,.pdf" hidden data-testid="own-input" onChange={(e) => { open([...(e.target.files ?? [])]); e.target.value = ""; }} />
       <p className="note" role="status" data-on={say !== ""}>{say}</p>
     </section>
   );

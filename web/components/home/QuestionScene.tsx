@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { FILE_SAYS, FIXED_SAYS, sayLines } from "@/lib/hear";
 import { fileWordAt, fixedGroupAt } from "@/lib/q16-order";
-import { FilePanel, FixedPanel, SeenPanel } from "./Q16Rows";
+import { ButtonIcon } from "@/components/Icon";
+import { FilePanel, SeenPanel } from "./Q16Rows";
 
 /** The real Question 16: the printed page on the left, what the PDF keeps on the right. One button changes the right side
- *  into the fixed one, row by row (plain CSS in home.css). Nothing here listens to scrolling. */
+ *  into the fixed one, row by row: the loose tiles slide together and become the words (plain CSS in home.css). Nothing here listens to scrolling. */
 export function QuestionScene() {
   const [fixed, setFixed] = useState(false);
   /** The character the voice is on, or null while it is quiet. */
@@ -32,23 +33,34 @@ export function QuestionScene() {
   };
 
   return (
-    <section className="qs" data-part={fixed ? "fixed" : "file"} aria-labelledby="qs-title" data-testid="question">
-      <h2 id="qs-title" className="sr-only">A real test question, before and after</h2>
-      <div className="qs-panels">
-        <SeenPanel />
-        <FilePanel now={fixed || char === null ? null : fileWordAt(char)} />
-        <FixedPanel lit={fixed && char !== null ? fixedGroupAt(char) : -1} />
-      </div>
-      <div className="qs-do">
-        <button type="button" className={fixed ? "quiet" : "go"} data-testid="show-fix" onClick={flip}>
-          {fixed ? "Show it broken" : "Show the fix"}
-        </button>
-        <button type="button" className="hear" data-testid="hear-it" onClick={hear}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {playing ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />}
-          </svg>
-          {playing ? "Stop" : "Hear it"}
-        </button>
+    <section className="qs field-deep on-deep" data-part={fixed ? "fixed" : "file"} aria-labelledby="qs-title" data-testid="question">
+      <div className="wrap">
+        <div className="qs-head">
+          <h2 id="qs-title" className="h2">
+            <span>The page looks fine.</span>{" "}
+            <span className="swap" data-longest="Now the file does too.">
+              <span>{fixed ? "Now the file does too." : "The file doesn’t."}</span>
+            </span>
+          </h2>
+          <div className="qs-do">
+            <button type="button" className="btn light" data-testid="show-fix" onClick={flip}>
+              <span className="swap" data-longest="Show it broken">
+                <span>{fixed ? "Show it broken" : "Show the fix"}</span>
+              </span>{" "}
+              <ButtonIcon name="check" />
+            </button>
+            <button type="button" className="btn-soft hear" data-testid="hear-it" onClick={hear}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {playing ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />}
+              </svg>
+              {playing ? "Stop" : "Hear it"}
+            </button>
+          </div>
+        </div>
+        <div className="two">
+          <SeenPanel />
+          <FilePanel fixed={fixed} now={fixed || char === null ? null : fileWordAt(char)} lit={fixed && char !== null ? fixedGroupAt(char) : -1} />
+        </div>
       </div>
     </section>
   );
