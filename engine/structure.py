@@ -144,8 +144,17 @@ class StructEditor:
             p_ref.get_object()["/K"].append(formulas[f])
             attached.add(f)
 
+        numbers: dict[int, IndirectObject] = {}
+        for unit in units:                      # a question number drawn out of place: its own P, placed below
+            if unit.owner[0] == "n":
+                if unit.owner[1] not in numbers:
+                    numbers[unit.owner[1]] = self._new_elem("/P", div_ref, page_ref)
+                numbers[unit.owner[1]].get_object()["/K"].append(NumberObject(unit.mcid))
+                mcid_owner[unit.mcid] = numbers[unit.owner[1]]
         for unit in units:
             kind = unit.owner[0]
+            if kind == "n":
+                continue
             key = unit.owner if kind == "x" else ("t", unit.block)
             if kind == "f":
                 f = unit.owner[1]
@@ -154,11 +163,16 @@ class StructEditor:
                 formulas[f].get_object()["/K"].append(NumberObject(unit.mcid))
                 mcid_owner[unit.mcid] = formulas[f]
                 continue
+            for letter in unit.glyphs:
+                if key not in paragraphs and letter in numbers:
+                    div["/K"].append(numbers.pop(letter))
             p_ref = paragraph(key)
             p_ref.get_object()["/K"].append(NumberObject(unit.mcid))
             mcid_owner[unit.mcid] = p_ref
             for f in unit.then:
                 attach(f, p_ref)
+        for ref in numbers.values():            # its question already had a P: the number is read last, as drawn
+            div["/K"].append(ref)
         for f in formulas:                      # host text never drawn: fall back to the end of the page
             if f not in attached:
                 attach(f, paragraph(("late", f)))

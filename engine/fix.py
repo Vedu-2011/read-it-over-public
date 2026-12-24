@@ -10,7 +10,8 @@ from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObje
 from . import added as by_hand
 from .drawings import unread_drawings
 from .glyphs import read_pages
-from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
+from .in_place import numbers_before_questions
+from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked, text_blocks
 from .structure import SPOKEN, StructEditor
 
 FIX_VERSION = "rules-2"
@@ -73,6 +74,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         if in_forms:
             report["pages_not_fixed"].append({"page": n, "formulas": in_forms, "why": FORM_WHY})
         content = ContentStream(page.get_contents(), writer)
+        plan.before = numbers_before_questions(page_content, plan.owners, text_blocks(content.operations, page_content))
         new_ops, units = mark_page(list(content.operations), page_content, plan)
         if not units:
             covered_all = False
