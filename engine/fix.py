@@ -10,7 +10,8 @@ from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObje
 from . import added as by_hand
 from .drawings import unread_drawings
 from .glyphs import read_pages
-from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
+from .in_place import after_the_question, numbers_before_questions
+from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked, text_blocks
 from .structure import SPOKEN, StructEditor
 
 FIX_VERSION = "rules-2"
@@ -73,6 +74,8 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         if in_forms:
             report["pages_not_fixed"].append({"page": n, "formulas": in_forms, "why": FORM_WHY})
         content = ContentStream(page.get_contents(), writer)
+        plan.before = numbers_before_questions(page_content, plan.owners, text_blocks(content.operations, page_content))
+        after_the_question(page_content, plan)
         new_ops, units = mark_page(list(content.operations), page_content, plan)
         if not units:
             covered_all = False
@@ -121,9 +124,9 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         readings, every = by_hand.fitting(lambda rs, ev: _plan_into_tags(page, page_content, ops, rs, ev, editor, own_key),
                                           readings, every, hand)
     try:                     # nothing is changed until the plan is whole; a tag list this code cannot read is left
-        why, active, plan, segments, new_ops = _plan_into_tags(page, page_content, ops, readings, every, editor,
-                                                               own_key)
-    except (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError):
+        why, active, plan, segments, new_ops = _plan_keeping_the_sure(page, page_content, ops, readings, every,
+                                                                      editor, own_key)
+    except CANNOT_PLAN:
         why, active, plan, segments, new_ops = {r["id"]: "tags_do_not_match" for r in every}, {}, None, {}, ops
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     if active:
@@ -144,6 +147,46 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         report["pages_already_tagged"].append(n)
     report["pages_written_into_tags"].append({"page": n, "written": len(written), "already_spoken": len(spoken),
                                               "left": len(every) - len(written) - len(spoken)})
+
+
+CANNOT_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)
+PUSHES = "would_push_out_another_piece"
+MOST_TRIES = 12        # answers of one page tried one at a time; the rest stay in the web copy
+
+
+def _plan_keeping_the_sure(page, page_content, ops, readings: list[dict], every: list[dict], editor: StructEditor,
+                           own_key: bool):
+    """_plan_into_tags, but a piece that only a person's answer lets in never costs a sure piece its place. When it
+    would, or when several answers fail together, they are tried one at a time and the ones that push something out are
+    left for the web copy."""
+    def tried(rs):
+        try:
+            got = _plan_into_tags(page, page_content, ops, rs, every, editor, own_key)
+            return got, {r["id"] for r in got[1].values()}
+        except CANNOT_PLAN:
+            return None, set()
+
+    answered = [r for r in readings if r["status"] != "ok"]
+    if not answered:
+        return _plan_into_tags(page, page_content, ops, readings, every, editor, own_key)
+    best, keep = tried(readings)
+    out = [r["id"] for r in answered if r["id"] not in keep]
+    if best and len(out) < 2 and {r["id"] for r in readings if r["status"] == "ok"} <= keep:
+        return best
+    alone, sure = tried([r for r in readings if r["status"] == "ok"])
+    if not best or not sure <= keep:
+        best, keep, out = alone, sure, [r["id"] for r in answered]
+    first_why = best[0] if best else {}
+    for i in out[:MOST_TRIES]:
+        got, now = tried([r for r in readings if r["id"] == i or r["id"] not in out])
+        if got and keep | {i} <= now:
+            best, keep = got, now
+            out = [o for o in out if o != i]
+    if best is None:
+        raise CannotSplit("no plan without the answers either")
+    for i in out:
+        best[0][i] = best[0].get(i) or first_why.get(i) or PUSHES
+    return best
 
 
 def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEditor, own_key: bool):
@@ -177,7 +220,8 @@ def _plan_into_tags(page, page_content, ops, readings, every, editor: StructEdit
             plan, failed = editor.plan_into_tags(page.indirect_reference, parents, segments)
         if not failed:
             break
-        for f, reason in failed.items():
+        answered = {f: reason for f, reason in failed.items() if active[f]["status"] != "ok"}
+        for f, reason in (answered or failed).items():         # an answer goes before a sure piece does
             why[active.pop(f)["id"]] = reason
     if active:
         plan = {**plan, "parents": parents}
@@ -400,7 +444,7 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
     bars: dict[int, tuple[int, int]] = {}
     alts: dict[int, str] = {}
     ids: dict[int, str] = {}
-    for f, r in enumerate(readings):
+    for f, r in sorted(enumerate(readings), key=lambda x: x[1]["status"] != "ok"):    # sure pieces take their marks first
         glyph_ids = [g["i"] for g in r["glyphs"]]
         line_ids = _bar_lines(r["tree"])
         if _in_form(page_content, r):
@@ -416,8 +460,9 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
         alts[f] = r["alt"]
         ids[f] = r["id"]
     after: dict[int, list[int]] = {}
-    for f in alts:
-        host = _host_glyph(page_content, owners, readings[f]["bbox"])
+    beside = _drawn_beside(page_content)
+    for f in sorted(alts):
+        host = _host_glyph(page_content, owners, readings[f]["bbox"], f, beside)
         if host is not None:
             after.setdefault(host, []).append(f)
     forms = {path[0] for path in page_content.forms if any(g.op.stream[:1] == path[:1] for g in page_content.glyphs)}
@@ -427,9 +472,45 @@ def _plan(page_content, readings: list[dict], report: dict) -> tuple[PagePlan, d
 HOST_OVERLAP = 0.5     # share of the glyph's height that must sit inside the formula's height
 HOST_REACH = 3.0       # em: how far left of the formula the host glyph may end
 HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left edge
+# A tall bracket or brace drawn from a math font often has a box that stands higher than the formula it opens, so
+# it only needs to touch the formula's height ("{" before a system, "(" before a stacked fraction; fh4 job 070).
+OPENERS = set("([{\u27e8\u2329")
+OPENER_TOUCH = 0.05    # em: ... or end this little above it
+# ... but only when the glyph drawn right after it, past spaces, belongs to this same formula, or the glyph drawn
+# right before it does, no letter or digit comes right after it, and the bracket is drawn clearly bigger than every
+# glyph of the formula (a big bracket drawn after its formula, then ")"). A text "(" on the line above, as in
+# "See (note)", "(NOTE)" in small caps or "See (1/2)", is followed by its own words or by another formula, or is no
+# bigger than the formula. (Math fonts' big brackets report a short box, so their height cannot tell them apart.)
+# Known limit: a big bracket drawn after its formula and then followed by a word or the next formula is not taken;
+# every rule tried for that let a text "(" through (fh4 job 070, reviewers 6 to 9).
+BIG_BRACKET = 1.2      # a bracket drawn after its formula must be this many times as big as the formula's glyphs
 
 
-def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
+def _drawn_beside(page_content) -> dict[int, tuple[int | None, int | None]]:
+    """For each glyph that is not blank: the glyphs drawn just before and just after it, skipping blank ones."""
+    drawn = [g.i for g in page_content.glyphs if g.ch and g.ch.strip()]
+    return {i: (drawn[k - 1] if k else None, drawn[k + 1] if k + 1 < len(drawn) else None) for k, i in enumerate(drawn)}
+
+
+def _opens(page_content, owners: dict[int, int], g, f: int, near) -> bool:
+    """near: the glyphs drawn just before and just after bracket g. Is it drawn as part of formula f?"""
+    if near is None:
+        return False
+    before, after = near
+    if after is not None and owners.get(after) == f:
+        return True
+    return (before is not None and owners.get(before) == f
+            and (after is None or not page_content.glyphs[after].ch.isalnum())
+            and _bigger_than(page_content, owners, g, f))
+
+
+def _bigger_than(page_content, owners: dict[int, int], g, f: int) -> bool:
+    """Is bracket g drawn clearly bigger than every glyph of formula f?"""
+    sizes = [x.size for x in page_content.glyphs if owners.get(x.i) == f]
+    return bool(sizes) and g.size >= BIG_BRACKET * max(sizes)
+
+
+def _host_glyph(page_content, owners: dict[int, int], bbox, f: int, beside: dict) -> int | None:
     """The word glyph a formula is read after: the nearest visible, non-space, non-formula glyph of the page's
     own content that ends just left of the formula on the same line. None if the formula starts a line."""
     fx0, fy0, fx1, fy1 = bbox
@@ -440,9 +521,10 @@ def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
         x0, y0, x1, y1 = g.bbox
         height = max(y1 - y0, 1e-6)
         overlap = min(y1, fy1) - max(y0, fy0)
-        if overlap < HOST_OVERLAP * height:
-            continue
         em = max(g.size, 1.0)
+        opens_math = g.ch in OPENERS and _opens(page_content, owners, g, f, beside.get(g.i)) and overlap >= -OPENER_TOUCH * em
+        if overlap < HOST_OVERLAP * height and not opens_math:
+            continue
         if x1 > fx0 + HOST_SLACK * em or fx0 - x1 > HOST_REACH * em:
             continue
         if best is None or x1 > best.bbox[2]:

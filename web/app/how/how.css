@@ -152,6 +152,9 @@
 .score :is(tr > :last-child, thead th) {
   font-weight: 600;
 }
+.score thead th {
+  white-space: nowrap;
+}
 .score span {
   display: block;
   white-space: nowrap;
@@ -207,7 +210,10 @@
     padding: 1.3em 1em;
   }
   .score :is(th, td) {
-    padding: 0.55em 0.6em;
+    padding: 0.55em 0.35em;
+  }
+  .score tbody th span {
+    white-space: normal;
   }
   .check {
     grid-template-columns: minmax(0, 6.6em) minmax(0, 1fr);
@@ -228,5 +234,11 @@
       padding-inline: 0.3em;
       overflow-wrap: anywhere;
     }
+  }
+}
+/* the smallest phones: the counts may break too, so the table never runs past its column */
+@media (max-width: 374px) {
+  .score :is(thead th, td span) {
+    white-space: normal;
   }
 }

@@ -156,6 +156,12 @@ export function AddMath(p: AddMathProps) {
     el?.focus({ preventScroll: true });
   };
 
+  // a shortcut's answer takes a moment: it goes into the words as they are then, not as they were at the press
+  const insertNow = useRef(insert);
+  useLayoutEffect(() => {
+    insertNow.current = insert;
+  });
+
   /** the list that was used goes away, so the keyboard goes on from the top of the panel */
   const choose = (s: Spot) => {
     p.onSpot(page, s);
@@ -322,7 +328,7 @@ export function AddMath(p: AddMathProps) {
                   </button>
                 ))}
               </div>
-              {short && <Shortcut key={short.kind} short={short} phrase={p.phrase} onWords={insert} />}
+              {short && <Shortcut key={short.kind} short={short} phrase={p.phrase} onWords={(w) => insertNow.current(w)} />}
               <div className="pl-add-actions">
                 <button type="submit" className="pl-btn" aria-disabled={!canSave || undefined} data-testid="add-save">
                   {webOnly ? "Add to the web copy" : moves ? "Move the words here" : editing ? "Save" : "Add to the PDF"}
@@ -357,9 +363,17 @@ function Shortcut({ short, phrase, onWords }: { short: (typeof SHORTCUTS)[number
   const [parts, setParts] = useState(() => short.fields.map(() => ""));
   const [no, setNo] = useState(false);
   const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus({ preventScroll: true }), []);
+  const open = useRef(false); // closed before the answer came: that answer is for a piece that is already saved
+  useEffect(() => {
+    open.current = true;
+    first.current?.focus({ preventScroll: true });
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const go = async () => {
     const words = await phrase(short.kind, parts).catch(() => "");
+    if (!open.current) return;
     if (words) onWords(words);
     else setNo(true);
   };

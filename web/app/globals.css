@@ -178,17 +178,6 @@ main > h1:first-child {
   }
 }
 
-.results th,
-.results td {
-  padding: 0.6rem 0.8rem;
-}
-.results thead th {
-  background: var(--paper-3);
-}
-.results tbody tr:nth-child(even) {
-  background: color-mix(in oklab, var(--paper-2) 60%, white);
-}
-
 @media (max-width: 899px) {
   :root {
     --foot-h: 132px;

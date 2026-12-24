@@ -252,7 +252,7 @@ async function readFile(id, name, bytes) {
   view("results");
   render();
   $("results-h").focus();
-  say(`Done. ${$("results-h").textContent}`);
+  say(`Done. ${$("results-h").textContent} ${$("can-miss").textContent}`);
   void showNetwork();
 }
 

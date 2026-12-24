@@ -1,0 +1,522 @@
+{
+ "set": "C",
+ "title": "real worksheets, AI labels",
+ "engine": "rules@2b29e7a9d40e3f6399f4a4e591ad2eda5e9de201",
+ "when": "2026-12-24T10:09:00-08:00",
+ "seed": 20261222,
+ "resamples": 2000,
+ "notes": [],
+ "box_rule": "same letter height (leads)",
+ "documents": 12,
+ "pages": 23,
+ "total": {
+  "labels": 208,
+  "found": 147,
+  "right": 63,
+  "right_wording": 86,
+  "wrong_ok": 25,
+  "wrong_real": 2,
+  "cant_tell": 59,
+  "missed": 61
+ },
+ "rates": {
+  "right_wording": {
+   "estimate": 0.41346153846153844,
+   "ci95": [
+    0.25925925925925924,
+    0.5343511450381679
+   ]
+  },
+  "right": {
+   "estimate": 0.30288461538461536,
+   "ci95": [
+    0.18,
+    0.4014084507042254
+   ]
+  },
+  "found": {
+   "estimate": 0.7067307692307693,
+   "ci95": [
+    0.5123456790123457,
+    0.8369098712446352
+   ]
+  },
+  "cant_tell": {
+   "estimate": 0.28365384615384615,
+   "ci95": [
+    0.18565400843881857,
+    0.3935483870967742
+   ]
+  },
+  "missed": {
+   "estimate": 0.2932692307692308,
+   "ci95": [
+    0.16296296296296298,
+    0.48756218905472637
+   ]
+  },
+  "wrong_real": {
+   "estimate": 0.009615384615384616,
+   "ci95": [
+    0.0,
+    0.020833333333333332
+   ]
+  },
+  "wrong_ok": {
+   "estimate": 0.1201923076923077,
+   "ci95": [
+    0.04329004329004329,
+    0.1956521739130435
+   ]
+  },
+  "right_wording_of_answered": {
+   "estimate": 0.9772727272727273,
+   "ci95": [
+    0.956140350877193,
+    1.0
+   ]
+  },
+  "right_of_answered": {
+   "estimate": 0.7159090909090909,
+   "ci95": [
+    0.569620253164557,
+    0.8709677419354839
+   ]
+  }
+ },
+ "kinds": {
+  "fraction": {
+   "labels": 2,
+   "found": 2,
+   "right": 1,
+   "right_wording": 1,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 0
+  },
+  "mixed number": {
+   "labels": 6,
+   "found": 4,
+   "right": 3,
+   "right_wording": 3,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 2
+  },
+  "exponent": {
+   "labels": 11,
+   "found": 8,
+   "right": 3,
+   "right_wording": 6,
+   "wrong_ok": 4,
+   "wrong_real": 1,
+   "cant_tell": 1,
+   "missed": 3
+  },
+  "equation": {
+   "labels": 118,
+   "found": 95,
+   "right": 39,
+   "right_wording": 48,
+   "wrong_ok": 10,
+   "wrong_real": 1,
+   "cant_tell": 46,
+   "missed": 23
+  },
+  "other": {
+   "labels": 71,
+   "found": 38,
+   "right": 17,
+   "right_wording": 28,
+   "wrong_ok": 11,
+   "wrong_real": 0,
+   "cant_tell": 10,
+   "missed": 33
+  }
+ },
+ "by_doc": {
+  "amsi-algexpr": {
+   "labels": 26,
+   "found": 22,
+   "right": 8,
+   "right_wording": 14,
+   "wrong_ok": 7,
+   "wrong_real": 1,
+   "cant_tell": 7,
+   "missed": 4
+  },
+  "amsi-division": {
+   "labels": 12,
+   "found": 10,
+   "right": 8,
+   "right_wording": 8,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 2,
+   "missed": 2
+  },
+  "amsi-integers": {
+   "labels": 32,
+   "found": 27,
+   "right": 15,
+   "right_wording": 18,
+   "wrong_ok": 3,
+   "wrong_real": 0,
+   "cant_tell": 9,
+   "missed": 5
+  },
+  "orcca-p2": {
+   "labels": 30,
+   "found": 25,
+   "right": 14,
+   "right_wording": 20,
+   "wrong_ok": 7,
+   "wrong_real": 1,
+   "cant_tell": 4,
+   "missed": 5
+  },
+  "sm35-p7": {
+   "labels": 12,
+   "found": 5,
+   "right": 1,
+   "right_wording": 1,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 4,
+   "missed": 7
+  },
+  "sm67-2p18": {
+   "labels": 18,
+   "found": 10,
+   "right": 7,
+   "right_wording": 7,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 3,
+   "missed": 8
+  },
+  "sm67-8p8": {
+   "labels": 4,
+   "found": 3,
+   "right": 2,
+   "right_wording": 2,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 1
+  },
+  "sm67-lunar19": {
+   "labels": 3,
+   "found": 1,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 2
+  },
+  "umsmp-7ch2": {
+   "labels": 20,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 20
+  },
+  "umsmp-7ch3": {
+   "labels": 27,
+   "found": 20,
+   "right": 6,
+   "right_wording": 7,
+   "wrong_ok": 1,
+   "wrong_real": 0,
+   "cant_tell": 13,
+   "missed": 7
+  },
+  "umsmp-7ch6": {
+   "labels": 9,
+   "found": 9,
+   "right": 0,
+   "right_wording": 1,
+   "wrong_ok": 1,
+   "wrong_real": 0,
+   "cant_tell": 8,
+   "missed": 0
+  },
+  "umsmp-8ch3": {
+   "labels": 15,
+   "found": 15,
+   "right": 2,
+   "right_wording": 8,
+   "wrong_ok": 6,
+   "wrong_real": 0,
+   "cant_tell": 7,
+   "missed": 0
+  }
+ },
+ "no_label": {
+  "all": 107,
+  "ok": 27
+ },
+ "old_box_rule": {
+  "documents": 12,
+  "pages": 23,
+  "total": {
+   "labels": 208,
+   "found": 126,
+   "right": 56,
+   "right_wording": 79,
+   "wrong_ok": 25,
+   "wrong_real": 2,
+   "cant_tell": 45,
+   "missed": 82
+  },
+  "rates": {
+   "right_wording": {
+    "estimate": 0.3798076923076923,
+    "ci95": [
+     0.22695035460992907,
+     0.5023696682464455
+    ]
+   },
+   "right": {
+    "estimate": 0.2692307692307692,
+    "ci95": [
+     0.15337423312883436,
+     0.36796536796536794
+    ]
+   },
+   "found": {
+    "estimate": 0.6057692307692307,
+    "ci95": [
+     0.4230769230769231,
+     0.7403100775193798
+    ]
+   },
+   "cant_tell": {
+    "estimate": 0.21634615384615385,
+    "ci95": [
+     0.13615023474178403,
+     0.3081761006289308
+    ]
+   },
+   "missed": {
+    "estimate": 0.3942307692307692,
+    "ci95": [
+     0.25842696629213485,
+     0.5741935483870968
+    ]
+   },
+   "wrong_real": {
+    "estimate": 0.009615384615384616,
+    "ci95": [
+     0.0,
+     0.020833333333333332
+    ]
+   },
+   "wrong_ok": {
+    "estimate": 0.1201923076923077,
+    "ci95": [
+     0.04329004329004329,
+     0.1956521739130435
+    ]
+   },
+   "right_wording_of_answered": {
+    "estimate": 0.9753086419753086,
+    "ci95": [
+     0.9523809523809523,
+     1.0
+    ]
+   },
+   "right_of_answered": {
+    "estimate": 0.691358024691358,
+    "ci95": [
+     0.5377358490566038,
+     0.8541666666666666
+    ]
+   }
+  },
+  "kinds": {
+   "fraction": {
+    "labels": 2,
+    "found": 1,
+    "right": 1,
+    "right_wording": 1,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "mixed number": {
+    "labels": 6,
+    "found": 4,
+    "right": 3,
+    "right_wording": 3,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 1,
+    "missed": 2
+   },
+   "exponent": {
+    "labels": 11,
+    "found": 8,
+    "right": 3,
+    "right_wording": 6,
+    "wrong_ok": 4,
+    "wrong_real": 1,
+    "cant_tell": 1,
+    "missed": 3
+   },
+   "equation": {
+    "labels": 118,
+    "found": 82,
+    "right": 35,
+    "right_wording": 44,
+    "wrong_ok": 10,
+    "wrong_real": 1,
+    "cant_tell": 37,
+    "missed": 36
+   },
+   "other": {
+    "labels": 71,
+    "found": 31,
+    "right": 14,
+    "right_wording": 25,
+    "wrong_ok": 11,
+    "wrong_real": 0,
+    "cant_tell": 6,
+    "missed": 40
+   }
+  },
+  "by_doc": {
+   "amsi-algexpr": {
+    "labels": 26,
+    "found": 20,
+    "right": 7,
+    "right_wording": 13,
+    "wrong_ok": 7,
+    "wrong_real": 1,
+    "cant_tell": 6,
+    "missed": 6
+   },
+   "amsi-division": {
+    "labels": 12,
+    "found": 8,
+    "right": 7,
+    "right_wording": 7,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 1,
+    "missed": 4
+   },
+   "amsi-integers": {
+    "labels": 32,
+    "found": 23,
+    "right": 15,
+    "right_wording": 18,
+    "wrong_ok": 3,
+    "wrong_real": 0,
+    "cant_tell": 5,
+    "missed": 9
+   },
+   "orcca-p2": {
+    "labels": 30,
+    "found": 24,
+    "right": 13,
+    "right_wording": 19,
+    "wrong_ok": 7,
+    "wrong_real": 1,
+    "cant_tell": 4,
+    "missed": 6
+   },
+   "sm35-p7": {
+    "labels": 12,
+    "found": 4,
+    "right": 1,
+    "right_wording": 1,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 3,
+    "missed": 8
+   },
+   "sm67-2p18": {
+    "labels": 18,
+    "found": 7,
+    "right": 5,
+    "right_wording": 5,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 2,
+    "missed": 11
+   },
+   "sm67-8p8": {
+    "labels": 4,
+    "found": 1,
+    "right": 1,
+    "right_wording": 1,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 3
+   },
+   "sm67-lunar19": {
+    "labels": 3,
+    "found": 1,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 1,
+    "missed": 2
+   },
+   "umsmp-7ch2": {
+    "labels": 20,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 20
+   },
+   "umsmp-7ch3": {
+    "labels": 27,
+    "found": 16,
+    "right": 5,
+    "right_wording": 6,
+    "wrong_ok": 1,
+    "wrong_real": 0,
+    "cant_tell": 10,
+    "missed": 11
+   },
+   "umsmp-7ch6": {
+    "labels": 9,
+    "found": 7,
+    "right": 0,
+    "right_wording": 1,
+    "wrong_ok": 1,
+    "wrong_real": 0,
+    "cant_tell": 6,
+    "missed": 2
+   },
+   "umsmp-8ch3": {
+    "labels": 15,
+    "found": 15,
+    "right": 2,
+    "right_wording": 8,
+    "wrong_ok": 6,
+    "wrong_real": 0,
+    "cant_tell": 7,
+    "missed": 0
+   }
+  },
+  "no_label": {
+   "all": 128,
+   "ok": 34
+  }
+ }
+}

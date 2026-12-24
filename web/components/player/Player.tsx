@@ -1088,10 +1088,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const edit = adding?.edit;
     const id = edit?.id ?? nextId(added, piece.page);
     const next = { ...piece, id };
-    setUndo({ added, words: edit ? "Undo the change" : "Undo the last one" });
-    setAdded(edit ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
+    // removed from the finish list while it was being changed: saving puts it back with the new words
+    const there = added.some((a) => a.id === id);
+    setUndo({ added, words: there ? "Undo the change" : "Undo the last one" });
+    setAdded(there ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
     awaited.current = id;
-    setLive(`${edit ? "Changed" : "Added"}. It will say: ${piece.words}.`);
+    setLive(`${there ? "Changed" : "Added"}. It will say: ${piece.words}.`);
     if (edit) closeAdd();
     else setAdding((a) => a && { ...a, spot: null, lastId: id });
   });
@@ -1227,9 +1229,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         className="sr-only"
         role="status"
         aria-live="polite"
+        aria-atomic="false" // an answer changes the first part only, so the second is not said again each time
         data-testid="result-status"
       >
-        {resultNote}
+        <span>{resultNote}</span>
+        {resultNote && !reading && all.length > 0 && <span> {MISS}</span>}
       </div>
     </>
   );

@@ -1,0 +1,522 @@
+{
+ "set": "B",
+ "title": "New York 2024-25, Oklahoma and Core Knowledge, AI labels",
+ "engine": "rules@2b29e7a9d40e3f6399f4a4e591ad2eda5e9de201",
+ "when": "2026-12-24T10:08:56-08:00",
+ "seed": 20261222,
+ "resamples": 2000,
+ "notes": [],
+ "box_rule": "same letter height (leads)",
+ "documents": 12,
+ "pages": 15,
+ "total": {
+  "labels": 72,
+  "found": 5,
+  "right": 4,
+  "right_wording": 4,
+  "wrong_ok": 0,
+  "wrong_real": 0,
+  "cant_tell": 1,
+  "missed": 67
+ },
+ "rates": {
+  "right_wording": {
+   "estimate": 0.05555555555555555,
+   "ci95": [
+    0.0,
+    0.18181818181818182
+   ]
+  },
+  "right": {
+   "estimate": 0.05555555555555555,
+   "ci95": [
+    0.0,
+    0.18181818181818182
+   ]
+  },
+  "found": {
+   "estimate": 0.06944444444444445,
+   "ci95": [
+    0.0,
+    0.20689655172413793
+   ]
+  },
+  "cant_tell": {
+   "estimate": 0.013888888888888888,
+   "ci95": [
+    0.0,
+    0.04225352112676056
+   ]
+  },
+  "missed": {
+   "estimate": 0.9305555555555556,
+   "ci95": [
+    0.7906976744186046,
+    1.0
+   ]
+  },
+  "wrong_real": {
+   "estimate": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "wrong_ok": {
+   "estimate": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "right_wording_of_answered": {
+   "estimate": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  },
+  "right_of_answered": {
+   "estimate": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "kinds": {
+  "fraction": {
+   "labels": 15,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 15
+  },
+  "mixed number": {
+   "labels": 4,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 4
+  },
+  "exponent": {
+   "labels": 2,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 2
+  },
+  "equation": {
+   "labels": 10,
+   "found": 3,
+   "right": 2,
+   "right_wording": 2,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 7
+  },
+  "other": {
+   "labels": 41,
+   "found": 2,
+   "right": 2,
+   "right_wording": 2,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 39
+  }
+ },
+ "by_doc": {
+  "ck7u6": {
+   "labels": 32,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 32
+  },
+  "ny2024g5": {
+   "labels": 4,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 4
+  },
+  "ny2024g6": {
+   "labels": 4,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 4
+  },
+  "ny2024g7": {
+   "labels": 2,
+   "found": 2,
+   "right": 2,
+   "right_wording": 2,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 0
+  },
+  "ny2024g8": {
+   "labels": 1,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 1
+  },
+  "ny2025g4": {
+   "labels": 5,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 5
+  },
+  "ny2025g5": {
+   "labels": 1,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 1
+  },
+  "ny2025g6": {
+   "labels": 1,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 1
+  },
+  "ny2025g7": {
+   "labels": 1,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 1
+  },
+  "ny2025g8": {
+   "labels": 2,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 2
+  },
+  "ok2425g6": {
+   "labels": 4,
+   "found": 0,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 4
+  },
+  "ok2425g7": {
+   "labels": 15,
+   "found": 3,
+   "right": 2,
+   "right_wording": 2,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 12
+  }
+ },
+ "no_label": {
+  "all": 1,
+  "ok": 0
+ },
+ "old_box_rule": {
+  "documents": 12,
+  "pages": 15,
+  "total": {
+   "labels": 72,
+   "found": 4,
+   "right": 4,
+   "right_wording": 4,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 68
+  },
+  "rates": {
+   "right_wording": {
+    "estimate": 0.05555555555555555,
+    "ci95": [
+     0.0,
+     0.18181818181818182
+    ]
+   },
+   "right": {
+    "estimate": 0.05555555555555555,
+    "ci95": [
+     0.0,
+     0.18181818181818182
+    ]
+   },
+   "found": {
+    "estimate": 0.05555555555555555,
+    "ci95": [
+     0.0,
+     0.18181818181818182
+    ]
+   },
+   "cant_tell": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "missed": {
+    "estimate": 0.9444444444444444,
+    "ci95": [
+     0.8181818181818182,
+     1.0
+    ]
+   },
+   "wrong_real": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "wrong_ok": {
+    "estimate": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "right_wording_of_answered": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "right_of_answered": {
+    "estimate": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "kinds": {
+   "fraction": {
+    "labels": 15,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 15
+   },
+   "mixed number": {
+    "labels": 4,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 4
+   },
+   "exponent": {
+    "labels": 2,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 2
+   },
+   "equation": {
+    "labels": 10,
+    "found": 2,
+    "right": 2,
+    "right_wording": 2,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 8
+   },
+   "other": {
+    "labels": 41,
+    "found": 2,
+    "right": 2,
+    "right_wording": 2,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 39
+   }
+  },
+  "by_doc": {
+   "ck7u6": {
+    "labels": 32,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 32
+   },
+   "ny2024g5": {
+    "labels": 4,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 4
+   },
+   "ny2024g6": {
+    "labels": 4,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 4
+   },
+   "ny2024g7": {
+    "labels": 2,
+    "found": 2,
+    "right": 2,
+    "right_wording": 2,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 0
+   },
+   "ny2024g8": {
+    "labels": 1,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "ny2025g4": {
+    "labels": 5,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 5
+   },
+   "ny2025g5": {
+    "labels": 1,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "ny2025g6": {
+    "labels": 1,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "ny2025g7": {
+    "labels": 1,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "ny2025g8": {
+    "labels": 2,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 2
+   },
+   "ok2425g6": {
+    "labels": 4,
+    "found": 0,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 4
+   },
+   "ok2425g7": {
+    "labels": 15,
+    "found": 2,
+    "right": 2,
+    "right_wording": 2,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 13
+   }
+  },
+  "no_label": {
+   "all": 2,
+   "ok": 0
+  }
+ }
+}

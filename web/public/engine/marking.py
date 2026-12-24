@@ -20,9 +20,11 @@ MC_OPS = (b"BDC", b"BMC", b"EMC")
 class Unit:
     """One marked-content sequence we added: its MCID and who owns it."""
     mcid: int
-    owner: tuple          # ("f", formula) | ("t", text_block, part) | ("x", op_index) for a form XObject
+    owner: tuple          # ("f", formula) | ("t", text_block, part) | ("x", op_index) for a form XObject |
+                          # ("n", first letter of the question) for a question number read before its question
     block: int            # BT...ET block number (-1 outside text)
     then: tuple = ()      # formulas read right after this unit (their host glyph ends it)
+    glyphs: tuple = ()    # the questions' first letters this unit draws
 
 
 @dataclass
@@ -31,6 +33,7 @@ class PagePlan:
     bars: dict[int, tuple[int, int]]               # path start op index -> (paint op index, formula index)
     form_names_with_text: set[str] = field(default_factory=set)
     after: dict[int, list[int]] = field(default_factory=dict)  # host glyph index -> formulas read right after it
+    before: dict[int, int] = field(default_factory=dict)  # glyph of a question number -> first letter of its question
 
 
 class ExactFloat(FloatObject):
@@ -54,6 +57,15 @@ def exact_numbers(ops: list) -> list:
             return ArrayObject([conv(x) for x in v])
         return v
     return [([conv(v) for v in operands] if isinstance(operands, list) else operands, op) for operands, op in ops]
+
+
+def text_blocks(ops: list, page: PageContent) -> dict[int, int]:
+    """The text block (BT to ET, counted as mark_page counts them) of every glyph mark_page can put in a tag."""
+    flags, block, blocks = artifact_flags(ops), -1, {}
+    for index, (_, op) in enumerate(ops):
+        block += op == b"BT"
+        blocks[index] = block
+    return {g.i: blocks[g.op.index] for g in page.glyphs if g.op.stream == () and not flags[g.op.index]}
 
 
 def artifact_flags(ops) -> list[bool]:
@@ -83,6 +95,7 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
     units: list[Unit] = []
     state = {"open": None, "block": -1, "next": 0, "part": 0}
     then_by_owner: dict[tuple, tuple] = {}
+    questions = set(plan.before.values())
 
     def close():
         if state["open"] is not None:
@@ -119,6 +132,7 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
             last = {owner: k for k, (owner, _) in enumerate(shown)}
             for k, (owner, piece) in enumerate(shown):
                 open_(owner)
+                units[-1].glyphs += tuple(g.i for g in by_op[index] if g.i in questions and text_owner.get(g.i) == owner)
                 out.append(piece)
                 if owner in then_by_owner and last[owner] == k:     # its host glyph ends here: its formulas come next
                     units[-1].then = units[-1].then + then_by_owner.pop(owner)
@@ -151,6 +165,9 @@ def _text_owners(glyphs: list, plan: PagePlan, state: dict, then_by_owner: dict)
     out: dict[int, tuple] = {}
     for g in glyphs:
         if g.i in plan.owners:
+            continue
+        if g.i in plan.before:
+            out[g.i] = ("n", plan.before[g.i])
             continue
         owner = ("t", state["block"], state["part"])
         out[g.i] = owner

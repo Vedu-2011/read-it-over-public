@@ -49,17 +49,34 @@ test("nothing on /how moves or waits for scrolling, and no fold out hides anothe
   expect(before.every((p) => p.endsWith("1 static"))).toBe(true);
 });
 
-test("the numbers table puts practice next to brand new worksheets, and says which one to go by", async ({ page }) => {
+test("the final test: three sets, the bad one as plain as the others, and never 97% without the three real scores", async ({ page }) => {
   await page.goto("/how/");
   const part = page.locator("#first-look");
-  await expect(part.getByRole("columnheader")).toHaveText([/Practice\s*17 files/, /Brand new\s*12 files/]);
-  await expect(part.getByRole("row", { name: /Found/ })).toContainText("166 of 201");
-  await expect(part.getByRole("row", { name: /Found/ })).toContainText("154 of 293");
-  await expect(part.getByRole("row", { name: /Read right/ })).toContainText("110 of 293");
-  await expect(part).toContainText("Go by the brand new column.");
+  await expect(part.getByRole("columnheader")).toHaveText(["Found", "Read right"]);
+  await expect(part.getByRole("row", { name: /Massachusetts 2025/ })).toHaveText(/328 pieces, 7 files\s*78%\s*255 of 328\s*68%\s*223 of 328/);
+  await expect(part.getByRole("row", { name: /New York and Oklahoma/ })).toHaveText(/72 pieces, 12 files\s*7%\s*5 of 72\s*6%\s*4 of 72/);
+  await expect(part.getByRole("row", { name: /Real worksheets/ })).toHaveText(/208 pieces, 12 files\s*71%\s*147 of 208\s*41%\s*86 of 208/);
+  await expect(page.getByTestId("final-answered")).toHaveText(/When it gave an answer, 97% were right \(313 of 323\)\..* 68%, 6% and 41% above\./);
+  await expect(part.getByText("The middle row is a bad result.")).toBeVisible();
+  await expect(part).toContainText("At least 42 of its 72 pieces have no letters or numbers stored");
+  await expect(part).toContainText("The rest do, and it still missed most of them.");
+  // on a phone the table stays inside its column
+  for (const width of [320, 360, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.getByTestId("final-test").evaluate((t) => t.getBoundingClientRect().right - t.parentElement!.getBoundingClientRect().right);
+    expect(over, `${width}px`).toBeLessThanOrEqual(0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+  }
+  // practice and the first looks wait behind the fold out
+  const practice = part.getByText("it reads 157 of 201 right");
+  await expect(practice).toBeHidden();
+  await part.locator("summary").click();
+  await expect(practice).toBeVisible();
+  await expect(part).toContainText("72 of the 208 were corrected before any run");
+  await expect(page.locator("main")).not.toContainText(/has not run|haven’t looked/);
 });
 
-test("the plain Claude part says practice, shows Claude ahead, and leaves the final number empty", async ({ page }) => {
+test("the plain Claude part says practice, and shows Claude ahead", async ({ page }) => {
   await page.goto("/how/");
   const part = page.getByTestId("vs-claude");
   await expect(part).toContainText("practice pages");
@@ -68,11 +85,8 @@ test("the plain Claude part says practice, shows Claude ahead, and leaves the fi
   await expect(part.getByRole("heading", { level: 2 })).toHaveText("Claude finds more math from a picture. This app puts the words into the file.");
   // the counts on New York's five tests are the ones docs/evidence/PLAIN-AI.md gives (checked against plain-ai.json in the unit tests)
   await part.locator("summary, button").first().click();
-  await expect(part.getByText("158 of 159")).toBeVisible();
-  await expect(part).toContainText("114 of 159");
-  const slot = page.getByTestId("final-slot");
-  await expect(slot).toBeVisible();
-  expect(await slot.textContent()).not.toMatch(/\d/);
+  await expect(part.getByText("158 of 168")).toBeVisible();
+  await expect(part).toContainText("114 of 168");
 });
 
 test("New York's missing letters: count, before and after, source", async ({ page }) => {

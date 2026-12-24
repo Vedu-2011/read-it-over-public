@@ -1,6 +1,6 @@
 {
-  "ref": "addpiece",
-  "sha": "d7f573e",
+  "ref": "2b29e7a",
+  "sha": "2b29e7a",
   "files": [
     "__init__.py",
     "added.py",
@@ -18,8 +18,10 @@
     "glyphnames.py",
     "glyphs.py",
     "hiding.py",
+    "in_place.py",
     "ink.py",
     "labels.py",
+    "links.py",
     "lookalikes.py",
     "marking.py",
     "mathml.py",
@@ -28,6 +30,7 @@
     "reader.py",
     "relations.py",
     "rules.py",
+    "school_text.py",
     "speech.py",
     "structure.py",
     "tree.py",

@@ -19,7 +19,9 @@ from pathlib import Path
 import numpy as np
 
 from .glyphs import PageContent
+from .answers import empty_room
 from .labels import find_labels, take_out
+from .links import address_marks
 from .speech import UNIT_WORDS
 from .rules import DIGITS, WHOLE_WORDS, RADICAL, Box, Expression, PageMath, find_expressions
 
@@ -306,9 +308,25 @@ def math_runs(pt: PageTokens, probs: np.ndarray, cut: float, labels: set[int] = 
         for part in _split(members, toks):
             part = _trim(part, toks)
             if part:
-                part = _leading_sign(_whole(_touching(part, pt), pt), pt)
+                part = _open_equals(_leading_sign(_whole(_touching(part, pt), pt), pt), pt)
                 out.append({i for k in part for i in toks[k].glyphs})
     return out
+
+
+def _open_equals(part: list[int], pt: PageTokens) -> list[int]:
+    """"8 + 11 =" with blank paper after it: the "=" belongs to the problem, which asks for the answer there. Only a
+    part with no sign of its own between equal sides, so "3 + 4 = 7 =" is left alone."""
+    toks = pt.tokens
+    chain = pt.right[part[-1]][:1]
+    if not chain or toks[chain[0]].text != "=" or not _within(toks[part[-1]], toks[chain[0]], True):
+        return part
+    if any(toks[k].type in (TYPE["equals"], TYPE["compare"]) for k in part):
+        return part
+    eq = toks[chain[0]]
+    if len(eq.glyphs) != 1 or not empty_room(pt.pm, eq.glyphs[0]):
+        return part
+    pt.pm.page.open_signs.add(eq.glyphs[0])
+    return part + chain
 
 
 def _is_word(t: Token) -> bool:
@@ -407,6 +425,226 @@ def _trim(part: list[int], toks: list[Token]) -> list[int]:
         return part
     minus = [q for q in range(1, len(part) - 1) if names[q] == "hyphen" and _is_minus(part, q, toks)]
     return part if 1 <= len(minus) <= 2 else []       # more than that is a row of number-line labels
+
+
+def percent_runs(pt: PageTokens) -> list[set[int]]:
+    """Glyph ids of every plain percent in a sentence: "About 70% of the class". The network passes over a number with
+    only a percent sign, so this rule finds it. Only digits with an optional decimal point count ("5,104%" can be a
+    decimal comma), the sign touches the number, and nothing that could make it part of a range or a bigger number
+    stands close before it ("10-20%", "10 to 20%", "1 000%") or touches it after."""
+    toks, out = pt.tokens, []
+    for k, s in enumerate(toks):
+        if s.type != TYPE["percent"] or not pt.left[k]:
+            continue
+        j = pt.left[k][0]
+        n = toks[j]
+        if n.type not in NUMBERS or not _PLAIN_NUMBER.fullmatch(n.text) or \
+                not 0 <= s.box.x0 - n.box.x1 <= 0.12 * n.size or abs(s.base - n.base) > 0.1 * n.size or \
+                abs(s.size - n.size) > 0.1 * n.size:
+            continue
+        run = [j, k] + _percent_of([j, k], pt.right[k], toks, True)     # "20% of 60"
+        before, after = pt.left[j][:1], pt.right[run[-1]][:1]
+        if before and _close_beside(toks[before[0]], n, n.size) and not _percent_list(pt, before[0], n) and \
+                not _colon_before(toks[before[0]], n) and \
+                (toks[before[0]].type not in WORD_IDS or _range_word(pt, before[0])):
+            continue
+        if after and _close_beside(toks[after[0]], toks[run[-1]], n.size, right=True) and \
+                toks[after[0]].type not in WORD_IDS and TYPES[toks[after[0]].type] not in PERCENT_STOPS:
+            continue                                # "15% = 115%", "8%-10%": more math or a range goes on
+        if _math_nearby(pt, j, run[-1]):
+            continue                                # "30% off $20 = $14", "$20 less 30%": part of a bigger sum
+        if not after and _goes_on_below(pt, toks[run[-1]]):
+            continue                                # "The tax is 25%" with "of 80" starting the next line
+        if after and _range_word(pt, after[0]) and _ends_its_line(pt, after[0]):
+            continue                                # "60% to" at the end of a line, "70%" on the next one
+        if _raised_beside(pt, j, k):
+            continue                                # "3." and a small raised "49%"
+        if _dash_column(pt, j, k):
+            continue                                # "90%   -   100%" in three columns of a table
+        if len(run) == 2 and after and _of_something(pt, after[0]) or _range_above(pt, j):
+            continue                                # "20% of x is 12", "20% of" at the end of a line, "15 to" above "20%"
+        out.append({i for q in run for i in toks[q].glyphs})
+    return out
+
+
+def _math_nearby(pt: PageTokens, first: int, last: int) -> bool:
+    """A number, an amount or a sign among the next two marks after a lone percent, or behind a joining word just
+    before it: the percent is then one part of a bigger sum written partly in words."""
+    toks = pt.tokens
+    mathy = NUMBERS | OPERATOR_IDS | {TYPE["money"], TYPE["percent"], TYPE["slash"]}
+    edge = toks[last]
+    for j in pt.right[last][:2]:
+        if toks[j].box.x0 - edge.box.x1 > NEARBY * edge.size or toks[j].text == ",":
+            break                                   # a comma: "94%, 88%" is a list
+        if toks[j].text.lower() in LIST_WORDS and _percent_next(pt, j):
+            break                                   # "10% or 20%": a list of percents
+        if toks[j].type in mathy or toks[j].text.lower() in SIGN_WORDS:
+            return True
+        edge = toks[j]
+    near = pt.left[first][:1]
+    if near and toks[near[0]].text.lower() in SIGN_WORDS and \
+            toks[first].box.x0 - toks[near[0]].box.x1 <= NEARBY * toks[first].size:
+        return True                                 # "original minus 20% of original"
+    before = pt.left[first][:2]
+    if len(before) < 2 or toks[first].box.x0 - toks[before[1]].box.x1 > 2 * NEARBY * toks[first].size:
+        return False
+    word, far = toks[before[0]], toks[before[1]]
+    return far.type in OPERATOR_IDS or word.text.lower() in JOINING_WORDS and far.type in mathy   # "+ HW 20%"
+
+
+NEARBY = 1.5         # how far the next mark may stand and still be part of the same sum (em)
+JOINING_WORDS = {"less", "more", "plus", "minus", "times", "of", "off", "than", "over", "at"}
+SIGN_WORDS = {"plus", "minus", "times", "over", "divided", "equals", "squared", "cubed"}
+
+
+def _goes_on_below(pt: PageTokens, t: Token, letters: bool = False) -> bool:
+    """The line below starts with "of" or with a sign, so a lone percent at the end of its line may go on there.
+    letters: a letter that is no word may go on there too."""
+    below = [j for j in pt._window(t.box.cy - 3.0 * t.size, t.box.cy - 0.62 * t.size)
+             if pt.tokens[j].box.x0 < t.box.x1 and abs(pt.tokens[j].size - t.size) <= 0.2 * t.size]
+    if not below:
+        return False
+    top = max(pt.tokens[j].box.cy for j in below)
+    first = min((j for j in below if abs(pt.tokens[j].box.cy - top) <= 0.3 * t.size), key=lambda j: pt.tokens[j].box.x0)
+    f = pt.tokens[first]
+    if letters and (f.type == TYPE["money"] or f.type not in WORD_IDS and f.text not in "aAI" and f.text.isalpha()):
+        return True
+    return f.text.lower() in GOES_ON_WORDS or f.type in CARRIES | NUMBERS | {TYPE["percent"], TYPE["open"], TYPE["slash"]}
+
+
+def _of_something(pt: PageTokens, w: int) -> bool:
+    """The "of" after a lone percent goes on with math that was not taken in: "20% of x", "20% of -5", or the line ends
+    there and the next one starts with a number or a letter. "20% of the class" and "20% of a number" do not."""
+    of = pt.tokens[w]
+    if of.text.lower() != "of":
+        return False
+    if any(ln.visible and -0.1 * of.size <= ln.bbox[0] - of.box.x1 <= BLANK_NEAR * of.size and ln.bbox[2] - ln.bbox[0] >= of.size and
+           ln.bbox[1] < of.box.y1 and ln.bbox[3] > of.box.y0 - 0.5 * of.size for ln in pt.pm.page.lines):
+        return True                                 # "20% of ____ is 12": a drawn answer line or box
+    after = [j for j in pt.right[w][:2] if pt.tokens[j].box.x0 - of.box.x1 <= 4 * of.size]
+    if not after:
+        return _goes_on_below(pt, of, letters=True)
+    t = pt.tokens[after[0]]
+    if t.text in ("a", "A") and len(after) > 1 and pt.tokens[after[1]].type in WORD_IDS:
+        return False
+    return t.type not in WORD_IDS and t.text not in QUOTES
+
+
+def _range_above(pt: PageTokens, j: int) -> bool:
+    """A percent that starts its line, when the line above ends with "15 to": the range began there."""
+    n = pt.tokens[j]
+    near = pt.left[j][:1]
+    if near and n.box.x0 - pt.tokens[near[0]].box.x1 <= LINE_START * n.size:
+        return False
+    above = [k for k in pt._window(n.box.cy + 0.62 * n.size, n.box.cy + 3.0 * n.size)
+             if abs(pt.tokens[k].size - n.size) <= 0.2 * n.size and pt.tokens[k].box.x1 > n.box.x0 - n.size]
+    if not above:
+        return False
+    low = min(pt.tokens[k].box.cy for k in above)
+    line = [k for k in above if pt.tokens[k].box.cy - low <= 0.3 * n.size]
+    if low - n.box.cy <= 2.0 * n.size:
+        line = [k for k in line if pt.tokens[k].text != "="]     # check.py sees that one, and says why it can't tell
+    return any((_range_word(pt, k) or _sum_word(pt, k)) and _ends_its_line(pt, k) for k in line)
+
+
+def _ends_its_line(pt: PageTokens, k: int) -> bool:
+    t = pt.tokens[k]
+    return not any(pt.tokens[m].box.x0 - t.box.x1 <= LINE_START * t.size for m in pt.right[k][:1])
+
+
+def _sum_word(pt: PageTokens, k: int) -> bool:
+    """A sign or a word that takes the next line into its sum: "$60 plus", "3 times", "5 less than", "half of"."""
+    t = pt.tokens[k]
+    word = t.text.lower()
+    if t.type in CARRIES or word in SIGN_WORDS | {"than", "x"}:
+        return True
+    prev = pt.tokens[pt.left[k][0]] if word == "of" and pt.left[k] else None
+    return prev is not None and (prev.type not in WORD_IDS or prev.text.lower() in PARTS)
+
+
+def _raised_beside(pt: PageTokens, j: int, sign: int) -> bool:
+    """A digit, a point or a money sign close before the percent at another height: cents set small and high."""
+    n = pt.tokens[j]
+    return any(q not in (j, sign) and (o.type in NUMBERS | {TYPE["money"]} or o.text in (".", ",")) and
+               abs(o.base - n.base) > 0.1 * n.size and min(o.box.y1, n.box.y1) > max(o.box.y0, n.box.y0) and
+               -0.3 * n.size <= n.box.x0 - o.box.x1 <= PERCENT_ALONE * max(o.size, n.size)
+               for q in pt._window(n.box.cy - 2 * n.size, n.box.cy + 2 * n.size) for o in (pt.tokens[q],))
+
+
+def _dash_column(pt: PageTokens, j: int, sign: int) -> bool:
+    """A percent that is one end of a range whose dash, or whose "to", stands in a column of its own."""
+    t = pt.tokens[j]
+    row = [q for q in pt._window(t.box.cy - 0.62 * t.size, t.box.cy + 0.62 * t.size) if q not in (j, sign)]
+    before = sorted((q for q in row if pt.tokens[q].box.x1 <= t.box.x0), key=lambda q: -pt.tokens[q].box.x1)[:2]
+    after = sorted((q for q in row if pt.tokens[q].box.x0 >= pt.tokens[sign].box.x1), key=lambda q: pt.tokens[q].box.x0)[:2]
+    for near, edge in ((before, t.box.x0), (after, pt.tokens[sign].box.x1)):
+        if len(near) == 2 and (pt.tokens[near[0]].type == TYPE["hyphen"] or pt.tokens[near[0]].text.lower() in COLUMN_WORDS) and pt.tokens[near[1]].type in NUMBERS | {TYPE["percent"]} and \
+                all(min(abs(pt.tokens[a].box.x0 - e), abs(e - pt.tokens[a].box.x1)) <= DASH_AWAY * t.size
+                    for a, e in ((near[0], edge), (near[1], pt.tokens[near[0]].box.x0 if near is before else pt.tokens[near[0]].box.x1))):
+            return True
+    return False
+
+
+LINE_START = 2.0     # with this much paper before it a mark starts its line, and with this much after it a word ends it (em)
+DASH_AWAY = 6.0      # the dash of a range in a table stands at most this far from its numbers (em)
+BLANK_NEAR = 2.0     # a drawn blank after "of" starts at most this far away (em)
+GOES_ON_WORDS = {"of", "to", "through", "thru", "plus", "minus", "times", "over", "divided", "hundred", "thousand", "million", "billion", "trillion"}
+PARTS = {"half", "third", "thirds", "fourth", "fourths", "quarter", "quarters", "fifth", "fifths", "tenth", "tenths", "double", "twice", "triple"}
+QUOTES = set("\"'\u201c\u201d\u2018\u2019")
+
+
+def _percent_list(pt: PageTokens, b: int, n: Token) -> bool:
+    """The comma of a list "94%, 88%" may stand right before a lone percent: a space after the comma and a percent
+    touching it before, so "5,104%" split in two never counts."""
+    t = pt.tokens[b]
+    if t.text != "," or n.box.x0 - t.box.x1 < 0.2 * n.size:
+        return False
+    prev = pt.left[b][:1]
+    return bool(prev) and pt.tokens[prev[0]].type == TYPE["percent"] and t.box.x0 - pt.tokens[prev[0]].box.x1 <= 0.12 * n.size
+
+
+def _range_word(pt: PageTokens, b: int) -> bool:
+    """A word that can join a range: "10 to 20%", "between 10 and 20%". "and" and "or" join a range only right after a
+    bare number ("10 and 20%"); after a word or a whole percent ("week and 76%", "10% or 20%") they join a list."""
+    word = pt.tokens[b].text.lower()
+    if word not in RANGE_WORDS:
+        return False
+    if word not in LIST_WORDS:
+        return True
+    prev = pt.left[b][:1]
+    return not prev or pt.tokens[prev[0]].type not in WORD_IDS | {TYPE["percent"]}
+
+
+def _percent_next(pt: PageTokens, w: int) -> bool:
+    """A list word followed by a number with a percent sign touching it: the "or 20%" of "10% or 20%"."""
+    nxt = pt.right[w][:2]
+    if len(nxt) < 2:
+        return False
+    n, s = pt.tokens[nxt[0]], pt.tokens[nxt[1]]
+    if n.type not in NUMBERS or s.type != TYPE["percent"] or not 0 <= s.box.x0 - n.box.x1 <= 0.12 * n.size:
+        return False
+    after = pt.right[nxt[1]][:1]                    # "10% and 5% = 15%" is one sum, not a list
+    return not after or not _close_beside(pt.tokens[after[0]], s, n.size, right=True) or \
+        pt.tokens[after[0]].type in WORD_IDS and pt.tokens[after[0]].text.lower() not in SIGN_WORDS or \
+        TYPES[pt.tokens[after[0]].type] in PERCENT_STOPS
+
+
+def _colon_before(t: Token, n: Token) -> bool:
+    """ "Lisa: 10%": a colon with a space after it ends the words before a percent, as a word would."""
+    return t.text == ":" and n.box.x0 - t.box.x1 >= 0.2 * n.size
+
+
+def _close_beside(other: Token, t: Token, size: float, right: bool = False) -> bool:
+    gap = other.box.x0 - t.box.x1 if right else t.box.x0 - other.box.x1
+    return gap <= PERCENT_ALONE * size and abs(other.base - t.base) <= 0.3 * size
+
+
+PERCENT_ALONE = 1.0  # nothing but a word may stand this close before a lone percent, or a word or a stop after it (em)
+PERCENT_STOPS = {"comma", "period", "colon", "close", "question", "quote"}
+RANGE_WORDS = {"to", "and", "or", "from", "between", "through", "thru"}
+COLUMN_WORDS = {"to", "through", "thru"}
+LIST_WORDS = {"and", "or"}
+_PLAIN_NUMBER = re.compile(r"\d+(\.\d+)?")
 
 
 def _touching(part: list[int], pt: PageTokens) -> list[int]:
@@ -691,12 +929,23 @@ def find_math(page: PageContent, finder: str = "both", model: FinderModel | None
     sure, maybe = find_labels(pt)
     take_out(pt, sure)
     page.labels = pt.pm.labels = {i for k in sure for i in pt.tokens[k].glyphs}
+    page.open_signs = set()
+    page.answer_signs = {i for i in pt.pm.answers.values() if pt.pm.g(i).ch == "="}
     page.maybe_labels = {i: why for k, why in maybe.items() for i in pt.tokens[k].glyphs}
+    links = address_marks(pt.pm)
     if probs is None:
-        return find_expressions(page, pm=pt.pm)
-    runs = math_runs(pt, probs, model.cut, sure) + [r for r in point_runs(pt) + algebra_runs(pt) if not r & page.labels]
+        return _off_links(find_expressions(page, pm=pt.pm), links)
+    runs = math_runs(pt, probs, model.cut, sure)
+    taken = set().union(*runs) if runs else set()
+    runs += [r for r in point_runs(pt) + algebra_runs(pt) if not r & page.labels]
+    runs += [r for r in percent_runs(pt) if not r & page.labels and not r & taken]
     agree = None
     if finder == "trained":
         agree = {i for t, p in zip(pt.tokens, probs) if p >= model.cut for i in t.glyphs}
-    return find_expressions(page, pm=pt.pm, extra=runs, agree=agree,
-                            letters=lambda box, size: letters_after(pt, box, size))
+    return _off_links(find_expressions(page, pm=pt.pm, extra=runs, agree=agree,
+                                       letters=lambda box, size: letters_after(pt, box, size)), links)
+
+
+def _off_links(found: list[Expression], links: set[int]) -> list[Expression]:
+    """Without the pieces that lie in a web address. The others keep their ids."""
+    return [e for e in found if not e.glyphs or 2 * len(links & set(e.glyphs)) < len(e.glyphs)]

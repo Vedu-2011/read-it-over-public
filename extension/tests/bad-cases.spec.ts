@@ -132,6 +132,8 @@ test("a worksheet with no math: says so, no fixed PDF to download, try another i
   await page.goto(`${ext}/fix.html`);
   await page.locator("#file").setInputFiles(path.join(FIX, "no-math.pdf"));
   await expect(page.getByRole("heading", { name: "I found no math to read on this page." })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByTestId("can-miss")).toHaveText("I can miss some. Please look before you hand this out.");
+  await expect(page.locator("#status")).toContainText("I can miss some. Please look before you hand this out.");
   await expect(page.getByTestId("download-pdf")).toBeHidden();
   await expect(page.getByTestId("download-web")).toBeHidden();
   await expect(page.locator("#style")).toBeHidden();

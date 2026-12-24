@@ -166,7 +166,8 @@ def test_plain_lines_are_still_read(text, says):
 
 def test_a_power_before_a_typed_slash_does_not_stop_the_reader():
     """This stopped the whole file for one commit."""
-    assert raised("v = 3 \u00d7 10", ("8",), " m/s") == ["v equals three multiplied by ten to the power of eight end power m divided by s"]
+    assert raised("v = 3 \u00d7 10", ("8",), " m/n") == ["v equals three multiplied by ten to the power of eight end power m divided by n"]
+    assert raised("v = 3 \u00d7 10", ("8",), " m/s") == []          # a speed, not a division (fh7 050)
 
 
 @pytest.mark.parametrize("parts", [("x", ("2",), " 3/4"), ("E = mc", ("2",), " 1/2"), ("v = 3 \u00d7 10", ("8",), " 1/2")])

@@ -91,6 +91,9 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   await expect(heading).toBeFocused();
   await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
   await expect(page.getByTestId("count")).toHaveText(/5 pieces found.*5 in words.*0 left for you/);
+  // never sounds finished: the page and a screen reader both say it can miss some
+  await expect(page.getByTestId("can-miss")).toHaveText("I can miss some. Please look before you hand this out.");
+  await expect(page.locator("#status")).toHaveText("Done. Every piece of math I found is in words now. I can miss some. Please look before you hand this out.");
   // one line of this file both ways, with the website's labels
   await expect(page.getByTestId("said-before")).toContainText("This is what the file says.");
   await expect(page.getByTestId("says-now")).toContainText("This is what it should say.");

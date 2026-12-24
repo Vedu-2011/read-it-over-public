@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
+import { percent, ResultsTable } from "@/components/ResultsTable";
 import { COPIED, CUT, PrintedLine, SPEECH, StoredRow, WORD_X_SCORE } from "@/components/how/LinePicture";
 import numbers from "@/data/evidence-numbers.json";
 import experts from "@/data/experts.json";
 import story from "@/data/how-story.json";
-import results from "@/data/results.json";
 import { EXTENSION_ZIP, REPO_URL } from "@/lib/links";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
 
-const { common: COMMON, rulesOrModel: RM, plainClaude: PC, practice: PRACTICE, firstLook: FIRST, tagged: TAGGED } = numbers;
+const { common: COMMON, rulesOrModel: RM, plainClaude: PC, practice: PRACTICE, firstLook: FIRST, secondLook: SECOND, tagged: TAGGED } = numbers;
+const { finalA: A, finalB: B, finalC: C, finalKeys: KEYS } = numbers;
 const L = story.letters;
 const EXPERTS = experts.items.filter((i) => i.who.trim() && i.said.trim());
-const FINAL_RUN = results.columns.length > 0 && results.rows.length > 0;
-const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
 const grade = (doc: string) => doc.replace(/^ny2023g/, "");
 
-const SCORE = [
-  { what: "Found", practice: PRACTICE.found, fresh: FIRST.found },
-  { what: "Read right", practice: PRACTICE.right, fresh: FIRST.right },
-  { what: "Said “Can’t tell”", practice: PRACTICE.cantTell, fresh: FIRST.cantTell },
+const FINAL = [
+  { what: "Massachusetts 2025 state tests", set: A, key: "The answers are the state’s own spoken text. The app learned from older tests in this series (2021 to 2023), so this is home ground." },
+  { what: "New York and Oklahoma tests, Core Knowledge lessons", set: B, key: "AI wrote the answers from pictures of the pages." },
+  { what: "Real worksheets and lessons", set: C, key: `AI wrote the answers, and ${KEYS.corrected} of the ${C.of} were corrected before any run.` },
 ];
+const sum = (k: "right" | "answered" | "wrong" | "wrongPowers" | "noKey") => A[k] + B[k] + C[k];
 
 /** One part of the page: its name on the left, a few plain lines on the right. */
 function Part({ id, title, testId, children }: { id: string; title: ReactNode; testId?: string; children: ReactNode }) {
@@ -107,33 +106,33 @@ export default function HowPage() {
       </section>
 
       <Part id="first-look" title="How well it does">
-        <table className="score tnum">
-          <caption className="sr-only">Practice worksheets next to brand new worksheets</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Practice<span>{PRACTICE.files} files</span></th>
-              <th scope="col">Brand new<span>{FIRST.files} files</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {SCORE.map((r) => (
-              <tr key={r.what}>
-                <th scope="row">{r.what}</th>
-                <td>{percent(r.practice, PRACTICE.of)}<span>{r.practice} of {PRACTICE.of}</span></td>
-                <td>{percent(r.fresh, FIRST.of)}<span>{r.fresh} of {FIRST.of}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p><b>Go by the brand new column.</b> I fixed my app&rsquo;s mistakes on the practice files, so that side is too kind.</p>
-        <div id="results" data-testid={FINAL_RUN ? undefined : "final-slot"}>
-          <ResultsTable data={results as ResultsData} />
-        </div>
+        <p>I locked the app, then ran it once on files it had never practiced on. That was December 24, 2026, and I won&rsquo;t run it again.</p>
+        <ResultsTable rows={FINAL} />
+        <p data-testid="final-answered">
+          <b>When it gave an answer, {percent(sum("right"), sum("answered"))} were right</b> ({sum("right")} of {sum("answered")}). Counting everything it missed or couldn&rsquo;t tell, it
+          is the {percent(A.right, A.of)}, {percent(B.right, B.of)} and {percent(C.right, C.of)} above. It also answered {sum("noKey")} pieces my answer keys don&rsquo;t cover, so nobody has graded those.
+        </p>
+        <p>
+          <b>The middle row is a bad result.</b> At least {KEYS.nothingStored} of its {B.of} pieces have no letters or numbers stored in the PDF at that spot, so there is nothing for
+          the app to read there. The rest do, and it still missed most of them.
+        </p>
         <More title="How I counted">
           <p>
-            AI wrote the answers for both sets by looking at pictures of the pages. Other wording for the same math counts as right. I ran the {FIRST.pages} brand
-            new pages once. Most of the misses were in worksheets made in Word. I have used those pages to fix mistakes since, so I can&rsquo;t run that first look again.
+            Other wording for the same math counts as right. Word for word, it is {percent(A.exact, A.of)}, {percent(B.exact, B.of)} and {percent(C.exact, C.of)}. A reading has to sit on the same spot as the
+            answer. I picked that rule before the test; by my older rule {A.rightOldRule}, {B.rightOldRule} and {C.rightOldRule} are right.
+          </p>
+          <ul className="lines">
+            {FINAL.map((r) => (
+              <li key={r.what}>
+                <b>{r.what}.</b> {r.key} It missed {r.set.missed}, said &ldquo;Can&rsquo;t tell&rdquo; on {r.set.cantTell}, and was sure but wrong on {r.set.wrong}. The 95% range for read right is {r.set.low}% to {r.set.high}%.
+              </li>
+            ))}
+          </ul>
+          <p>{sum("wrongPowers")} of the {sum("wrong")} wrong answers were on powers, like x².</p>
+          <p>
+            <b>Before the final test.</b> On {PRACTICE.files} practice files it reads {PRACTICE.right} of {PRACTICE.of} right ({percent(PRACTICE.right, PRACTICE.of)}). I fixed its mistakes on those, so that is too kind. On two sets of
+            files it had never seen, it first read {FIRST.right} of {FIRST.of} right ({percent(FIRST.right, FIRST.of)}) and {SECOND.right} of {SECOND.of} ({percent(SECOND.right, SECOND.of)}). I have fixed mistakes from those since, so they are
+            practice now too. AI wrote the answers for all three, and all three use my older rule.
           </p>
           <p>
             Step 3 can also use a small model I trained. On {RM.total} practice pieces from two files (Massachusetts 2024 grade 10 and New York 2023 grade 3) the
@@ -147,6 +146,7 @@ export default function HowPage() {
         <ul className="lines">
           <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
           <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
+          <li><b>Math drawn as shapes.</b> If the file stores no letters or numbers for it, the app can miss it and not know.</li>
           <li>
             <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math where it finds a safe place: {TAGGED.written} of {TAGGED.of} pieces on
             my practice worksheets. The rest goes in a copy you can open as a web page.
@@ -179,7 +179,7 @@ export default function HowPage() {
 
       <Part id="claude" title="Claude finds more math from a picture. This app puts the words into the file." testId="vs-claude">
         <p>
-          On practice pages that came with an answer key (a smaller set than the table above), Claude (an AI model) read <b className="tnum">{PC.picture} of {PC.total}</b> right from a picture of the page. Mine
+          On practice pages that came with an answer key (not the final test above), Claude (an AI model) read <b className="tnum">{PC.picture} of {PC.total}</b> right from a picture of the page. Mine
           read <b className="tnum">{PC.mine} of {PC.total}</b>.
         </p>
         <p>Mine is free, keeps the PDF on your computer, writes the words into it, and says &ldquo;Can&rsquo;t tell&rdquo; when a check fails.</p>
@@ -187,7 +187,7 @@ export default function HowPage() {
           <p>
             I gave Claude Opus 5.6 the same pages two ways, one request per page, and told it how to word the math. Asking cost ${PC.dollars}. I had used these pages
             to fix my app&rsquo;s mistakes, so the numbers favor mine. An answer counts when its words appear inside a longer one, for all three, so this is looser
-            than the word for word count above.
+            than counting word for word, where mine gets {RM.rulesRight} of {RM.total}.
           </p>
           <ul className="lines">
             <li><b>From a picture: {PC.picture} of {PC.total}.</b> Both misses are labels the publisher worded oddly (&ldquo;A equals I w&rdquo;), so it really got them all.</li>
@@ -196,7 +196,7 @@ export default function HowPage() {
           </ul>
           <p>
             New York 2023, grades 4 to 8, has no answer key. Of my {PC.agreeTotal} confident readings, Claude agreed on {PC.agreePicture} of {PC.agreeTotal} from the picture
-            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text, mostly because the file stores some letters broken. Two readers can agree and still share a mistake.
+            (the rest are nine percents inside sentences, which Claude didn&rsquo;t list, and one answer line, &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text, mostly because the file stores some letters broken. Two readers can agree and still share a mistake.
           </p>
           <p>
             Claude also listed {PC.onlyPicture} of its {PC.pictureItems} items there that have no match in mine. Many are single letters or point names, which I leave out on purpose, and three are
@@ -209,7 +209,7 @@ export default function HowPage() {
       <div id="notes">
         <Part id="survey" title="How common is this?">
           <p>
-            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none, and 3 are saved for my final test, so I haven&rsquo;t looked.
+            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none. The other 3 were saved for my final test, so I didn&rsquo;t look.
           </p>
           <p id="counted">
             In New York&rsquo;s six released 2023 tests (grades 3 to 8), {COMMON.nyFlagged} of the {COMMON.nyFound} math expressions my detector found were stored out of order with no spoken

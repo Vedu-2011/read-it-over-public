@@ -139,6 +139,8 @@ class PageContent:
     notes: list[tuple[float, float, float, float]] = field(default_factory=list)  # notes a viewer draws on top
     labels: set[int] = field(default_factory=set)    # glyphs of list labels, "4)" (engine/labels.py, set by find_math)
     maybe_labels: dict[int, str] = field(default_factory=dict)  # glyphs that may be a list label: why
+    open_signs: set[int] = field(default_factory=set)
+    answer_signs: set[int] = field(default_factory=set)   # an "=" with a drawn answer line right after it  # an "=" with blank paper after it, a place to write (set by find_math)
 
     def text(self) -> str:
         return "".join(g.ch if g.ch is not None else "\ufffd" for g in self.glyphs)
@@ -250,11 +252,29 @@ def _colorspace_kind(name, resources) -> str:
 
 def _device(kind: str, resources) -> str:
     """A page may swap a device colour space for its own (/DefaultGray, /DefaultRGB, /DefaultCMYK): then the colour
-    numbers no longer say how dark the paint is."""
+    numbers no longer say how dark the paint is. An ICC profile with the same number of parts keeps their meaning,
+    the same as an ICCBased space the page names itself (printed test papers carry /DefaultCMYK like this)."""
     spaces = resources.get("/ColorSpace") if resources is not None else None
     if kind.startswith("Device") and spaces is not None and "/Default" + kind[6:] in spaces.get_object():
-        return "Other"
+        return kind if _same_profile(spaces.get_object()["/Default" + kind[6:]], kind) else "Other"
     return kind
+
+
+def _same_profile(space, kind: str) -> bool:
+    """A Default space that is an ICC profile with as many parts as the device space it stands in for."""
+    try:
+        space = space.get_object()
+        if not (isinstance(space, list) and len(space) > 1 and str(space[0]) == "/ICCBased"):
+            return False
+        profile = space[1].get_object()
+        # a viewer that cannot use the profile falls back on /Alternate, so that must be the plain space too
+        return int(profile.get("/N", 0)) == DEVICE_PARTS[kind] and \
+            ("/Alternate" not in profile or profile["/Alternate"] == "/" + kind)
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return False
+
+
+DEVICE_PARTS = {"DeviceGray": 1, "DeviceRGB": 3, "DeviceCMYK": 4}
 
 
 class _Walker:

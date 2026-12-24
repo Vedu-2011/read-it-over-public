@@ -17,13 +17,13 @@ Before = the engine at the end of job 040 (saved in `before-050/`). After = this
 
 | | Before | After |
 |---|---:|---:|
-| Found | 111: 55% (34% to 74%) | 166: 83% (74% to 90%) |
-| Right, exact words | 45: 22% (10% to 37%) | 109: 54% (38% to 71%) |
-| Right, wording allowed | 58: 29% (16% to 44%) | 156: 78% (70% to 85%) |
+| Found | 111: 55% (34% to 74%) | 167: 83% (74% to 91%) |
+| Right, exact words | 45: 22% (10% to 37%) | 110: 55% (39% to 71%) |
+| Right, wording allowed | 58: 29% (16% to 44%) | 157: 78% (70% to 85%) |
 | Wrong but status ok, all | 18: 9% (3% to 17%) | 51: 25% (10% to 41%) |
 | Wrong but status ok, not wording | 5: 2% (0% to 5%) | 4: 2% (0% to 5%) |
 | Can't tell | 48: 24% (11% to 36%) | 6: 3% (1% to 6%) |
-| Missed | 90 | 35 |
+| Missed | 90 | 34 |
 
 | After step | Right, wording allowed | Can't tell | Missed | Wrong ok, not wording |
 |---|---:|---:|---:|---:|
@@ -43,21 +43,21 @@ Each cell is a share of all labelled expressions, with the document-grouped 95% 
 
 | | Engine, rules (the app's default) | Engine, trained model |
 |---|---:|---:|
-| Found (a reading sits on the label) | 83% (74% to 90%) | 83% (74% to 90%) |
-| Right, exact words after the scorer's normaliser | 54% (38% to 71%) | 27% (15% to 40%) |
+| Found (a reading sits on the label) | 83% (74% to 91%) | 83% (74% to 91%) |
+| Right, exact words after the scorer's normaliser | 55% (39% to 71%) | 27% (15% to 40%) |
 | Right, also allowing wording-only differences (see below) | 78% (70% to 85%) | 49% (29% to 67%) |
 | Wrong but status ok, all | 25% (10% to 41%) | 23% (6% to 39%) |
 | Wrong but status ok, real errors (not wording) | 2% (0% to 5%) | 0% (0% to 1%) |
 | Can't tell | 3% (1% to 6%) | 33% (14% to 56%) |
-| Right, share of the ones it answered | 68% (49% to 87%) | 54% (33% to 83%) |
-| Counts: found / right / wrong ok / can't tell / missed | 166 / 109 / 51 / 6 / 35 | 166 / 54 / 46 / 66 / 35 |
-| Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 95 / 18 | 0 / 95 / 18 |
+| Right, share of the ones it answered | 68% (50% to 87%) | 54% (33% to 83%) |
+| Counts: found / right / wrong ok / can't tell / missed | 167 / 110 / 51 / 6 / 34 | 167 / 54 / 46 / 67 / 34 |
+| Readings that match no label: on pages with no math / on capped pages / elsewhere | 0 / 95 / 19 | 0 / 95 / 19 |
 
 The official scorer (`bench.score.score`, same seed) on the same readings:
 
 | | accuracy on answered | coverage | wrong with confidence at least 0.9 |
 |---|---:|---:|---:|
-| Engine, rules (the app's default) | 68% (49% to 87%) | 80% (71% to 88%) | 51 |
+| Engine, rules (the app's default) | 68% (50% to 87%) | 80% (71% to 88%) | 51 |
 | Engine, trained model | 54% (33% to 83%) | 50% (29% to 68%) | 46 |
 
 "Wording-only" uses engine/dev/wording.py plus two rules I added after seeing this output, applied to labels and engine alike: "times open parenthesis" = "open parenthesis", and "negative"/"positive" = "minus"/"plus". The DEV-3 labeler said "three times open parenthesis" and "negative two" where the page prints 3(...) and -2; the contract's spoken style says "minus" and adds no "times". So the strict row is harsher than the engine deserves, and the wording row is the fairer read. Both are shown.
@@ -74,13 +74,13 @@ The scorer counts 4 real errors with status ok. I looked at the page picture for
 
 Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the counts are made by the script.
 
-**Still missed: 35**
+**Still missed: 34**
 
 | Cause | Count | What I do about it |
 |---|---:|---|
 | The label's box sits above or beside the math, or is much wider than it. The app reads the same math on that page with status ok, but the boxes overlap by less than half | 14 | not an engine problem; labels left as they are |
 | Short pieces inside a sentence, a table or a note ("st", "0.5r", "53m", "× 2") | 5 | whole expressions with a sign or a bracket are read since job 060; these are single terms or cut pieces, left out so plain words are not taken for math |
-| A lone percent ("98%") | 6 | left as text on purpose; a screen reader already says it |
+| A lone percent ("98%") | 5 | left as text on purpose; a screen reader already says it |
 | Math that starts on one line of a sentence and ends on the next | 4 | can't be proven whole, so it is never said |
 | A drawn line with 50 under it and nothing on top | 3 | can't be fixed: nothing in the file says the line is a fraction bar |
 | One of a kind: a formula written only in words, a value inside an open bracket, a decimal that ends in dots | 3 | left |
@@ -103,7 +103,7 @@ Sorted by hand from the page pictures (`bench/worksheets-causes.json`); the coun
 | amsi-fractions | AMSI TIMES project | InDesign | 2 | 6 | 6 | 6 | 6 | 0 | 0 | 0 |
 | amsi-lineq | AMSI TIMES project | InDesign | 3 | 13 | 12 | 9 | 10 | 0 | 2 | 1 |
 | amsi-percent | AMSI TIMES project | InDesign | 3 | 24 | 21 | 18 | 20 | 0 | 1 | 3 |
-| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 24 | 10 | 24 | 0 | 0 | 5 |
+| orcca-p1 | Portland Community College (ORCCA) | LaTeX (XeTeX) | 3 | 29 | 25 | 11 | 25 | 0 | 0 | 4 |
 | sis-em1 | US Census Bureau Statistics in Schools | InDesign | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | sis-em7 | US Census Bureau Statistics in Schools | InDesign | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
 | sis-hm4 | US Census Bureau Statistics in Schools | InDesign | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |

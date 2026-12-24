@@ -201,5 +201,5 @@ Picked by: most exact answers minus 3× wrong answers (a wrong reading misleads 
 |---|---|---|
 | Rules | 695/703 = 98.9% | 98.2%–99.6% |
 | Model | 700/703 = 99.6% | 99.0%–100.0% |
-| Model + checker: answered | 554/703 = 78.8% | 75.1%–82.5% |
-| Model + checker: exact of answered | 554/554 = 100.0% | 100.0%–100.0% |
+| Model + checker: answered | 553/703 = 78.7% | 74.9%–82.5% |
+| Model + checker: exact of answered | 553/553 = 100.0% | 100.0%–100.0% |

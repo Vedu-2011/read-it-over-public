@@ -2,13 +2,13 @@
  "total": {
   "labels": 201,
   "on_tagged_pages": 144,
-  "written_before": 42,
-  "written_after": 143,
+  "written_before": 43,
+  "written_after": 144,
   "on_tagged_pages_written_before": 0,
   "on_tagged_pages_written_after": 101,
   "lost": 0,
   "left_because": {
-   "not_found": 35,
+   "not_found": 34,
    "cut_on_a_pixel_edge": 7,
    "would_change_a_table_or_list": 6,
    "unknown_symbol": 3,
@@ -50,8 +50,8 @@
    },
    "orcca-p1": {
     "labels": 29,
-    "before": 24,
-    "after": 24
+    "before": 25,
+    "after": 25
    },
    "sis-em7": {
     "labels": 3,
@@ -641,10 +641,10 @@
    "page": 169,
    "label": "p169-e1",
    "tagged_page": false,
-   "reading": null,
-   "before": false,
-   "after": false,
-   "left_because": "not_found"
+   "reading": "p169-e1",
+   "before": true,
+   "after": true,
+   "left_because": null
   },
   {
    "doc": "orcca-p1",
