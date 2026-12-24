@@ -32,6 +32,8 @@ export interface AddMathProps {
   last: { words: string; status: "writing" | "in" | "web"; why?: string } | null;
   phrase: (kind: PhraseKind, parts: string[]) => Promise<string>;
   lookUnder: (page: number, box: Rect) => Promise<Look>;
+  /** changes when anything else on the page got or lost words: the spot is then looked at again */
+  around: string;
   onSpot: (page: number, spot: Spot | null) => void;
   onHear: (text: string) => void;
   onSave: (piece: Omit<Added, "id">) => void;
@@ -41,6 +43,42 @@ export interface AddMathProps {
 }
 
 type Seen = { key: string; look: Look | null; crop: Crop | null };
+
+/** A list to choose from. A mouse or finger chooses at once. With the keyboard the arrow keys only go through the list
+    (on Windows each step counts as a choice), and Enter or the button takes it. */
+function Choose({ first, options, use, onChoose, id }: { first: string; options: string[]; use: string; onChoose: (i: number) => void; id: string }) {
+  const [at, setAt] = useState("");
+  const keyed = useRef(false);
+  const take = (value: string) => value && onChoose(Number(value));
+  return (
+    <>
+      <select
+        value={at}
+        onPointerDown={() => (keyed.current = false)}
+        onKeyDown={(e) => {
+          keyed.current = true;
+          if (e.key !== "Enter" || !at) return;
+          e.preventDefault();
+          take(at);
+        }}
+        onChange={(e) => (keyed.current ? setAt(e.target.value) : take(e.target.value))}
+        data-testid={id}
+      >
+        <option value="">{first}</option>
+        {options.map((o, i) => (
+          <option key={i} value={i}>
+            {o}
+          </option>
+        ))}
+      </select>
+      {at && (
+        <button type="button" className="pl-btn-quiet" onClick={() => take(at)} data-testid={`${id}-use`}>
+          {use}
+        </button>
+      )}
+    </>
+  );
+}
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -65,7 +103,7 @@ export function AddMath(p: AddMathProps) {
 
   // ---- look under the box once it rests ----
   const box = spot ? toPdf(info, spot) : null;
-  const key = box ? `${page}|${box.join(",")}` : "";
+  const key = box ? `${page}|${box.join(",")}|${p.around}` : "";
   const now = useRef(key);
   const latest = useRef({ ...p, own });
   useLayoutEffect(() => {
@@ -81,7 +119,7 @@ export function AddMath(p: AddMathProps) {
           console.error("Could not look under the box", err);
           return null;
         }),
-        cropReadings(q.pdf, [asReading({ id: "spot", page, box, bbox: box, words: "", text: "", replaces: [] })], AROUND_PT)
+        cropReadings(q.pdf, [asReading({ id: "spot", page, box, bbox: box, words: "", text: "" })], AROUND_PT)
           .then((c) => c.spot ?? null)
           .catch(() => null),
       ]);
@@ -115,9 +153,20 @@ export function AddMath(p: AddMathProps) {
     el?.focus({ preventScroll: true });
   };
 
+  /** the list that was used goes away, so the keyboard goes on from the top of the panel */
+  const choose = (s: Spot) => {
+    p.onSpot(page, s);
+    title.current?.focus({ preventScroll: true });
+  };
+
   const save = () => {
-    if (!canSave || !box) return;
-    p.onSave({ page, box, words: said, bbox: look && look.kind !== "nothing" && look.bbox ? look.bbox : box, text: look?.text ?? "", replaces: look?.replaces ?? [] });
+    if (!box || covered) return;
+    if (!ready) return p.onLive("Still looking at that spot. Try again in a moment.");
+    if (!said) {
+      p.onLive("Type the words first.");
+      return area.current?.focus({ preventScroll: true });
+    }
+    p.onSave({ page, box, words: said, bbox: look && look.kind !== "nothing" && look.bbox ? look.bbox : box, text: look?.text ?? "", holds: look?.holds });
     setWords("");
     setOwn(false);
     setShort(null);
@@ -162,14 +211,7 @@ export function AddMath(p: AddMathProps) {
           {lines.length > 0 && (
             <label>
               Or pick a line{p.infos.length > 1 ? ` on page ${page}` : ""}
-              <select value="" onChange={(e) => e.target.value && p.onSpot(page, lines[Number(e.target.value)].spot)} data-testid="add-line">
-                <option value="">Choose a line</option>
-                {lines.map((l, i) => (
-                  <option key={i} value={i}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
+              <Choose key={page} first="Choose a line" options={lines.map((l) => l.label)} use="Use this line" onChoose={(i) => choose(lines[i].spot)} id="add-line" />
             </label>
           )}
           <button
@@ -225,21 +267,7 @@ export function AddMath(p: AddMathProps) {
               <p>There are plain words in this box. What you type replaces all of it.</p>
               <label>
                 Pick only the math
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const part = look.parts[Number(e.target.value)];
-                    if (e.target.value && part) p.onSpot(page, fromPdf(info, part.bbox));
-                  }}
-                  data-testid="add-part"
-                >
-                  <option value="">All of it</option>
-                  {look.parts.map((w, i) => (
-                    <option key={i} value={i}>
-                      {w.text}
-                    </option>
-                  ))}
-                </select>
+                <Choose key={key} first="All of it" options={look.parts.map((w) => w.text)} use="Use this part" onChoose={(i) => choose(fromPdf(info, look.parts[i].bbox))} id="add-part" />
               </label>
             </div>
           )}

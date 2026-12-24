@@ -13,9 +13,16 @@ export interface Added extends AddedMath {
   bbox: Rect;
   /** the letters and signs it took, so the web copy does not print them twice */
   text: string;
-  /** "can't tell" pieces it stands in for: they wait for nobody while this one is here */
-  replaces: string[];
 }
+
+/** The "can't tell" pieces that wait for nobody: every one of their marks is in a piece added by hand. */
+export function stoodInFor(added: Added[], readings: Reading[]): Set<string> {
+  const held = new Set(added.flatMap((a) => (a.holds?.glyphs ?? []).map((i) => `${a.page}|${i}`)));
+  return new Set(readings.filter((r) => r.status !== "ok" && r.glyphs.length > 0 && r.glyphs.every((g) => held.has(`${r.page}|${g.i}`))).map((r) => r.id));
+}
+
+/** What the engine needs of an added piece. */
+export const forEngine = ({ id, page, box, words, holds }: Added): AddedMath => ({ id, page, box, words, holds });
 
 export const MIN_SPOT = 8;
 const TAP_W = 84;
@@ -143,8 +150,11 @@ export function nextId(added: Added[], page: number): string {
   return `p${page}-a${Math.max(0, ...used) + 1}`;
 }
 
+/** The whole PDF could not be written, so it is not about this spot. */
+export const NOT_WRITTEN = "not_written";
+
 /** Why the PDF can't take words at a spot, in one plain sentence. */
-export const whyNot = (why: string) => (why === "nothing_here" ? "I see no marks in this box." : `This PDF can't take words here: ${reason(why)}`);
+export const whyNot = (why: string) => (why === NOT_WRITTEN ? "I couldn't write the PDF this time." : why === "nothing_here" ? "I see no marks in this box." : `This PDF can't take words here: ${reason(why)}`);
 
 function reason(why: string): string {
   switch (why) {

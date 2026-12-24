@@ -28,7 +28,12 @@ function pull(s: Spot, corner: Corner, dx: number, dy: number): Spot {
 export function AddBox({ info, spot, onSpot, onDone }: AddBoxProps) {
   const layer = useRef<HTMLDivElement>(null);
   const hold = useRef<Hold | null>(null);
-  const [draft, setDraft] = useState<Spot | null>(null);
+  const [draft, drawDraft] = useState<Spot | null>(null);
+  const drawn = useRef<Spot | null>(null); // the same box, never one step behind when the finger lifts
+  const setDraft = (s: Spot | null) => {
+    drawn.current = s;
+    drawDraft(s);
+  };
   const shown = draft ?? spot;
 
   const at = (e: React.PointerEvent) => {
@@ -56,7 +61,7 @@ export function AddBox({ info, spot, onSpot, onDone }: AddBoxProps) {
     const h = hold.current;
     hold.current = null;
     if (!h) return;
-    if (h.moved && draft) onSpot(info.n, draft);
+    if (h.moved && drawn.current) onSpot(info.n, drawn.current);
     else if (!h.from) onSpot(info.n, spotAt(info, h.x, h.y));
     setDraft(null);
   };

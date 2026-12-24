@@ -323,3 +323,141 @@ def test_a_standard_font_with_no_width_list_is_measured_like_a_viewer_prints_it(
     out, _, path = put(tmp_path, pdf, [piece(box, "five n")])
     assert " ".join(spoken(out).split()) == "2. The sides are [math] five n and 3k long."
     assert "/Widths" not in PdfReader(io.BytesIO(out)).pages[0]["/Resources"]["/Font"]["/F1"]
+
+
+# ------------------------------------------------------------------ a piece keeps its own marks and no others
+
+def kept(pdf, box, words, id, added=(), readings=(), **more):
+    """A piece as the site makes it: looked at first, then kept with the marks it took."""
+    got = seen(pdf, box, readings, added=list(added), **more)
+    return {**piece(box, words, id), "holds": got["holds"]}, got
+
+
+def test_a_piece_never_grows_when_the_one_beside_it_is_removed(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    wide = [FIRST[0] - 3 * 6, FIRST[1], FIRST[2], FIRST[3]]              # "is 7 + n"
+    a, _ = kept(pdf, FIRST, "seven plus n", "p1-a1")
+    b, got = kept(pdf, wide, "is", "p1-a2", added=[a])
+    assert got["text"] == "is" and [t["id"] for t in got["taken"]] == ["p1-a1"]
+    for added in ([a, b], [b, a], [b]):                                  # any order, and with the first one gone
+        out, report, path = put(tmp_path, pdf, added)
+        assert sorted(report["added_written"]) == sorted(p["id"] for p in added)
+        (mcid,), = tag_of(out, "is")
+        assert "".join(g.ch for g in read_pages(out)[0].glyphs if g.mcid == mcid).strip() == "is"
+    assert seen(pdf, FIRST, added=[b])["text"] == "7+n"                  # changing the first one still finds its marks
+
+
+def test_a_piece_whose_marks_got_other_words_is_left_out_with_a_reason(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    a, _ = kept(pdf, FIRST, "seven plus n", "p1-a1")
+    b, _ = kept(pdf, FIRST, "7 more than n", "p1-a2")
+    _, report, _ = put(tmp_path, pdf, [a, b])
+    assert report["added_written"] == ["p1-a1"]
+    assert report["added_skipped"] == [{"id": "p1-a2", "why": "already_read"}]
+
+
+@pytest.mark.parametrize("place", [TRIANGLE, PICTURE])
+@pytest.mark.parametrize("tagged", [False, True])
+def test_one_drawing_never_gets_two_sets_of_words(tmp_path, place, tagged):
+    if tagged:
+        pdf = with_picture(tagged_pdf(b"/P <</MCID 0>> BDC\n" + LINE + b"EMC\n", [("P", [0]), ("Figure", [1])]),
+                           b"/Figure <</MCID 1>> BDC\n" + place + b"EMC\n")
+    else:
+        pdf = with_picture(make_pdf(LINE, FONTS), place)
+    box = [190, 390, 310, 490]
+    a, got = kept(pdf, box, "one", "p1-a1")
+    assert got["why"] is None
+    again = seen(pdf, box, added=[a])
+    assert again["why"] == "already_read" and again["taken"] == [{"id": "p1-a1", "words": "one"}]
+    _, report, path = put(tmp_path, pdf, [a, piece(box, "two", "p1-a2")])
+    assert report["added_skipped"] == [{"id": "p1-a2", "why": "already_read"}]
+    assert [f["alt"] for f in formulas(path)] == ["one"]
+
+
+def tag_of(out, words):
+    """The marks a tag with these words holds."""
+    found = []
+
+    def go(tag):
+        tag = tag.get_object()
+        if not hasattr(tag, "get"):
+            return
+        kids = tag.get("/K")
+        kids = kids.get_object() if kids is not None else []
+        kids = kids if isinstance(kids, list) else [kids]
+        if tag.get("/Alt") == words:
+            found.append([int(k) for k in kids])
+        for kid in kids:
+            go(kid)
+
+    go(PdfReader(io.BytesIO(out)).trailer["/Root"]["/StructTreeRoot"])
+    return found
+
+
+@pytest.mark.parametrize("low", [False, True])
+def test_words_go_to_the_right_picture_after_text_was_cut_on_the_same_page(tmp_path, low):
+    def figure(mcid, y):
+        return b"/Figure <</MCID %d>> BDC\nq 100 0 0 40 200 %d cm /Im1 Do Q\nEMC\n" % (mcid, y)
+    pdf = with_picture(tagged_pdf(b"/P <</MCID 0>> BDC\n" + LINE + b"EMC\n", [("P", [0]), ("Figure", [1]), ("Figure", [2])]),
+                       figure(1, 400) + figure(2, 300))
+    y = 300 if low else 400
+    out, report, _ = put(tmp_path, pdf, [piece(FIRST), piece([198, y - 2, 302, y + 42], "this picture", "p1-a2")])
+    assert sorted(report["added_written"]) == ["p1-a1", "p1-a2"]
+    assert tag_of(out, "this picture") == [[2 if low else 1]]
+
+
+def test_a_piece_the_app_could_not_read_stays_until_all_its_marks_have_words():
+    pdf = make_pdf(LINE, FONTS)
+    page = read_pages(pdf)[0]
+    marks = [g for g in page.glyphs if FIRST[0] < g.bbox[0] < FIRST[2] and g.ch.strip()]
+    unsure = {"id": "p1-e1", "page": 1, "status": "cant_tell", "speech": None, "why": "low_confidence", "bbox": FIRST,
+              "tree": {"t": "row", "c": []}, "glyphs": [g.to_contract() for g in marks]}
+    one = [FIRST[0], FIRST[1], FIRST[0] + 7, FIRST[3]]
+    a, got = kept(pdf, one, "seven", "p1-a1", readings=[unsure])
+    assert got["text"] == "7" and got["replaces"] == []
+    rest = seen(pdf, [one[2], *FIRST[1:]], [unsure], added=[a])
+    assert rest["text"] == "+n" and rest["replaces"] == ["p1-e1"]
+
+
+# ------------------------------------------------------------------ where a drawing is read
+
+def order(out, words):
+    """The page's tags in reading order: the text of each piece of text, and `words` for the added one."""
+    page = PdfReader(io.BytesIO(out)).pages[0]
+    said, texts = [], {}
+    for g in read_pages(out)[0].glyphs:
+        texts[g.mcid] = texts.get(g.mcid, "") + (g.ch or "")
+
+    def go(tag):
+        kid = tag.get_object()
+        if isinstance(kid, int):
+            said.append(texts.get(int(kid), "").strip())
+        elif kid.get("/Alt"):
+            said.append(str(kid["/Alt"]))
+        else:
+            kids = kid["/K"].get_object()
+            for k in kids if isinstance(kids, list) else [kids]:
+                go(k)
+
+    assert "/StructParents" in page
+    go(PdfReader(io.BytesIO(out)).trailer["/Root"]["/StructTreeRoot"])
+    return [s for s in said if s]
+
+
+def text(x, y, words):
+    return b"BT /F1 12 Tf %d %d Td (%s) Tj ET\n" % (x, y, words)
+
+
+TOP, LOW = text(72, 700, b"First line"), text(72, 300, b"Last line")
+
+
+@pytest.mark.parametrize("content, expected", [
+    (TOP + LOW + TRIANGLE, ["First line", "a triangle", "Last line"]),                # drawn last, as most files do
+    (TRIANGLE + TOP + LOW, ["First line", "a triangle", "Last line"]),                # drawn first
+    (TOP + text(72, 430, b"Name it:") + LOW + TRIANGLE, ["First line", "Name it:", "a triangle", "Last line"]),   # beside it
+    (LOW + TRIANGLE, ["Last line", "a triangle"]),                                    # no text above: after the first line
+])
+def test_a_drawing_is_read_where_it_stands_on_the_page(tmp_path, content, expected):
+    out, report, _ = put(tmp_path, make_pdf(content, FONTS), [piece([190, 390, 310, 490], "a triangle")])
+    assert report["added_written"] == ["p1-a1"]
+    assert order(out, "a triangle") == expected

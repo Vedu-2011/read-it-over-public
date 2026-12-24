@@ -1,6 +1,6 @@
 // The fix report as the shipped engine writes it (docs/CONTRACTS.md), wider than lib/types FixReport.
 import type { FixReport, Reading } from "@/lib/types";
-import type { Added } from "./add";
+import { stoodInFor, type Added } from "./add";
 import type { PageRead } from "./reading";
 import type { Rect } from "./script";
 
@@ -82,8 +82,8 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     }
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
   });
-  const stoodIn = new Set(added.flatMap((a) => a.replaces));
-  s.replaced = pages.flatMap((p) => p?.readings ?? []).filter((r) => r.status !== "ok" && !answers[r.id] && stoodIn.has(r.id)).length;
+  const stoodIn = stoodInFor(added, pages.flatMap((p) => p?.readings ?? []));
+  s.replaced = [...stoodIn].filter((id) => !answers[id]).length;
   s.left = s.found - s.read - s.replaced;
   // until the PDF is written I count on every piece going in; then the report says which ones did
   s.addedInPdf = added.length - (report?.added_skipped ?? []).filter((x) => added.some((a) => a.id === x.id)).length;

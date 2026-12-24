@@ -27,7 +27,7 @@ import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
 import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
-import { asReading, cutText, fromPdf, isAdded, nextId, overDrawing, whyNot, type Added, type Spot as AddSpot } from "./add";
+import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { standing, type FullReport } from "./report";
 import {
@@ -287,7 +287,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     return pages.map((p, i) => {
       const mine = added.filter((a) => a.page === i + 1);
       if (!p || !mine.length) return p;
-      const stoodIn = new Set(mine.flatMap((a) => a.replaces));
+      const stoodIn = stoodInFor(mine, p.readings);
       return {
         ...p,
         readings: [...p.readings.filter((r) => r.status === "ok" || answers[r.id] || !stoodIn.has(r.id)), ...mine.map(asReading)],
@@ -721,13 +721,13 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   // ---- status ----
   const unsure = useMemo(() => {
-    const stoodIn = new Set(added.flatMap((a) => a.replaces));
+    const stoodIn = stoodInFor(added, all);
     return all.filter((r) => r.status !== "ok" && (answers[r.id] || !stoodIn.has(r.id)));
   }, [all, added, answers]);
   const many = count > 1;
   const reading = !!doc && ready < count;
   const working = !!doc && ready === 0;
-  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}|${JSON.stringify(added.map((a) => [a.id, a.box, a.words]))}`;
+  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}|${JSON.stringify(added.map(forEngine))}`;
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
@@ -792,7 +792,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const t = setTimeout(() => {
       const skip = pages.flatMap((p, i) => (p?.failed ? [i + 1] : []));
       setFixing(true);
-      withOpen(doc, skip, () => fixOpen(doc.id, all, answers, skip, FIX_TIMEOUT_MS, added.map(({ id, page, box, words }) => ({ id, page, box, words }))))
+      withOpen(doc, skip, () => fixOpen(doc.id, all, answers, skip, FIX_TIMEOUT_MS, added.map(forEngine)))
         .then((res) => {
           setFixed({ key: fixKey, bytes: res.bytes, report: res.report as FullReport });
           setFixError(null);
@@ -1045,15 +1045,19 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const lookUnder = useCallback(
     (page: number, box: Rect) => {
-      const here = added.filter((a) => a.page === page && a.id !== adding?.edit?.id).map(({ id, box, words }) => ({ id, page, box, words }));
+      const here = added.filter((a) => a.page === page && a.id !== adding?.edit?.id).map(forEngine);
       return withOpen(doc!, skipPages, () => lookAt(doc!.id, page, box, all.filter((r) => r.page === page), answers, here, style, LOOK_TIMEOUT_MS));
     },
     [doc, skipPages, all, answers, added, adding?.edit?.id, style],
   );
+  const around = adding
+    ? JSON.stringify([style, all.filter((r) => r.page === adding.page).map((r) => [r.id, answers[r.id]]), added.filter((a) => a.page === adding.page && a.id !== adding.edit?.id).map(forEngine)])
+    : "";
   const phrase = useCallback(
     (kind: PhraseKind, parts: string[]) => withOpen(doc!, skipPages, () => phraseFor(doc!.id, kind, parts, style, LOOK_TIMEOUT_MS)).then((r) => r.words),
     [doc, skipPages, style],
   );
+  const notWritten = failedKey === fixKey;
   const awaited = useRef(""); // the piece whose place in the PDF has not been said yet
   const onSavePiece = useStable((piece: Omit<Added, "id">) => {
     const edit = adding?.edit;
@@ -1073,6 +1077,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setCursor(null);
     setPressed(null);
     setUndo({ added, words: "Put it back" });
+    awaited.current = "";
     setAdded(added.filter((a) => a.id !== id));
     setLive(`Removed: ${gone.words}.`);
     document.getElementById("pl-added-title")?.focus({ preventScroll: true });
@@ -1082,6 +1087,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     stop();
     setCursor(null);
     setPressed(null);
+    awaited.current = "";
     setAdded(undo.added);
     setUndo(null);
     setAdding((a) => a && { ...a, lastId: null });
@@ -1090,15 +1096,15 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   });
   // a piece the PDF can't take is said out loud too, never only shown
   useEffect(() => {
-    if (!report || !awaited.current) return;
-    const no = report.added_skipped?.find((x) => x.id === awaited.current);
+    if (!(report || notWritten) || !awaited.current) return;
+    const no = notWritten ? NOT_WRITTEN : report!.added_skipped?.find((x) => x.id === awaited.current)?.why;
     awaited.current = "";
-    setLive(no ? `It can't go in the PDF, so it is in the web copy only. ${whyNot(no.why)}` : "It is in the PDF.");
-  }, [report]);
+    setLive(no ? `It is in the web copy only. ${whyNot(no)}` : "It is in the PDF.");
+  }, [report, notWritten]);
   const lastPiece = added.find((a) => a.id === adding?.lastId);
   const lastNo = report?.added_skipped?.find((x) => x.id === lastPiece?.id);
   const last = lastPiece
-    ? { words: lastPiece.words, status: lastNo || failedKey === fixKey ? ("web" as const) : report ? ("in" as const) : ("writing" as const), why: lastNo?.why }
+    ? { words: lastPiece.words, status: lastNo || notWritten ? ("web" as const) : report ? ("in" as const) : ("writing" as const), why: notWritten ? NOT_WRITTEN : lastNo?.why }
     : null;
   const canAdd = pages.some((p) => p && !p.facts.blank);
 
@@ -1240,7 +1246,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       added={
         <AddedList
           added={added}
-          skipped={report ? (report.added_skipped ?? []) : failedKey === fixKey ? added.map((a) => ({ id: a.id, why: "" })) : null}
+          skipped={report ? (report.added_skipped ?? []) : notWritten ? added.map((a) => ({ id: a.id, why: NOT_WRITTEN })) : null}
           many={many}
           onAdd={reading || !canAdd ? null : () => openAdd(Math.max(1, pageInView()), "pl-add-finish", null)}
           onHear={say}
@@ -1306,6 +1312,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 last={last}
                 phrase={phrase}
                 lookUnder={lookUnder}
+                around={around}
                 onSpot={onSpot}
                 onHear={say}
                 onSave={onSavePiece}

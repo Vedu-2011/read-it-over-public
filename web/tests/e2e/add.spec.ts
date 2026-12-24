@@ -135,9 +135,11 @@ test("keyboard only: a line from the list, one part of it, the words, the shortc
   await looked(page);
   await expect(page.getByTestId("add-parts")).toContainText("What you type replaces all of it.");
   await expect(page.getByTestId("add-parts").locator("option")).toHaveText(["All of it", "2.", "The", "sides", "are", "5n", "and", "3k", "long."]);
+  await expect(page.locator("#pl-add-title")).toBeFocused(); // the list is gone: the keyboard goes on from the top
   await page.getByTestId("add-part").selectOption({ label: "3k" });
   await expect(page.getByTestId("add-parts")).toHaveCount(0, { timeout: 60_000 });
   await looked(page);
+  await expect(page.locator("#pl-add-title")).toBeFocused();
   await expect(page.getByTestId("add-label")).toHaveText("My guess. Is this right?");
   await expect(page.getByTestId("add-words")).toHaveValue("three k");
   await tabTo(page, "add-words", 6);
@@ -226,6 +228,81 @@ test("a spot this PDF can't take says so, and the words go in the web copy only"
   await expect(page.getByTestId("added-item")).toContainText("In the web copy only.");
   expect((await readBack(await download(page, "download-pdf"), 1)).formulas).not.toContain("x squared");
   expect(new TextDecoder().decode(await download(page, "download-web"))).toContain("x squared");
+});
+
+/** Everything the page says out loud through its status line. */
+async function heard(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="status"]')!;
+    const said: string[] = ((window as unknown as { heard: string[] }).heard = []);
+    new MutationObserver(() => said.push(el.textContent ?? "")).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+}
+
+test("going through the list with the arrow keys chooses nothing until Enter (SAMPLE: Windows, where each step is a choice)", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  const list = page.getByTestId("add-line");
+  await list.focus();
+  for (const index of [1, 2]) {
+    await list.dispatchEvent("keydown", { key: "ArrowDown" });
+    await list.selectOption({ index });
+  }
+  await expect(page.getByTestId("add-crop")).toHaveCount(0);
+  await expect(page.getByTestId("add-line-use")).toHaveText("Use this line");
+  await list.dispatchEvent("keydown", { key: "Enter" });
+  await looked(page);
+  await expect(page.locator("#pl-add-title")).toBeFocused();
+});
+
+test("a box over one mark of a sum it was not sure of leaves the sum waiting", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  await add(page, [78, 114, 90, 136], "two"); // the top of the first fraction only
+  await page.getByTestId("add-close").click();
+  await expect(page.getByTestId("added-item")).toContainText("In the PDF.");
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 can't tell");
+});
+
+test("Add with no words says what is missing, and an undo is never followed by 'It is in the PDF'", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  const said = await heard(page);
+  await drag(page, PICTURE);
+  await looked(page);
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("add-words")).toBeFocused();
+  expect((await said()).at(-1)).toBe("Type the words first.");
+  await page.getByTestId("add-words").fill("x squared");
+  await page.getByTestId("add-save").click();
+  await page.getByTestId("add-undo").click();
+  await page.getByTestId("add-close").click();
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await page.waitForTimeout(1500); // long enough for a late message
+  expect((await said()).filter((t) => t.includes("It is in the PDF"))).toEqual([]);
+});
+
+test("the PDF could not be written: the panel and the finish say that, not that the spot is wrong (SAMPLE: writing fails)", async ({ page }) => {
+  await page.route("**/engine-worker.js", async (route) => {
+    const res = await route.fetch();
+    const code = await res.text();
+    const find = 'if (cmd === "fixOpen") {';
+    expect(code).toContain(find);
+    await route.fulfill({ response: res, body: code.replace(find, `${find} if (msg.added && msg.added.length) throw new Error("SAMPLE failure");`) });
+  });
+  await open(page);
+  await page.getByTestId("add-open").click();
+  const said = await heard(page);
+  await drag(page, FIVE_N);
+  await looked(page);
+  await page.getByTestId("add-words").fill("five n");
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("add-last")).toContainText("In the web copy only: five n", { timeout: 60_000 });
+  await expect(page.getByTestId("add-last")).toContainText("I couldn't write the PDF this time.");
+  expect((await said()).at(-1)).toBe("It is in the web copy only. I couldn't write the PDF this time.");
+  await page.getByTestId("add-close").click();
+  await expect(page.getByTestId("added-item")).toContainText("I couldn't write the PDF this time.");
 });
 
 test("change, remove and undo", async ({ page }) => {

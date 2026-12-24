@@ -9,7 +9,7 @@ import { sampleReading } from "./fixtures";
 const upright = { n: 1, w: 612, h: 792, t: [1, 0, 0, -1, 0, 792] } as unknown as PageInfo;
 const turned = { n: 2, w: 792, h: 612, t: [0, 1, 1, 0, 0, 0] } as unknown as PageInfo;
 const item = (str: string, x: number, y: number, w: number): TextItem => ({ str, x, y, w, h: 12 }) as TextItem;
-const added = (over: Partial<Added> = {}): Added => ({ id: "p1-a1", page: 1, box: [0, 0, 1, 1], words: "five n", bbox: [100, 500, 112, 512], text: "5n", replaces: [], ...over });
+const added = (over: Partial<Added> = {}): Added => ({ id: "p1-a1", page: 1, box: [0, 0, 1, 1], words: "five n", bbox: [100, 500, 112, 512], text: "5n", ...over });
 
 describe("the box a teacher moves", () => {
   it("keeps its corners in order, on the page and big enough to see", () => {
@@ -62,7 +62,7 @@ describe("the page's text around an added piece", () => {
 });
 
 describe("what is counted", () => {
-  const page = { readings: [sampleReading(), sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence" })], facts: { picture: false, blank: false, tagged: false, broken: false, drawings: [] } };
+  const page = { readings: [sampleReading(), sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence", glyphs: [{ i: 7 }, { i: 8 }] as never })], facts: { picture: false, blank: false, tagged: false, broken: false, drawings: [] } };
   const pages = [page] as unknown as Parameters<typeof standing>[0];
   it("keeps added pieces apart from what the app found", () => {
     const before = standing(pages, {}, null);
@@ -71,8 +71,16 @@ describe("what is counted", () => {
     expect([before.added, after.added]).toEqual([0, 1]);
   });
   it("a piece that stands in for a can't tell one leaves nothing waiting, and still is not one the app read", () => {
-    const s = standing(pages, {}, null, [added({ replaces: ["p1-e2"] })]);
+    const s = standing(pages, {}, null, [added({ holds: { glyphs: [7, 8], lines: [], groups: [] } })]);
     expect([s.found, s.read, s.left, s.added]).toEqual([2, 1, 0, 1]);
+  });
+  it("a piece over only some of its marks leaves the can't tell one waiting; the rest in a second piece settles it", () => {
+    const one = added({ holds: { glyphs: [7], lines: [], groups: [] } });
+    const rest = added({ id: "p1-a2", holds: { glyphs: [8], lines: [], groups: [] } });
+    const other = { ...rest, page: 2 };
+    expect(standing(pages, {}, null, [one]).left).toBe(1);
+    expect(standing(pages, {}, null, [one, other]).left).toBe(1);
+    expect(standing(pages, {}, null, [one, rest]).left).toBe(0);
   });
 });
 

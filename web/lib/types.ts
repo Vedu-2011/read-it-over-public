@@ -52,6 +52,15 @@ export interface AddedMath {
   page: number;
   box: [number, number, number, number];
   words: string;
+  /** the marks it took when it was looked at: it keeps these, whatever is added or removed around it */
+  holds?: Holds;
+}
+
+/** Places on the page as the engine counts them: letters and signs, drawn lines, pictures. */
+export interface Holds {
+  glyphs: number[];
+  lines: number[];
+  groups: number[];
 }
 
 /** What engine/added.py finds under a box. */
@@ -63,9 +72,8 @@ export interface Look {
   why: string;
   /** math already read that the box touches: its marks are never used twice */
   taken: { id: string; words: string }[];
-  /** pieces I could not read that this one stands in for */
-  replaces: string[];
   text: string;
+  holds: Holds;
   /** my own reading of the marks, never a sure one; null = none */
   guess: string | null;
   /** what is in the box, word by word, when some of it is plain English; else empty */
