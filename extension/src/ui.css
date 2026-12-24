@@ -627,6 +627,12 @@ body.popup::after { box-shadow: inset 0 0 60px 8px color-mix(in oklab, var(--pea
   color: var(--paper);
   text-wrap: balance;
 }
+.pl-band-note {
+  max-width: 52ch;
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  line-height: 1.45;
+  color: var(--paper);
+}
 .pl-sep {
   position: absolute;
   width: 1px;
