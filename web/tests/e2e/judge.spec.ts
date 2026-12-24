@@ -242,22 +242,35 @@ test("the Add panel's list of kinds is a box a finger can hit, in Safari too", a
   expect(await list.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
 });
 
+/** Every width at every text size from normal to double: what goes past the edge, and what is cut in two. */
+async function everySize(page: Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    document.querySelectorAll("details").forEach((d) => { d.open = true; });
+  });
+  const bad: string[] = [];
+  for (const percent of [100, 115, 125, 137, 150, 175, 200]) {
+    await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, percent);
+    for (const width of [320, 360, 375, 390, 414, 430, 600, 700, 768, 900, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const wrong = [...await pastEdge(page), ...await cutWords(page)];
+      if (wrong.length) bad.push(`${width}px, ${percent}%: ${wrong.slice(0, 4).join(" | ")}`);
+    }
+  }
+  return bad;
+}
 for (const url of ["/", "/fix/", "/how/"]) {
   test(`${url} on every width, with text from 100 to 200 percent: nothing past the edge, no word cut in two`, async ({ page }) => {
     await page.goto(url);
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      document.querySelectorAll("details").forEach((d) => { d.open = true; });
-    });
-    const bad: string[] = [];
-    for (const percent of [100, 115, 125, 137, 150, 175, 200]) {
-      await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, percent);
-      for (const width of [320, 360, 375, 390, 414, 430, 600, 700, 768, 900, 1024, 1440]) {
-        await page.setViewportSize({ width, height: 800 });
-        const wrong = [...await pastEdge(page), ...await cutWords(page)];
-        if (wrong.length) bad.push(`${width}px, ${percent}%: ${wrong.slice(0, 4).join(" | ")}`);
-      }
-    }
-    expect(bad).toEqual([]);
+    expect(await everySize(page)).toEqual([]);
   });
 }
+test("a finished file on every width, with text from 100 to 200 percent: nothing past the edge, no word cut in two", async ({ page }) => {
+  await page.goto("/fix/");
+  await give(page, fixture("missed.pdf"));
+  await readAll(page, 2);
+  expect.soft(await everySize(page), "read").toEqual([]);
+  await (await page.getByTestId("add-open").isVisible() ? page.getByTestId("add-open") : page.getByTestId("add-open-page").first()).click();
+  await expect(page.getByTestId("add-panel")).toBeVisible();
+  expect(await everySize(page), "add").toEqual([]);
+});
