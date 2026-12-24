@@ -52,3 +52,10 @@ def test_lines_that_do_not_belong_together_are_not_joined(parts, alone):
 
 def test_an_answer_blank_can_end_a_chain():
     assert ok(t(100, 700, 12, "x = 3 + 4"), t(112, 684, 12, "= ____")) == ["x equals three plus four equals blank"]
+
+
+def test_a_line_of_words_with_a_number_above_the_working_does_not_stop_the_engine():
+    # fh4 060: this check called a helper by an old name, so the engine stopped on the math (wmcs-algebra p61, p62).
+    # A number inside a printed line of words above is that line, not the top of a column sum.
+    got = said(t(80, 716, 12, "page 5 of the book"), t(112, 700, 12, "q + 84"), t(100, 684, 12, "= 84 + q"))
+    assert ("ok", "q plus eighty four equals eighty four plus q") in got
