@@ -131,6 +131,29 @@ test("a spot the teacher leaves as it is does not come back until the others wer
   await expect(page.getByTestId("add-next")).toHaveText("Next spot I can’t read");
 });
 
+test("Show me moves on from a spot the teacher left as it is", async ({ page }) => {
+  await open(page);
+  const seen: string[] = [];
+  for (let k = 0; k < 5; k++) {
+    await line(page, 1).getByTestId("unread-show").click();
+    await looked(page);
+    seen.push(await page.getByTestId("add-box").evaluate((e) => e.getAttribute("style")!));
+    await page.getByTestId("add-close").click();
+  }
+  expect(new Set(seen.slice(0, 4)).size).toBe(4); // each of the four once,
+  expect(seen[4]).toBe(seen[0]); // and then the one left longest ago
+});
+
+test("after Next led to another page, closing puts the keyboard on that page's button", async ({ page }) => {
+  await open(page);
+  await line(page, 2).getByTestId("unread-show").click();
+  await type(page, "one half plus one fourth");
+  await page.getByTestId("add-next").click(); // page 2 has no other: on to page 4
+  await looked(page);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#pl-show-4")).toBeFocused();
+});
+
 test("a tap on an outlined spot takes all of it, and Undo brings the line back", async ({ page }) => {
   await open(page);
   await page.getByTestId("add-open").click();

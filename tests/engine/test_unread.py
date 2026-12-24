@@ -7,9 +7,10 @@ import tracemalloc
 import zlib
 from pathlib import Path
 
+import numpy as np
 import pytest
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
+from pypdf.generic import ArrayObject, BooleanObject, DecodedStreamObject, DictionaryObject, EncodedStreamObject, FloatObject, NameObject, NumberObject, TextStringObject
 
 import engine
 from engine.added import look
@@ -17,7 +18,7 @@ from engine.glyphs import read_page
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 sys.path.insert(0, str(WEB / "public" / "py"))
-from unread import unread_spots  # noqa: E402
+from unread import PIC_WORK, _unpacked, unread_spots  # noqa: E402
 
 DRAWN = (WEB / "tests" / "fixtures" / "drawn.pdf").read_bytes()
 
@@ -146,6 +147,93 @@ def test_a_small_picture_that_unpacks_to_far_more_than_it_says_is_never_unpacked
         x._data = zlib.compress(bytes(20_000_000))
     assert unread_spots(read, page) == []
     assert all(x.decoded_self is None for x in pictures), "pypdf keeps what it unpacks"
+
+
+GLYPHS = ["11100100101", "00101100101", "01100100111", "00100100001", "11101110001"]      # 3 1 4, in blocks
+
+
+def with_pictures(many: int, by: int, packed: int | None, more: dict | None = None) -> bytes:
+    """A page with `many` pictures of the same marks, `by` pixels a block. packed: the PNG row kind, None for plain rows."""
+    small = np.array([[int(c) for c in row] for row in ["0" * 11] * 2 + GLYPHS + ["0" * 11] * 2])
+    small = np.pad(small, ((0, 0), (3, 3)))
+    px = (255 * (1 - np.kron(small, np.ones((by, by), int)))).astype(np.uint8)
+    h, w = px.shape
+    if packed is None:
+        rows = px.tobytes()
+    else:                                                # white paper and flat strokes: from the left is right for 1 and 4
+        left = np.diff(px.astype(int), axis=1, prepend=0) if packed == 1 else np.zeros_like(px, dtype=int)
+        rows = np.hstack([np.full((h, 1), packed), left]).astype(np.uint8).tobytes()
+    out = PdfWriter()
+    page = out.add_blank_page(612, 792)
+    name = NameObject
+    font = DictionaryObject({name("/Type"): name("/Font"), name("/Subtype"): name("/Type1"), name("/BaseFont"): name("/Helvetica")})
+    objects, body = DictionaryObject(), "BT /F1 14 Tf 72 720 Td (Solve each one) Tj ET\n"
+    for k in range(many):
+        x = EncodedStreamObject()
+        x._data = zlib.compress(rows)
+        x.update({name("/Type"): name("/XObject"), name("/Subtype"): name("/Image"), name("/Width"): NumberObject(w), name("/Height"): NumberObject(h),
+                  name("/BitsPerComponent"): NumberObject(8), name("/ColorSpace"): name("/DeviceGray"), name("/Filter"): name("/FlateDecode")})
+        if packed is not None:
+            x[name("/DecodeParms")] = DictionaryObject({name("/Predictor"): NumberObject(15), name("/Columns"): NumberObject(w)})
+        for key, value in (more or {}).items():
+            x[name(key)] = value
+        objects[name(f"/I{k}")] = out._add_object(x)
+        body += f"q 90 0 0 30 {72 + k % 4 * 120} {640 - k // 4 * 45} cm /I{k} Do Q\n"
+    draw = DecodedStreamObject()
+    draw.set_data(body.encode())
+    page[name("/Contents")] = out._add_object(draw)
+    page[name("/Resources")] = DictionaryObject({name("/Font"): DictionaryObject({name("/F1"): font}), name("/XObject"): objects})
+    held = io.BytesIO()
+    out.write(held)
+    return held.getvalue()
+
+
+@pytest.mark.parametrize("packed", [None, 1])
+def test_a_picture_is_found_however_its_rows_are_packed(packed):
+    assert [s["kind"] for s in spots(with_pictures(2, 6, packed), 1)] == ["picture"] * 2
+
+
+def test_a_picture_that_says_it_is_not_a_mask_is_read_as_a_picture():
+    assert len(spots(with_pictures(1, 6, None, {"/ImageMask": BooleanObject(False)}), 1)) == 1
+
+
+def test_a_page_of_slowly_packed_pictures_stops_at_its_share_of_work():
+    """pypdf puts these back byte by byte: 24 big ones took seconds, and the page would have been given up."""
+    reader = PdfReader(io.BytesIO(with_pictures(24, 24, 1)))
+    page = reader.pages[0]
+    read = read_page(reader, page, 1)
+    one = next(iter(page["/Resources"]["/XObject"].values())).get_object()
+    share = PIC_WORK // ((one["/Width"] + one["/Height"]) * (160 + one["/Height"]))
+    assert len(unread_spots(read, page)) == share and 0 < share < 24
+    assert len(spots(with_pictures(24, 6, 1), 1)) == 24, "a page of small ones is read whole"
+    assert len(spots(with_pictures(24, 24, None), 1)) == 24, "the same pictures packed the quick way are all found"
+
+
+@pytest.mark.parametrize("kinds", [[0], [2], [0, 2], [1], [3], [4], [0, 1, 2, 3, 4]])
+def test_a_picture_is_unpacked_the_same_as_pypdf_does_it(kinds):
+    some = np.random.default_rng(7)
+    for _ in range(12):
+        (h, w), colors = some.integers(1, 30, 2), int(some.choice([1, 3, 4]))
+        rows = np.hstack([some.choice(kinds, (h, 1)), some.integers(0, 256, (h, w * colors))]).astype(np.uint8)
+        x = EncodedStreamObject()
+        x._data = zlib.compress(rows.tobytes())
+        x[NameObject("/Filter")] = NameObject("/FlateDecode")
+        x[NameObject("/DecodeParms")] = DictionaryObject({NameObject("/Predictor"): NumberObject(15), NameObject("/Colors"): NumberObject(colors),
+                                                          NameObject("/Columns"): NumberObject(int(w))})
+        assert _unpacked(x, ["/FlateDecode"], [PIC_WORK]).tobytes() == x.get_data()
+
+
+@pytest.mark.parametrize("box", ["/MediaBox", "/CropBox"])
+@pytest.mark.parametrize("corners", [(0, 792, 612, 0), (612, 792, 0, 0)])
+def test_a_page_box_may_name_any_two_corners(box, corners):
+    reader = PdfReader(io.BytesIO(DRAWN))
+    page = reader.pages[0]
+    read = read_page(reader, page, 1)
+    whole = unread_spots(read, page)
+    page[NameObject(box)] = ArrayObject([FloatObject(v) for v in corners])
+    if box == "/MediaBox":
+        read = dataclasses.replace(read, mediabox=corners)
+    assert whole and unread_spots(read, page) == whole
 
 
 def test_thousands_of_signs_take_little_time_and_memory():

@@ -53,7 +53,7 @@ export interface PageViewProps {
   spot: Spot | null;
   onAdd: (page: number) => void;
   /** points at the spots I can't read, starting with this one */
-  onShow: (page: number, first: Spot) => void;
+  onShow: (page: number) => void;
   onSpot: (page: number, spot: Spot) => void;
   onSpotDone: () => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -307,7 +307,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       <div className="pl-unread" data-testid="unread">
         <p id={`pl-unread-${info.n}`}>{unreadLine(p.unread)}</p>
         {!p.adding && (
-          <button type="button" id={`pl-show-${info.n}`} className="pl-btn-quiet" onClick={() => p.onShow(info.n, known[0])} aria-describedby={`pl-unread-${info.n}`} data-testid="unread-show">
+          <button type="button" id={`pl-show-${info.n}`} className="pl-btn-quiet" onClick={() => p.onShow(info.n)} aria-describedby={`pl-unread-${info.n}`} data-testid="unread-show">
             Show me
           </button>
         )}

@@ -1025,21 +1025,27 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const closeAdd = useStable(() => {
     if (!adding) return;
     holdPage(adding.page);
-    back.current = adding.from;
+    // "Next" may have led to another page: the keyboard goes to that page's button, not back to the first one
+    back.current = adding.from.startsWith("pl-show-") ? `pl-show-${adding.page}` : adding.from;
     const left = adding.asked;
     if (left) setPassed((was) => [...was.filter((k) => k !== left), left]);
     setAdding(null);
   });
   const onAddHere = useStable((page: number) => openAdd(page, `pl-add-page-${page}`, null));
-  const onShow = useStable((page: number, first: AddSpot) => openAdd(page, `pl-show-${page}`, null, first));
+  // the spots I can't read on one page, each with its turn among those the teacher left as they are (-1: not looked at yet)
+  const turnsOn = useCallback((page: number) => {
+    const all = shownPages[page - 1]?.facts.unread;
+    return doc && all?.length ? inOrder(doc.infos[page - 1], all).map((spot) => ({ page, spot, passed: passed.indexOf(unreadKey(page, spot)) })) : [];
+  }, [doc, passed, shownPages]);
+  const onShow = useStable((page: number) => openAdd(page, `pl-show-${page}`, null, turnsOn(page).sort((a, b) => a.passed - b.passed)[0]?.spot ?? null));
   // the next spot I can't read: on the page the teacher is on, then on the pages after it, then from the start. One that
   // was left as it is comes back only after all the others.
   const nextUnread = useMemo(() => {
-    if (!doc || !adding || adding.spot) return null;
-    const all = shownPages.flatMap((p, i) => (p?.facts.unread.length ? inOrder(doc.infos[i], p.facts.unread).map((spot) => ({ page: i + 1, spot, passed: passed.indexOf(unreadKey(i + 1, spot)) })) : []));
+    if (!adding || adding.spot) return null;
+    const all = shownPages.flatMap((_, i) => turnsOn(i + 1));
     const fresh = all.filter((s) => s.passed < 0);
     return fresh.find((s) => s.page >= adding.page) ?? fresh[0] ?? all.sort((a, b) => a.passed - b.passed)[0] ?? null;
-  }, [doc, adding, passed, shownPages]);
+  }, [adding, turnsOn, shownPages]);
   const onSpot = useStable((page: number, spot: AddSpot | null) => setAdding((a) => {
     if (!a) return a;
     const isUnread = spot && doc && inOrder(doc.infos[page - 1], shownPages[page - 1]?.facts.unread ?? []).some((s) => unreadKey(page, s) === unreadKey(page, spot));

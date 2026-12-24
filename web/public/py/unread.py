@@ -42,6 +42,7 @@ PIC_H = (7.0, 64.0)
 PIC_W = (8.0, 330.0)
 PIC_PIXELS = 300_000       # a small picture with more pixels than this is a photo, and slow to open
 PIC_MANY = 40              # more small pictures than this: tiles or icons
+PIC_WORK = 3_000_000       # work on one page for pictures packed the slow way (_unpacked): about 0.2 s in a browser
 BLOCK = 256                # this many boxes are compared with their neighbours at a time
 COLOR = 40                 # red, green and blue this far apart: a colored pixel
 
@@ -307,12 +308,12 @@ def _pictures(page, pdf_page, typed) -> list[tuple]:
              and PIC_W[0] <= im.bbox[2] - im.bbox[0] <= PIC_W[1] and not _printed_on(im.bbox, typed)]
     if pdf_page is None or not small or len(small) > PIC_MANY:
         return []
-    out, streams, seen = [], {}, {}
+    out, streams, seen, work = [], {}, {}, [PIC_WORK]
     for im in small:
         try:
             name, xo = _picture(page, pdf_page, im, streams)
             if (im.op.stream, name) not in seen:
-                grey = _pixels(xo)
+                grey = _pixels(xo, work)
                 seen[im.op.stream, name] = grey is not None and _is_writing(grey)
             if seen[im.op.stream, name]:
                 out.append(im.bbox)
@@ -343,13 +344,13 @@ def _picture(page, pdf_page, im, streams):
     return name, objects[name].get_object()
 
 
-def _pixels(xo):
+def _pixels(xo, work):
     """The picture as an array of 0 (black) to 255 (white), or None when it is not a plain one: a photo (JPEG), or a
-    picture in color. A see-through picture is laid on white paper."""
-    grey = _grid(xo)
+    picture in color. A see-through picture is laid on white paper. `work` is what is left of PIC_WORK on this page."""
+    grey = _grid(xo, work)
     if grey is None or "/SMask" not in xo:
         return grey
-    mask = _grid(xo["/SMask"].get_object())
+    mask = _grid(xo["/SMask"].get_object(), work)
     if mask is None:
         return None
     if mask.shape != grey.shape:                          # the black sheet under a mask is often one pixel
@@ -359,16 +360,18 @@ def _pixels(xo):
     return 255 - (255 - grey) * (mask / 255)
 
 
-def _grid(xo):
+def _grid(xo, work):
     w, h = int(xo["/Width"]), int(xo["/Height"])
     filters = xo.get("/Filter", [])
     filters = [filters] if isinstance(filters, str) else list(filters)
     if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters) or not _opens_small(xo, filters, 4 * (w + 1) * h):
         return None
-    bits = 1 if xo.get("/ImageMask") else int(xo["/BitsPerComponent"])
+    bits = 1 if getattr(xo.get("/ImageMask"), "value", False) else int(xo["/BitsPerComponent"])   # pypdf's false is truthy
     if bits not in (1, 2, 4, 8):
         return None
-    data = np.frombuffer(xo.get_data(), dtype=np.uint8)
+    data = _unpacked(xo, filters, work)
+    if data is None:
+        return None
     space = xo.get("/ColorSpace", "/DeviceGray")
     space = space.get_object() if hasattr(space, "get_object") else space
     table = None
@@ -392,13 +395,19 @@ def _grid(xo):
     data = data[:, : w * many]
     if table is not None:
         table = table[: len(table) // deep * deep].reshape(-1, deep)
-        px = table[np.minimum(data, len(table) - 1)].astype(float)
+        px = table[np.minimum(data, len(table) - 1)]
     else:
-        px = data.reshape(h, w, deep) * (255.0 / ((1 << bits) - 1))
+        px = data.reshape(h, w, deep)
+        if bits < 8:
+            px = px * (255.0 / ((1 << bits) - 1))
     if [float(v) for v in xo.get("/Decode", [0, 1])][:2] == [1.0, 0.0]:
         px = 255 - px
-    grey = px.mean(axis=2)
-    if (px.max(axis=2) - px.min(axis=2) > COLOR).sum() > 0.2 * (grey < 200).sum():
+    if deep == 1:
+        return px[:, :, 0].astype(float)
+    r, g, b = px[:, :, 0], px[:, :, 1], px[:, :, 2]      # one color at a time: over the short side numpy is slow
+    grey = (r.astype(float) + g + b) / 3
+    far = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
+    if (far > COLOR).sum() > 0.2 * (grey < 200).sum():
         return None
     return grey
 
@@ -415,6 +424,54 @@ def _opens_small(xo, filters, size) -> bool:
     packed = zlib.decompressobj()
     packed.decompress(xo._data, size + 1024)            # what pypdf holds before it unpacks anything
     return not packed.unconsumed_tail
+
+
+def _unpacked(xo, filters, work):
+    """The picture's bytes, or None when putting them back would go over the page's share of work. pypdf puts a row kept as
+    the difference from the bytes beside it back one byte at a time, which takes seconds on a page of screenshots. Here all
+    the bytes that wait for nothing but bytes already done go at once: one slanted line of the picture after another."""
+    how = xo.get("/DecodeParms")
+    how = how.get_object() if hasattr(how, "get_object") else how
+    how = how[0].get_object() if isinstance(how, list) and how else how
+    kind = int(how.get("/Predictor", 1)) if filters and isinstance(how, dict) else 1
+    if kind == 1:
+        return np.frombuffer(xo.get_data(), dtype=np.uint8)
+    bits = int(how.get("/Colors", 1)) * int(how.get("/BitsPerComponent", 8))
+    size, deep = (int(how.get("/Columns", 1)) * bits + 7) // 8, max(1, bits // 8)
+    data = np.frombuffer(zlib.decompressobj().decompress(xo._data), dtype=np.uint8)
+    if kind < 10 or size % deep:                         # the older way, hardly ever used
+        return None
+    h, w = len(data) // (size + 1), size // deep
+    data = data[: h * (size + 1)].reshape(h, size + 1)
+    how = data[:, 0]
+    if not how.any():
+        return data[:, 1:].reshape(-1)
+    if (how <= 2).all() and not (how == 1).any():        # only from the row above
+        start = np.maximum.accumulate(np.where(how == 0, np.arange(h), 0))
+        sums = np.vstack([np.zeros((1, size), np.int64), np.cumsum(data[:, 1:], axis=0, dtype=np.int64)])
+        return ((sums[1:] - sums[start]) & 255).astype(np.uint8).reshape(-1)
+    cost = (w + h) * (160 + h * deep)                    # measured in a browser: each line takes a while, long ones longer
+    if cost > work[0]:
+        return None
+    work[0] -= cost
+    kinds = [(k, (how == k)[:, None]) for k in (1, 2, 3, 4) if (how == k).any()]
+    done = np.zeros((w + h + 1, h + 1, deep), np.int16)  # done[x + y + 2, y + 1] is the byte at x, y; around it, zeros
+    ys, xs = np.mgrid[:h, :w]
+    slant = np.zeros((w + h - 1, h, deep), np.int16)
+    slant[ys + xs, ys] = data[:, 1:].reshape(h, w, deep)
+    for d in range(w + h - 1):
+        lo, hi = max(0, d - w + 1), min(h, d + 1)
+        a, b, c = done[d + 1, lo + 1:hi + 1], done[d + 1, lo:hi], done[d, lo:hi]     # left, above, above and left
+        guess = 0
+        for k, rows in kinds:
+            if k == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                g = np.where((pa <= pb) & (pa <= pc), a, np.where(pb <= pc, b, c))
+            else:
+                g = a if k == 1 else b if k == 2 else (a + b) >> 1
+            guess = g if rows.all() else np.where(rows[lo:hi], g, guess)
+        done[d + 2, lo + 1:hi + 1] = (slant[d, lo:hi] + guess) & 255
+    return done[ys + xs + 2, ys + 1].astype(np.uint8).reshape(-1)
 
 
 def _raw(text) -> bytes:
@@ -493,10 +550,15 @@ def _on_its_side(pdf_page) -> bool:
         return False
 
 
+def _upright(b) -> tuple:
+    """A page's box may name any two opposite corners."""
+    return min(b[0], b[2]), min(b[1], b[3]), max(b[0], b[2]), max(b[1], b[3])
+
+
 def _shown(page, pdf_page) -> tuple:
     """The part of the page a reader sees: the crop box."""
     m = page.mediabox
     if pdf_page is None:
-        return tuple(m)
-    c = [float(v) for v in pdf_page.cropbox]
+        return _upright(m)
+    m, c = _upright(m), _upright([float(v) for v in pdf_page.cropbox])
     return max(m[0], c[0]), max(m[1], c[1]), min(m[2], c[2]), min(m[3], c[3])
