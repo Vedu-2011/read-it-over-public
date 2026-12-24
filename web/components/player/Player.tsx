@@ -1326,6 +1326,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 {sub}
               </p>
             )}
+            {added.length > 0 && (
+              <p className="pl-sub" data-testid="sub-added">
+                You added {added.length}.
+              </p>
+            )}
             {working && engine === "loading" && (
               <div className="pl-boot" aria-hidden="true" data-testid="boot">
                 {[1, 2, 3].map((k) => (

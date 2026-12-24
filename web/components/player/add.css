@@ -9,6 +9,11 @@
 .pl-add-page {
   margin-top: 12px;
 }
+@media (max-width: 699px) {
+  .pl-add-page {
+    margin-left: 16px; /* the page goes to the edge of a phone; a button does not */
+  }
+}
 @media (min-width: 1024px) {
   .pl-add-side {
     display: inline-flex;
@@ -79,6 +84,10 @@
   left: calc(100% - 14px);
   top: calc(100% - 14px);
   cursor: nwse-resize;
+}
+
+.pl-add form > .pl-btn-quiet {
+  align-self: flex-start;
 }
 
 /* ---------- the panel ---------- */

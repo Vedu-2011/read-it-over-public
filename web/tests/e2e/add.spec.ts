@@ -219,7 +219,7 @@ test("a spot this PDF can't take says so, and the words go in the web copy only"
   await page.getByTestId("add-open").click();
   await drag(page, [78, 208, 130, 276]); // half of the picture
   await looked(page);
-  await expect(page.getByTestId("add-why")).toHaveText("This PDF can't take words here: this is part of a bigger picture. Your words can still go in the web copy.");
+  await expect(page.getByTestId("add-why")).toHaveText("This PDF can't take words here: this is part of a bigger picture. Your words can still go in the web copy, a page any browser can open.");
   await expect(page.getByTestId("add-save")).toHaveText("Add to the web copy");
   await page.getByTestId("add-words").fill("x squared");
   await page.getByTestId("add-save").click();
@@ -303,6 +303,40 @@ test("the PDF could not be written: the panel and the finish say that, not that 
   expect((await said()).at(-1)).toBe("It is in the web copy only. I couldn't write the PDF this time.");
   await page.getByTestId("add-close").click();
   await expect(page.getByTestId("added-item")).toContainText("I couldn't write the PDF this time.");
+});
+
+test("a box on a part of a picture: one press takes the whole picture, and the words go in the PDF", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  await drag(page, [78, 208, 130, 276]);
+  await looked(page);
+  await page.getByTestId("add-whole").click();
+  await looked(page);
+  await expect(page.getByTestId("add-why")).toHaveCount(0);
+  await expect(page.getByTestId("add-whole")).toHaveCount(0);
+  await expect(page.locator("#pl-add-title")).toBeFocused();
+  await page.getByTestId("add-words").fill("x squared plus five");
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("add-last")).toContainText("It is in the PDF: x squared plus five", { timeout: 60_000 });
+  await page.getByTestId("add-close").click();
+  await expect(page.getByTestId("sub-added")).toHaveText("You added 1.");
+  await expect(page.getByTestId("headline")).toHaveText("I found 2 pieces of math."); // my own count stays mine
+  expect((await readBack(await download(page, "download-pdf"), 1)).formulas).toContain("x squared plus five");
+});
+
+test("a new box while changing a piece says that the words move", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  await add(page, FIVE_N, "five n");
+  await page.getByTestId("add-close").click();
+  await page.getByTestId("added-change").click();
+  await looked(page);
+  await expect(page.getByTestId("add-moves")).toHaveCount(0);
+  await expect(page.getByTestId("add-save")).toHaveText("Save");
+  await drag(page, THREE_K);
+  await looked(page);
+  await expect(page.getByTestId("add-moves")).toBeVisible();
+  await expect(page.getByTestId("add-save")).toHaveText("Move the words here");
 });
 
 test("change, remove and undo", async ({ page }) => {

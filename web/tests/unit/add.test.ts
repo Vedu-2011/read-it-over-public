@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { asReading, cutText, fromPdf, isAdded, keySpot, MIN_SPOT, nextId, overDrawing, shiftSpot, spotAt, textLines, tidySpot, toPdf, whyNot, type Added, type Spot } from "@/components/player/add";
+import { asReading, cutText, fromPdf, isAdded, keySpot, MIN_SPOT, moved, nextId, overDrawing, shiftSpot, spotAt, textLines, tidySpot, toPdf, whyNot, type Added, type Spot } from "@/components/player/add";
 import type { PageInfo } from "@/components/player/pages";
 import { standing } from "@/components/player/report";
+import type { Look } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { sampleReading } from "./fixtures";
 
@@ -102,5 +103,20 @@ describe("small things", () => {
       expect(whyNot(why)).toMatch(/^[A-Z].*\.$/);
       expect(whyNot(why)).not.toContain("_");
     }
+  });
+});
+
+describe("changing a piece", () => {
+  const under = (glyphs: number[], why = "") => ({ why, holds: { glyphs, lines: [], groups: [] } }) as unknown as Look;
+  const piece = added({ holds: { glyphs: [7, 8], lines: [], groups: [] } });
+  it("says the words move only when the new box shares no mark with the old one", () => {
+    expect(moved(piece, under([7, 8]))).toBe(false);
+    expect(moved(piece, under([8, 9]))).toBe(false);
+    expect(moved(piece, under([20, 21]))).toBe(true);
+  });
+  it("says nothing for a new piece, an empty spot, or before the look is done", () => {
+    expect(moved(null, under([20]))).toBe(false);
+    expect(moved(piece, under([], "nothing_here"))).toBe(false);
+    expect(moved(piece, null)).toBe(false);
   });
 });

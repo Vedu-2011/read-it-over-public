@@ -461,3 +461,47 @@ def test_a_drawing_is_read_where_it_stands_on_the_page(tmp_path, content, expect
     out, report, _ = put(tmp_path, make_pdf(content, FONTS), [piece([190, 390, 310, 490], "a triangle")])
     assert report["added_written"] == ["p1-a1"]
     assert order(out, "a triangle") == expected
+
+
+def test_a_box_that_touches_the_next_word_leaves_its_letters_alone(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    a_bit_wide = [SECOND[0], SECOND[1], 72 + 40 * 6 + 1, SECOND[3]]                  # "9 + k t" of "9 + k today"
+    got = seen(pdf, a_bit_wide)
+    assert got["text"] == "9+k" and got["parts"] == []
+    out, _, _ = put(tmp_path, pdf, [piece(a_bit_wide, "nine plus k")])
+    said = spoken(out)
+    assert said.index("nine plus k") < said.index("today")
+
+
+@pytest.mark.parametrize("first, last, text", [
+    (39, 44, "today"),                  # a whole word was asked for
+    (39, 42, "tod"),                    # more than half of it
+    (39, 40, "t"),                      # there is nothing else in the box
+])
+def test_letters_of_a_word_stay_when_they_are_what_was_boxed(first, last, text):
+    assert seen(make_pdf(LINE, FONTS), [72 + first * 6 - 1, 695, 72 + last * 6 + 1, 712])["text"] == text
+
+
+def test_two_letters_side_by_side_are_math_not_a_word():
+    pdf = make_pdf(b"BT /F1 12 Tf 72 700 Td (Find 2xy now) Tj ET", FONTS)
+    assert seen(pdf, [72 + 30 - 1, 695, 72 + 42 + 1, 712])["text"] == "2x"
+
+
+def test_a_part_of_a_picture_or_drawing_offers_the_whole_of_it(tmp_path):
+    picture, drawing = with_picture(make_pdf(LINE, FONTS), PICTURE), make_pdf(LINE + TRIANGLE, FONTS)
+    for pdf, part in ((picture, [198, 398, 250, 442]), (drawing, [190, 390, 250, 440])):
+        whole = seen(pdf, part)["whole"]
+        assert whole and seen(pdf, whole)["why"] is None and seen(pdf, whole)["whole"] is None
+        _, report, path = put(tmp_path, pdf, [piece(whole, "x squared")])
+        assert report["added_written"] == ["p1-a1"] and [f["alt"] for f in formulas(path)] == ["x squared"]
+
+
+def test_the_whole_is_not_offered_when_it_cannot_have_words():
+    pdf, part = with_picture(make_pdf(LINE, FONTS), PICTURE), [198, 398, 250, 442]
+    assert seen(pdf, part, added=[piece([198, 398, 302, 442], "x squared", "p1-a9")])["whole"] is None    # it has words
+    own = with_picture(tagged_pdf(b"/P <</MCID 0>> BDC\n" + LINE + b"EMC\n", [("P", [0]), ("Figure", [1], {"Alt": "a photo"})]),
+                       b"/Figure <</MCID 1>> BDC\n" + PICTURE + b"EMC\n")
+    got = seen(own, part)
+    assert got["why"] and got["whole"] is None                                      # the file has its own words for it
+    beside = with_picture(make_pdf(LINE, FONTS), PICTURE + b"q 100 0 0 40 320 400 cm /Im1 Do Q\n")
+    assert seen(beside, [250, 398, 350, 442])["whole"] is None                      # parts of two pictures: which one?

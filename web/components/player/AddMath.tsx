@@ -5,13 +5,15 @@ import type { PhraseKind } from "@/lib/engine-client";
 import { cropReadings, type Crop } from "@/lib/pdf";
 import type { Look } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
-import { asReading, fromPdf, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
+import { asReading, fromPdf, moved, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
 import type { PageInfo, PdfDoc } from "./pages";
 import type { Rect } from "./script";
 
 /** After the box stops moving for this long I look under it. */
 const SETTLE_MS = 220;
 const AROUND_PT = 14;
+/** Letters in one piece. A long proof fits; a pasted page does not. */
+const MAX_WORDS = 1000;
 
 const SHORTCUTS: { kind: PhraseKind; name: string; fields: string[] }[] = [
   { kind: "fraction", name: "Fraction", fields: ["Top", "Bottom"] },
@@ -138,6 +140,7 @@ export function AddMath(p: AddMathProps) {
   const isGuess = !own && !!guess && words === guess;
   const said = clean(words);
   const covered = !!look && look.why === "already_read";
+  const moves = moved(editing, look);
   const webOnly = ready && (!look || !!look.why);
   const canSave = ready && !covered && !!said;
 
@@ -258,7 +261,17 @@ export function AddMath(p: AddMathProps) {
           )}
           {ready && !covered && webOnly && (
             <p className="pl-add-note" data-testid="add-why">
-              {look ? whyNot(look.why) : "I couldn't look at this spot."} Your words can still go in the web copy.
+              {look ? whyNot(look.why) : "I couldn't look at this spot."} Your words can still go in the web copy, a page any browser can open.
+            </p>
+          )}
+          {look?.whole && (
+            <button type="button" className="pl-btn-quiet" onClick={() => choose(fromPdf(info, look.whole!))} data-testid="add-whole">
+              Take the whole {look.why === "part_of_a_picture" ? "picture" : "drawing"}
+            </button>
+          )}
+          {moves && (
+            <p className="pl-add-note" data-testid="add-moves">
+              The words move to this spot. The first spot won’t have any.
             </p>
           )}
 
@@ -281,6 +294,7 @@ export function AddMath(p: AddMathProps) {
                 ref={area}
                 id="pl-add-words"
                 rows={1}
+                maxLength={MAX_WORDS}
                 value={words}
                 onChange={(e) => {
                   setWords(e.target.value);
@@ -306,7 +320,7 @@ export function AddMath(p: AddMathProps) {
               {short && <Shortcut key={short.kind} short={short} phrase={p.phrase} onWords={insert} />}
               <div className="pl-add-actions">
                 <button type="submit" className="pl-btn" aria-disabled={!canSave || undefined} data-testid="add-save">
-                  {webOnly ? "Add to the web copy" : editing ? "Save" : "Add to the PDF"}
+                  {webOnly ? "Add to the web copy" : moves ? "Move the words here" : editing ? "Save" : "Add to the PDF"}
                 </button>
                 <button type="button" className="pl-btn-quiet" onClick={() => said && p.onHear(said)} disabled={!said} data-testid="add-hear">
                   Hear it
@@ -323,6 +337,7 @@ export function AddMath(p: AddMathProps) {
 function sayLook(look: Look | null): string {
   if (!look) return "I couldn't look at this spot.";
   if (look.why === "already_read") return `This already has words: ${look.taken.map((t) => t.words).join(", ")}.`;
+  if (look.whole) return `${whyNot(look.why)} You can take the whole ${look.why === "part_of_a_picture" ? "picture" : "drawing"}.`;
   if (look.why) return whyNot(look.why);
   if (look.guess) return `My guess: ${look.guess}. Is this right?`;
   if (look.parts.length) return "There are plain words in this box. What you type replaces all of it. You can pick only the math.";

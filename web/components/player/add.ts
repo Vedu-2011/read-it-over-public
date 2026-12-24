@@ -1,5 +1,5 @@
 // The math a teacher adds by hand: box geometry, the list of text lines, and plain words for why a PDF can't take a piece.
-import type { AddedMath, Reading } from "@/lib/types";
+import type { AddedMath, Look, Reading } from "@/lib/types";
 import type { PageText, TextItem } from "@/lib/webcopy";
 import type { PageInfo } from "./pages";
 import { itemRect, type Rect } from "./script";
@@ -149,6 +149,10 @@ export function nextId(added: Added[], page: number): string {
   const used = added.map((a) => Number(a.id.split("-a")[1]));
   return `p${page}-a${Math.max(0, ...used) + 1}`;
 }
+
+/** A piece being changed whose box now sits on other marks: its words move there. */
+export const moved = (piece: Added | null, look: Look | null): boolean =>
+  !!piece?.holds && !!look && !look.why && !(["glyphs", "lines", "groups"] as const).some((k) => look.holds[k].some((i) => piece.holds![k].includes(i)));
 
 /** The whole PDF could not be written, so it is not about this spot. */
 export const NOT_WRITTEN = "not_written";
