@@ -325,6 +325,7 @@ function pageReads() {
       tagged: !!rep && (rep.pages_written_into_tags || []).some((t) => t.page === page), // one row per page with its own tags
       broken: false,
       drawings: (rep?.pages_with_unread_drawings || []).find((d) => d.page === page)?.drawings || [],
+      unread: [], // only the website looks for math that is drawn, not typed (web/public/py/unread.py)
     },
     failed: false,
   }));
