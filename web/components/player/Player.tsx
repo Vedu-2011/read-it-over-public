@@ -69,6 +69,8 @@ const SCROLL_MARGIN_PX = 120;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
 const ONE_AT_A_TIME = "I open one PDF at a time, so I opened the first. Drop the next one after.";
 const LEAVE = "Your answers are not in a saved file yet. If you go on, they are gone.";
+const LEAVE_SOME = "Some of your answers did not go into the PDF. Save the web copy to keep them. If you go on, they are gone.";
+const MISS = "I can miss some. Please look before you hand this out.";
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
@@ -271,7 +273,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [opening, setOpening] = useState<Opening>(null);
   const [several, setSeveral] = useState(false); // files came in together, and I took the first PDF
   const [saved, setSaved] = useState<{ key: string; what: "pdf" | "web" } | null>(null);
-  const unsaved = useRef(false); // there are answers that are in no saved file
+  const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
+  const unsaved = useRef(""); // what to ask before leaving, while there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
     doc: number;
     crops: Record<string, Crop>;
@@ -468,7 +471,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [cursor, pressed, mode, byMode]);
 
   // The page follows the voice until the person scrolls or goes somewhere else. From then on it is theirs: it follows
-  // again only when they press Play or flip the switch, so nobody is ever pulled back.
+  // again only when they press Play, so nobody is ever pulled back.
   useEffect(() => {
     const leave = () => {
       following.current = false;
@@ -556,7 +559,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const startFile = useCallback(
     async (file: File, more = false) => {
-      if (unsaved.current && !window.confirm(LEAVE)) return;
+      if (unsaved.current && !window.confirm(unsaved.current)) return;
       clean();
       setSeveral(more);
       setOpening("file");
@@ -590,7 +593,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const startSample = useCallback(async () => {
     takeEarlySample(); // this press is the one that counts
-    if (unsaved.current && !window.confirm(LEAVE)) return;
+    if (unsaved.current && !window.confirm(unsaved.current)) return;
     clean();
     const mine = ticket.current;
     setOpening("sample");
@@ -738,6 +741,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const reading = !!doc && ready < count;
   const working = !!doc && ready === 0;
   const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}|${JSON.stringify(added.map(forEngine))}`;
+  const workKey = `${docKey}|${JSON.stringify(picks)}|${JSON.stringify(added.map(forEngine))}`; // what a person put in, however fractions are said
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
@@ -754,6 +758,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         : reading
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
+  const missed = `${MISS}${canAdd ? " If you see math, press Add math it missed." : ""}`;
   // a long file says this with its buttons and its map; one page has neither
   const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
@@ -765,10 +770,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         ? `${left} ${left === 1 ? "needs" : "need"} you before the ${stands.read > 0 && stands.inPdf === 0 ? "file" : "PDF"} is done.`
         : all.length
           ? "Press play, then flip the switch while it reads."
-          : `I can miss some. Please look before you hand this out.${canAdd ? " If you see math, press Add math it missed." : ""}`;
+          : missed;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
@@ -828,11 +833,14 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       `${baseName(doc.name)} - read it over.pdf`,
     );
     setSaved({ key: fixed.key, what: "pdf" });
+    // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
+    const wrote = new Set([...(fixed.report.formulas_written ?? []), ...(fixed.report.added_written ?? [])]);
+    if (fixed.key === fixKey && [...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
     const n = (fixed.report.formulas_written?.length ?? 0) + (fixed.report.added_written?.length ?? 0);
     setLive(
       `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
     );
-  }, [doc, fixed]);
+  }, [doc, fixed, fixKey, workKey, picks, added]);
 
   const onWeb = useCallback(() => {
     if (!doc) return;
@@ -844,8 +852,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
     setSaved({ key: fixKey, what: "web" });
+    setKept(workKey);
     setLive("Web copy saved. Check your downloads.");
-  }, [doc, pages, texts, shown, answers, fixKey]);
+  }, [doc, pages, texts, shown, answers, fixKey, workKey]);
 
   const onStyle = useCallback(
     (s: FractionStyle) => {
@@ -1115,16 +1124,20 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     : null;
 
   // answers live in this page only: leaving, by any way out, asks once until they are in a saved file
-  const answered = Object.keys(picks).length + added.length > 0 && saved?.key !== fixKey;
+  const answered = Object.keys(picks).length + added.length > 0 && kept !== workKey;
+  const ask = !answered ? "" : saved?.key === fixKey ? LEAVE_SOME : LEAVE;
   useEffect(() => {
-    unsaved.current = answered;
-    if (!answered) return;
-    const leave = (ev: BeforeUnloadEvent) => ev.preventDefault();
+    unsaved.current = ask;
+    if (!ask) return;
+    const leave = (ev: BeforeUnloadEvent) => {
+      ev.preventDefault();
+      ev.returnValue = true; // Chrome before 119 asks only with this
+    };
     // a link to another page of this site does not unload the window, so it asks here
     const link = (ev: MouseEvent) => {
       const a = (ev.target as Element).closest?.<HTMLAnchorElement>("a[href]");
       if (!a || a.target === "_blank" || a.hasAttribute("download") || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.origin !== location.origin || a.pathname === location.pathname) return;
-      if (window.confirm(LEAVE)) return;
+      if (window.confirm(ask)) return;
       ev.preventDefault();
       ev.stopPropagation();
     };
@@ -1132,7 +1145,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const back = (ev: Event) => {
       const to = ev as Event & { navigationType: string; destination: { url: string; sameDocument: boolean } };
       if (to.navigationType !== "traverse" || !to.cancelable || !to.destination.sameDocument || new URL(to.destination.url).pathname === location.pathname) return;
-      if (!window.confirm(LEAVE)) to.preventDefault();
+      if (!window.confirm(ask)) to.preventDefault();
     };
     const history = (window as Window & { navigation?: EventTarget }).navigation;
     history?.addEventListener("navigate", back);
@@ -1143,10 +1156,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       window.removeEventListener("click", link, true);
       history?.removeEventListener("navigate", back);
     };
-  }, [answered]);
+  }, [ask]);
 
   const again = useCallback(() => {
-    if (unsaved.current && !window.confirm(LEAVE)) return;
+    if (unsaved.current && !window.confirm(unsaved.current)) return;
     clean();
     toTile.current = true;
     e.reset();
@@ -1230,6 +1243,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         >
           <h1 className="pl-problem-title">{e.problem.message}</h1>
           {e.problem.hint && <p className="pl-sub">{e.problem.hint}</p>}
+          {several && <p className="pl-sub">{ONE_AT_A_TIME}</p>}
           <div className="pl-problem-actions">
             {e.problem.offerSample && (
               <button

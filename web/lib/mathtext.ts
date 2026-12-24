@@ -19,6 +19,8 @@ interface Mark {
   id: string;
 }
 
+/** a mark its font has no name for: it still takes up its place in the line */
+const NO_NAME = "\uFFFD";
 const EDGE_PT = 1;
 /** a mark belongs to a line of text when their middles are this close, as a share of the text height */
 const SAME_LINE = 0.75;
@@ -104,7 +106,7 @@ export function ownText(items: TextItem[], readings: Reading[]): OwnedItem[] {
   const marksOf = new Map<TextItem, Mark[]>();
   for (const r of readings)
     for (const g of r.glyphs ?? []) {
-      const chars = [...g.ch].filter((c) => c.trim());
+      const chars = [...(g.ch ?? NO_NAME)].filter((c) => c.trim());
       const w = (g.bbox[2] - g.bbox[0]) / (chars.length || 1);
       const [x, y] = [(g.bbox[0] + g.bbox[2]) / 2, (g.bbox[1] + g.bbox[3]) / 2];
       let home: TextItem | null = null;
@@ -117,7 +119,7 @@ export function ownText(items: TextItem[], readings: Reading[]): OwnedItem[] {
         const cost = off + (chars.some((c) => [...it.str].some((o) => same(o, c))) ? 0 : WRONG_LETTER);
         if (cost < least) [home, least] = [it, cost];
       }
-      if (home) marksOf.set(home, [...(marksOf.get(home) ?? []), ...chars.map((ch, k) => ({ ch, x: g.bbox[0] + k * w, w, y, id: r.id }))]);
+      if (home && chars.length) marksOf.set(home, [...(marksOf.get(home) ?? []), ...chars.map((ch, k) => ({ ch, x: g.bbox[0] + k * w, w, y, id: r.id }))]);
     }
   return real.flatMap((it) => cut(it, marksOf.get(it), readings));
 }

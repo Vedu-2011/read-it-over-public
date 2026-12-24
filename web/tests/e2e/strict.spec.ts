@@ -94,6 +94,37 @@ test("answers that are in no saved file: every way out asks, and no is no", asyn
   expect(asked.length).toBe(4);
 });
 
+test("math the engine has no words for: the page stays up, and asks for the words", async ({ page }) => {
+  await forceFirstCantTell(page, true);
+  await stubSpeech(page);
+  const broke: string[] = [];
+  page.on("pageerror", (err) => broke.push(err.message));
+  await page.goto("/fix/");
+  await choose(page, "mixed.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  const need = page.getByTestId("need").first();
+  await expect(need).toContainText("I don't have a guess for this one.");
+  await expect(need).toContainText("There's a symbol here I don't know yet.");
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  await need.getByTestId("type-answer").fill("zebra words");
+  await need.getByTestId("done-typed").click();
+  await expect(need).toContainText("It will say: zebra words");
+  expect(broke).toEqual([]);
+});
+
+test("saying fractions another way after saving is no reason to ask: the answers are in the file", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("dialog", (d) => (asked.push(d.message()), d.dismiss()));
+  await mixedWithAnAnswer(page);
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await page.getByTestId("style-over").check({ force: true });
+  await expect(page.getByTestId("saved")).toHaveCount(0); // that file says fractions the old way
+  await page.getByRole("link", { name: "How it works" }).first().click();
+  await expect(page).toHaveURL(/\/how\/?/);
+  expect(asked).toEqual([]);
+});
+
 test("the browser's Back asks too, when I came from the home page", async ({ page }) => {
   await mixedWithAnAnswer(page, async () => {
     await page.goto("/");

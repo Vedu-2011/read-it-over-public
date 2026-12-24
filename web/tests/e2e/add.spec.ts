@@ -227,7 +227,17 @@ test("a spot this PDF can't take says so, and the words go in the web copy only"
   await page.getByTestId("add-close").click();
   await expect(page.getByTestId("added-item")).toContainText("In the web copy only.");
   expect((await readBack(await download(page, "download-pdf"), 1)).formulas).not.toContain("x squared");
+  // the PDF alone does not hold my words, so leaving still asks; the web copy does
+  const asked: string[] = [];
+  page.on("dialog", (d) => (asked.push(d.message()), d.dismiss()));
+  const how = page.getByRole("link", { name: "How it works" }).first();
+  await how.click();
+  await expect(page).toHaveURL(/\/fix\/?$/);
+  expect(asked).toEqual(["Some of your answers did not go into the PDF. Save the web copy to keep them. If you go on, they are gone."]);
   expect(new TextDecoder().decode(await download(page, "download-web"))).toContain("x squared");
+  await how.click();
+  await expect(page).toHaveURL(/\/how\/?/);
+  expect(asked.length).toBe(1);
 });
 
 /** Everything the page says out loud through its status line. */

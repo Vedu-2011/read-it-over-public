@@ -31,6 +31,7 @@ describe("guessOf", () => {
     expect(guessOf(sampleReading({ speech: "seven \ufffd two" }))).toBe("");
     expect(guessOf(sampleReading({ speech: "seven \uf0b4 two" }))).toBe("");
     expect(guessOf(sampleReading({ speech: "" }))).toBe("");
+    expect(guessOf(sampleReading({ speech: null }))).toBe(""); // the engine has no words at all
     expect(guessOf(sampleReading({ speech: "seven times two" }))).toBe("seven times two");
   });
 });

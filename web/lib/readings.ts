@@ -14,7 +14,10 @@ export function orderForReview(readings: Reading[]): Reading[] {
 const BROKEN = /[\uFFFD\uE000-\uF8FF]/;
 
 /** My guess at a "Can't tell". A guess that holds a broken character is no guess: nobody can say it or check it. */
-export const guessOf = (r: Reading): string => (BROKEN.test(r.speech) ? "" : r.speech.trim());
+export function guessOf(r: Reading): string {
+  const words = r.speech ?? "";
+  return BROKEN.test(words) ? "" : words.trim();
+}
 
 // Plain-English reason for a "Can't tell", from the engine's `why` code.
 export function whyText(r: Reading): string {

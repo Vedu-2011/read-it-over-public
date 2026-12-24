@@ -64,4 +64,14 @@ describe("words that share a run of text with math", () => {
     const runs = ownText([{ str: "so 6 \uf0b4 4.", x: 26, y: 500, w: 43, h: 10 }], [r]);
     expect(runs.map((x) => [x.str.trim(), x.math])).toEqual([["so", undefined], ["6 \uf0b4 4", "p1-e1"], [".", undefined]]);
   });
+
+  test("a mark its font can't name, or a blank one, still leaves the words around it", () => {
+    const g = (ch: string | null, x: number, i: number) => ({ i, ch, bbox: [x, 500, x + 6, 510] as [number, number, number, number], size: 10, font: "f" });
+    const items = [{ str: "so 6 \ufffd 4.", x: 26, y: 500, w: 43, h: 10 }];
+    const math = sampleReading({ status: "cant_tell", speech: null, bbox: [40, 500, 66, 510], glyphs: [g("6", 40, 0), g(null, 50, 1), g("4", 60, 2)] });
+    expect(ownText(items, [math]).map((x) => [x.str.trim(), x.math])).toEqual([["so", undefined], ["6 \ufffd 4", "p1-e1"], [".", undefined]]);
+    expect(buildWebCopy("t", [{ page: 1, items }], [math], {})).toContain("so ");
+    const blank = sampleReading({ bbox: [40, 500, 66, 510], glyphs: [g(" ", 40, 0), g("", 50, 1)] });
+    expect(ownText(items, [blank]).map((x) => x.str)).toEqual(["so 6 \ufffd 4."]);
+  });
 });

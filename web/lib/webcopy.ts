@@ -61,7 +61,7 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
           const answer = answers[p.r.id];
           if (p.r.status !== "ok" && !answer) return ` <mark>${esc(notSure(own.get(p.r.id)))}</mark>`;
           const mml = answer ? null : safeMathml(p.r.mathml);
-          return " " + (mml ?? `<span role="math" aria-label="${esc(answer || p.r.speech)}">${esc(answer || p.r.speech)}</span>`);
+          return " " + (mml ?? `<span role="math" aria-label="${esc(answer || p.r.speech || "")}">${esc(answer || p.r.speech || "")}</span>`);
         })
         .join("")
         .replace(/\s+/g, " ")

@@ -548,6 +548,8 @@ test("no math in the file: the next worksheet is the one thing to do (SAMPLE: no
   // never "there were none": it can miss some, and the way to add one is named and on the screen
   await expect(page.locator("main")).toContainText("I can miss some. Please look before you hand this out. If you see math, press Add math it missed.");
   await expect(page.locator("main")).not.toContainText("There were no");
+  // the voice of a screen reader gets the same words, not only the eyes
+  await expect(page.getByRole("status").filter({ hasText: "I didn't find any math here. I can miss some. Please look before you hand this out." })).toHaveCount(1);
   await expect(page.getByTestId("add-open")).toHaveText("Add math it missed");
   await expect(page.getByTestId("add-open")).toBeVisible();
   await expect(page.getByTestId("style-teacher")).toHaveCount(0);

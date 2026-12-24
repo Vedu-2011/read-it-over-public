@@ -13,7 +13,7 @@ export type Why =
 
 export interface Glyph {
   i: number;
-  ch: string;
+  ch: string | null; // null = the font does not say what this mark is
   bbox: [number, number, number, number];
   size: number;
   font: string;
@@ -26,7 +26,7 @@ export interface Reading {
   bbox: [number, number, number, number]; // PDF points, origin bottom-left
   glyphs: Glyph[];
   tree: unknown;
-  speech: string;
+  speech: string | null; // null = the engine has no words for it, not even a guess
   mathml: string;
   status: "ok" | "cant_tell";
   why: Why;

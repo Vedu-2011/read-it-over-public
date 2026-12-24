@@ -66,7 +66,7 @@ function finishLine(page: number, raw: RawPiece[]): Line {
 export function fixedWords(r: Reading, answers: Record<string, string>, ownText: string): { text: string; unsure: boolean } {
   const answer = answers[r.id]?.trim();
   if (answer) return { text: answer, unsure: false };
-  if (r.status === "ok") return { text: r.speech, unsure: false };
+  if (r.status === "ok") return { text: r.speech ?? "", unsure: false };
   return { text: ownText, unsure: true };
 }
 

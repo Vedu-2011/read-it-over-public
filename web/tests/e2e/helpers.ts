@@ -28,9 +28,10 @@ export async function tabTo(page: Page, testId: string, max = 30): Promise<numbe
 }
 
 /** TEST ONLY: marks the first reading the engine returns as "Can't tell", to exercise that UI.
- *  The real New York page has no Can't tell items. This is a SAMPLE, not engine output. */
-export async function forceFirstCantTell(page: Page) {
-  await page.addInitScript(() => {
+ *  The real New York page has no Can't tell items. This is a SAMPLE, not engine output.
+ *  `nameless` = the way the engine sends math it has no words for: no speech, and a mark its font can't name. */
+export async function forceFirstCantTell(page: Page, nameless = false) {
+  await page.addInitScript((bare) => {
     const RealWorker = window.Worker;
     class TestWorker extends RealWorker {
       constructor(url: string | URL, opts?: WorkerOptions) {
@@ -39,11 +40,15 @@ export async function forceFirstCantTell(page: Page) {
           const r = e.data?.result?.readings;
           if (e.data?.type === "done" && Array.isArray(r) && r.length) {
             r[0].status = "cant_tell";
-            r[0].why = "low_confidence";
+            r[0].why = bare ? "unknown_symbol" : "low_confidence";
+            if (bare) {
+              r[0].speech = null;
+              r[0].glyphs[0].ch = null;
+            }
           }
         });
       }
     }
     window.Worker = TestWorker;
-  });
+  }, nameless);
 }
