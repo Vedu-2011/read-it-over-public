@@ -9,7 +9,7 @@
  "modes": {
   "rules": {
    "mode": "rules",
-   "readings": 279,
+   "readings": 281,
    "by_doc": {
     "amsi-decimals": {
      "labels": 10,
@@ -53,13 +53,13 @@
     },
     "orcca-p1": {
      "labels": 29,
-     "found": 24,
-     "right": 10,
-     "right_wording": 24,
+     "found": 25,
+     "right": 11,
+     "right_wording": 25,
      "wrong_ok": 14,
      "wrong_real": 0,
      "cant_tell": 0,
-     "missed": 5
+     "missed": 4
     },
     "sis-em1": {
      "labels": 0,
@@ -184,34 +184,34 @@
    },
    "total": {
     "labels": 201,
-    "found": 166,
-    "right": 109,
-    "right_wording": 156,
+    "found": 167,
+    "right": 110,
+    "right_wording": 157,
     "wrong_ok": 51,
     "wrong_real": 4,
     "cant_tell": 6,
-    "missed": 35
+    "missed": 34
    },
    "intervals": {
     "found": {
-     "estimate": 0.8258706467661692,
+     "estimate": 0.8308457711442786,
      "ci95": [
-      0.7397260273972602,
-      0.9032258064516129
+      0.7440476190476191,
+      0.907608695652174
      ]
     },
     "right": {
-     "estimate": 0.5422885572139303,
+     "estimate": 0.5472636815920398,
      "ci95": [
-      0.38095238095238093,
-      0.7108433734939759
+      0.3881278538812785,
+      0.7112676056338029
      ]
     },
     "right_wording": {
-     "estimate": 0.7761194029850746,
+     "estimate": 0.7810945273631841,
      "ci95": [
-      0.6954314720812182,
-      0.8484848484848485
+      0.6971428571428572,
+      0.8538812785388128
      ]
     },
     "wrong_ok": {
@@ -236,9 +236,9 @@
      ]
     },
     "right_of_answered": {
-     "estimate": 0.68125,
+     "estimate": 0.6832298136645962,
      "ci95": [
-      0.4939759036144578,
+      0.4973821989528796,
       0.8701298701298701
      ]
     }
@@ -247,27 +247,27 @@
     "seed": 20261222,
     "resamples": 2000,
     "confidence_threshold": 0.9,
-    "unmatched_predictions": 113,
+    "unmatched_predictions": 114,
     "strata": {
      "overall": {
       "eligible": 201,
-      "answered": 160,
-      "exact": 109,
+      "answered": 161,
+      "exact": 110,
       "wrong_confident_count": 51,
       "documents": 15,
       "accuracy_on_answered": {
-       "estimate": 0.68125,
+       "estimate": 0.6832298136645962,
        "ci95": [
-        0.4943718695004738,
+        0.49764582257945583,
         0.8701392133046808
        ],
        "defined_resamples": 2000
       },
       "coverage": {
-       "estimate": 0.7960199004975125,
+       "estimate": 0.8009950248756219,
        "ci95": [
-        0.7130736773774748,
-        0.875
+        0.7142857142857143,
+        0.8779595997034839
        ],
        "defined_resamples": 2000
       },
@@ -429,15 +429,15 @@
     }
    },
    "extras": {
-    "all": 113,
+    "all": 114,
     "on_pages_with_no_math": 0,
     "on_capped_pages": 95,
-    "other": 18
+    "other": 19
    }
   },
   "model": {
    "mode": "model",
-   "readings": 279,
+   "readings": 281,
    "by_doc": {
     "amsi-decimals": {
      "labels": 10,
@@ -481,13 +481,13 @@
     },
     "orcca-p1": {
      "labels": 29,
-     "found": 24,
+     "found": 25,
      "right": 9,
      "right_wording": 23,
      "wrong_ok": 14,
      "wrong_real": 0,
-     "cant_tell": 1,
-     "missed": 5
+     "cant_tell": 2,
+     "missed": 4
     },
     "sis-em1": {
      "labels": 0,
@@ -612,20 +612,20 @@
    },
    "total": {
     "labels": 201,
-    "found": 166,
+    "found": 167,
     "right": 54,
     "right_wording": 99,
     "wrong_ok": 46,
     "wrong_real": 1,
-    "cant_tell": 66,
-    "missed": 35
+    "cant_tell": 67,
+    "missed": 34
    },
    "intervals": {
     "found": {
-     "estimate": 0.8258706467661692,
+     "estimate": 0.8308457711442786,
      "ci95": [
-      0.7397260273972602,
-      0.9032258064516129
+      0.7440476190476191,
+      0.907608695652174
      ]
     },
     "right": {
@@ -657,10 +657,10 @@
      ]
     },
     "cant_tell": {
-     "estimate": 0.3283582089552239,
+     "estimate": 0.3333333333333333,
      "ci95": [
-      0.13688212927756654,
-      0.5555555555555556
+      0.1446280991735537,
+      0.559322033898305
      ]
     },
     "right_of_answered": {
@@ -675,7 +675,7 @@
     "seed": 20261222,
     "resamples": 2000,
     "confidence_threshold": 0.9,
-    "unmatched_predictions": 113,
+    "unmatched_predictions": 114,
     "strata": {
      "overall": {
       "eligible": 201,
@@ -857,10 +857,10 @@
     }
    },
    "extras": {
-    "all": 113,
+    "all": 114,
     "on_pages_with_no_math": 0,
     "on_capped_pages": 95,
-    "other": 18
+    "other": 19
    }
   }
  },

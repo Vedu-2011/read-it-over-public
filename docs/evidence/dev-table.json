@@ -1303,7 +1303,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 17,
+   "unmatched_predictions": 19,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -1519,7 +1519,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 17,
+   "unmatched_predictions": 19,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3033,7 +3033,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 17,
+   "unmatched_predictions": 19,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3249,7 +3249,7 @@
    "seed": 20261222,
    "resamples": 2000,
    "confidence_threshold": 0.9,
-   "unmatched_predictions": 17,
+   "unmatched_predictions": 19,
    "strata": {
     "overall": {
      "eligible": 108,
@@ -3988,16 +3988,16 @@
    ]
   },
   "model_checker_answered": {
-   "right": 554,
+   "right": 553,
    "of": 703,
    "ci95": [
-    0.7507,
-    0.8248
+    0.7494,
+    0.8246
    ]
   },
   "model_checker_exact": {
-   "right": 554,
-   "of": 554,
+   "right": 553,
+   "of": 553,
    "ci95": [
     1.0,
     1.0

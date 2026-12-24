@@ -11,6 +11,7 @@ import unicodedata
 from fractions import Fraction
 
 from .glyphs import PageContent
+from .school_text import LEADS as SETS_A_SUM, school_row
 from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
@@ -90,15 +91,23 @@ def around(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "sup" and (reason := _no_power(node)):
             out.append(reason)
         elif node["t"] == "row":
-            out += _hyphen_fraction(page, node) + _arrow_or_slash(node)
+            if any(a.get("v") == "$" and b["t"] == "frac" for a, b in zip(node["c"], node["c"][1:])):
+                out.append("an amount of money that is divided, like $20 / 5")
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node) + school_row(node, node is tree)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)
     if printed:
         out += _lines_of_a_brace(page, printed[0], used)
-    if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS for n in [*printed, *_walk(tree)]):
+    if any(n["t"] == "row" and n["c"][-1]["t"] == "op" and OP_CANON.get(n["c"][-1]["v"], n["c"][-1]["v"]) in JOINS
+           and not (n is tree and _open_sign(page, n["c"][-1])) for n in [*printed, *_walk(tree)]):
         out.append("the math ends on a sign with nothing after it, so the rest is missing or the sign is no math")
     return out
+
+
+def _open_sign(page: PageContent, node: dict) -> bool:
+    """"8 + 11 =" with blank paper after the "=": a place to write the answer (engine/answers.py empty_room)."""
+    return node.get("v") == "=" and len(node.get("g", ())) == 1 and node["g"][0] in page.open_signs
 
 
 def _walk(node: dict):
@@ -304,6 +313,28 @@ def _worth(items: list[dict]) -> Fraction | None:
         else:
             return None
     return total + (term if sign == "+" else -term)
+
+
+def _digits(node: dict, count: int) -> bool:
+    return node["t"] == "num" and len(node["v"]) == count and node["v"].isdigit()
+
+
+def _phone_number(row: dict) -> list[str]:
+    """"(555) 123-4567", "[555] 123 - 4567", "(555)-123-4567", "555 - 123 - 4567": three digits (in brackets, or with a
+    dash after them), three digits, a dash and four digits are a phone number wherever they stand, never a sum (fh4 job 070)."""
+    kids = row["c"]
+    for k in range(len(kids)):
+        rest = kids[k:]
+        if len(rest) >= 6 and rest[0]["t"] == "op" and rest[2]["t"] == "op" and (rest[0]["v"], rest[2]["v"]) in (("(", ")"), ("[", "]")) and \
+                _digits(rest[1], 3):
+            tail = rest[4:] if rest[3]["t"] == "op" and rest[3]["v"] in MINUS | {"."} else rest[3:]
+        elif len(rest) >= 5 and _digits(rest[0], 3) and rest[1]["t"] == "op" and rest[1]["v"] in MINUS:
+            tail = rest[2:]
+        else:
+            continue
+        if len(tail) >= 3 and _digits(tail[0], 3) and tail[1]["t"] == "op" and tail[1]["v"] in MINUS | {"."} and _digits(tail[2], 4):
+            return ["three digits, three more, a dash and four digits: this is a phone number, not a sum"]
+    return []
 
 
 def _arrow_or_slash(row: dict) -> list[str]:
@@ -529,7 +560,144 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
         return ["the word after these two numbers makes them a name or a range"]
     if named and typed and up:
         return ["the word before these two numbers makes them a range"]
+    right_before = named and word.text.lower() not in SETS_A_SUM and (word is before[0] or before[0].text == ":" and word is before[1])
+    if typed and len(values) == 2 and not unit and (right_before or _word_and_letter(before, safe)):
+        return ["a word right before two numbers with a dash and no other sign: a range or a score, like Hours 9 - 5"]
     return []
+
+
+def number_then_dash(page: PageContent, items: list[dict], before: list, size: float, safe) -> list[str]:
+    """"1-  8 + 11 =", "Card 7 - 3 + 4 =": the first number or letter names the problem and its hyphen is no minus."""
+    dash = next((k for k in (0, 1) if len(items) > k + 2 and items[k]["t"] == "op" and items[k]["v"] in MINUS - {"\u2212"}), None)
+    if dash is None:
+        return []
+    items = _without_blank(items)
+    asks = items[-1].get("v") == "=" and items[-1]["t"] == "op"
+    if dash == 0:
+        named = _left_of(page, items[0], size, any_height=True)                # "1   - 8 + 11 =", "1.  - 8 + 11 =": a minus of a number is typed against it
+        apart = _apart(page, items[0], items[1])
+        return ["something stands before this dash, so the dash may come after the name of the problem"] if asks and named and apart > TIGHT * size else []
+    first = items[0]
+    if not (first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 3 or first["t"] == "id" and len(first["v"]) == 1):
+        return []
+    room_before, room_after = _apart(page, first, items[1]), _apart(page, items[1], items[2])
+    if room_after - room_before > EQUAL_ROOM * size:
+        return ["more room after the hyphen than before it: the number of a problem, like 1-  8 + 11"]
+    if not asks:
+        return []
+    if first["t"] == "num" and re.fullmatch(r"\(?\d{1,3}[.)]", _left_of(page, first, size)) and \
+            not _counts_on(page, first, size, {i for n in items for i in glyph_ids(n)}):
+        return []                                            # "1) 9 - 4 + 2 =": the problem has its number already
+    word = before[1] if len(before) > 1 and before[0].text in (":", "#") else before[0] if before else None
+    if word is not None and word.kind == "word" and word.text.lower() not in safe:
+        return [f"{word.text!r} stands before a number and a hyphen, so the number may be its name"]
+    third = items[2]
+    spaced = third["t"] == "frac" and not third["bar"] and _apart(page, third["n"], third["d"]) > SPACED_SLASH * size      # "1 - 24 / 3 ="
+    if len(items) > 4 or spaced or third["t"] not in ("num", "frac", "mixed"):
+        return ["a number or a letter and a hyphen before a sum with no answer may be the name of the problem"]
+    return []
+
+
+def open_sum(page: PageContent, items: list[dict], size: float) -> list[str]:
+    """"1b 9 - 4 =", "1.8 + 11 =" above "2.9 - 4 =": the number of a problem typed close to its sum. There is no answer
+    on the page to compare with, so a start that can be a name is never sure."""
+    items = _without_blank(items)
+    if len(items) < 3 or items[-1]["t"] != "op" or items[-1]["v"] != "=":
+        return []
+    first = items[0]
+    if any(n["t"] == "op" and n["v"] == ":" for n in items) and any(n["t"] == "op" and n["v"] not in (":", "=") for n in items):
+        return ["a colon in a sum with no answer may end the number of the problem, or mean divided by"]      # "1 : 8 + 11 ="
+    if len(items) > 4 and first["t"] == "num" and first["v"].isdigit() and len(first["v"]) <= 3 and items[1]["t"] == "op" \
+            and _apart(page, items[1], items[2]) - _apart(page, first, items[1]) > EQUAL_ROOM * size:
+        return ["more room after the first sign than before it, so it may belong to the number of the problem"]      # "1* 8 + 11 ="
+    head = first["c"] if first["t"] == "row" else items
+    if len(head) > 1 and head[0]["t"] == "num" and head[0]["v"].isdigit() and len(head[0]["v"]) <= 2 and head[1]["t"] == "id" \
+            and len(items) > 3 and items[2]["t"] != "op" and _apart(page, items[1], items[2]) > TIGHT * size:
+        return ["a number and a letter, then room, before a sum with no answer may be the name of the problem"]
+    if first["t"] == "num" and re.fullmatch(r"\d{1,2}\.\d+", first["v"]) and _counts_on(page, first, size, {i for n in items for i in glyph_ids(n)}):
+        return ["the sums beside, above or below start with the next number and a point, so these may number the problems"]
+    return []
+
+
+def _without_blank(items: list[dict]) -> list[dict]:
+    """The sum without the drawn line for its answer: "1 - 8 + 11 = ____" asks the same as "1 - 8 + 11 ="."""
+    end = len(items)
+    while end > 1 and items[end - 1]["t"] == "text" and items[end - 1]["v"] == BLANK:
+        end -= 1
+    return items[:end] if items[end - 1]["t"] == "op" and items[end - 1]["v"] == "=" else items
+
+
+def _left_of(page: PageContent, node: dict, size: float, any_height: bool = False) -> str:
+    return _left_of_mark(page, page.glyphs[glyph_ids(node)[0]], size, any_height)
+
+
+def _left_of_mark(page: PageContent, g, size: float, any_height: bool = False) -> str:
+    """The marks on the line left of this one, up to a tab away: "1.", "101", "= 7". any_height also takes marks that only
+    reach into the line, such as a small stacked fraction or a big number; the row below may come along where lines are tight."""
+    from .rules import vbox
+    row = [h for h in page.marks_near(g.origin[1] - 0.3 * size, g.origin[1] + 0.3 * size)
+           if (h.ch or "").strip() and (any_height or abs(h.origin[1] - g.origin[1]) <= 0.3 * size) and vbox(h).x1 <= vbox(g).x0]
+    text, edge = "", vbox(g).x0
+    for h in sorted(row, key=lambda h: -vbox(h).x1):
+        if edge - vbox(h).x1 > A_TAB * size or len(text) > 9:
+            break
+        text, edge = h.ch + text, vbox(h).x0
+    return text
+
+
+def _apart(page: PageContent, a: dict, b: dict) -> float:
+    from .rules import vbox
+    ga, gb = glyph_ids(a), glyph_ids(b)
+    return min(vbox(page.glyphs[i]).x0 for i in gb) - max(vbox(page.glyphs[i]).x1 for i in ga) if ga and gb else 0.0
+
+
+def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bool:
+    """Does another sum on the same line, or one starting at the same place above or below, start with the next number,
+    and a point or a hyphen after it as in this one? "1.8 + 11 =" above "2.9 - 4 =", "1 - 8 + 11 =" above "2 - 9 + 4 =".
+    With a printed label before both, as in "1) 3.5 + 2.4 =" above "2) 4.2 + 1.3 =", the numbers after the labels name nothing."""
+    from .rules import vbox
+    g = page.glyphs[glyph_ids(first)[0]]
+    x0, whole = vbox(g).x0, int(first["v"].split(".")[0])
+    point = x0 + (vbox(page.glyphs[glyph_ids(first)[-1]]).x1 - x0) * len(str(whole)) / len(first["v"])
+    label = _left_of_mark(page, g, size)
+    label = label if NAMED.fullmatch(label) else ""
+    rows: dict[float, list] = {}
+    for h in page.marks_near(g.origin[1] - COUNT_FAR * size, g.origin[1] + COUNT_FAR * size):
+        if (h.ch or "").strip():
+            rows.setdefault(round(h.origin[1], 1), []).append(h)
+    for level, row in rows.items():
+        row.sort(key=lambda h: vbox(h).x0)
+        beside = abs(level - g.origin[1]) <= SAME_ROW * size
+        for k, h in enumerate(row):
+            if k and vbox(h).x0 - vbox(row[k - 1]).x1 < WORD_ROOM * size:
+                continue                                                # not the start of a number
+            if h.i in own or k > 1 and row[k - 1].ch in SUM_SIGNS and vbox(h).x0 - vbox(row[k - 1]).x1 < NEAR_WORD * size \
+                    and vbox(row[k - 1]).x0 - vbox(row[k - 2]).x1 < NEAR_WORD * size:
+                continue                                                # "+ 2.9": a number inside a sum starts no problem
+            m = re.match(r"(\d{1,3})\.[^\s.]" if "." in first["v"] else r"(\d{1,3})[-\u2010\u2011\u2013][^\s]", "".join(x.ch[:1] for x in row[k:k + 5]))
+            if m and "." in first["v"] and (re.fullmatch(r"\d+\.", label) and label != m[1] + "." or not row[k + len(m[1]) + 1].ch[:1].isdigit()) and \
+                    vbox(row[k + len(m[1]) + 1]).x0 - vbox(row[k + len(m[1])]).x1 >= WORD_ROOM * size:
+                continue                                                # "2. Find", or "2. 9.5 - 4 =" when this one has a label too
+            other = _left_of_mark(page, h, size) if m and label else ""
+            if NAMED.fullmatch(other) and other != label:               # "(5)" before both is what each one is worth
+                continue
+            if m and abs(int(m[1]) - whole) == 1 and (beside or abs(vbox(h).x0 - x0) <= 0.5 * size
+                                                      or abs(vbox(row[k + len(m[1]) - 1]).x1 - point) <= 0.5 * size):
+                return True
+    return False
+
+
+A_TAB = 3.5           # the name of a problem stands at most this far before the dash after it, em
+SPACED_SLASH = 0.55   # the two numbers of "24 / 3" stand further apart than this, those of "24/3" closer, em
+NAMED = re.compile(r"\(?(\d{1,3}|[A-Za-z])[.)]")      # a printed label: "1)", "(a)", "12."
+COUNT_FAR = 16.0      # the next problem of a list starts at most this far away up or down (room to work in between), em
+SAME_ROW = 0.8        # sums side by side stand at most this much higher or lower than each other, em
+
+
+def _word_and_letter(before: list, safe) -> bool:
+    """"Test A 7 - 4": one letter right before the numbers, and a word before that letter. A letter alone may be a choice."""
+    return len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].kind == "word" and \
+        len(before[1].text) > 1 and before[1].text.lower() not in safe and before[1].text.lower() not in SETS_A_SUM
 
 
 def _name_follows(after: list, safe) -> bool:

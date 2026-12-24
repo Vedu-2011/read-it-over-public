@@ -395,16 +395,72 @@
  },
  "cross_check": {
   "picture": {
-   "same": 158,
-   "different": 1
+   "different": 10,
+   "same": 158
   },
   "text": {
-   "same": 114,
-   "different": 45
+   "different": 54,
+   "same": 114
   }
  },
  "disagree": {
   "picture": [
+   [
+    "ny2023g4",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g5",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g6",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g6",
+    20,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g7",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g7",
+    16,
+    "twenty percent",
+    []
+   ],
+   [
+    "ny2023g7",
+    23,
+    "eighteen percent",
+    []
+   ],
+   [
+    "ny2023g7",
+    33,
+    "twenty five percent",
+    [
+     "one over three"
+    ]
+   ],
+   [
+    "ny2023g8",
+    1,
+    "seventy five percent",
+    []
+   ],
    [
     "ny2023g8",
     29,
@@ -417,6 +473,12 @@
    ]
   ],
   "text": [
+   [
+    "ny2023g4",
+    1,
+    "seventy five percent",
+    []
+   ],
    [
     "ny2023g4",
     21,
@@ -467,11 +529,23 @@
    ],
    [
     "ny2023g5",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g5",
     8,
     "thirty two times ten to power of four",
     [
      "can t tell"
     ]
+   ],
+   [
+    "ny2023g6",
+    1,
+    "seventy five percent",
+    []
    ],
    [
     "ny2023g6",
@@ -716,6 +790,12 @@
    ],
    [
     "ny2023g6",
+    20,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g6",
     22,
     "four open parenthesis three m plus one close parenthesis",
     [
@@ -784,6 +864,12 @@
    ],
    [
     "ny2023g7",
+    1,
+    "seventy five percent",
+    []
+   ],
+   [
+    "ny2023g7",
     15,
     "y equals one point five x",
     [
@@ -825,6 +911,12 @@
      "can t tell",
      "can t tell"
     ]
+   ],
+   [
+    "ny2023g7",
+    16,
+    "twenty percent",
+    []
    ],
    [
     "ny2023g7",
@@ -872,11 +964,31 @@
    ],
    [
     "ny2023g7",
+    23,
+    "eighteen percent",
+    []
+   ],
+   [
+    "ny2023g7",
     26,
     "one over two open parenthesis eighteen y minus two y plus ten close parenthesis",
     [
      "can t tell"
     ]
+   ],
+   [
+    "ny2023g7",
+    33,
+    "twenty five percent",
+    [
+     "one over three"
+    ]
+   ],
+   [
+    "ny2023g8",
+    1,
+    "seventy five percent",
+    []
    ],
    [
     "ny2023g8",

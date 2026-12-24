@@ -24,18 +24,19 @@ longer answer.
 
 ## Pages without an answer key (New York 2023, grades 4 to 8)
 
-My app gives 159 confident readings there. Compared with Claude:
+My app gives 168 confident readings there. Compared with Claude:
 
 | Claude read | Same as my app |
 |---|---|
-| the picture | 158 of 159 |
-| the stored text | 114 of 159 |
+| the picture | 158 of 168 |
+| the stored text | 114 of 168 |
 
-- This is counted on the readings my app gives. An earlier build gave 150 of them, so the bottom number
+- This is counted on the readings my app gives. Earlier builds gave 150 and then 159 of them, so the bottom number
   moved because the app reads more now. Claude's answers are the same ones; nothing was asked again.
-- The one that is not in Claude's picture answers is "x equals blank" (grade 8, page 29, question 43). The page prints
-  "Answer x = ______". An AI agent looked at the page: my app's reading is right.
-- Most of the other 45 are "can't tell" from Claude, because the file stores the letters broken. A few are wrong readings, such
+- Ten are not in Claude's picture answers. Nine are percents printed in a sentence, like "75%", which the app reads since December 24
+  and Claude did not list. The other is "x equals blank" (grade 8, page 29, question 43), where the page prints
+  "Answer x = ______". An AI agent looked at each of the ten on its page: my app's readings are right.
+- From the stored text, 54 do not match: the same nine percents and 45 others. Most of the 45 are "can't tell" from Claude, because the file stores the letters broken. A few are wrong readings, such
   as a power put on the wrong part.
 - Until December 23 I counted 112. The scorer marked two right answers from Claude (grade 8, page 11) as misses because my
   app says "end power" before a closing bracket and Claude did not. Fixed, so 114.

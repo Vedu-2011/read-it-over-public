@@ -79,6 +79,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
     problems += _check_signs(page, tree)
+    problems += _check_dots_over(page, glyph_list) + _check_unit_rates(page, tree) + _check_codes(page, tree)
     problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
     problems += [("low_confidence", msg) for msg in _check_points(tree)]
     problems += [("low_confidence", msg) for msg in doubts(page, tree)]
@@ -332,7 +333,7 @@ def _check_whole(page: PageContent, glyph_list: list[int], bbox: Box, follows: b
         out.append(("glyph_unused", "a bracket has no partner in the region"))
     if text[0] in JOINERS and not (follows and text[0] == "="):
         out.append(("glyph_unused", f"the region starts with {text[0]!r}, so something before it is missing"))
-    if text[-1] in JOINERS | {"+", "-", "\u2212", "/"}:
+    if text[-1] in JOINERS | {"+", "-", "\u2212", "/"} and not (text[-1] == "=" and marks[-1].i in page.open_signs):
         out.append(("glyph_unused", f"the region ends with {text[-1]!r}, so something after it is missing"))
     if text[-1] == "$" and len(text) > 1 and not text[-2].isdigit():
         out.append(("glyph_unused", "the region ends with '$' and no amount, so something after it is missing"))
@@ -518,7 +519,8 @@ def _root_bars(page: PageContent, tree: dict) -> set[int]:
 
 
 GOES_ON = set("+\u2212\u00d7\u00f7")
-CARRY_WORDS = {"before": {"plus", "minus", "times"}, "after": {"plus", "minus", "times", "squared", "cubed", "per"}}
+CARRY_WORDS = {"before": {"plus", "minus", "times"}, "after": {"plus", "minus", "times", "squared", "cubed", "per",
+               "hundred", "thousand", "million", "billion", "trillion"}}
 UNITS = set(UNIT_WORDS)
 NEXT_TO_FACTORIAL = set("=+-\u2212\u00d7\u00f7<>\u2264\u2265\u2260)]}")
 
@@ -554,6 +556,74 @@ def _check_signs(page: PageContent, tree: dict) -> list[tuple[str, str]]:
                     and prev["t"] == "num" and len(prev["v"]) <= 2:
                 out.append(("low_confidence", f"{prev['v']}:{after['v']} could be a time of day, not a ratio"))
     return out
+
+
+DOT_WIDE = 0.25     # a drawn mark no bigger than this is a dot, em
+DOT_THIN = 0.08     # ... and one thinner than this is a piece of a dotted line, em
+DOT_REACH = 0.35    # ... and this far above a digit it still belongs to it, em
+RATE_TOPS = set("mgLlskNJWV") | {"mL"} | {u for u in UNITS if len(u) == 2}
+RATE_BOTTOMS = set("smhLlgdkNJCA") | {"mL"} | {u for u in UNITS if len(u) == 2} | {"min", "sec"}
+ALWAYS_RATES = {("m", "s"), ("km", "h"), ("mi", "h"), ("g", "L"), ("mg", "L")}      # with or without a space before them
+
+
+def _check_dots_over(page: PageContent, glyph_list: list[int]) -> list[tuple[str, str]]:
+    """A dot drawn (not typed) over a digit means the digit repeats: 7.5716 with a dot on the 6 is not 7.5716."""
+    small = [(f"line {k}", ln) for k, ln in enumerate(page.lines)] + \
+        [(f"part {k} of a bigger drawing", ln) for k, ln in enumerate(page.pieces)]
+    over: dict[int, list[str]] = {}
+    for name, ln in small:
+        w, h = ln.bbox[2] - ln.bbox[0], ln.bbox[3] - ln.bbox[1]
+        if not ln.visible or max(w, h) > DOT_WIDE * 72:           # no letter here is over 72 points
+            continue
+        for g in (page.glyphs[i] for i in glyph_list):
+            b = vbox(g)
+            if (g.ch or "").isdigit() and max(w, h) <= DOT_WIDE * g.size and min(w, h) >= DOT_THIN * g.size \
+                    and b.x0 <= ln.bbox[0] + w / 2 <= b.x1 and -0.1 * g.size <= ln.bbox[1] - b.y1 <= DOT_REACH * g.size:
+                over.setdefault(g.i, []).append(name)
+    # several over one digit are a dotted line or a plotted curve
+    return [("glyph_unused", f"{names[0]} is a dot drawn over {page.glyphs[i].ch!r}, like a repeating digit")
+            for i, names in over.items() if len(names) == 1]
+
+
+def _check_unit_rates(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """"3 m/s" is three meters per second, not "three m divided by s"."""
+    out = []
+    for kids in _sequences(tree):
+        for k, c in enumerate(kids):
+            if c["t"] == "frac":
+                top, bottom, at = c["n"], c["d"], k
+            elif 0 < k < len(kids) - 1 and c["t"] == "op" and c["v"] in ("/", "\u00f7"):
+                top, bottom, at = kids[k - 1], kids[k + 1], k - 1
+            else:
+                continue
+            if bottom["t"] == "sup":
+                bottom = bottom["b"]
+            pair = (top.get("v"), bottom.get("v"))
+            if top["t"] not in ("id", "text") or bottom["t"] not in ("id", "text") or pair[0] not in RATE_TOPS or \
+                    pair[1] not in RATE_BOTTOMS or pair[0] == pair[1]:
+                continue
+            before = kids[at - 1] if at else None
+            if before is not None and (before["t"] != "op" or before["v"] == ")") and \
+                    (pair in ALWAYS_RATES or _gap(page, before, kids[at]) >= 0.15 * _size(page, kids[at])):
+                out.append(("low_confidence", f"{pair[0]}/{pair[1]} after a number is a unit, not a division"))
+    return out
+
+
+HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}      # not U+2212, the real minus sign
+
+
+def _check_codes(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """"2-A", with a plain hyphen set tight, is the name of a section or a page, not "two minus A", as long as nothing in
+    the math says otherwise (an equals sign or the like). "1-A 2-B" and "2-A 3/4" are names too."""
+    kids = tree["c"] if tree["t"] == "row" else []
+    if any(c["t"] == "op" and c["v"] in RELATIONS for c in kids[:-1]):      # an "=" at the end waits for an answer: it says nothing
+        return []
+    for a, dash, b in zip(kids, kids[1:], kids[2:]):
+        if a["t"] == "num" and dash["t"] == "op" and b["t"] in ("id", "text") and len(b["v"]) == 1 and b["v"].isupper() and \
+                all(page.glyphs[i].ch in HYPHENS for i in glyph_ids(dash)) and \
+                max(_gap(page, a, dash), _gap(page, dash, b)) < 0.15 * _size(page, dash):
+            return [("low_confidence", "a number, a hyphen and a capital letter may be a name, as in section 2-A")]
+    return []
 
 
 def _sequences(tree: dict):
