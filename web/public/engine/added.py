@@ -40,6 +40,7 @@ class Found:
     replaces: list[str] = field(default_factory=list)  # pieces nobody has words for, whose marks are all in added ones
     why: str | None = None                             # why it cannot go into this PDF
     bbox: list[float] | None = None
+    cut: list[tuple] = field(default_factory=list)     # boxes of the drawings and pictures it takes only a part of
 
 
 # ------------------------------------------------------------------ what is under the box
@@ -79,16 +80,29 @@ def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added
     """For the person who drew the box. readings, answers and added: everything on this page that has words, or
     could. Nothing is changed. "guess" is the app's own reading of these marks, or None; it is never sure."""
     real = _measured(page, pdf_page, doc)
-    found = _find(real, pdf_page, doc, box, readings, answers or {}, _earlier(real, pdf_page, doc, readings, answers, added))
+    earlier = _earlier(real, pdf_page, doc, readings, answers, added)
+    found = _find(real, pdf_page, doc, box, readings, answers or {}, earlier)
     out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
-           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": [],
+           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": [], "whole": None,
            "holds": _holds(found)}
     if found.kind == "marks":
         out["guess"] = _guess(page, found, readings, style)
         out["parts"] = _parts(real, found.glyphs)
     if not found.why and _is_tagged(page, pdf_page) and found.kind == "drawing":
         out["why"] = _own_tag(page, pdf_page, doc, found)[1]
+    if len(found.cut) == 1 and found.why in ("part_of_a_picture", "part_of_a_drawing"):
+        out["whole"] = _whole(page, real, pdf_page, doc, found.cut[0], readings, answers or {}, earlier)
     return out
+
+
+def _whole(page, real, pdf_page, doc, box, readings, answers: dict, earlier: list) -> list[float] | None:
+    """The box around all of a drawing the person boxed a part of, when all of it can have words; else None."""
+    every = _find(real, pdf_page, doc, box, readings, answers, earlier)
+    if every.kind != "drawing" or every.why or every.taken:
+        return None
+    if _is_tagged(page, pdf_page) and _own_tag(page, pdf_page, doc, every)[1]:
+        return None
+    return [round(v, 3) for v in box]
 
 
 _WORD = re.compile(r"[^\W\d_]{3,}|\b(?:is|of|to|in|or|at|by|if|as|an|on|it|be|do|we|no|so)\b", re.I)
@@ -142,13 +156,12 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
     here = [g for g in page.glyphs if _middle_in(g.bbox, box) and (g.ch is None or g.ch.strip())]
     seen = [g for g in here if g.visible]
     use = [g for g in seen if g.op.stream == ()] or ([] if seen else [g for g in here if g.op.stream == ()])
-    if holds:
-        use = [g for g in use if g.i in holds["glyphs"]]
+    use = [g for g in use if g.i in holds["glyphs"]] if holds else _without_cut_words(page, use)
     takes(glyph_of[g.i] for g in use if g.i in glyph_of)
     free = [g for g in use if g.i not in glyph_of]
     tagged = _is_tagged(page, pdf_page)
     inside, straddles = _drawn_in(page, box, line_of, small_only=bool(free))
-    groups, cut = ([], False) if tagged and free else _groups_in(page, pdf_page, doc, box)
+    groups, cut = ([], []) if tagged and free else _groups_in(page, pdf_page, doc, box)
     grouped = {name for name, *_ in groups}
     every = _all_lines(page)
     takes(line_of[k] for k in line_of if k < len(every) and every[k].visible and _inside(every[k].bbox, box)
@@ -176,11 +189,39 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
     if found.kind != "nothing":
         found.bbox = _bbox(page, found)
     if found.kind == "nothing" or stuck:
+        found.cut = cut or straddles
         found.why = ("already_read" if found.taken else "inside_form_xobject" if stuck
                      else "part_of_a_picture" if cut else "part_of_a_drawing" if straddles else "nothing_here")
     elif holds and _holds(found) != {k: sorted(v) for k, v in holds.items()}:
         found.why = "already_read" if found.taken else "nothing_here"       # some of its marks have other words now
     return found
+
+
+def _without_cut_words(page: PageContent, picked: list) -> list:
+    """A box drawn by hand around "3k" often touches the l of "long" next to it. When a box has half of a plain word or
+    less, those letters stay with their word, unless they are all there is."""
+    mine = {g.i for g in picked}
+
+    def letter(g) -> bool:
+        return bool(g.ch and g.ch.isalpha() and g.visible)
+
+    def joined(a, b) -> bool:
+        return letter(b) and a.op.stream == b.op.stream and _gap(a.bbox, b.bbox) < 0.25 * a.size
+
+    drop: set[int] = set()
+    for g in picked:
+        if not letter(g) or g.i in drop:
+            continue
+        first = last = g.i
+        while first > 0 and joined(page.glyphs[first], page.glyphs[first - 1]):
+            first -= 1
+        while last + 1 < len(page.glyphs) and joined(page.glyphs[last], page.glyphs[last + 1]):
+            last += 1
+        word = range(first, last + 1)
+        inside = mine & set(word)
+        if len(word) >= 3 and 2 * len(inside) <= len(word):
+            drop |= inside
+    return [g for g in picked if g.i not in drop] or picked
 
 
 def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict, dict]:
@@ -223,13 +264,13 @@ def _all_lines(page: PageContent) -> list[Line]:
     return page.lines + page.drawn
 
 
-def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[list[int], bool]:
-    """Painted lines and shapes that lie wholly in the box, as places in _all_lines(), and whether one lies partly in
-    it. One painting command can draw several shapes; it counts only when all of them are inside."""
+def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[list[int], list[tuple]]:
+    """Painted lines and shapes that lie wholly in the box, as places in _all_lines(), and the boxes of those that lie
+    partly in it. One painting command can draw several shapes; it counts only when all of them are inside."""
     every = _all_lines(page)
     outside = {ln.op for ln in every + page.pieces if ln.visible and not _inside(ln.bbox, box)}
     outside |= {every[k].op for k in line_of if k < len(every)}
-    inside, straddles = [], False
+    inside, partly = [], {}
     for k, ln in enumerate(every):
         if not ln.visible or ln.op.stream != () or k in line_of:
             continue
@@ -238,16 +279,16 @@ def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[
         if ln.op not in outside:
             inside.append(k)
         elif _meets(ln.bbox, box):
-            straddles = True
-    return inside, straddles
+            partly[ln.op] = _around([m.bbox for m in every + page.pieces if m.visible and m.op == ln.op])
+    return inside, list(partly.values())
 
 
-def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], bool]:
-    """Whole pictures and drawn groups (Do, inline pictures) in the box: (name, operator, box); and whether the box
-    covers only part of one."""
+def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], list[tuple]]:
+    """Whole pictures and drawn groups (Do, inline pictures) in the box: (name, operator, box); and the boxes of
+    those it covers only a part of."""
     if not page.images and not page.forms:
-        return [], False
-    out, cut = [], False
+        return [], []
+    out, cut = [], []
     placed = _placed_groups(pdf_page, doc)
     names = [name for name, *_ in placed]
     for name, op, b, own_tags in placed:
@@ -257,7 +298,7 @@ def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], bool
         if whole and not own_tags:
             out.append((name, op, b if _inside(b, box) else _around(marks)))
         elif _meets(b, box) and (whole or not marks or any(_meets(m, box) for m in marks)):
-            cut = True
+            cut.append(b)
     return out, cut
 
 
