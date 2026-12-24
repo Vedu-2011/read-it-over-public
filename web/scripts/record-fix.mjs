@@ -60,7 +60,7 @@ await until(41.5); await press("type-answer");
 await page.keyboard.type(words, { delay: 45 });
 await until(47); await press("hear-typed");
 await until(50); await press("done-typed");
-await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
+await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.ariaDisabled; }, null, { timeout: 60_000 });
 await until(52.5);
 for (let i = 0; i < 200; i++) { // the finish: both sentences on one screen
   const { y } = await page.locator(".pl-band").boundingBox();

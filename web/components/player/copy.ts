@@ -18,4 +18,4 @@ export const spokenBefore = (n: number, all: boolean) =>
 
 /** Why a PDF with its own reading tags gets the web copy only. */
 export const taggedWords = (read: number, left: number) =>
-  `${TAGGED_FILE} ${left === 0 ? "The web copy has all of it." : `The web copy has the ${read} that ${read === 1 ? "reads" : "read"} out loud, and marks the ${left} I can't tell.`}`;
+  `${TAGGED_FILE} ${left === 0 ? "The web copy has all of it." : `The web copy has the ${read} I read, and marks the ${left} I can't tell.`}`;

@@ -1672,6 +1672,7 @@
   }
 }
 .pl-btn:disabled,
+.pl-btn[aria-disabled],
 .pl-btn-quiet:disabled {
   cursor: not-allowed;
   color: var(--ink-2);
@@ -1875,12 +1876,13 @@
   color: var(--cobalt-ink);
   box-shadow: none;
 }
-.pl-band .pl-btn:disabled {
+.pl-band .pl-btn:disabled,
+.pl-band .pl-btn[aria-disabled] {
   background: color-mix(in oklab, var(--paper) 80%, var(--cobalt));
   color: var(--cobalt-ink);
 }
 @media (hover: hover) and (pointer: fine) {
-  .pl-band .pl-btn:hover:not(:disabled) {
+  .pl-band .pl-btn:hover:not(:disabled, [aria-disabled]) {
     background: #fff;
   }
   .pl-band .pl-btn-quiet:hover {

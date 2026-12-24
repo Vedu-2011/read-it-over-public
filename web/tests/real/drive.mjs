@@ -102,7 +102,7 @@ for (const file of files) {
       row.pictureCards = await page.getByTestId("picture-only").evaluateAll((els) => els.map((e) => e.closest("[data-leaf]").dataset.leaf));
       row.failedCards = await page.getByTestId("page-failed").count();
       row.needs = await page.getByTestId("need").count();
-      await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return !b || !b.disabled; }, null, { timeout: 200_000 });
+      await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return !b || !b.ariaDisabled; }, null, { timeout: 200_000 });
       row.count = (await page.getByTestId("count").innerText()).replace(/\s+/g, " ");
       row.notes = await page.getByTestId("report-notes").locator("li").allInnerTexts().catch(() => []);
       const pdf = page.getByTestId("download-pdf");

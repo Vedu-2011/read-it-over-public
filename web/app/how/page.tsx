@@ -108,7 +108,7 @@ export default function HowPage() {
         <Note id="extension" title="Use it in Chrome" short="Three steps">
           <p>
             The same tool as a Chrome extension. Right-click a link to a worksheet PDF and pick &ldquo;Fix and hear this PDF&rdquo;, or press its button and choose
-            a file. It works on a computer in Chrome, Edge or Brave. It is not in the Chrome Web Store, so you add it by hand:
+            a file. It works in Chrome on a computer. I haven&rsquo;t tried Edge or Brave. It is not in the Chrome Web Store, so you add it by hand:
           </p>
           <ol className="how-install">
             <li><a href={EXTENSION_ZIP} download data-testid="extension-zip">Download the extension</a> (a 10 MB zip file) and unzip it. You get one folder, &ldquo;read-it-over&rdquo;. Keep it where it is.</li>

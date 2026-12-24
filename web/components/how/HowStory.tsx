@@ -120,6 +120,8 @@ const STEPS: { title: string; line: React.ReactNode; more: React.ReactNode }[] =
 
 /** A beat starts when its top passes this share of the screen height. */
 const START_LINE = 0.55;
+/** The marks and the line under them end this far down the screen. */
+const STAGE_SHARE = 0.69;
 
 /** The scroll story: the marks fill the screen and stay, while five short beats pass under them. */
 export function HowStory() {
@@ -139,6 +141,11 @@ export function HowStory() {
       let next: Beat = 0;
       steps.current.forEach((li, b) => { if (li && li.getBoundingClientRect().top <= line) next = b as Beat; });
       setBeat(next);
+      // More detail makes the text taller: the picture shrinks into the room that is left, so it is never cut off
+      const text = steps.current[next]?.querySelector<HTMLElement>(".story-text");
+      const open = !!text?.querySelector("details[open]");
+      const room = open && text ? (window.innerHeight - text.offsetHeight) / (window.innerHeight * STAGE_SHARE) : 1;
+      el.style.setProperty("--fit", String(Math.max(0.3, Math.min(1, room))));
       const r = el.getBoundingClientRect();
       const covers = r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5;
       setTone(owner, covers ? TONES[next] : null);
@@ -147,7 +154,10 @@ export function HowStory() {
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    const grown = new ResizeObserver(onScroll);
+    for (const li of steps.current) if (li?.firstElementChild) grown.observe(li.firstElementChild);
     return () => {
+      grown.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);

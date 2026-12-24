@@ -198,6 +198,9 @@
   height: 100svh;
   overflow: clip;
   padding-top: 5svh;
+  transform: scale(var(--fit, 1));
+  transform-origin: 50% 0;
+  transition: transform 500ms var(--ease-move);
 }
 .ss-svg {
   display: block;

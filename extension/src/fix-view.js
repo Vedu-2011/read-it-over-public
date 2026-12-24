@@ -41,7 +41,7 @@ function stat(n, words, sep, left, testid) {
 }
 
 export function renderCount(s, m) {
-  const parts = [stat(s.found, "pieces found", ","), " ", stat(s.read, "read out loud", ",")];
+  const parts = [stat(s.found, s.found === 1 ? "piece found" : "pieces found", ","), " ", stat(s.read, "in words", ",")];
   if (m.showLeft) parts.push(" ", stat(s.left, "left for you", m.check.length ? "," : ".", s.left > 0));
   if (m.check.length) parts.push(" ", stat(m.check.length, m.check.length === 1 ? "page to check" : "pages to check", ".", true, "count-check"));
   const count = $("count");
@@ -219,7 +219,7 @@ export function renderPages(pages, answers, crops, onJump) {
 function pageGroup(n, p, answers, crops, onJump) {
   const ok = p.readings.filter((r) => r.status === "ok" || answers[r.id]);
   const open = p.readings.filter((r) => r.status !== "ok" && !answers[r.id]);
-  const sub = p.facts.picture ? "a picture. I could not read it." : p.readings.length === 0 ? "no math." : `${ok.length} of ${p.readings.length} read out loud.`;
+  const sub = p.facts.picture ? "a picture. I could not read it." : p.readings.length === 0 ? "no math." : `${ok.length} of ${p.readings.length} in words.`;
   const rows = [
     ...open.map((r) => el("li", { className: "pg-row", dataset: { open: "" } },
       cropImg(r, crops), el("div", { className: "pg-words" },

@@ -147,7 +147,7 @@ test("a PDF whose own reading tags have no safe place for the math: the website'
   const page = await context.newPage();
   await page.goto(`${ext}/fix.html`);
   await page.locator("#file").setInputFiles(path.join(FIX, "tagged.pdf"));
-  await expect(page.getByRole("heading", { name: "Every piece of math I found reads out loud in the web copy." })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByRole("heading", { name: "Every piece of math I found is in words in the web copy." })).toBeVisible({ timeout: 150_000 });
   await expect(page.getByTestId("note-tagged")).toHaveText(/came with its own reading tags, and I found no safe place in them for the math/);
   await expect(page.getByTestId("download-pdf")).toBeHidden();
   const web = page.getByTestId("download-web");
@@ -173,7 +173,7 @@ test("first screen: the reader starts loading as the page opens, axe 0, keyboard
 
   // the New York page works with no file at all
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Every piece of math I found reads out loud now." })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Every piece of math I found is in words now." })).toBeVisible({ timeout: 60_000 });
   await page.close();
 });
 

@@ -42,7 +42,7 @@ await page.waitForTimeout(300);
 console.log("heard:", await page.evaluate(() => window.__spoken.at(-1)));
 await tabTo("done-typed", 1);
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
+await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.ariaDisabled; }, null, { timeout: 60_000 });
 console.log("tabs to the download:", await tabTo("download-pdf", 12));
 await page.screenshot({ path: path.join(out, `answered-${width}.png`) });
 const [d] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);

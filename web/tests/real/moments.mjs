@@ -36,7 +36,7 @@ if (await card.count()) {
   await page.waitForTimeout(900);
   await shot("4-answered");
 }
-await page.waitForFunction(() => document.querySelector('[data-testid="download-pdf"]')?.disabled === false, null, { timeout: 90_000 });
+await page.waitForFunction(() => document.querySelector('[data-testid="download-pdf"]:not([aria-disabled])') !== null, null, { timeout: 90_000 });
 await page.locator("#pl-finish-title").evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 130));
 await page.waitForTimeout(1500);
 await shot("5-finish");

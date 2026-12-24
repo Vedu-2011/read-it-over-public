@@ -35,8 +35,13 @@ async function press(el, what) {
     await page.waitForTimeout(30);
   }
   await page.waitForTimeout(300);
-  const b = await el.boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 });
+  for (let i = 0; i < 6; i++) { // the page can still be gliding: aim again until the pointer is really on it
+    const b = await el.boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.move(x, y, { steps: i ? 6 : 25 });
+    if (await el.evaluate((n, [x, y]) => n.contains(document.elementFromPoint(x, y)), [x, y])) break;
+    await page.waitForTimeout(150);
+  }
   await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
   at(what);
 }
@@ -64,7 +69,7 @@ at(`first words, ${firstWords} s after Fix opened`);
 await until(43); await press(id("mode-today-side"), "the file as it was");
 await until(47); await press(id("mode-fixed-side"), "the fixed one");
 const save = id("download-pdf");
-await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
+await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.ariaDisabled; }, null, { timeout: 60_000 });
 await until(51);
 const [d] = await Promise.all([page.waitForEvent("download"), press(save, "download the fixed PDF")]);
 await d.saveAs(path.join(out, "fixed.pdf"));

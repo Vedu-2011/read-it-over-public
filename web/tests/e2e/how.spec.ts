@@ -47,3 +47,22 @@ test("New York's missing letters: count, before and after, source", async ({ pag
   await expect(part.locator(".is-after dd")).toContainText("5b + c3 when b = 7 and c = 4");
   await expect(part).toContainText("2023 Grade 6 Mathematics Test");
 });
+
+for (const [width, height] of [[375, 812], [1440, 900]]) {
+  test(`More detail never covers the picture it explains (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/how/");
+    for (const i of [1, 2, 3, 4]) {
+      const step = page.locator(".story-step").nth(i);
+      await step.evaluate((li) => window.scrollTo(0, li.getBoundingClientRect().top + scrollY - innerHeight * 0.1));
+      await expect(step).toHaveClass(/is-on/);
+      await step.locator("summary").click();
+      // the marks (or the line under them) end above the words, once everything has stopped moving
+      await expect.poll(() => step.evaluate((li) => {
+        const low = [...document.querySelectorAll(".story-foot, .story-stage .ss-word path, .story-stage path.ss-m")]
+          .filter((n) => getComputedStyle(n).visibility !== "hidden").map((n) => n.getBoundingClientRect()).filter((r) => r.height > 0);
+        return Math.max(...low.map((r) => r.bottom)) - li.querySelector(".story-text")!.getBoundingClientRect().top;
+      }), { timeout: 10_000 }).toBeLessThanOrEqual(1);
+    }
+  });
+}

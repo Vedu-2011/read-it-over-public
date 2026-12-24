@@ -45,9 +45,9 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
     const math = left === 1 ? "one piece of math" : `${left} pieces of math`;
     return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
-  const done = `reads out loud ${where}`; // not "now": the page may be playing what the file says today
+  const done = `is in words ${where}`; // not "now": the page may be playing what the file says today
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
-  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("reads", "read")}. ${people}`;
+  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
 }
 
@@ -128,10 +128,10 @@ export function Finish(p: FinishProps) {
           </h2>
           <p className="pl-count" data-testid="count" data-n={2 + Number(showLeft) + Number(check.length > 0)}>
             <span className="pl-stat">
-              <span className="pl-count-n tnum">{s.found}</span> pieces found<span className="pl-sep">,</span>
+              <span className="pl-count-n tnum">{s.found}</span> {s.found === 1 ? "piece" : "pieces"} found<span className="pl-sep">,</span>
             </span>{" "}
             <span className="pl-stat">
-              <span className="pl-count-n tnum">{s.read}</span> read out loud<span className="pl-sep">,</span>
+              <span className="pl-count-n tnum">{s.read}</span> in words<span className="pl-sep">,</span>
             </span>{" "}
             {showLeft && (
               <span className="pl-stat" data-left={s.left > 0 || undefined}>
@@ -168,14 +168,14 @@ export function Finish(p: FinishProps) {
             </button>
           ) : (
             <>
-              <button type="button" className="pl-btn pl-btn-big" onClick={p.onPdf} disabled={!p.fixReady} data-testid="download-pdf">
+              <button type="button" className="pl-btn pl-btn-big" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
                 Download the fixed PDF
               </button>
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
               </button>
               {!p.fixReady && (
-                <p className="pl-wait" data-testid="fix-wait">
+                <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
                   {p.writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading."}
                 </p>
               )}

@@ -7,7 +7,7 @@ It runs on your computer or in your browser. The PDF is never uploaded.
 
 ![Question 16 of the New York 2023 grade 3 test on the Read It Over site: each fraction now has words beside it, like "four fourths" and "two halves"](docs/evidence/paint/readme-q16.jpg)
 
-**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **or try New York's 2023 Grade 3 test page**,
+**Check it in 60 seconds:** open the live site, choose **Fix a worksheet**, press **Try New York's 2023 Grade 3 test page**,
 listen, then press **Download the fixed PDF** at the end. To see the tags without a screen reader:
 `python -m engine.dev.reading_order "<the downloaded file>.pdf" --page 1` (after the install below) prints
 `Formula  Alt="four fourths"` where the original file only stores "4", "4". The reports behind every number below are in
@@ -104,7 +104,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (1,359 pass with the PDFs below, 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (1,359 pass with the PDFs below, `docs/evidence/RELEASE-CHECK.md`; 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).

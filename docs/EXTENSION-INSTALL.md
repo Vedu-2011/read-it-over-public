@@ -1,6 +1,6 @@
 # Install the Read It Over Chrome extension
 
-Three steps. You need Chrome (or Edge, Brave, any Chromium browser) on a computer.
+Three steps. You need Chrome on a computer. Other Chromium browsers (Edge, Brave) should work too, but I haven't tried them.
 
 ### 1. Download `read-it-over-extension.zip` and unzip it
 

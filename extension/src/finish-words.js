@@ -21,9 +21,9 @@ export function statement(found, left, pages = 1, check = 0, where = "now") {
     if (check > 0) return `${math} and ${check === 1 ? "one page" : `${check} pages`} still need you.`;
     return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
   }
-  const done = where === "now" ? "reads out loud now" : `reads out loud ${where}`;
+  const done = where === "now" ? "is in words now" : `is in words ${where}`;
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
-  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("reads", "read")}. ${people}`;
+  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`;
 }
 

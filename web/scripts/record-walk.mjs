@@ -74,7 +74,7 @@ await until(70.5); await press("type-answer");
 await page.keyboard.type(words, { delay: 40 });
 await until(75); await press("hear-typed");
 await until(78); await press("done-typed");
-await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.disabled; }, null, { timeout: 60_000 });
+await page.waitForFunction(() => { const b = document.querySelector('[data-testid="download-pdf"]'); return b && !b.ariaDisabled; }, null, { timeout: 60_000 });
 await until(81);
 const [d] = await Promise.all([page.waitForEvent("download"), press("download-pdf")]);
 await d.saveAs(path.join(out, "saved.pdf"));

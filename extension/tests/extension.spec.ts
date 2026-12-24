@@ -86,11 +86,11 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   // what the right-click menu item opens for a PDF link
   await page.goto(`chrome-extension://${extId}/fix.html?src=${encodeURIComponent(pdfUrl)}`);
 
-  const heading = page.getByRole("heading", { name: "Every piece of math I found reads out loud now." });
+  const heading = page.getByRole("heading", { name: "Every piece of math I found is in words now." });
   await expect(heading).toBeVisible({ timeout: 150_000 });
   await expect(heading).toBeFocused();
   await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
-  await expect(page.getByTestId("count")).toHaveText(/5 pieces found.*5 read out loud.*0 left for you/);
+  await expect(page.getByTestId("count")).toHaveText(/5 pieces found.*5 in words.*0 left for you/);
   // one line of this file both ways, with the website's labels
   await expect(page.getByTestId("said-before")).toContainText("This is what the file says.");
   await expect(page.getByTestId("says-now")).toContainText("This is what it should say.");
