@@ -77,6 +77,13 @@ function baseName(name: string) {
   return name.replace(/\.pdf$/i, "") || "worksheet";
 }
 
+/** The saved file's name. A computer takes 255 bytes at most, and a browser cuts a longer one anywhere, ending and all. */
+function saveName(name: string, end: string) {
+  const letters = [...baseName(name)];
+  while (new TextEncoder().encode(letters.join("")).length > 200) letters.pop();
+  return letters.join("").trimEnd() + end;
+}
+
 function download(data: BlobPart, type: string, filename: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");
@@ -760,9 +767,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           : `I found ${pieces(all.length)}.`;
   const missed = `${MISS}${canAdd ? " If you see math, press Add math it missed." : ""}`;
   // a long file says this with its buttons and its map; one page has neither
+  // on a slow line the reader takes a minute to come down: a number that moves says it is not stuck
+  const percent = engine === "loading" && e.progress?.percent !== undefined && e.progress.step < 3 ? `, ${e.progress.percent}%` : "";
   const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
-      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}.`
+      ? `Setting up the reader in this browser: ${BOOT_WORDS[e.progress.step] ?? e.progress.label.toLowerCase()}${percent}.`
       : "Getting the reader ready."
     : reading
       ? "You can press play now. I'll keep reading the rest."
@@ -830,7 +839,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     download(
       fixed.bytes as BlobPart,
       "application/pdf",
-      `${baseName(doc.name)} - read it over.pdf`,
+      saveName(doc.name, " - read it over.pdf"),
     );
     setSaved({ key: fixed.key, what: "pdf" });
     // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
@@ -850,7 +859,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} Check it by hand.`;
     });
     const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
-    download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
+    download(html, "text/html", saveName(doc.name, " - web copy.html"));
     setSaved({ key: fixKey, what: "web" });
     setKept(workKey);
     setLive("Web copy saved. Check your downloads.");
@@ -1319,6 +1328,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       reading={reading}
       rereading={!reading && !doc.sample && (engine === "loading" || engine === "reading")}
       writing={engine === "ready"}
+      coming={percent}
       fixReady={fixed?.key === fixKey}
       fixError={failedKey === fixKey ? fixError : null}
       style={style}

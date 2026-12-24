@@ -17,10 +17,14 @@ export async function spoken(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 }
 
+/** The key that goes to the next link or button. In Safari plain Tab stops only at text boxes, and Option+Tab goes to
+ *  everything, unless the person has turned on "Press Tab to highlight each item on a webpage". */
+export const tabKey = (page: Page) => (page.context().browser()?.browserType().name() === "webkit" ? "Alt+Tab" : "Tab");
+
 /** Presses Tab until the focused element matches, and returns how many presses it took. Fails after `max`. */
 export async function tabTo(page: Page, testId: string, max = 30): Promise<number> {
   for (let i = 1; i <= max; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey(page));
     const id = await page.evaluate(() => document.activeElement?.getAttribute("data-testid"));
     if (id === testId) return i;
   }

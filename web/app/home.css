@@ -53,8 +53,8 @@
   align-self: center;
   width: 100%;
   height: 100%;
-  min-height: 540px;
-  max-height: 780px;
+  min-height: max(540px, 33.75rem); /* larger text makes the stage taller, so all four answers stay on it */
+  max-height: max(780px, 48.75rem);
   border-radius: var(--r-stage);
   background: var(--field-peach);
   overflow: hidden;
@@ -79,6 +79,7 @@
 }
 .q > p {
   position: relative;
+  min-width: 0;
   white-space: nowrap;
 }
 .q .num {
@@ -99,7 +100,14 @@
   border-radius: 6px;
 }
 .whole {
-  white-space: nowrap;
+  display: inline-block; /* kept on one line, unless that line is wider than the paper */
+  max-width: 100%;
+}
+/* larger text beside the headline: the question takes two lines */
+@container (max-width: 25.7rem) {
+  .q > p {
+    white-space: normal;
+  }
 }
 .paper .fr {
   background: var(--cobalt-wash);
@@ -107,6 +115,7 @@
 }
 .ans {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(10px, 2vh, 26px);
   margin: clamp(14px, 2.4vh, 30px) 0 0 58px;
   font-size: clamp(1.125rem, 3.9cqw, 1.6875rem);
@@ -320,6 +329,8 @@
 }
 .slot {
   display: inline-grid;
+  grid-template-columns: minmax(0, max-content);
+  min-width: 0;
   align-items: center;
 }
 .slot > * {
@@ -327,6 +338,7 @@
 }
 .tiles {
   display: inline-flex;
+  flex-wrap: wrap; /* only with large text on a small phone */
   gap: 8px;
   transition: visibility 0s;
 }
@@ -581,6 +593,7 @@
     position: static;
     display: flex;
     width: max-content;
+    max-width: 100%;
     margin-top: 10px;
   }
   .say.big::after {

@@ -5,6 +5,8 @@ export interface Progress {
   step: number;
   total: number;
   label: string;
+  /** how much of the reader has come down, once some of it has */
+  percent?: number;
 }
 
 type Pending = {
@@ -38,7 +40,7 @@ function getWorker(): Worker {
     const p = pending.get(msg.id);
     if (!p) return;
     if (msg.type === "progress") {
-      p.onProgress?.({ step: msg.step, total: msg.total, label: msg.label });
+      p.onProgress?.({ step: msg.step, total: msg.total, label: msg.label, percent: msg.percent });
       return;
     }
     pending.delete(msg.id);

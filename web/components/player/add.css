@@ -167,6 +167,15 @@
 .pl-add textarea::placeholder {
   color: var(--ink-2);
 }
+/* Safari draws its own small list button and drops the height and the frame above, so there it gets a plain box and an arrow */
+@supports (font: -apple-system-body) {
+  .pl-add select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 40px;
+    background: var(--pl-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23222' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;
+  }
+}
 .pl-add :is(select, input, textarea):focus-visible {
   outline: 3px solid var(--cobalt);
   outline-offset: 1px;

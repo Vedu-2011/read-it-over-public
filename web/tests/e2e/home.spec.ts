@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { spoken, stubSpeech, tabTo, test } from "./helpers";
+import { spoken, stubSpeech, tabKey, tabTo, test } from "./helpers";
 
 // Home is three plain screens. What the computer's voice reads from the file today (the file's own text order), and what
 // it says after the fix.
@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }) => {
 /** Boxes of the parts of the question, and whether the words of every row are all there (and the loose tiles gone). */
 function sceneBoxes(page: Page) {
   return page.evaluate(() => {
-    const box = (el: Element | Range) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const tenth = (n: number) => Math.round(n * 10) / 10; // Firefox works in sixtieths of a pixel and may give one more or less
+    const box = (el: Element | Range) => { const r = el.getBoundingClientRect(); return { l: tenth(r.left), t: tenth(r.top), r: tenth(r.right), b: tenth(r.bottom) }; };
     const all = (s: string) => [...document.querySelectorAll(s)];
     return {
       seen: all(".see .row").map(box), file: all(".got .row").map(box),
@@ -218,8 +219,9 @@ test("a voice that breaks: the words still light up one by one, then the button 
 test("keyboard only: skip link, the sample button, the fix, the voice, then your own PDF", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await expect(page.locator(":focus")).toHaveText("Skip to main content");
+  await expect(page.locator(":focus")).toBeInViewport({ ratio: 1 });
   await tabTo(page, "try-sample", 5);
   await tabTo(page, "own-link", 1);
   await tabTo(page, "show-fix", 1);

@@ -7,19 +7,68 @@ const NUMPY_WHEEL = "/py/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl"
 
 let pyodideReady = null;
 
-function progress(id, step, total, label) {
-  self.postMessage({ id, type: "progress", step, total, label });
+function progress(id, step, total, label, percent) {
+  self.postMessage({ id, type: "progress", step, total, label, percent });
+}
+
+/** The big files: [size once unpacked, size on the way here], in bytes. Only for the "40%" a slow line shows. */
+const BIG = {
+  "pyodide.asm.wasm": [9597892, 3439687],
+  "python_stdlib.zip": [2545550, 2505155],
+  [PYPDF_WHEEL.split("/").pop()]: [441183, 441183],
+  [NUMPY_WHEEL.split("/").pop()]: [2960568, 2960568],
+};
+
+/** Reports how much of the big files is here while they come down. Returns the way back to the plain fetch. */
+function countDownloads(onPercent) {
+  const plain = self.fetch;
+  const here = {};
+  const all = Object.values(BIG).reduce((sum, [, sent]) => sum + sent, 0);
+  let last = -1;
+  self.fetch = async (what, options) => {
+    const res = await plain.call(self, what, options);
+    const name = String(what?.url ?? what).split("/").pop();
+    if (!BIG[name] || !res.ok || !res.body) return res;
+    here[name] = 0;
+    // counts a copy; Pyodide gets the real answer from the network, address and headers and all
+    void (async () => {
+      const reader = res.clone().body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        here[name] += part.value.byteLength;
+        const got = Object.entries(here).reduce((sum, [n, bytes]) => sum + BIG[n][1] * Math.min(1, bytes / BIG[n][0]), 0);
+        const percent = Math.min(99, Math.floor((100 * got) / all));
+        if (percent > last) onPercent((last = percent));
+      }
+    })().catch(() => {}); // Pyodide reports a broken download itself
+    return res;
+  };
+  return () => { self.fetch = plain; };
 }
 
 async function boot(id) {
+  let now = [];
+  let percent;
+  const say = (...step) => progress(id, ...(now = step), step[0] < 3 ? percent : undefined);
+  const stop = countDownloads((n) => {
+    percent = n;
+    if (now[0] < 3) say(...now); // the count can end a moment after the files are in use
+  });
+  try {
+    return await start(say);
+  } finally {
+    stop();
+  }
+}
+
+async function start(say) {
   const total = 3;
-  progress(id, 1, total, "Downloading the Python runtime");
+  say(1, total, "Downloading the Python runtime");
   // Module worker: Pyodide 314's classic pyodide.js fails under importScripts, the ES module works.
   const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
-  progress(id, 2, total, "Installing the PDF library");
+  say(2, total, "Installing the PDF library");
   await pyodide.loadPackage([PYPDF_WHEEL, NUMPY_WHEEL].map((w) => new URL(w, self.location.href).href));
-  progress(id, 3, total, "Loading the math reader");
+  say(3, total, "Loading the math reader");
   const manifest = await (await fetch("/engine/manifest.json")).json();
   pyodide.FS.mkdirTree("/home/pyodide/engine/model");
   await Promise.all(

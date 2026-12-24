@@ -119,6 +119,7 @@ async function troubledVoice(page: Page, breaks: boolean) {
     let last: SpeechSynthesisUtterance | null = null;
     const report = (u: SpeechSynthesisUtterance, error: string) => setTimeout(() => u.onerror?.(Object.assign(new Event("error"), { error }) as SpeechSynthesisErrorEvent), 20);
     synth.speak = (u) => {
+      if (!u.text) return; // the empty line that wakes the voice in Safari says nothing
       calls.push(`speak ${u.text}`);
       last = u;
       if (broken) report(u, "synthesis-failed");

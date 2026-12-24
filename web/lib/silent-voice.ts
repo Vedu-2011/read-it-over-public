@@ -56,6 +56,7 @@ export function silentVoice(options?: SilentVoiceOptions) {
       queue = [];
     },
     speak(u: SpeechSynthesisUtterance) {
+      if (!u.text) return; // nothing to say (lib/wake-voice.ts)
       spoken.push(u.text);
       queue.push(u);
       if (queue.length === 1) sayNext();

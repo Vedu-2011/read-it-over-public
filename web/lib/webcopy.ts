@@ -76,7 +76,7 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} (web copy)</title>
-<style>body{font:1.15rem/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#15171c;background:#fff}math{font-size:1.2em}h2{margin-top:2.5rem}</style>
+<style>body{font:1.15rem/1.6 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#15171c;background:#fff}math{font-size:1.2em}h1{overflow-wrap:anywhere}h2{margin-top:2.5rem}</style>
 </head>
 <body>
 <main>

@@ -53,6 +53,7 @@
 }
 .step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px clamp(28px, 4.4vw, 72px);
 }
 .step-pic {
@@ -127,7 +128,7 @@
 }
 .score tr {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px clamp(20px, 4vw, 64px);
 }
 .score tbody tr {
@@ -155,7 +156,7 @@
 }
 .score td b {
   display: block;
-  font-size: clamp(3.625rem, 6vw, 5.75rem);
+  font-size: min(clamp(3.625rem, 6vw, 5.75rem), 18.2vw);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.06em;
@@ -192,6 +193,7 @@
 /* ---- every other part: its name on the left, plain lines on the right ---- */
 .part {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px clamp(28px, 5vw, 80px);
   padding-top: clamp(64px, 6.4vw, 104px);
 }
@@ -259,11 +261,11 @@
 
 @media (min-width: 900px) {
   .step {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
   }
   .score tr {
-    grid-template-columns: 1.1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
   }
   .score thead td {
     display: block;
@@ -276,7 +278,7 @@
     grid-template-columns: 1fr 1fr;
   }
   .part {
-    grid-template-columns: 1fr 1.7fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
   }
 }
 @media (max-width: 599px) {
@@ -290,7 +292,7 @@
 }
 @media (max-width: 899px) {
   .check {
-    grid-template-columns: 6.6em 1fr;
+    grid-template-columns: minmax(0, 6.6em) minmax(0, 1fr);
     gap: 1em;
   }
 }
@@ -300,5 +302,18 @@
 @media (max-width: 359px) {
   .step-pic text {
     font-size: 520px;
+  }
+}
+/* large text: long addresses wrap, and with no room beside the math its words go under it */
+.how :is(a, b) {
+  overflow-wrap: anywhere;
+}
+.step-pic {
+  container-type: inline-size;
+}
+@container (max-width: 14rem) {
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5em;
   }
 }
