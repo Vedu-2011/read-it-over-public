@@ -31,8 +31,10 @@ test("if the motion library never loads, the tall scenes still follow the scroll
   await page.goto("/");
   await scrollInto(page, ".hs", 0.95);
   await expect.poll(() => page.locator(".hs-pin").getAttribute("data-step"), { timeout: 10_000 }).toBe("3");
-  await scrollInto(page, ".cb", 1);
   await expect(page.locator(".cb-line")).toHaveText("133 of 133");
+  await scrollInto(page, ".qs", 0.7);
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed", { timeout: 10_000 });
+  for (const row of await page.locator(".qp-fixed .qp-band").all()) await expect(row).toHaveCSS("clip-path", /^inset\(0(px|%)?( 0(px|%)?)*\)$/);
   expect(blocked()).toBeGreaterThan(0);
 });
 

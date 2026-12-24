@@ -7,12 +7,12 @@ import shapes from "@/lib/reel-shapes.json";
 interface Shape { box: number[]; marks: { i: number; ch: string; d: string }[]; rest?: string }
 const SHAPES = shapes as unknown as Record<string, Shape>;
 type Tile = (typeof reel.tiles)[number];
-/** Five of the traced expressions, small ones and wide ones in turn. All eight stay in reel.json. */
-const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4", "ny2023g5-p21-e3", "ny2023g6-p10-e1"];
+/** Three of the traced expressions, so the heading and every row fit on one screen. All eight stay in reel.json. */
+const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4"];
 const TILES: Tile[] = SHOWN.map((id) => reel.tiles.find((t) => t.id === id)!);
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 
-/** All five are drawn at one scale, so a fraction is the same size in every row; the widest fills its column. */
+/** All are drawn at one scale, so a fraction is the same size in every row; the widest fills its column. */
 const WIDEST = Math.max(...TILES.map((t) => SHAPES[t.id].box[2] - SHAPES[t.id].box[0]));
 
 /** The real printed expression, traced from the released PDF. */

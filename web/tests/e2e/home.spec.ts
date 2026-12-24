@@ -88,6 +88,8 @@ function sceneBoxes(page: Page) {
         return { ...box(range), text: el.textContent?.trim().slice(0, 40) };
       }),
       hidden: all(".qp-fixed .qp-band").map((el) => /inset\([^)]*\b100%/.test(getComputedStyle(el).clipPath)),
+      // whole = nothing at all cut off the row
+      whole: all(".qp-fixed .qp-band").map((el) => /^(none|inset\(0(px|%)?( 0(px|%)?)*\))$/.test(getComputedStyle(el).clipPath)),
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -119,7 +121,7 @@ for (const [width, height] of [[375, 812], [1440, 900], [2560, 1440]]) {
     const y = await page.evaluate(() => scrollY);
     await page.getByTestId("show-fix").click();
     await expect(pin).toHaveAttribute("data-part", "fixed");
-    await expect.poll(async () => (await sceneBoxes(page)).hidden).toEqual(Array(7).fill(false));
+    await expect.poll(async () => (await sceneBoxes(page)).whole).toEqual(Array(7).fill(true));
     const fixed = page.getByRole("group", { name: FIXED });
     expect(flat(await fixed.locator("li").allInnerTexts())).toEqual(ROWS.fixed);
     expect(flat(await fixed.locator("p").allInnerTexts())[0]).toBe("Which fraction is equivalent to four fourths?");
@@ -128,6 +130,48 @@ for (const [width, height] of [[375, 812], [1440, 900], [2560, 1440]]) {
     await expect(pin).toHaveAttribute("data-part", "file");
   });
 }
+
+/** The printed fractions of the question, top to bottom: none may touch the next. */
+const fractionGaps = (page: Page) => page.evaluate(() => {
+  const r = [...document.querySelectorAll(".qp-seen mfrac")].map((el) => el.getBoundingClientRect());
+  return r.slice(1).map((b, i) => b.top - r[i].bottom);
+});
+
+test("on a short phone scrolling never changes Question 16 by itself; the button does", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await expect(page.locator(".qs")).toHaveAttribute("data-short", "true");
+  const top = () => page.evaluate(() => document.querySelector(".qs")!.getBoundingClientRect().top + scrollY);
+  const pin = page.locator(".qs-pin");
+  for (const more of [0, 100, 200]) {
+    await page.evaluate((y) => window.scrollTo(0, y), (await top()) + more);
+    await page.waitForTimeout(700);
+    await expect(pin).toHaveAttribute("data-part", "file");
+  }
+  expect(Math.min(...(await fractionGaps(page)))).toBeGreaterThan(0);
+  await expect(page.getByTestId("show-fix")).toHaveText(/Show the fix/);
+  await page.getByTestId("show-fix").click();
+  await expect.poll(async () => (await sceneBoxes(page)).whole).toEqual(Array(7).fill(true));
+});
+
+test("Question 16 starts broken again after you scroll up and away from it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo(0, document.querySelector(".qs")!.getBoundingClientRect().top + scrollY));
+  await page.getByTestId("show-fix").click();
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "fixed");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".qs-pin")).toHaveAttribute("data-part", "file");
+});
+
+test("reduced motion on a phone: the printed fractions keep clear of each other", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const height of [667, 812]) {
+    await page.setViewportSize({ width: 375, height });
+    await page.goto("/");
+    expect(Math.min(...(await fractionGaps(page)))).toBeGreaterThan(0);
+  }
+});
 
 test("one clean headline for screen readers, and the question is real MathML", async ({ page }) => {
   await page.goto("/");
@@ -143,8 +187,8 @@ test("reduced motion: the page is finished and still, nothing pinned", async ({ 
   await page.goto("/");
   // all three states of Question 16 at once, side by side, none covered or cut
   for (const name of [SEEN, FILE, FIXED]) await expect(page.getByRole("group", { name })).toBeVisible();
-  const { seen, file, fixed, hidden } = await sceneBoxes(page);
-  expect(hidden).toEqual(Array(7).fill(false));
+  const { seen, file, fixed, whole } = await sceneBoxes(page);
+  expect(whole).toEqual(Array(7).fill(true));
   expect(seen[0].r).toBeLessThanOrEqual(file[0].l + 1);
   expect(file[0].r).toBeLessThanOrEqual(fixed[0].l + 1);
   await expect(page.getByTestId("show-fix")).toBeHidden();

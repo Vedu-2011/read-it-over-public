@@ -5,14 +5,14 @@ import { scrubSection } from "@/lib/motion/load";
 import { setTone } from "@/lib/motion/tone";
 import { holdTone } from "@/lib/motion/useTone";
 import { CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
-import { ONE_WORDS, PIECES, QUESTION_MARKS, sceneAt } from "@/lib/steps-scene";
+import { evenShift, ONE_WORDS, PIECES, QUESTION_MARKS, sceneAt } from "@/lib/steps-scene";
 import shapes from "@/lib/reel-shapes.json";
 import reel from "@/lib/reel.json";
 
 /** One sentence a step. The longer story, with every number, is on /how. */
 const STEPS = [
   "It reads every mark and its exact spot.",
-  "It finds the math. Here: five fractions.",
+  "It finds the math: five fractions here.",
   "It rebuilds each one, or says “Can’t\u00a0tell”.",
   "The words go into the same PDF.",
 ] as const;
@@ -50,7 +50,10 @@ function StepScene({ step, lit }: { step: number; lit: number }) {
         {PIECES.map((p, i) => (
           <g key={p.id} className={p.group >= 0 ? "is-math" : ""} style={{ transform: at[i] }}>
             <g transform={`scale(${1 / UNIT})`}>
-              {p.marks.map((m) => <path key={m.id} d={m.d} fillRule="evenodd" className={ORDER.indexOf(m) < lit ? "is-read" : ""} />)}
+              {p.marks.map((m) => (
+                <path key={m.id} d={m.d} fillRule="evenodd" className={ORDER.indexOf(m) < lit ? "is-read" : ""}
+                  transform={p.bar && (step === 1 || step === 2) ? `translate(0 ${evenShift(m, p.bar) * UNIT})` : undefined} />
+              ))}
               {p.bar && <rect x={p.bar[0] * UNIT} y={p.bar[1] * UNIT} width={(p.bar[2] - p.bar[0]) * UNIT} height={(p.bar[3] - p.bar[1]) * UNIT} className={lit >= QUESTION_MARKS ? "is-read" : ""} />}
             </g>
           </g>
@@ -126,6 +129,7 @@ export function HowSteps() {
             <h3>{s}</h3>
             <StepScene step={i} lit={i ? ORDER.length : lit} />
             {i === 2 && <CantTell />}
+            {i === LAST && <p className="hs-note">The page itself looks the same. I drew the blue words here so you can see what was added.</p>}
           </li>
         ))}
       </ol>

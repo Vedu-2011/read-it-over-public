@@ -15,6 +15,7 @@ export function CountBand() {
       <h2 id="cb-title" className="sr-only">
         {FLAGGED} of {FOUND} math expressions my detector found in New York&rsquo;s six released 2023 tests were stored out of order with no spoken label
       </h2>
+      <p className="cb-not">Not just that question.</p>
       <div className="cb-fit" aria-hidden="true">
         <p className="cb-line"><span className="cb-num">{FLAGGED}</span> <span className="cb-of">of {FOUND}</span></p>
       </div>

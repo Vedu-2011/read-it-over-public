@@ -777,6 +777,19 @@ html:has(.hero-more) body::after {
     font-size: min(4vw, 2svh);
   }
 }
+/* a narrow window that is still wider than tall: the sentence goes under the buttons */
+@media (max-width: 960px) and (min-aspect-ratio: 1/1) {
+  .qs-do {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 8px;
+  }
+  .qs-why {
+    flex: 1 0 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
 /* motion: one screen that holds still while the right side changes in place */
 @media (prefers-reduced-motion: no-preference) and ((min-width: 1024px) or (min-height: 500px)) {
   .qs {
@@ -814,11 +827,11 @@ html:has(.hero-more) body::after {
   }
 }
 /* a short phone cannot fit it all: the scene is as tall as it needs and scrolls like any other part of the page */
-@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) and (max-height: 740px) {
-  .qs {
+@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) {
+  .qs[data-short="true"] {
     height: auto;
   }
-  .qs-pin {
+  .qs[data-short="true"] .qs-pin {
     --stem: 17px;
     --size: 19px;
     --h-label: 38px;
@@ -829,7 +842,7 @@ html:has(.hero-more) body::after {
     height: auto;
     padding-top: 84px;
   }
-  .qp-seen .qp-row {
+  .qs[data-short="true"] .qp-seen .qp-row {
     height: 46px;
   }
 }
@@ -844,6 +857,9 @@ html:has(.hero-more) body::after {
     --h-row: calc(var(--size) * 2.7);
     --h-note: calc(var(--stem) * 3.6);
     padding-top: 110px;
+  }
+  .qp-seen .qp-row {
+    height: var(--h-row);
   }
   .qs-panels {
     grid-template-columns: 1fr 1fr 1fr;
@@ -970,11 +986,18 @@ html:has(.hero-more) body::after {
 .cb-fit {
   container-type: inline-size;
 }
+.cb-not {
+  margin: 0 0 4vh;
+  font-size: clamp(1.6rem, 3.35vw, 7rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+}
 .cb-line {
   margin: 0;
-  font-size: min(22.4cqw, 48vh);
+  font-size: min(20.6cqw, 48vh);
   font-weight: 600;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.045em;
   line-height: 0.86;
   white-space: nowrap;
   word-spacing: -0.06em;
@@ -1084,6 +1107,24 @@ html:has(.hero-more) body::after {
   position: absolute;
   left: 0;
   top: 0;
+}
+/* only Question 16 of the page: the sheet starts just above it, so no answers of another question show */
+.hs-scene .hs-sheet:not(.hs-tags) {
+  clip-path: inset(34% 0 0);
+  box-shadow: none;
+}
+.hs-note {
+  position: absolute;
+  z-index: 2;
+  left: 3.2vw;
+  bottom: 9vh;
+  width: 27vw;
+  margin: 0;
+  font-size: clamp(1.15rem, 1.75vw, 2.8rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #fff;
 }
 .hs-scene .hs-tags {
   background: none;
@@ -1238,13 +1279,17 @@ html:has(.hero-more) body::after {
     font-size: min(14vw, 7.6vh);
     line-height: 1.04;
   }
+  /* under the choices, on the white of the page */
+  .hs-note {
+    left: 20px;
+    right: 20px;
+    bottom: 6vh;
+    width: auto;
+    color: var(--ink);
+  }
   .hs-at {
     padding: 0.25em 0.5em;
     font-size: 0.95rem;
-  }
-  /* the page starts below the sentence, so it never runs behind it */
-  .hs-scene[data-step="3"] {
-    clip-path: polygon(0 42%, 100% 38%, 100% 100%, 0 100%);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) {
@@ -1262,7 +1307,11 @@ html:has(.hero-more) body::after {
 /* ---------- 6. Real expressions, one whole expression a row ---------- */
 .rl {
   --side: clamp(18px, 3.2vw, 5vw);
-  padding: 14vh 0 10vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 84px 0 2vh;
   background: var(--paper);
 }
 .rl-head {
@@ -1274,7 +1323,7 @@ html:has(.hero-more) body::after {
 }
 .rl-h {
   margin: 0;
-  font-size: clamp(2.9rem, 6.6vw, 12rem);
+  font-size: clamp(2.9rem, min(5.4vw, 9.4vh), 12rem);
   font-weight: 600;
   letter-spacing: -0.06em;
   line-height: 0.96;
@@ -1300,7 +1349,7 @@ html:has(.hero-more) body::after {
   gap: 5vw;
   align-items: center;
   width: 100%;
-  padding: 3.6vh var(--side);
+  padding: 2.3vh var(--side);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -1309,7 +1358,7 @@ html:has(.hero-more) body::after {
   cursor: pointer;
 }
 .rl-eq-box {
-  --widest: 38vw;
+  --widest: min(34vw, 50vh);
   display: block;
 }
 .rl-eq {
@@ -1330,6 +1379,9 @@ html:has(.hero-more) body::after {
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.08;
+}
+.rl-words {
+  text-wrap: balance;
 }
 .rl-words span {
   transition: color 120ms linear;
@@ -1375,8 +1427,8 @@ html:has(.hero-more) body::after {
   display: flex;
   flex-wrap: wrap;
   gap: 0.2em 1.4em;
-  margin-top: 0.9em;
-  font-size: clamp(1rem, 1.2vw, 2.1rem);
+  margin-top: 0.7em;
+  font-size: clamp(1.05rem, 1.4vw, 2.4rem);
   color: var(--ink-2);
 }
 .rl-meta b {
@@ -1411,12 +1463,16 @@ html:has(.hero-more) body::after {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  filter: drop-shadow(0 26px 40px rgb(120 50 20 / 0.28));
 }
 .cl-sheet {
   position: absolute;
-  right: 2vw;
-  bottom: calc(6vh + 28.5cqw);
-  width: 56vw;
+  /* a slip with only Question 16 on it: the rest of the sheet is cut away, so its box is bigger than what shows */
+  right: -19.9vw;
+  bottom: calc(6vh + 26cqw);
+  width: 68vw;
+  clip-path: inset(53.5% 34% 1% 0);
+  box-shadow: none;
   transform: rotate(-3deg);
 }
 .cl-h {
@@ -1457,7 +1513,7 @@ html:has(.hero-more) body::after {
   align-items: center;
   gap: 14px;
   padding: 0.85em 1.2em;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--cobalt);
   color: #fff;
   font-size: clamp(1.2rem, 1.8vw, 2.9rem);
@@ -1502,9 +1558,9 @@ html:has(.hero-more) body::after {
     white-space: nowrap;
   }
   .cl-sheet {
-    right: -14vw;
+    right: -40vw;
     bottom: calc(206px + 30cqw);
-    width: 84vw;
+    width: 130vw;
   }
 }
 @media (max-width: 767px) {
@@ -1525,9 +1581,9 @@ html:has(.hero-more) body::after {
     padding: 24px 20px;
   }
   .cl-sheet {
-    right: -46vw;
+    right: -42vw;
     bottom: calc(206px + 36cqw);
-    width: 150vw;
+    width: 138vw;
   }
 }
 
@@ -1559,13 +1615,17 @@ html:has(.hero-more) body::after {
     font-size: 0.9rem;
   }
   .cl-sheet {
-    right: 2vw;
-    bottom: calc(6vh + 26cqw);
-    width: 56vw;
+    right: -17.8vw;
+    bottom: calc(6vh + 23.4cqw);
+    width: 62vw;
   }
 }
 
 @media (max-width: 820px) and (orientation: landscape) {
+  .cl-sheet {
+    right: -12.2vw;
+    width: 45vw;
+  }
   .cl-do {
     bottom: 8vh;
   }

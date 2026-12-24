@@ -49,6 +49,13 @@ const PHONE_TAG_W = 124; // room for the widest "x, y" tag, px
 /** How many marks the question has, "?" and both fours included. The first step reads these. */
 export const QUESTION_MARKS = ORDER.filter((m) => m.stem || m.id === "q" || m.group === 0).length;
 
+/** Printed, each number sits a little nearer to or further from its bar than the next one. Drawn this big that looks like a
+ *  mistake, so steps two and three stand every number the same distance from its bar. How far this mark moves, in points. */
+const BAR_GAP_PT = 3;
+export function evenShift(m: OrderMark, bar: Box): number {
+  return midY(m.box) < midY(bar) ? bar[1] - BAR_GAP_PT - m.box[3] : bar[3] + BAR_GAP_PT - m.box[1];
+}
+
 const css = (x: number, y: number, k: number, r = 0) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r}deg) scale(${k.toFixed(4)})`;
 /** Put a point of the page (px, py) at a place on the screen. */
 const pin = (px: number, py: number, x: number, y: number, k: number) => css(x - px * k, y - py * k, k);
@@ -63,7 +70,7 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
     ? { k: W / 320, r: -3, x: 0, y: 0 }
     : { k: Math.min((W * 0.62) / 404, H / 300), r: -3.5, x: W * 0.41, y: 0 };
   if (tall) page.x = 4 - 58 * page.k;
-  page.y = (tall ? 0.55 : 0.36) * H - 306 * page.k;
+  page.y = (tall ? 0.5 : 0.31) * H - 306 * page.k;
 
   // step one: the question's own printed marks, wrapped to fill the screen under the sentence
   const rows = tall ? ROWS_TALL : ROWS_WIDE;
@@ -87,14 +94,14 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
     }
     if (step === 1) {
       if (p.group < 0) return below(p, i);
-      if (!tall) return pin(midX(p.box), midY(p.box), W * (0.1 + 0.2 * p.group), H * 0.68, (0.52 * H) / FRACTION_H);
+      if (!tall) return pin(midX(p.bar!), midY(p.bar!), W * (0.1 + 0.2 * p.group), H * 0.68, (0.48 * H) / FRACTION_H);
       const second = p.group > 2;
-      return pin(midX(p.box), midY(p.box), W * (second ? 0.35 + 0.3 * (p.group - 3) : 0.2 + 0.3 * p.group), H * (second ? 0.83 : 0.53), (0.25 * H) / FRACTION_H);
+      return pin(midX(p.bar!), midY(p.bar!), W * (second ? 0.35 + 0.3 * (p.group - 3) : 0.2 + 0.3 * p.group), H * (second ? 0.83 : 0.53), (0.25 * H) / FRACTION_H);
     }
     if (step === 2) {
       if (p.group < 0) return below(p, i);
       const k = ((tall ? 0.36 : 0.52) * H) / FRACTION_H;
-      return p.group === ONE ? pin(p.box[0], midY(p.box), side, wordsY, k) : pin(midX(p.box), midY(p.box), W * (-0.7 + p.group * 0.12), wordsY, k);
+      return p.group === ONE ? pin(p.box[0], midY(p.bar!), side, wordsY, k) : pin(midX(p.box), midY(p.box), W * (-0.7 + p.group * 0.12), wordsY, k);
     }
     return css(page.x, page.y, page.k, page.r);
   });
