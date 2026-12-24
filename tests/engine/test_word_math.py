@@ -9,6 +9,7 @@ import pytest
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
 
 from engine.fontfile import _tables
+from engine.wordmath import FINGERPRINT_DIGITS, KNOWN, fingerprint
 
 from .pdfmaker import _stream, cmap, make_pdf
 from .test_adversary_ink import speeches
@@ -92,19 +93,20 @@ def ranges_cmap(codes: dict[int, str]) -> bytes:
     return b"\n".join(lines)
 
 
-def word_equation(draws: str, says: list[str], ranges: bool = False) -> list[str]:
+def word_equation(draws: str, says: list[str], ranges: bool = False, data: bytes | None = None,
+                  name: str = "/ABCDEF+CambriaMath") -> list[str]:
     """A Type0 font of Word's kind: codes are drawing numbers; says[k] is the text map's entry for draws[k]."""
-    data = truetype({(3, 1): {ord(c): g for c, g in DRAWN.items()}})
+    data = data or truetype({(3, 1): {ord(c): g for c, g in DRAWN.items()}})
 
     def build(w):
         d = DictionaryObject({NameObject("/Type"): NameObject("/FontDescriptor"), NameObject("/Flags"): NumberObject(32),
                               NameObject("/FontFile2"): _stream(w, data)})
         inner = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/CIDFontType2"),
-                                  NameObject("/BaseFont"): NameObject("/ABCDEF+CambriaMath"), NameObject("/DW"): NumberObject(500),
+                                  NameObject("/BaseFont"): NameObject(name), NameObject("/DW"): NumberObject(500),
                                   NameObject("/FontDescriptor"): w._add_object(d), NameObject("/CIDToGIDMap"): NameObject("/Identity")})
         codes = {DRAWN[c]: s for c, s in zip(draws, says)}
         f = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type0"),
-                              NameObject("/BaseFont"): NameObject("/ABCDEF+CambriaMath"), NameObject("/Encoding"): NameObject("/Identity-H"),
+                              NameObject("/BaseFont"): NameObject(name), NameObject("/Encoding"): NameObject("/Identity-H"),
                               NameObject("/DescendantFonts"): ArrayObject([w._add_object(inner)]),
                               NameObject("/ToUnicode"): _stream(w, ranges_cmap(codes) if ranges else
                                                                          cmap(codes, one_byte=False))})
@@ -144,3 +146,88 @@ def test_a_range_entry_given_once_is_read():
 @pytest.mark.parametrize("entry", ["\U0001d465" * 3, "\U0001d465\U0001d466"])
 def test_a_map_entry_of_several_math_letters_is_never_sure(entry):
     assert word_equation("2x + 3 = 9", ["2", entry, " ", "+", " ", "3", " ", "=", " ", "9"]) == []
+
+
+# Word's map can lie, so a Cambria Math glyph is read by its own drawing when its number AND its exact drawing bytes match
+# a glyph in engine/wordmath.py's KNOWN table (checked by eye). These tests put made-up drawings into that table.
+
+def drawings(changed: dict[int, bytes] | None = None) -> bytes:
+    """Word's kind of font file: a Unicode table plus a real drawing (one contour) for every glyph."""
+    tables = dict(_tables(truetype({(3, 1): {ord(c): g for c, g in DRAWN.items()}})))
+    head = bytearray(54)
+    head[50:52] = (1).to_bytes(2, "big")                              # long offsets
+    offsets, glyf = [], b""
+    for g in range(len(LETTERS) + 2):
+        offsets.append(len(glyf))
+        glyf += (changed or {}).get(g, glyph(g))
+    offsets.append(len(glyf))
+    tables.update({b"head": bytes(head), b"loca": b"".join(o.to_bytes(4, "big") for o in offsets), b"glyf": glyf})
+    return _assemble(tables)
+
+
+def glyph(g: int, contours: int = 1) -> bytes:
+    return contours.to_bytes(2, "big", signed=True) + bytes(8) + bytes([g]) * 6
+
+
+@pytest.fixture
+def known(monkeypatch):
+    """Put the made-up drawings of the given letters in the table of known glyphs."""
+    def add(letters: dict[str, str]):
+        for drawn_letter, char in letters.items():
+            g = DRAWN[drawn_letter]
+            monkeypatch.setitem(KNOWN, g, (char, frozenset([fingerprint(glyph(g))])))
+    return add
+
+
+X, A, B = "\U0001d465", "\U0001d44e", "\U0001d44f"
+DOUBLED = ["6", X * 2, " ", "+", " ", "2", X * 2, " ", "=", " ", "8", X * 2]
+
+
+def test_a_doubled_letter_is_read_by_its_drawing(known):
+    known({"x": X})
+    assert word_equation("6x + 2x = 8x", DOUBLED, data=drawings()) == ["six x plus two x equals eight x"]
+
+
+def test_a_letter_mapped_to_the_wrong_letter_is_read_by_its_drawing(known):
+    known({"a": A, "b": B})
+    says = ["2", A * 2, A * 2, " ", "=", " ", "8"]
+    assert word_equation("2ab = 8", says) == []
+    assert word_equation("2ab = 8", says, data=drawings()) == ["two ab equals eight"]
+
+
+def test_a_digit_mapped_to_the_wrong_digit_is_read_by_its_drawing(known):
+    """Word wrote "2" for a drawn bold 5 in one practice file, and the page's sum was read wrong but marked sure."""
+    says = ["1", " ", "+", " ", "2", " ", "=", " ", "6"]
+    known({"5": "5"})
+    assert word_equation("1 + 5 = 6", says, data=drawings()) == ["one plus five equals six"]
+
+
+def test_a_known_number_with_a_different_drawing_stays_unread(known):
+    known({"x": X})
+    data = drawings({DRAWN["x"]: glyph(DRAWN["x"])[:-1] + b"\x7f"})
+    assert word_equation("6x + 2x = 8x", DOUBLED, data=data) == []
+
+
+def test_a_drawing_made_of_other_drawings_is_never_trusted(known, monkeypatch):
+    g = DRAWN["x"]
+    monkeypatch.setitem(KNOWN, g, (X, frozenset([fingerprint(glyph(g, contours=-1))])))
+    assert word_equation("6x + 2x = 8x", DOUBLED, data=drawings({g: glyph(g, contours=-1)})) == []
+
+
+def test_the_same_drawing_under_another_glyph_number_stays_unread(monkeypatch):
+    """The table is keyed by glyph number: a known drawing found at another number is not that character."""
+    monkeypatch.setitem(KNOWN, DRAWN["y"], (X, frozenset([fingerprint(glyph(DRAWN["x"]))])))
+    assert word_equation("6x + 2x = 8x", DOUBLED, data=drawings()) == []
+
+
+@pytest.mark.parametrize("name", ["/ABCDEF+Cambria", "/ABCDEF+TimesNewRoman", "/CambriaMathX+Arial"])
+def test_only_cambria_math_is_read_by_drawing(known, name):
+    known({"x": X})
+    assert word_equation("6x + 2x = 8x", DOUBLED, data=drawings(), name=name) == []
+
+
+def test_every_known_glyph_is_one_character_with_fingerprints():
+    assert len(KNOWN) > 100
+    for number, (char, prints) in KNOWN.items():
+        assert len(char) == 1 and prints, hex(number)
+        assert all(len(p) == FINGERPRINT_DIGITS and int(p, 16) >= 0 for p in prints), hex(number)
