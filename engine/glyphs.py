@@ -91,6 +91,7 @@ class Glyph:
     mcid: int | None
     visible: bool
     tight: bool = False   # True when bbox is the real ink box (Type3 d1); else ascent/descent box
+    math_letter: bool = False   # the file says this is a math-style letter (𝑥): a variable, never part of a word
 
     def to_contract(self) -> dict:
         return {"i": self.i, "ch": self.ch, "bbox": [round(v, 3) for v in self.bbox],
@@ -550,6 +551,7 @@ class _Walker:
                 op=OpRef(ref.stream, ref.index, ref.item, char_no, 2 if font.two_byte else 1), mcid=mcid,
                 visible=shows,
                 tight=gc.box is not None,
+                math_letter=gc.code in font.math_letters,
             ))
             self.glyph_count += 1
             tx = (gc.width * size + gs.char_space + (gs.word_space if gc.is_space else 0.0)) * th

@@ -56,6 +56,7 @@ class Font:
     no_text: bool = False         # a picture font (Wingdings and the like) the viewer supplies: no code is a character
     unfollowed: frozenset[int] = frozenset()  # Type3 codes whose drawing the reader cannot follow (text or a picture)
     turned: bool = False          # a Type3 FontMatrix that turns or mirrors every letter left to right
+    math_letters: frozenset[int] = frozenset()  # codes that are one math-style letter (𝑥, 𝒙): a variable, never a word
 
     def decode(self, data: bytes) -> list[GlyphCode]:
         out: list[GlyphCode] = []
@@ -106,6 +107,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
     # Word's map says (it doubles letters and sometimes names the wrong letter or digit). See engine/wordmath.py.
     drawn = word_math_drawn(name, descendant, set(to_unicode) | set(WORD_MATH)) if to_unicode else {}
     to_unicode = {**to_unicode, **{code: _plain_letter(ch) for code, ch in drawn.items()}}
+    letters = (_math_letters(font_obj.get("/ToUnicode")) - set(drawn)) | {code for code, ch in drawn.items() if _is_math_letter(ch)}
     encoding = font_obj.get("/Encoding")
     encoding = encoding.get_object() if encoding is not None else None
     return Font(
@@ -121,6 +123,7 @@ def _load_type0(resource: str, font_obj: DictionaryObject) -> Font:
         descent=descent,
         has_unicode_map=bool(to_unicode),
         disputed=(by_number(descendant, to_unicode, True, _one_sign) | _doubled_math(font_obj.get("/ToUnicode"))) - set(drawn),
+        math_letters=frozenset(letters),
         # Any other code map (vertical writing, or a map where a code is not its own glyph number) changes where each
         # letter goes and which width it has; the reader only follows the plain one, so it reads nothing in the rest.
         no_text=not (isinstance(encoding, NameObject) and str(encoding) == "/Identity-H"),
@@ -158,6 +161,7 @@ def _load_simple(resource: str, font_obj: DictionaryObject, subtype: str) -> Fon
         descent=descent,
         type3_boxes=boxes,
         has_unicode_map=bool(to_unicode),
+        math_letters=_math_letters(font_obj.get("/ToUnicode")),
         disputed=_disputed(to_unicode, encoding, every=not is_type3 and not _is_embedded(font_obj))
         | _doubled_math(font_obj.get("/ToUnicode"))
         | (_painted_blanks(to_unicode, encoding, painting) if is_type3 else frozenset())
@@ -483,6 +487,18 @@ def _doubled_math(stream_ref) -> frozenset[int]:
     reading. Single entries and ranges both count."""
     return frozenset(code for code, text in _parse_to_unicode(stream_ref, _styled).items()
                      if len(text) >= 2 and all(_plain_letter(c) != c for c in text))
+
+
+def _is_math_letter(text: str) -> bool:
+    """One math italic, bold or script letter (𝑥, 𝒚, ℎ), not a digit: an equation's variable."""
+    return len(text) == 1 and ("\U0001d400" <= text <= "\U0001d7ff" or text in "\u210e\u2113") and \
+        unicodedata.normalize("NFKC", text).isalpha()
+
+
+def _math_letters(stream_ref) -> frozenset[int]:
+    """Codes whose map entry is exactly one math-style letter. Word and LaTeX write an equation's variables that way;
+    plain words and units are written as plain letters. Doubled entries ("𝑝𝑝") are not one letter and are left out."""
+    return frozenset(code for code, text in _parse_to_unicode(stream_ref, _styled).items() if _is_math_letter(text))
 
 
 def _plain_letter(text: str) -> str:

@@ -80,7 +80,7 @@ def test_a_symbol_font_is_drawn_by_its_codes_so_it_stays_unread():
     assert read(WORDS, data, flags=4) == []
 
 
-LETTERS = "0123456789+=() xyabh"
+LETTERS = "0123456789+=() xyabhkmno"
 DRAWN = {c: k + 1 for k, c in enumerate(LETTERS)}
 
 
@@ -192,7 +192,7 @@ def test_a_letter_mapped_to_the_wrong_letter_is_read_by_its_drawing(known):
     known({"a": A, "b": B})
     says = ["2", A * 2, A * 2, " ", "=", " ", "8"]
     assert word_equation("2ab = 8", says) == []
-    assert word_equation("2ab = 8", says, data=drawings()) == ["two ab equals eight"]
+    assert word_equation("2ab = 8", says, data=drawings()) == ["two a b equals eight"]
 
 
 def test_a_digit_mapped_to_the_wrong_digit_is_read_by_its_drawing(known):
@@ -231,3 +231,28 @@ def test_every_known_glyph_is_one_character_with_fingerprints():
     for number, (char, prints) in KNOWN.items():
         assert len(char) == 1 and prints, hex(number)
         assert all(len(p) == FINGERPRINT_DIGITS and int(p, 16) >= 0 for p in prints), hex(number)
+
+
+# A math-style letter (𝑛, 𝑜) is a variable. Two of them after a number and before a sign ("5𝑛𝑜 + 6") were taken as an
+# unknown unit and said "five no plus six", marked sure. Found by the job 060 reviewer on made-up Word pages.
+N, O, K, M = "\U0001d45b", "\U0001d45c", "\U0001d458", "\U0001d45a"
+
+
+@pytest.mark.parametrize("draws,says", [("5no + 6", ["5", N, O, " ", "+", " ", "6"]),
+                                        ("5no + 6 = 9", ["5", N, O, " ", "+", " ", "6", " ", "=", " ", "9"])])
+def test_math_letters_after_a_number_are_never_a_unit(draws, says):
+    assert not [s for s in word_equation(draws, says) if "no" in s.split()]
+
+
+def test_math_letters_after_a_number_are_said_one_by_one():
+    assert word_equation("2ab = 8", ["2", A, B, " ", "=", " ", "8"]) == ["two a b equals eight"]
+
+
+def test_math_letters_that_spell_a_unit_are_said_one_by_one_when_no_number_comes_first():
+    said = word_equation("m + km + 8", [M, " ", "+", " ", K, M, " ", "+", " ", "8"])
+    assert said == ["m plus k m plus eight"]
+
+
+def test_plain_letters_after_a_number_keep_their_old_reading():
+    """Only letters the file marks as math letters change; plain letters keep what they did before job 060."""
+    assert word_equation("5no + 6", list("5no + 6")) == word_equation("5no + 6", list("5no + 6"), name="/ABCDEF+Calibri")

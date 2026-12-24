@@ -118,7 +118,9 @@ def _quantity(pm, toks: list[Tok], k: int, seen: set[str]) -> tuple[int, list[To
         max(_gap(pm, word, after), _gap(pm, after, toks[k + 2])) <= REACH / 2 and toks[k + 2].text.lower() in KNOWN
     end = k + 3 if rate else k + 1
     known = word.text.lower() in KNOWN or word.text.lower() in seen
-    if not known and not (rate or end < n and _sign(pm, toks, end)):
+    # letters the file marks as math letters ("5𝑛𝑜 − 6" in a Word equation) are variables, never an unknown unit
+    variables = all(pm.g(i).math_letter for i in word.g)
+    if not known and (variables or not (rate or end < n and _sign(pm, toks, end))):
         return k, []
     seen.add(word.text.lower())
     return end, toks[k:k + 3] if rate else [word]

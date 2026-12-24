@@ -7,7 +7,8 @@ writes random sums, expressions and equations with it. Every page is made twice 
   honest: the text map gives each glyph its true character;
   word:   the text map lies the way Word's does: math letters twice, sometimes the wrong letter, sometimes the wrong digit.
 The engine reads both. A sure reading on the "word" page that differs from the honest page's reading in the same place
-is a WRONG reading marked sure. The word pages are also drawn to PNG with numbered boxes for a person to check.
+is a WRONG reading marked sure. Every letter on these pages is a variable, so a sure reading that says two or more
+letters as one word ("five no") is wrong too, on either page; those are counted as letters_as_word. The word pages are also drawn to PNG with numbered boxes for a person to check.
 """
 from __future__ import annotations
 
@@ -68,8 +69,8 @@ def _expression(rng: random.Random, have: dict[int, str]) -> list[tuple[str, boo
     """A random line of math as (character, raised) pairs, using only characters this font draws."""
     chars = set(have.values())
     digits = [d for d in "0123456789" if d in chars] or ["1"]
-    bold = [c for c in chars if 0x1D7CE <= ord(c) <= 0x1D7D7]
-    letters = [c for c in chars if c in ITALIC]
+    bold = sorted(c for c in chars if 0x1D7CE <= ord(c) <= 0x1D7D7)       # sorted: the same pages for the same seed
+    letters = sorted(c for c in chars if c in ITALIC)
     signs = [s for s in "+\u2212" if s in chars] or ["+"]
 
     def number() -> list[tuple[str, bool]]:
@@ -99,6 +100,17 @@ def _expression(rng: random.Random, have: dict[int, str]) -> list[tuple[str, boo
     if "=" in chars and rng.random() < 0.6:
         line += [("=", False)] + side()
     return line
+
+
+# every word a sure reading of these pages may hold. Anything else of two letters or more is letters said as one word
+# ("5𝑛𝑜 − 6" said "five no minus six"): wrong, because every letter on these pages is a variable.
+SAID = set("""zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen
+eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million plus minus equals open close
+parenthesis to the power of end squared cubed times negative""".split())
+
+
+def _letters_as_word(speech: str) -> list[str]:
+    return [w for w in speech.split() if len(w) >= 2 and w.isalpha() and w not in SAID]
 
 
 def _lie(rng: random.Random, ch: str, letters: list[str]) -> str:
@@ -185,7 +197,7 @@ def main() -> None:
     fonts = _fonts(Path(a.folder))
     rng = random.Random(a.seed)
     summary = {"fonts": [(doc, len(have)) for doc, _, have in fonts], "pages": 0, "word_ok": 0, "honest_ok": 0,
-               "wrong_ok": [], "word_ok_not_in_honest": 0}
+               "wrong_ok": [], "word_ok_not_in_honest": 0, "letters_as_word": []}
     for k in range(a.pages):
         doc, data, have = fonts[k % len(fonts)]
         numbers = {ch: n for n, ch in have.items()}
@@ -203,6 +215,9 @@ def main() -> None:
         summary["honest_ok"] += len(sure["honest"])
         summary["word_ok"] += len(sure["word"])
         listing = []
+        for kind in ("honest", "word"):
+            summary["letters_as_word"] += [{"page": k, "kind": kind, "said": r["speech"]} for r in sure[kind]
+                                           if _letters_as_word(r["speech"])]
         for n, r in enumerate(sure["word"]):
             key = tuple(round(v) for v in r["bbox"])
             right = truth.get(key)
@@ -217,7 +232,8 @@ def main() -> None:
         if k < 10:
             _draw((out / f"p{k:03d}-word.pdf").read_bytes(), sure["word"], out / f"p{k:03d}-word.png")
     (out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False) + "\n")
-    print(json.dumps({**summary, "wrong_ok": len(summary["wrong_ok"])}, ensure_ascii=False))
+    print(json.dumps({**summary, "wrong_ok": len(summary["wrong_ok"]), "letters_as_word": len(summary["letters_as_word"])},
+                     ensure_ascii=False))
 
 
 if __name__ == "__main__":
