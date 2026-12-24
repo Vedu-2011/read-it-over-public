@@ -1,0 +1,442 @@
+{
+ "set": "A",
+ "title": "Massachusetts 2025 state tests, publisher's own spoken text",
+ "engine": "rules@2b29e7a9d40e3f6399f4a4e591ad2eda5e9de201",
+ "when": "2026-12-24T10:08:54-08:00",
+ "seed": 20261222,
+ "resamples": 2000,
+ "notes": [],
+ "box_rule": "same letter height (leads)",
+ "documents": 7,
+ "pages": 66,
+ "total": {
+  "labels": 328,
+  "found": 255,
+  "right": 170,
+  "right_wording": 223,
+  "wrong_ok": 61,
+  "wrong_real": 8,
+  "cant_tell": 24,
+  "missed": 73
+ },
+ "rates": {
+  "right_wording": {
+   "estimate": 0.6798780487804879,
+   "ci95": [
+    0.6005747126436781,
+    0.7777777777777778
+   ]
+  },
+  "right": {
+   "estimate": 0.5182926829268293,
+   "ci95": [
+    0.43174603174603177,
+    0.6394052044609665
+   ]
+  },
+  "found": {
+   "estimate": 0.7774390243902439,
+   "ci95": [
+    0.6942148760330579,
+    0.867704280155642
+   ]
+  },
+  "cant_tell": {
+   "estimate": 0.07317073170731707,
+   "ci95": [
+    0.04377104377104377,
+    0.11372549019607843
+   ]
+  },
+  "missed": {
+   "estimate": 0.2225609756097561,
+   "ci95": [
+    0.13194444444444445,
+    0.304635761589404
+   ]
+  },
+  "wrong_real": {
+   "estimate": 0.024390243902439025,
+   "ci95": [
+    0.0,
+    0.06030150753768844
+   ]
+  },
+  "wrong_ok": {
+   "estimate": 0.18597560975609756,
+   "ci95": [
+    0.11481481481481481,
+    0.2371364653243848
+   ]
+  },
+  "right_wording_of_answered": {
+   "estimate": 0.9653679653679653,
+   "ci95": [
+    0.9130434782608695,
+    1.0
+   ]
+  },
+  "right_of_answered": {
+   "estimate": 0.7359307359307359,
+   "ci95": [
+    0.6573426573426573,
+    0.8435754189944135
+   ]
+  }
+ },
+ "kinds": {
+  "fraction": {
+   "labels": 82,
+   "found": 80,
+   "right": 73,
+   "right_wording": 73,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 7,
+   "missed": 2
+  },
+  "mixed number": {
+   "labels": 19,
+   "found": 19,
+   "right": 4,
+   "right_wording": 19,
+   "wrong_ok": 15,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 0
+  },
+  "exponent": {
+   "labels": 19,
+   "found": 17,
+   "right": 3,
+   "right_wording": 6,
+   "wrong_ok": 10,
+   "wrong_real": 7,
+   "cant_tell": 4,
+   "missed": 2
+  },
+  "root": {
+   "labels": 3,
+   "found": 1,
+   "right": 0,
+   "right_wording": 0,
+   "wrong_ok": 0,
+   "wrong_real": 0,
+   "cant_tell": 1,
+   "missed": 2
+  },
+  "equation": {
+   "labels": 168,
+   "found": 104,
+   "right": 76,
+   "right_wording": 92,
+   "wrong_ok": 16,
+   "wrong_real": 0,
+   "cant_tell": 12,
+   "missed": 64
+  },
+  "other": {
+   "labels": 37,
+   "found": 34,
+   "right": 14,
+   "right_wording": 33,
+   "wrong_ok": 20,
+   "wrong_real": 1,
+   "cant_tell": 0,
+   "missed": 3
+  }
+ },
+ "by_doc": {
+  "ma2025g10": {
+   "labels": 82,
+   "found": 62,
+   "right": 37,
+   "right_wording": 49,
+   "wrong_ok": 20,
+   "wrong_real": 8,
+   "cant_tell": 5,
+   "missed": 20
+  },
+  "ma2025g3": {
+   "labels": 36,
+   "found": 32,
+   "right": 22,
+   "right_wording": 25,
+   "wrong_ok": 3,
+   "wrong_real": 0,
+   "cant_tell": 7,
+   "missed": 4
+  },
+  "ma2025g4": {
+   "labels": 36,
+   "found": 35,
+   "right": 27,
+   "right_wording": 33,
+   "wrong_ok": 6,
+   "wrong_real": 0,
+   "cant_tell": 2,
+   "missed": 1
+  },
+  "ma2025g5": {
+   "labels": 41,
+   "found": 34,
+   "right": 25,
+   "right_wording": 29,
+   "wrong_ok": 4,
+   "wrong_real": 0,
+   "cant_tell": 5,
+   "missed": 7
+  },
+  "ma2025g6": {
+   "labels": 31,
+   "found": 24,
+   "right": 21,
+   "right_wording": 24,
+   "wrong_ok": 3,
+   "wrong_real": 0,
+   "cant_tell": 0,
+   "missed": 7
+  },
+  "ma2025g7": {
+   "labels": 63,
+   "found": 48,
+   "right": 27,
+   "right_wording": 45,
+   "wrong_ok": 18,
+   "wrong_real": 0,
+   "cant_tell": 3,
+   "missed": 15
+  },
+  "ma2025g8": {
+   "labels": 39,
+   "found": 20,
+   "right": 11,
+   "right_wording": 18,
+   "wrong_ok": 7,
+   "wrong_real": 0,
+   "cant_tell": 2,
+   "missed": 19
+  }
+ },
+ "no_label": {
+  "all": 44,
+  "ok": 31
+ },
+ "old_box_rule": {
+  "documents": 7,
+  "pages": 66,
+  "total": {
+   "labels": 328,
+   "found": 254,
+   "right": 170,
+   "right_wording": 222,
+   "wrong_ok": 60,
+   "wrong_real": 8,
+   "cant_tell": 24,
+   "missed": 74
+  },
+  "rates": {
+   "right_wording": {
+    "estimate": 0.676829268292683,
+    "ci95": [
+     0.5988372093023255,
+     0.7692307692307693
+    ]
+   },
+   "right": {
+    "estimate": 0.5182926829268293,
+    "ci95": [
+     0.43174603174603177,
+     0.6394052044609665
+    ]
+   },
+   "found": {
+    "estimate": 0.774390243902439,
+    "ci95": [
+     0.6932270916334662,
+     0.8582995951417004
+    ]
+   },
+   "cant_tell": {
+    "estimate": 0.07317073170731707,
+    "ci95": [
+     0.04377104377104377,
+     0.11372549019607843
+    ]
+   },
+   "missed": {
+    "estimate": 0.22560975609756098,
+    "ci95": [
+     0.14084507042253522,
+     0.30578512396694213
+    ]
+   },
+   "wrong_real": {
+    "estimate": 0.024390243902439025,
+    "ci95": [
+     0.0,
+     0.06030150753768844
+    ]
+   },
+   "wrong_ok": {
+    "estimate": 0.18292682926829268,
+    "ci95": [
+     0.10894941634241245,
+     0.2356164383561644
+    ]
+   },
+   "right_wording_of_answered": {
+    "estimate": 0.9652173913043478,
+    "ci95": [
+     0.9127272727272727,
+     1.0
+    ]
+   },
+   "right_of_answered": {
+    "estimate": 0.7391304347826086,
+    "ci95": [
+     0.6584507042253521,
+     0.847953216374269
+    ]
+   }
+  },
+  "kinds": {
+   "fraction": {
+    "labels": 82,
+    "found": 80,
+    "right": 73,
+    "right_wording": 73,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 7,
+    "missed": 2
+   },
+   "mixed number": {
+    "labels": 19,
+    "found": 18,
+    "right": 4,
+    "right_wording": 18,
+    "wrong_ok": 14,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 1
+   },
+   "exponent": {
+    "labels": 19,
+    "found": 17,
+    "right": 3,
+    "right_wording": 6,
+    "wrong_ok": 10,
+    "wrong_real": 7,
+    "cant_tell": 4,
+    "missed": 2
+   },
+   "root": {
+    "labels": 3,
+    "found": 1,
+    "right": 0,
+    "right_wording": 0,
+    "wrong_ok": 0,
+    "wrong_real": 0,
+    "cant_tell": 1,
+    "missed": 2
+   },
+   "equation": {
+    "labels": 168,
+    "found": 104,
+    "right": 76,
+    "right_wording": 92,
+    "wrong_ok": 16,
+    "wrong_real": 0,
+    "cant_tell": 12,
+    "missed": 64
+   },
+   "other": {
+    "labels": 37,
+    "found": 34,
+    "right": 14,
+    "right_wording": 33,
+    "wrong_ok": 20,
+    "wrong_real": 1,
+    "cant_tell": 0,
+    "missed": 3
+   }
+  },
+  "by_doc": {
+   "ma2025g10": {
+    "labels": 82,
+    "found": 62,
+    "right": 37,
+    "right_wording": 49,
+    "wrong_ok": 20,
+    "wrong_real": 8,
+    "cant_tell": 5,
+    "missed": 20
+   },
+   "ma2025g3": {
+    "labels": 36,
+    "found": 32,
+    "right": 22,
+    "right_wording": 25,
+    "wrong_ok": 3,
+    "wrong_real": 0,
+    "cant_tell": 7,
+    "missed": 4
+   },
+   "ma2025g4": {
+    "labels": 36,
+    "found": 34,
+    "right": 27,
+    "right_wording": 32,
+    "wrong_ok": 5,
+    "wrong_real": 0,
+    "cant_tell": 2,
+    "missed": 2
+   },
+   "ma2025g5": {
+    "labels": 41,
+    "found": 34,
+    "right": 25,
+    "right_wording": 29,
+    "wrong_ok": 4,
+    "wrong_real": 0,
+    "cant_tell": 5,
+    "missed": 7
+   },
+   "ma2025g6": {
+    "labels": 31,
+    "found": 24,
+    "right": 21,
+    "right_wording": 24,
+    "wrong_ok": 3,
+    "wrong_real": 0,
+    "cant_tell": 0,
+    "missed": 7
+   },
+   "ma2025g7": {
+    "labels": 63,
+    "found": 48,
+    "right": 27,
+    "right_wording": 45,
+    "wrong_ok": 18,
+    "wrong_real": 0,
+    "cant_tell": 3,
+    "missed": 15
+   },
+   "ma2025g8": {
+    "labels": 39,
+    "found": 20,
+    "right": 11,
+    "right_wording": 18,
+    "wrong_ok": 7,
+    "wrong_real": 0,
+    "cant_tell": 2,
+    "missed": 19
+   }
+  },
+  "no_label": {
+   "all": 45,
+   "ok": 32
+  }
+ }
+}
