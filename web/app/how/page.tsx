@@ -148,7 +148,7 @@ export default function HowPage() {
           <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
           <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
           <li>
-            <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math only where it can show that&rsquo;s safe: {TAGGED.written} of {TAGGED.of} pieces on
+            <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math where it finds a safe place: {TAGGED.written} of {TAGGED.of} pieces on
             my practice worksheets. The rest goes in a copy you can open as a web page.
           </li>
           <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
@@ -196,7 +196,7 @@ export default function HowPage() {
           </ul>
           <p>
             New York 2023, grades 4 to 8, has no answer key. Of my {PC.agreeTotal} confident readings, Claude agreed on {PC.agreePicture} of {PC.agreeTotal} from the picture
-            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text, mostly because the file stores some letters broken. Two readers agreeing is good evidence, not proof: they could share a mistake.
+            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text, mostly because the file stores some letters broken. Two readers can agree and still share a mistake.
           </p>
           <p>
             Claude also listed {PC.onlyPicture} of its {PC.pictureItems} items there that have no match in mine. Many are single letters or point names, which I leave out on purpose, and three are

@@ -23,7 +23,7 @@ Fractions are read the way a teacher reads them ("three fourths", "two and one h
 education for blind students suggested this; it is one person's advice, not an endorsement. A whole number over 2 to 20
 or 100 gets ordinal words. Everything else keeps "over" ("two over one", "x over four"), and so does any fraction whose
 ordinal words could be heard two ways ("twenty fourths" could mean 20/4 or 1/24, so 20/4 is "twenty over four").
-The engine reads its own words back and only keeps them if they give the same expression.
+The engine reads its own words back. If they do not give the same expression, it says it can't tell.
 Add `--fraction-style over` for the Massachusetts answer-key wording ("four over four").
 
 It runs on your computer. No cloud AI, no paid API: just numpy and pypdf.
@@ -103,7 +103,7 @@ A build from December 23 was checked with a different renderer (poppler at 60 dp
 NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
-Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
+The reports are in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
 `.venv/bin/python -m pytest` (1,359 pass with the PDFs below, `docs/evidence/RELEASE-CHECK.md`; 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
@@ -180,7 +180,7 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - "Can't tell" is also the answer when the words beside the math are part of it ("20 divided by 4 = 5", "5 feet 6 inches =
   66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
-- Pages that already have reading tags keep them, and the math goes in only where the engine can show it is safe. On my practice
+- Pages that already have reading tags keep them, and the math goes in where the engine finds a safe place for it. On my practice
   worksheets that was 101 of the 144 pieces on such pages (`docs/evidence/TAGGED-PAGES.md`). The report says why each other piece was
   left out, and the site puts it in a web copy.
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
