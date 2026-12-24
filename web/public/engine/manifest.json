@@ -1,6 +1,6 @@
 {
   "ref": "origin/next",
-  "sha": "31ce5ac",
+  "sha": "0f60b63",
   "files": [
     "__init__.py",
     "answers.py",
@@ -30,6 +30,7 @@
     "speech.py",
     "structure.py",
     "tree.py",
-    "units.py"
+    "units.py",
+    "wordmath.py"
   ]
 }

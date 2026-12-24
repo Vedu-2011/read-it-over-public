@@ -48,6 +48,7 @@ SUP_RATIO = 0.93       # a power is at most this size relative to its base
 SUP_RAISE = (0.2, 0.75)
 SUB_DROP = 0.1         # TeX lowers the 2 of y2 by exactly 0.15 em
 WHOLE_WORDS = set("sin cos tan log ln sec csc cot min max cm mm km ft in lb oz kg mg ml hr mi yd is of to or if at".split())
+UNIT_WORDS_SHORT = set("cm mm km ft lb oz kg mg ml hr mi yd".split())   # in WHOLE_WORDS as units only
 SMALL_WORDS = {"of", "is", "to", "or", "if", "at"}
 FUNCTION_NAMES = ("sin", "cos", "tan", "log", "ln")
 ORDINALS = {"st", "nd", "rd", "th"}
@@ -875,7 +876,9 @@ class RegionParser:
         if name and len(v) == len(node["g"]):         # "sin x" with a narrow space
             k = len(name)
             return [leaf("text", v[:k], node["g"][:k])] + [leaf("id", c, [i]) for c, i in zip(v[k:], node["g"][k:])]
-        if v == BLANK or len(v) > 4 or "\ufffd" in v or v.lower() in WHOLE_WORDS or \
+        # "𝑘𝑚" drawn as math letters and not after a number ("𝑚 − 𝑘𝑚") is k times m, not kilometers
+        variables = v.lower() in UNIT_WORDS_SHORT and all(self.pm.g(i).math_letter for i in node["g"])
+        if v == BLANK or len(v) > 4 or "\ufffd" in v or v.lower() in WHOLE_WORDS and not variables or \
                 len(v) > 2 and any(c in "aeiou" for c in v):
             return [node]
         return [leaf("id", c, [i]) for c, i in zip(v, node["g"])] if len(v) == len(node["g"]) else [node]

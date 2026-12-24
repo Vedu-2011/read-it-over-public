@@ -843,7 +843,7 @@ class Layout:
             for g in self.page.glyphs:
                 b = vbox(g)
                 if g.i not in used and g.visible and (g.ch or "0").isdigit() and b.x1 >= ub.x0 and b.x0 <= ub.x1 \
-                        and 0 <= b.y0 - ub.y1 <= 1.5 * size and not _own_line_above(self.page, g, ub, size):
+                        and 0 <= b.y0 - ub.y1 <= 1.5 * size and not own_line_above(self.page, g, ub, size):
                     out.append("a number stands over the first line, like a column of numbers")
                     break
         return out
