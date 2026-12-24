@@ -66,7 +66,7 @@ export function markLabel(m) {
     needs: `${pieces(m.n)} ${m.n === 1 ? "needs" : "need"} you`,
     picture: "a picture",
     failed: "I could not read it",
-    none: "no math",
+    none: "no math found",
   };
   return `Page ${m.page}, ${say[m.kind]}`;
 }
@@ -76,5 +76,5 @@ export const MAP_KEY = [
   ["needs", "Needs you"],
   ["picture", "Picture"],
   ["failed", "Couldn't read"],
-  ["none", "No math"],
+  ["none", "No math found"],
 ];
