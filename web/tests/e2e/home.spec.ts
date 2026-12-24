@@ -53,7 +53,7 @@ test("nothing speaks until a button is pressed", async ({ page }) => {
   expect(await spoken(page)).toEqual([]);
 });
 
-for (const [width, height] of SIZES) {
+for (const [width, height] of [...SIZES, [375, 667], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 810], [1920, 1080]] as const) {
   test(`home is three screens with no sideways scroll, and everything on the first one fits (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -67,7 +67,9 @@ for (const [width, height] of SIZES) {
       expect(b.y + b.height).toBeLessThanOrEqual(height);
     }
   });
+}
 
+for (const [width, height] of SIZES) {
   test(`Question 16 fits one ${width}x${height} screen, its rows line up, and a press fixes it in place`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -204,7 +206,11 @@ test("keyboard only: skip link, the sample button, the fix, the voice, then your
   await page.keyboard.press("Enter");
   await expect.poll(() => spoken(page)).toEqual([FIXED_SAYS]);
   await tabTo(page, "choose-own", 1);
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+  // listen first and let the browser hear about it: a listener added together with the key press was too late in 4 of 25 tries
+  const opened = page.waitForEvent("filechooser", { timeout: 15_000 });
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Enter");
+  const chooser = await opened;
   expect(chooser.isMultiple()).toBe(false);
 });
 
@@ -218,7 +224,7 @@ test("one clean headline for screen readers, and the question is real MathML", a
 
 test("the proof line has its source, and the source is on the How page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("proof")).toContainText("I measured 74 state math test PDFs. I found words for any of the math in only 24.");
+  await expect(page.getByTestId("proof")).toContainText("I measured 74 state math test PDFs. I found math stored as words in just 24.");
   await page.getByTestId("proof").getByRole("link", { name: "Source" }).click();
   await expect(page).toHaveURL(/\/how\/#survey$/);
   await expect(page.locator("#survey")).toBeInViewport();

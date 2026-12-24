@@ -99,7 +99,7 @@ export default function HowPage() {
           >
             <p>
               Three checks: every mark is used exactly once, the math lands where the page put it, and the words read back to the same math. Swap the 9 and the 5
-              and it fails. The words go into the PDF as a Formula tag, and the page looks the same.
+              and it fails: neither number is where it should be next to the bar (gaps of &minus;12.2 and &minus;12.4 points). The words go into the PDF as a Formula tag ({story.story.fixed.formulasOnPage} on this page, {story.story.fixed.formulasInFile} in the whole test), and the page looks the same.
             </p>
           </Step>
         </ol>
@@ -156,7 +156,7 @@ export default function HowPage() {
         </ul>
         <p id="cant">
           <b>&ldquo;Can&rsquo;t tell.&rdquo;</b> A wrong answer read out loud is worse than no answer. So when a check fails, like on a smudge or a symbol it
-          doesn&rsquo;t know, it shows you the spot and asks. Nothing it isn&rsquo;t sure of goes into the file unless a person confirms it.
+          doesn&rsquo;t know yet (&pi; on a reference sheet), it shows you the spot and asks. Nothing it isn&rsquo;t sure of goes into the file unless a person confirms it.
         </p>
       </Part>
 
@@ -196,7 +196,7 @@ export default function HowPage() {
           </ul>
           <p>
             New York 2023, grades 4 to 8, has no answer key. Of my {PC.agreeTotal} confident readings, Claude agreed on {PC.agreePicture} of {PC.agreeTotal} from the picture
-            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text. Two readers agreeing is good evidence, not proof.
+            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text, mostly because the file stores some letters broken. Two readers agreeing is good evidence, not proof: they could share a mistake.
           </p>
           <p>
             Claude also listed {PC.onlyPicture} of its {PC.pictureItems} items there that have no match in mine. Many are single letters or point names, which I leave out on purpose, and three are
@@ -269,7 +269,7 @@ export default function HowPage() {
       <Part id="sources" title="Sources">
         <ul className="lines sources">
           <li>
-            The worksheet on the home page is Question 16 of New York&rsquo;s 2023 Grade 3 math test. From the New York State Education Department.{" "}
+            The worksheet on the home page is Question 16 of New York&rsquo;s 2023 Grade 3 math test. The file has no alt text for its math. From the New York State Education Department.{" "}
             <i>2023 NYS Testing Program Grade 3 Mathematics Test Released Questions.</i> Internet. Available from{" "}
             <a href="https://www.nysedregents.org/ei/ei-math.html">nysedregents.org/ei/ei-math.html</a>; accessed 22 December 2026.
           </li>

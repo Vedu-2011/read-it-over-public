@@ -18,8 +18,8 @@ export function Hero() {
       </div>
       <div className="hero-card mid" data-testid="hero-card">
         <p>Which fraction is equivalent <span className="whole">to <MathFrac n="4" d="4" /> ?</span></p>
-        <p>The PDF stores: <b className="is-broken">? 4 4</b></p>
-        <p>After: <b className="is-fixed">four fourths</b></p>
+        <p>The PDF stores: equivalent to <b className="is-broken whole">? 4 4</b></p>
+        <p>Fixed: equivalent to <span className="whole"><b className="is-fixed">four fourths</b>?</span></p>
       </div>
     </section>
   );

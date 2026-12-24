@@ -13,7 +13,7 @@ export function takeFile(): File | null {
   return f;
 }
 
-/** "Hear a fixed worksheet" on the home page: the fixer opens on the sample, playing. */
+/** "Try a sample worksheet" on the home page: the fixer opens on the sample, playing. */
 export function leaveSample() {
   sample = true;
   waiting = null;

@@ -98,7 +98,7 @@ math {
   display: flex;
   align-items: center;
   gap: clamp(12px, 2.4vw, 44px);
-  min-height: 84px;
+  min-height: clamp(84px, 5.2vw, 150px);
   padding: 0 clamp(20px, 6.5vw, 190px);
   font-size: clamp(0.9rem, 1.2vw, 1.9rem);
 }
@@ -191,5 +191,14 @@ main > h1:first-child {
 @media (max-width: 899px) {
   :root {
     --foot-h: 132px;
+  }
+  .site-foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 0 12px;
+  }
+  .site-foot ul {
+    display: contents;
   }
 }
