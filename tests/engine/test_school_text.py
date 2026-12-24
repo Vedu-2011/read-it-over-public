@@ -138,3 +138,23 @@ def test_worksheet_lines_that_look_like_scores_are_cant_tell(line):
 def test_sums_after_the_fourth_reviewers_fixes_stay_sure(line, speech):
     got = sure(line)
     assert got and (speech is None or got == [speech] * len(LAYOUTS)), readings(line)
+
+
+# A fifth fresh reviewer (on 9f01829): a word or bracket after a pair that only a label sets (Practice, Review, Then),
+# grading rows with the letter first, "is how / is what" in a sentence, and a date on the 21st or later.
+REVIEW5_NOT_MATH = ["Practice: 11 - 1 (Sat)", "Practice 12 - 2 daily", "Then 12 - 2 lunch", "Practice: 12 - 2, 3 - 5",
+                    "Practice: 12 - 2 is cancelled", "A 100 - 90", "B 89 - 80", "C 79 - 70", "D 69 - 60", "F 59 - 0", "E 59 - 0",
+                    "A: 100 - 90", "21 - 14 is how we won", "21 - 14 is what we needed", "9 - 5 is what I work",
+                    "12/21 - 1/21", "12/23 - 1/23"]
+
+
+@pytest.mark.parametrize("line", REVIEW5_NOT_MATH)
+def test_school_lines_found_by_the_fifth_reviewer_are_never_sure(line):
+    assert sure(line) == [], readings(line)
+
+
+@pytest.mark.parametrize("line,speech", [("Explain why 15 - 8 is 7", "fifteen minus eight"),
+                                         ("Solve: 12 - 2 (show work)", "twelve minus two"),
+                                         ("Part A 12 - 7", "twelve minus seven")])
+def test_sums_asked_for_stay_sure_after_the_fifth_reviewers_fixes(line, speech):
+    assert sure(line) == [speech] * len(LAYOUTS), readings(line)

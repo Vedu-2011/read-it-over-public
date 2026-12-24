@@ -28,6 +28,10 @@ LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "ev
 # Words that set every sum of a list after them: "Solve: 15 - 8, 12 - 7". Not labels like Practice or Bonus, which
 # also head a list of times or scores ("Practice: 3 - 5, 6 - 8").
 SETS_A_LIST = {"subtract", "solve", "find", "compute", "calculate", "evaluate", "simplify", "estimate", "complete"}
+# Words that ask for work on the sum itself. Only these keep "12 - 2 (Sat)" or "12 - 2 lunch" a sum; a label such as
+# Practice, Review, Bonus or Then also heads times and scores ("Practice: 11 - 1 (Sat)").
+ASKS_FOR_WORK = SETS_A_LIST | {"subtracting", "what", "whats", "add", "answer", "write", "rewrite", "explain", "why", "draw",
+                               "circle", "fill", "determine", "regroup", "check", "use", "try", "work", "model"}
 OF_A_SUM = {"value", "difference", "sum", "result", "answer"}
 # Words after the math that keep it a sum when a number, a sign or the end of the line follows: "12 - 7 equals",
 # "15 - 8 is 7", but not "21 - 14 is the final score".
@@ -45,6 +49,7 @@ PAGE = {"p", "P"}           # "p. 12 - 15" is a page range, not the item letter 
 MONTHS, DAYS = range(1, 13), range(1, 32)
 # Days past 12 that a worksheet almost never puts under a fraction bar in lowest terms (1/15, 3/16, 1/18 and 4/25 do occur).
 ODD_DAYS = {13, 17, 19, 21, 22, 23, 26, 27, 29, 31}
+LATE_DAY = 21                # "12/21 - 1/21" is a date even with the same number under both bars
 ZIP, ZIP4 = 5, 4             # "95123-4567"
 
 
@@ -213,7 +218,7 @@ def _dates(kids: list) -> list[str]:
     a, b = _day(kids[0]), _day(kids[2])
     if a is None or b is None:
         return []
-    if a[1] == b[1] and a[0] > b[0] and a[1] != 1:
+    if a[1] == b[1] and a[0] > b[0] and a[1] != 1 and a[1] < LATE_DAY:
         return []                                                       # "11/13 - 2/13": fractions over one number
     later = a < b or a[0] >= 11 and b[0] <= 2
     if later and (_odd_fraction(*a) or _odd_fraction(*b)):
@@ -320,7 +325,10 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
     if plain and values[0] < values[1] and worded:
         return ["two numbers with a dash that go up, with nothing setting a problem: a range, like 45 - 52"]
     told = _told(before) or _set_on_line(before)
-    if plain and not told and not (before and before[0].kind == "num") and after and (_word_after(after) or
+    if plain and _grade_row(before, values):
+        return ["a letter grade, then two numbers that go down on a grading scale: a line like A 100 - 90"]
+    asked = _told(before, ASKS_FOR_WORK) or _set_on_line(before)
+    if plain and not asked and not (before and before[0].kind == "num") and after and (_word_after(after) or
                                                   len(after) > 2 and after[0].text == "," and after[1].kind == "num" and
                                                   after[2].text in TYPED or _then_word(after)):
         return ["two numbers with a dash and a word or another pair after them: a score or hours, like 21 - 14 Lions"]
@@ -331,12 +339,19 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
     return []
 
 
+def _grade_row(before: list, values: list) -> bool:
+    """"A 100 - 90", "F 59 - 0": a capital grade letter alone before two numbers that go down on a grading scale."""
+    return bool(before) and before[0].kind == "word" and before[0].text in GRADE_LETTERS and values[0] > values[1] and \
+        values[0] in GRADE_SCALE and (values[1] in GRADE_SCALE or values[1] == 0)
+
+
 def _word_after(after: list) -> bool:
     """"21 - 14 Lions", "9 - 5 daily", but not "12 - 7 equals"."""
     if after[0].kind != "word" or len(after[0].text) == 1:
         return False
     word = after[0].text.lower()
-    return word not in AFTER_SUM or len(after) > 1 and after[1].kind == "word" and after[1].text.lower() not in ASKING
+    asks = len(after) > 1 and after[1].text.lower() in ASKING and (len(after) == 2 or after[2].text == "?")   # "15 - 8 is what?"
+    return word not in AFTER_SUM or len(after) > 1 and after[1].kind == "word" and not asks
 
 
 def _then_word(after: list) -> bool:
@@ -372,9 +387,9 @@ def _words(before: list) -> list:
     return [w for w in before[:4] if w.kind == "word"]
 
 
-def _told(before: list) -> bool:
-    """A word that sets a sum to work on, or an item number ("1.", "b)"), stands right before the math."""
-    if len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].text.lower() in LEADS:
+def _told(before: list, words=LEADS) -> bool:
+    """A word that sets a sum to work on (one of words), or an item number ("1.", "b)"), stands right before the math."""
+    if len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].text.lower() in words:
         return True                                                     # "Part A 12 - 7", "Problem B: 9 - 5"
     if len(before) > 1 and before[0].text in (".", ")") and (before[1].kind == "num" or before[1].kind == "word" and
                                                              len(before[1].text) == 1 and before[1].text not in PAGE):
@@ -386,7 +401,7 @@ def _told(before: list) -> bool:
     word = near.text.lower()
     if word == "of" and len(before) > 1 and before[1].text.lower() in OF_A_SUM:
         return True                                                     # "Find the value of 20 - 4 - 3"
-    return word in LEADS or word in IS and any(w.text.lower() in ASKING for w in _words(before)[1:3])
+    return word in words or word in IS and any(w.text.lower() in ASKING for w in _words(before)[1:3])
 
 
 def _lead(before: list) -> bool:

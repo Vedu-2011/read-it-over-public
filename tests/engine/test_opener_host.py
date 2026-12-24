@@ -87,3 +87,12 @@ def test_a_bracket_drawn_after_its_formula_is_still_the_host():
                         + b"BT /F1 30 Tf 92 616 Td (\\() Tj ET\n" + b"BT /F1 30 Tf 120 616 Td (\\)) Tj ET\n"
                         + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n") == \
         ["1.", "(", "[math] three eighths", ")", "Next line."]
+
+
+@pytest.mark.parametrize("line_y", [617.0, 616.0, 615.5])
+def test_a_text_bracket_drawn_right_after_a_formula_is_not_its_host(line_y):
+    # a fifth reviewer's page: "(note)" on the line above is drawn right after the 3/8; its "(" is followed by a letter
+    assert _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8")
+                        + f"BT /F1 12 Tf 98 {line_y} Td (\\(note\\)) Tj ET\n".encode()
+                        + f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
+                        + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")[:3] == ["1.", "[math] three eighths", "(note)"]
