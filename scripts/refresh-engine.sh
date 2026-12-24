@@ -86,7 +86,8 @@ check() {
     names=(); pids=(); [ "$bad" = 0 ] || exit 1
   }
   web_static() { cd web && npx tsc --noEmit && npm run --silent lint && npx vitest run --maxWorkers=2; }
-  web_browser() { cd web && npx playwright test --workers=1; }
+  # two halves, each with its own server and its own results folder
+  web_browser() { cd web && PORT="$((3120 + $1))" npx playwright test --workers=1 --shard="$1/2" --output="test-results/half-$1"; }
   extension_browser() { cd extension && npm test -- --workers=1; }
 
   say "7. engine and scoring tests, types, lint, unit tests"
@@ -104,7 +105,8 @@ check() {
   (cd web && npm run --silent build)
 
   say "9. in a browser: accessibility, keyboard, reduced motion, file privacy, layer memory, and the extension"
-  part web-browser web_browser
+  part web-browser-1 web_browser 1
+  part web-browser-2 web_browser 2
   part extension-browser extension_browser
   finish
 

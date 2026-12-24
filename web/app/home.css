@@ -1821,6 +1821,18 @@ html:has(.hero-more) body::after {
   }
 }
 
+@media (max-width: 820px) and (orientation: landscape) {
+  .cl-do {
+    bottom: 8vh;
+  }
+  .cl-cta {
+    padding: 11px 16px;
+  }
+  .cl-drop {
+    display: none;
+  }
+}
+
 /* drop a PDF anywhere on the page */
 .pd {
   position: fixed;
