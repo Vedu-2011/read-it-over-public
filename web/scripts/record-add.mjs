@@ -53,7 +53,7 @@ await page.waitForFunction(() => document.querySelector('[data-testid="page-coun
 await pause(3500);
 const start = secs();
 await page.mouse.move(700, 500);
-await pause(1200);
+await pause(700);
 await press("add-open");
 await pause(1200);
 await drag([80, 352, 110, 406]);
@@ -75,9 +75,9 @@ await press("add-save");
 await added("five n");
 await pause(1300);
 await press("add-close");
-await pause(900);
-const y = await page.evaluate(() => document.querySelector('[data-testid="count-added"]').getBoundingClientRect().top - 330);
-for (let i = 0; i < 50; i++) { await page.mouse.wheel(0, y / 50); await pause(24); }
+await pause(500);
+// straight to the finish: a long scroll over page 2 shows nothing
+await page.evaluate(() => scrollTo({ top: scrollY + document.querySelector('[data-testid="count-added"]').getBoundingClientRect().top - 330, behavior: "instant" }));
 await pause(3200);
 const end = secs();
 const video = page.video();
