@@ -126,6 +126,11 @@ test("a very long file name: nothing runs off a phone, and it saves under a name
   expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
   expect(Buffer.byteLength(pdf.suggestedFilename())).toBeLessThanOrEqual(255); // the most a Mac or Windows takes
   await expect(page.getByTestId("saved")).toBeVisible();
+  const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  expect(Buffer.byteLength(web.suggestedFilename())).toBeLessThanOrEqual(255);
+  const html = fs.readFileSync((await web.path())!, "utf8");
+  await page.setContent(html);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
 test("storage turned off: the sample still opens and saves", async ({ page }) => {
@@ -142,7 +147,7 @@ test("storage turned off: the sample still opens and saves", async ({ page }) =>
 });
 
 const SHOTS = process.env.SHOTS;
-for (const [what, size, dark, big] of [["zoom 200 percent", [720, 450], false, false], ["dark mode", [1440, 900], true, false], ["large text on a phone", [375, 812], false, true], ["large text on a laptop", [1440, 900], false, true]] as const) {
+for (const [what, size, dark, big] of [["zoom 200 percent", [720, 450], false, false], ["dark mode", [1440, 900], true, false], ["large text on a phone", [375, 812], false, true], ["large text on the smallest phone", [320, 568], false, true], ["large text on a laptop", [1440, 900], false, true]] as const) {
   test(`${what}: every step still fits and can be read`, async ({ page, browserName }) => {
     await page.emulateMedia({ colorScheme: dark ? "dark" : "light" });
     await page.setViewportSize({ width: size[0], height: size[1] });
@@ -178,23 +183,23 @@ for (const [what, size, dark, big] of [["zoom 200 percent", [720, 450], false, f
   });
 }
 
-test("a slow line: while the reader comes down, the wait shows a percentage that only goes up", async ({ page }) => {
+test("a slow line: while the reader comes down, the wait shows a percentage, and it stays up between files", async ({ page, context }) => {
+  let letGo = () => {};
+  const held = new Promise<void>((done) => (letGo = done));
+  await context.route("**/py/numpy-*", async (route) => { await held; await route.continue(); }); // the last big file is stuck
   await page.goto("/fix/");
-  await page.evaluate(() => {
-    const seen: number[] = [];
-    Object.assign(window, { __seen: seen });
-    new MutationObserver(() => {
-      const n = document.querySelector('[data-testid="fix-wait"]')?.textContent?.match(/(\d+)%/)?.[1];
-      if (n && Number(n) !== seen.at(-1)) seen.push(Number(n));
-    }).observe(document.body, { subtree: true, childList: true, characterData: true });
-  });
   await give(page, fixture("missed.pdf"));
+  const wait = page.getByTestId("fix-wait");
+  const percent = async () => Number((await wait.textContent())?.match(/(\d+)%/)?.[1] ?? 0);
+  await expect.poll(percent, { timeout: 60_000 }).toBeGreaterThan(65); // everything else is here
+  await page.waitForTimeout(500);
+  const stuck = await percent();
+  expect(stuck).toBeGreaterThan(65);
+  expect(stuck).toBeLessThan(80);
+  await expect(page.locator(".pl-side")).toContainText(`${stuck}%`); // beside the page as well
+  letGo();
   await readAll(page, 2);
-  const seen = await page.evaluate(() => (window as unknown as { __seen: number[] }).__seen);
-  expect(seen.length).toBeGreaterThan(3);
-  expect(seen).toEqual([...seen].sort((a, b) => a - b));
-  expect(seen.at(-1)).toBeGreaterThan(80);
-  await expect(page.getByTestId("fix-wait").filter({ hasText: "%" })).toHaveCount(0); // it is here now, so no number is left
+  await expect(wait.filter({ hasText: "%" })).toHaveCount(0); // it is here now, so no number is left
 });
 
 test("the Add panel's list of kinds is a box a finger can hit, in Safari too", async ({ page }) => {

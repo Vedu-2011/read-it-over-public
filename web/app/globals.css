@@ -136,7 +136,7 @@ main > h1:first-child {
 }
 @media (max-width: 359px) {
   .site-head nav {
-    font-size: 0.8rem;
+    font-size: min(0.8rem, 5.5vw);
   }
 }
 
@@ -195,9 +195,10 @@ main > h1:first-child {
   }
   .site-foot {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: center;
     gap: 0 12px;
+    font-size: min(1rem, 8.5vw); /* large text on the smallest phone */
   }
   .site-foot ul {
     display: contents;

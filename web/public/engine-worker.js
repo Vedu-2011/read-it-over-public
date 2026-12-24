@@ -28,42 +28,47 @@ function countDownloads(onPercent) {
   self.fetch = async (what, options) => {
     const res = await plain.call(self, what, options);
     const name = String(what?.url ?? what).split("/").pop();
-    if (!BIG[name] || !res.ok || !res.body || !self.TransformStream) return res;
+    if (!BIG[name] || !res.ok || !res.body) return res;
     here[name] = 0;
-    const count = new TransformStream({
-      transform(chunk, out) {
-        here[name] += chunk.byteLength;
+    // counts a copy; Pyodide gets the real answer from the network, address and headers and all
+    void (async () => {
+      const reader = res.clone().body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        here[name] += part.value.byteLength;
         const got = Object.entries(here).reduce((sum, [n, bytes]) => sum + BIG[n][1] * Math.min(1, bytes / BIG[n][0]), 0);
         const percent = Math.min(99, Math.floor((100 * got) / all));
         if (percent > last) onPercent((last = percent));
-        out.enqueue(chunk);
-      },
-    });
-    return new Response(res.body.pipeThrough(count), { status: res.status, headers: res.headers });
+      }
+    })().catch(() => {}); // Pyodide reports a broken download itself
+    return res;
   };
   return () => { self.fetch = plain; };
 }
 
 async function boot(id) {
-  let now = [1, 3, "Downloading the Python runtime"];
-  const stop = countDownloads((percent) => progress(id, ...now, percent));
+  let now = [];
+  let percent;
+  const say = (...step) => progress(id, ...(now = step), step[0] < 3 ? percent : undefined);
+  const stop = countDownloads((n) => {
+    percent = n;
+    if (now[0] < 3) say(...now); // the count can end a moment after the files are in use
+  });
   try {
-    return await start(id, (...step) => { now = step; });
+    return await start(say);
   } finally {
     stop();
   }
 }
 
-async function start(id, at) {
+async function start(say) {
   const total = 3;
-  progress(id, 1, total, "Downloading the Python runtime");
+  say(1, total, "Downloading the Python runtime");
   // Module worker: Pyodide 314's classic pyodide.js fails under importScripts, the ES module works.
   const { loadPyodide } = await import(PYODIDE_URL + "pyodide.mjs");
   const pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
-  at(2, total, "Installing the PDF library");
-  progress(id, 2, total, "Installing the PDF library");
+  say(2, total, "Installing the PDF library");
   await pyodide.loadPackage([PYPDF_WHEEL, NUMPY_WHEEL].map((w) => new URL(w, self.location.href).href));
-  progress(id, 3, total, "Loading the math reader");
+  say(3, total, "Loading the math reader");
   const manifest = await (await fetch("/engine/manifest.json")).json();
   pyodide.FS.mkdirTree("/home/pyodide/engine/model");
   await Promise.all(

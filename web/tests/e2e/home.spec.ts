@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { spoken, stubSpeech, tabTo, test } from "./helpers";
+import { spoken, stubSpeech, tabKey, tabTo, test } from "./helpers";
 
 // Home is three plain screens. What the computer's voice reads from the file today (the file's own text order), and what
 // it says after the fix.
@@ -195,8 +195,9 @@ test("a voice that breaks: the words still light up one by one, then the button 
 test("keyboard only: skip link, the sample button, the fix, the voice, then your own PDF", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await expect(page.locator(":focus")).toHaveText("Skip to main content");
+  await expect(page.locator(":focus")).toBeInViewport({ ratio: 1 });
   await tabTo(page, "try-sample", 5);
   await tabTo(page, "show-fix", 1);
   await expect(page.locator(":focus")).toBeInViewport();
