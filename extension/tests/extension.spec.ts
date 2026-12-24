@@ -69,11 +69,14 @@ test("manifest asks for the smallest permissions and loads no remote code", asyn
   for (const f of ["vendor/pyodide/pyodide.mjs", "vendor/pyodide/pyodide.asm.wasm", "vendor/pyodide/python_stdlib.zip", "py/pypdf-7.4.2-py3-none-any.whl", "engine/reader.py", "engine/speech.py"]) {
     expect(fs.existsSync(path.join(DIST, f)), f).toBe(true);
   }
-  const code = ["fix.js", "engine-worker.js", "popup.js", "background.js", "util.js"].map((f) => fs.readFileSync(path.join(DIST, f), "utf8")).join("\n");
+  // every script of my own and every bundled site module (the vendor libraries are checked by being packed at all)
+  const scripts = [...fs.readdirSync(DIST).filter((f) => f.endsWith(".js")), ...fs.readdirSync(path.join(DIST, "site")).map((f) => `site/${f}`)];
+  expect(scripts.length).toBeGreaterThan(10);
+  const code = scripts.map((f) => fs.readFileSync(path.join(DIST, f), "utf8")).join("\n");
   expect(code).not.toMatch(/jsdelivr|unpkg|cdnjs|https:\/\//);
 });
 
-test("PDF link → fix page by keyboard: 5 readings, hear the first math, download the fixed NY file, network check", async () => {
+test("PDF link → fix page by keyboard: the finish line, hear the line, download the fixed NY file, network check", async () => {
   const page = await context.newPage();
   const requests: { method: string; url: string; body: number }[] = [];
   context.on("request", (r) => requests.push({ method: r.method(), url: r.url(), body: (r.postDataBuffer() ?? Buffer.alloc(0)).length }));
@@ -83,10 +86,17 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   // what the right-click menu item opens for a PDF link
   await page.goto(`chrome-extension://${extId}/fix.html?src=${encodeURIComponent(pdfUrl)}`);
 
-  const heading = page.getByRole("heading", { name: "I found 5 math expressions." });
+  const heading = page.getByRole("heading", { name: "Every piece of math I found reads out loud now." });
   await expect(heading).toBeVisible({ timeout: 150_000 });
   await expect(heading).toBeFocused();
+  await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
+  await expect(page.getByTestId("count")).toHaveText(/5 pieces found.*5 read out loud.*0 left for you/);
+  // one line of this file both ways, with the website's labels
+  await expect(page.getByTestId("said-before")).toContainText("This is what the file says.");
+  await expect(page.getByTestId("says-now")).toContainText("This is what it should say.");
+  await expect(page.getByTestId("says-now").locator("mark")).toHaveText("four fourths");
   await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
+  await expect(page.locator("#left")).toBeHidden();
   await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 1.");
   await expect(page.locator("#net-summary")).toContainText("One was the download of this PDF from 127.0.0.1");
   await expect(page.locator("#net-summary")).toContainText("Nothing else went out.");
@@ -98,10 +108,12 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
 
   await page.locator("#results-h").focus();
   await tabTo(page, "#hear");
-  await expect(page.locator("#hear")).toHaveAccessibleName("Hear the first math");
+  await expect(page.locator("#hear")).toHaveAccessibleName("Hear this line");
   await page.keyboard.press("Enter");
-  await expect.poll(() => spoken(page)).toEqual(["four fourths"]);
+  await expect.poll(() => spoken(page)).toEqual([await page.getByTestId("says-now").locator("p").innerText()]);
+  expect((await spoken(page))![0]).toContain("four fourths");
 
+  await page.locator("#results-h").focus();
   await tabTo(page, "#download");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
   expect(dl.suggestedFilename()).toBe("ny2023-grade3-page9 - read it over.pdf");
@@ -110,10 +122,19 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   expect(bytes.includes(Buffer.from("four fourths"))).toBe(true);
   expect(bytes.includes(Buffer.from("four over four"))).toBe(false);
 
-  // change the setting after the file is read: the rows and the next download follow it
-  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
+  // the web copy has the same words
+  const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  expect(web.suggestedFilename()).toBe("ny2023-grade3-page9 - web copy.html");
+  expect(fs.readFileSync((await web.path())!, "utf8")).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
+
+  // change the setting after the file is read, by keyboard: the rows and the next download follow it, and focus
+  // stays on the choice while the file is re-read (the choice is turned off for that moment)
+  await page.locator("#style-teacher").focus();
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
   await expect(page.locator("#style")).toBeEnabled();
+  await expect(page.locator("#style-over")).toBeChecked();
+  await expect(page.locator("#style-over")).toBeFocused();
   await expect(page.getByTestId("row-ok")).toHaveText([/four over four/, /two over one/, /two over two/, /four over one/, /four over two/]);
   const [dl2] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
   const bytes2 = fs.readFileSync((await dl2.path())!);
@@ -128,7 +149,7 @@ test("PDF link → fix page by keyboard: 5 readings, hear the first math, downlo
   await page.close();
 });
 
-test("the four over four setting changes the downloaded PDF; Can't tell items are listed (SAMPLE: one forced)", async () => {
+test("a Can't tell piece gets the website's card: my guess, type your words, they go into the PDF (SAMPLE: one forced)", async () => {
   const page = await context.newPage();
   // SAMPLE for the test only: the NY page has no Can't tell items, so mark the first reading Can't tell.
   await page.addInitScript(() => {
@@ -144,27 +165,49 @@ test("the four over four setting changes the downloaded PDF; Can't tell items ar
     } as typeof Worker;
   });
   await page.goto(`chrome-extension://${extId}/fix.html`);
-  await page.getByRole("radio", { name: /Say “four over four”/ }).check();
   await page.locator("#file").setInputFiles(NY_PDF);
-  await expect(page.getByRole("heading", { name: "I found 5 math expressions." })).toBeVisible({ timeout: 150_000 });
-  const unsure = page.getByTestId("row-unsure");
-  await expect(unsure).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: /Can’t tell: 1 needs you/ })).toBeVisible();
-  await expect(unsure.getByRole("radio", { name: "Leave it out" })).toBeChecked();
+  await expect(page.locator("#results")).toBeVisible({ timeout: 150_000 });
+  await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
+  // keyboard only: type the words, but don't use them yet; they survive every redraw while the file is re-read
+  const box = page.getByTestId("need").getByRole("textbox", { name: "Not right? Type how it should be said" });
+  await box.focus();
+  await page.keyboard.type("four out of four");
+  await page.getByRole("radio", { name: "four over four" }).check();
+  await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
+  const card = page.getByTestId("need");
+  await expect(card).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "1 piece needs you" })).toBeVisible();
+  await expect(card).toContainText("Can't tell, page 1");
+  await expect(card.getByRole("img")).toBeVisible();
   await expect(page.getByTestId("row-ok")).toHaveCount(4);
   await expect(page.getByTestId("row-ok").first()).toHaveText(/two over one/);
-  await expect(page.getByTestId("row-ok").nth(1)).toHaveText(/two over two/);
+  await expect(page.getByTestId("count")).toHaveText(/1 left for you/);
   expect(await axe(page)).toEqual([]);
   await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 0.");
+  if (SHOTS) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await card.screenshot({ path: path.join(SHOTS, "read-it-over-extension-cant-tell.jpg"), quality: 85 });
+  }
 
-  await expect(page.locator("#hear")).toBeEnabled();
-  await unsure.getByRole("radio", { name: "Type what it says" }).check();
-  await unsure.getByRole("textbox", { name: /What this expression says/ }).fill("four out of four");
+  // the typed words are still there; Enter uses them
+  await expect(box).toHaveValue("four out of four");
+  await expect(card.getByTestId("done-typed")).toBeVisible();
+  await box.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("Done, page 1");
+  await expect(card).toContainText("four out of four");
+  await expect(card).toBeFocused();
+  await expect(page.getByRole("heading", { name: "All checked by you" })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
   const bytes = fs.readFileSync((await dl.path())!);
   expect(bytes.includes(Buffer.from("four out of four"))).toBe(true);
   expect(bytes.includes(Buffer.from("two over two"))).toBe(true);
   expect(bytes.includes(Buffer.from("two halves"))).toBe(false);
+
+  // Change puts the card back; Use my guess takes the reader's own words
+  await card.getByRole("button", { name: "Change" }).click();
+  await card.getByTestId("use-guess").click();
+  await expect(card).toContainText("Done, page 1");
   await page.close();
 });
 
@@ -191,6 +234,7 @@ test("popup: clear names, axe 0, and a friendly note when the tab isn't a PDF", 
   await page.goto(`chrome-extension://${extId}/popup.html`);
   await expect(page.getByRole("button", { name: "Choose a PDF from this computer" })).toBeVisible();
   await expect(page.locator("#where")).not.toHaveText("Checking this tab…");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "");
   expect(await axe(page)).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "read-it-over-extension-popup.jpg"), quality: 85 });
   await page.close();

@@ -19,8 +19,11 @@ if (/^https?:/i.test(url) && looksLikePdfUrl(url)) {
   fixTab.hidden = false;
   fixTab.addEventListener("click", () => open("fix.html?src=" + encodeURIComponent(url)));
   fixTab.focus();
-} else if (/^file:/i.test(url)) {
-  where.textContent = "Chrome doesn't let extensions open files from this computer by their address. Choose the file instead.";
 } else {
-  where.textContent = "This tab isn't a PDF. Right-click a PDF link and pick “Fix and hear this PDF”, or choose a file.";
+  choose.className = "pl-btn pl-btn-big"; // the only action, so it is the main one
+  where.textContent = /^file:/i.test(url)
+    ? "Chrome doesn't let extensions open files from this computer by their address. Choose the file instead."
+    : "This tab isn't a PDF. Right-click a PDF link and pick “Fix and hear this PDF”, or choose a file.";
 }
+// let the final colors land first, then allow fades (same tick would still fade)
+requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = ""; }));

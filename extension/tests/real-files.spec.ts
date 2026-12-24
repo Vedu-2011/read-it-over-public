@@ -63,7 +63,22 @@ for (const f of FILES) {
 
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extId}/fix.html?src=${encodeURIComponent(`${base}/${f}.pdf`)}`);
-    await expect(page.locator("#results-h")).toHaveText(new RegExp(`I found ${rep.readings} math expression`), { timeout: 170_000 });
+    await expect(page.locator("#results")).toBeVisible({ timeout: 170_000 });
+    await expect(page.locator("#results")).toHaveAttribute("data-found", String(rep.readings));
+    // a file with more than one page gets the page map, one mark per page
+    const pages = await page.locator("#pages > .pg").count();
+    await expect(page.locator("#map")).toBeVisible({ visible: pages > 1 });
+    if (pages > 1) await expect(page.locator(".pl-map-mark")).toHaveCount(pages);
+    // A PDF that came with its own reading tags gets nothing written into it (the engine does not write over tags yet),
+    // so, like the website, the extension offers the web copy instead of a PDF that would be the same as the original.
+    if (rep.formulas_written.length === 0 && (rep.pages_already_tagged?.length || 0) > 0) {
+      await expect(page.getByTestId("download-pdf")).toBeHidden();
+      await expect(page.getByTestId("download-web")).toHaveText("Download the web copy");
+      await expect(page.getByTestId("note-tagged")).toContainText("came with its own reading tags");
+      console.log(`${f}: already tagged (${rep.pages_already_tagged.length} pages), web copy offered → ${await page.getByTestId("note-tagged").innerText()}`);
+      await page.close();
+      return;
+    }
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), page.locator("#download").click()]);
     const ext = fs.readFileSync((await dl.path())!);
     console.log(`${f}: readings ${rep.readings}, tagged ${rep.formulas_written.length}, cli ${sha(cli).slice(0, 16)}, extension ${sha(ext).slice(0, 16)}, ${ext.length} bytes`);
