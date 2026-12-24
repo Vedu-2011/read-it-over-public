@@ -7,6 +7,7 @@ import re
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject, BooleanObject
 
+from . import added as by_hand
 from .drawings import unread_drawings
 from .glyphs import read_pages
 from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked
@@ -15,9 +16,11 @@ from .structure import SPOKEN, StructEditor
 FIX_VERSION = "rules-2"
 
 
-def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None = None) -> tuple[bytes, dict]:
+def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None = None,
+        added: list[dict] | None = None) -> tuple[bytes, dict]:
     """readings: from engine.read(). answers: {reading id: words a person confirmed}; these are written even for
-    readings the engine could not tell, and replace the engine's words for readings it could."""
+    readings the engine could not tell, and replace the engine's words for readings it could.
+    added: math a person pointed at because the engine missed it (engine/added.py); reported apart."""
     answers = answers or {}
     reader = PdfReader(io.BytesIO(pdf_bytes))
     writer = PdfWriter(clone_from=reader)
@@ -37,6 +40,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
             continue
         by_page.setdefault(r["page"], []).append({**r, "alt": words})
 
+    hand = by_hand.join(added, pages, writer, by_page, all_by_page, answers) if added else None
     editor = StructEditor(writer)
     report["struct_tree_created"] = editor.created_tree
     keys = [p.get("/StructParents") for p in writer.pages]
@@ -55,12 +59,12 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         if "/StructParents" in page or any(g.mcid is not None for g in page_content.glyphs):
             if n in all_by_page:
                 _into_tags(writer, page, page_content, by_page.get(n, []), all_by_page[n], editor,
-                           keys.count(page.get("/StructParents")) == 1, report)
+                           keys.count(page.get("/StructParents")) == 1, report, hand)
             continue
         drawings = unread_drawings(page_content, all_by_page.get(n, []))
         if drawings:
             report["pages_with_unread_drawings"].append({"page": n, "drawings": drawings})
-        if not page_content.glyphs:
+        if not page_content.glyphs and not by_page.get(n):      # with no glyphs, only an added drawing has words
             continue
         plan, alts, ids = _plan(page_content, by_page.get(n, []), report)
         in_forms = [r["id"] for r in by_page.get(n, []) if r["id"] not in ids.values() and _in_form(page_content, r)]
@@ -78,6 +82,9 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         report["pages_tagged"].append({"page": n, **info})
         report["formulas_written"].extend(ids[f] for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"}))
 
+    if hand:
+        by_hand.on_drawings(writer, hand)
+        by_hand.settle(report, hand)
     catalog = writer._root_object
     mark_info = catalog.get("/MarkInfo")
     mark_info = mark_info.get_object() if mark_info is not None else None
@@ -102,12 +109,15 @@ def _view_box(page, page_content) -> tuple:
 
 
 def _into_tags(writer, page, page_content, readings: list[dict], every: list[dict], editor: StructEditor,
-               own_key: bool, report: dict) -> None:
+               own_key: bool, report: dict, hand: dict | None = None) -> None:
     """Write the math words into a page that already has tags, keeping every tag it has. A formula that cannot be
     placed safely is skipped with a plain reason (tag_why); one the file already speaks is left as it is."""
     n = page_content.page
     content = ContentStream(page.get_contents(), writer)
     ops = list(content.operations)
+    if hand:
+        readings, every = by_hand.fitting(lambda rs, ev: _plan_into_tags(page, page_content, ops, rs, ev, editor, own_key),
+                                          readings, every, hand)
     try:                     # nothing is changed until the plan is whole; a tag list this code cannot read is left
         why, active, plan, segments, new_ops = _plan_into_tags(page, page_content, ops, readings, every, editor,
                                                                own_key)

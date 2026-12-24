@@ -1,0 +1,262 @@
+"""fh6 job 050: math a teacher points at, because the app missed it, goes into the PDF as a Formula tag."""
+import io
+
+import pytest
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject)
+
+import engine
+from engine.added import look
+from engine.dev.compare_pixels import compare as compare_pixels
+from engine.dev.reading_order import reading_order
+from engine.dev.tag_walk import compare as compare_tags, walk
+from engine.dev.verify_fix import same_text
+from engine.fix import fix
+from engine.glyphs import read_pages
+
+from .pdfmaker import make_pdf
+from .test_fix_tagged import WORD_STYLE, formulas, tagged_pdf
+from .test_rules import FONTS, frac
+
+LINE = b"BT /F1 12 Tf 72.1 700 Td (The side is 7 + n and the top is 9 + k today.) Tj ET\n"
+FIRST = [72 + 12 * 6 - 1, 695, 72 + 17 * 6 + 1, 712]              # "7 + n"
+SECOND = [72 + 33 * 6 - 1, 695, 72 + 38 * 6 + 1, 712]             # "9 + k"
+
+
+def piece(box, words="seven plus n", id="p1-a1", page=1):
+    return {"id": id, "page": page, "box": list(box), "words": words}
+
+
+def seen(pdf, box, readings=(), page=1, **more):
+    reader = PdfReader(io.BytesIO(pdf))
+    return look(read_pages(pdf)[page - 1], reader.pages[page - 1], reader, box, readings, **more)
+
+
+def put(tmp_path, pdf, added, readings=(), answers=None):
+    """fix() with added pieces, and everything that must hold for every one of them."""
+    out, report = fix(pdf, list(readings), answers, added)
+    a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    a.write_bytes(pdf)
+    b.write_bytes(out)
+    assert compare_pixels(str(a), str(b))["same"]
+    assert same_text(pdf, out)["pages_with_text_changes"] == []
+    ids = [p["id"] for p in added]
+    assert sorted(report["added_written"] + [s["id"] for s in report["added_skipped"]]) == sorted(ids)   # none is lost
+    _, plain = fix(pdf, list(readings), answers)                    # the app's own counts never change
+    for key in ("formulas_written", "formulas_skipped", "pages_not_fixed", "pages_already_tagged"):
+        assert report[key] == plain[key], key
+    if readings:
+        assert report["pages_written_into_tags"] == plain["pages_written_into_tags"]
+    return out, report, str(b)
+
+
+def spoken(out, page=1):
+    return " ".join(reading_order(out, page)["reading_order"])
+
+
+def test_without_added_pieces_nothing_changes():
+    for pdf in (make_pdf(LINE + frac(100, 600, "3", "8"), FONTS), tagged_pdf(WORD_STYLE, [("P", [0])])):
+        readings = engine.read(pdf, "t")
+        assert fix(pdf, readings) == fix(pdf, readings, None, None) == fix(pdf, readings, None, [])
+
+
+def test_missed_math_is_written_in_reading_order(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    out, report, path = put(tmp_path, pdf, [piece(FIRST)])
+    assert report["added_written"] == ["p1-a1"] and report["added_skipped"] == []
+    assert [f["alt"] for f in formulas(path)] == ["seven plus n"]
+    said = spoken(out)
+    assert said.index("The side is") < said.index("seven plus n") < said.index("and the top is")
+
+
+def test_two_pieces_on_one_line(tmp_path):
+    out, report, path = put(tmp_path, make_pdf(LINE, FONTS),
+                            [piece(SECOND, "nine plus k", "p1-a2"), piece(FIRST)])
+    assert sorted(report["added_written"]) == ["p1-a1", "p1-a2"]
+    said = spoken(out)
+    assert said.index("seven plus n") < said.index("and the top is") < said.index("nine plus k") < said.index("today")
+
+
+def test_two_pieces_on_one_line_of_a_tagged_page(tmp_path):
+    pdf = tagged_pdf(b"/P <</MCID 0>> BDC\n" + LINE + b"EMC\n", [("P", [0])])
+    out, report, path = put(tmp_path, pdf, [piece(FIRST), piece(SECOND, "nine plus k", "p1-a2")])
+    assert sorted(report["added_written"]) == ["p1-a1", "p1-a2"]
+    assert [f["alt"] for f in formulas(path)] == ["seven plus n", "nine plus k"]
+    assert compare_tags(walk(str(tmp_path / "a.pdf")), walk(path)) == []
+
+
+def test_a_tagged_page_keeps_the_apps_own_piece(tmp_path):
+    pdf = tagged_pdf(WORD_STYLE, [("P", [0])])
+    readings = engine.read(pdf, "t")
+    out, report, path = put(tmp_path, pdf, [piece([71, 595, 95, 612], "eat")], readings)
+    assert report["formulas_written"] == ["p1-e1"] and report["added_written"] == ["p1-a1"]
+    assert [f["alt"] for f in formulas(path)] == ["eat", "three eighths"]
+
+
+def test_marks_another_formula_holds_are_never_taken_twice(tmp_path):
+    pdf = make_pdf(LINE + frac(100, 600, "3", "8"), FONTS)
+    readings = engine.read(pdf, "t")
+    mine = next(r for r in readings if r["speech"] == "three eighths")
+    b = mine["bbox"]
+    box = [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]
+    got = seen(pdf, box, readings)
+    assert got["why"] == "already_read"
+    assert got["taken"] == [{"id": mine["id"], "words": "three eighths"}]
+    _, report, path = put(tmp_path, pdf, [piece(box, "wrong")], readings)
+    assert report["added_skipped"] == [{"id": "p1-a1", "why": "already_read"}]
+    assert "wrong" not in [f["alt"] for f in formulas(path)]
+
+
+def test_two_added_pieces_never_share_a_mark(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    first = piece(FIRST)
+    assert seen(pdf, FIRST, added=[first])["taken"] == [{"id": "p1-a1", "words": "seven plus n"}]
+    _, report, _ = put(tmp_path, pdf, [first, piece(FIRST, "again", "p1-a2")])
+    assert report["added_written"] == ["p1-a1"]
+    assert report["added_skipped"] == [{"id": "p1-a2", "why": "already_read"}]
+
+
+def test_a_piece_the_app_could_not_read_gives_its_marks_up(tmp_path):
+    pdf = make_pdf(frac(100, 600, "3", "8"), FONTS)
+    unsure = [{**r, "status": "cant_tell"} for r in engine.read(pdf, "t")]
+    b = unsure[0]["bbox"]
+    got = seen(pdf, b, unsure)
+    assert got["replaces"] == ["p1-e1"] and got["taken"] == [] and got["guess"] == "three eighths"
+    _, report, path = put(tmp_path, pdf, [piece(b, "three out of eight")], unsure)
+    assert report["added_written"] == ["p1-a1"]
+    assert [f["alt"] for f in formulas(path)] == ["three out of eight"]
+    assert seen(pdf, b, unsure, answers={"p1-e1": "yes"})["why"] == "already_read"     # once answered it is taken
+
+
+def test_the_guess_is_the_apps_own_words_or_nothing():
+    pdf = make_pdf(LINE + frac(100, 600, "3", "8"), FONTS)
+    assert seen(pdf, FIRST)["guess"] == "seven plus n"
+    assert seen(pdf, [95, 585, 115, 615])["guess"] == "three eighths"
+    assert seen(pdf, [70, 695, 140, 712])["guess"] is None                             # plain words
+    assert seen(pdf, FIRST)["text"] == "7+n"
+
+
+def test_an_empty_spot_says_so(tmp_path):
+    pdf = make_pdf(LINE, FONTS)
+    assert seen(pdf, [300, 100, 400, 200])["why"] == "nothing_here"
+    _, report, _ = put(tmp_path, pdf, [piece([300, 100, 400, 200]), piece(FIRST, "  ", "p1-a2"),
+                                       piece(FIRST, "x", "p9-a1", 9)])
+    assert {s["id"]: s["why"] for s in report["added_skipped"]} == {
+        "p1-a1": "nothing_here", "p1-a2": "no words", "p9-a1": "nothing_here"}
+
+
+TRIANGLE = b"q 1 0 0 RG 2 w 200 400 m 300 400 l 250 480 l h S Q\n"
+
+
+def test_math_drawn_as_shapes_is_wrapped(tmp_path):
+    pdf = make_pdf(LINE + TRIANGLE, FONTS)
+    got = seen(pdf, [190, 390, 310, 490])
+    assert (got["kind"], got["why"], got["guess"]) == ("drawing", None, None)
+    _, report, path = put(tmp_path, pdf, [piece([190, 390, 310, 490], "a triangle")])
+    assert report["added_written"] == ["p1-a1"]
+    assert [f["alt"] for f in formulas(path)] == ["a triangle"]
+
+
+def test_a_page_with_no_text_at_all(tmp_path):
+    _, report, path = put(tmp_path, make_pdf(TRIANGLE, FONTS), [piece([190, 390, 310, 490], "a triangle")])
+    assert report["added_written"] == ["p1-a1"]
+    assert [f["alt"] for f in formulas(path)] == ["a triangle"]
+
+
+def test_half_a_drawing_is_refused_with_a_reason(tmp_path):
+    pdf = make_pdf(LINE + TRIANGLE, FONTS)
+    assert seen(pdf, [190, 390, 250, 440])["why"] == "part_of_a_drawing"
+    _, report, path = put(tmp_path, pdf, [piece([190, 390, 250, 440], "half")])
+    assert report["added_skipped"] == [{"id": "p1-a1", "why": "part_of_a_drawing"}] and formulas(path) == []
+
+
+def with_picture(pdf: bytes, place: bytes) -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf)))
+    page = writer.pages[0]
+    img = StreamObject()
+    img.set_data(bytes([200, 30, 30, 30, 30, 200, 20, 90, 20, 0, 0, 0]))
+    for k, v in {"/Type": NameObject("/XObject"), "/Subtype": NameObject("/Image"), "/Width": NumberObject(2),
+                 "/Height": NumberObject(2), "/BitsPerComponent": NumberObject(8),
+                 "/ColorSpace": NameObject("/DeviceRGB")}.items():
+        img[NameObject(k)] = v
+    page["/Resources"].get_object()[NameObject("/XObject")] = DictionaryObject(
+        {NameObject("/Im1"): writer._add_object(img)})
+    s = StreamObject()
+    s.set_data(page.get_contents().get_data() + b"\n" + place)
+    page[NameObject("/Contents")] = writer._add_object(s)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+PICTURE = b"q 100 0 0 40 200 400 cm /Im1 Do Q\n"
+
+
+def test_a_picture_is_wrapped_whole_or_not_at_all(tmp_path):
+    pdf = with_picture(make_pdf(LINE, FONTS), PICTURE)
+    whole, part = [198, 398, 302, 442], [198, 398, 250, 442]
+    assert seen(pdf, whole)["kind"] == "drawing" and seen(pdf, whole)["why"] is None
+    assert seen(pdf, part)["why"] == "part_of_a_picture"
+    _, report, path = put(tmp_path, pdf, [piece(whole, "x squared"), piece(part, "x", "p1-a2")])
+    assert report["added_written"] == ["p1-a1"]
+    assert report["added_skipped"][0]["id"] == "p1-a2"
+    assert [f["alt"] for f in formulas(path)] == ["x squared"]
+
+
+@pytest.mark.parametrize("tree, why", [
+    ([("P", [0]), ("Figure", [1])], None),
+    ([("P", [0]), ("Figure", [1], {"Alt": "a photo"})], "tag_has_its_own_words"),
+    ([("P", [0, 1])], "part_of_a_drawing"),
+    ([("P", [0]), ("TD", [1])], "tag_kind_not_known"),
+])
+def test_a_picture_on_a_tagged_page_uses_its_own_tag(tmp_path, tree, why):
+    pdf = with_picture(tagged_pdf(b"/P <</MCID 0>> BDC\n" + LINE + b"EMC\n", tree),
+                       b"/Figure <</MCID 1>> BDC\n" + PICTURE + b"EMC\n")
+    box = [198, 398, 302, 442]
+    assert seen(pdf, box)["why"] == why
+    _, report, path = put(tmp_path, pdf, [piece(box, "x squared")])
+    assert report["added_written"] == ([] if why else ["p1-a1"])
+    assert [f["alt"] for f in formulas(path)] == ([] if why else ["x squared"])
+    assert [s["why"] for s in report["added_skipped"]] == ([why] if why else [])
+
+
+def test_a_drawn_group_is_wrapped_whole(tmp_path):
+    form = {"/X1": (frac(100, 600, "3", "8"), [1, 0, 0, 1, 0, 0])}
+    pdf = make_pdf(LINE + b"/X1 Do\n", FONTS, form)
+    box = [95, 585, 115, 615]
+    assert seen(pdf, box)["why"] is None
+    _, report, path = put(tmp_path, pdf, [piece(box, "three eighths")])
+    assert report["added_written"] == ["p1-a1"]
+    assert [f["alt"] for f in formulas(path)] == ["three eighths"]
+    twice = make_pdf(LINE + b"/X1 Do\nq 1 0 0 1 200 0 cm /X1 Do Q\n", FONTS, form)
+    assert seen(twice, box)["why"] in ("inside_form_xobject", "part_of_a_picture")
+    put(tmp_path, twice, [piece(box, "three eighths")])
+
+
+@pytest.mark.parametrize("turn", [90, 180, 270])
+def test_a_rotated_page(tmp_path, turn):
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(make_pdf(LINE, FONTS))))
+    writer.pages[0].rotate(turn)
+    buf = io.BytesIO()
+    writer.write(buf)
+    out, report, path = put(tmp_path, buf.getvalue(), [piece(FIRST)])
+    assert report["added_written"] == ["p1-a1"] and formulas(path)[0]["alt"] == "seven plus n"
+
+
+def test_a_box_drawn_backwards_is_the_same_box():
+    pdf = make_pdf(LINE, FONTS)
+    x0, y0, x1, y1 = FIRST
+    assert seen(pdf, [x1, y1, x0, y0]) == seen(pdf, FIRST)
+
+
+def test_the_cached_page_is_not_changed_by_a_fix():
+    """The website keeps the pages it has read; a second fix must start from the same page."""
+    pdf = make_pdf(LINE + TRIANGLE, FONTS)
+    added = [piece([190, 390, 310, 490], "a triangle"), piece(FIRST, id="p1-a2")]
+    assert fix(pdf, [], None, added) == fix(pdf, [], None, added)
+
+
+def test_words_with_odd_characters_round_trip(tmp_path):
+    words = 'theta (θ) is "about" 3 \\ 4'
+    _, _, path = put(tmp_path, make_pdf(LINE, FONTS), [piece(FIRST, words)])
+    assert formulas(path)[0]["alt"] == words
