@@ -68,4 +68,6 @@ export interface Look {
   text: string;
   /** my own reading of the marks, never a sure one; null = none */
   guess: string | null;
+  /** what is in the box, word by word, when some of it is plain English; else empty */
+  parts: { text: string; bbox: [number, number, number, number] }[];
 }

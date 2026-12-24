@@ -45,12 +45,39 @@ def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added
     could. Nothing is changed. "guess" is the app's own reading of these marks, or None; it is never sure."""
     found = _find(page, pdf_page, doc, box, readings, answers or {}, _earlier(page, pdf_page, doc, readings, answers, added))
     out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
-           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None}
+           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": []}
     if found.kind == "marks":
         out["guess"] = _guess(page, found, readings, style)
+        out["parts"] = _parts(page, found.glyphs)
     if not found.why and _is_tagged(page, pdf_page) and found.kind == "drawing":
         out["why"] = _own_tag(page, pdf_page, doc, found)[1]
     return out
+
+
+_WORD = re.compile(r"[^\W\d_]{3,}|\b(?:is|of|to|in|or|at|by|if|as|an|on|it|be|do|we|no|so)\b", re.I)
+_MATH_WORD = re.compile(r"(?:arc)?(?:sin|cos|tan|cot|sec|csc)h?|log|exp|lim|max|min|mod|gcd|lcm", re.I)
+
+
+def _parts(page: PageContent, glyphs: list[int]) -> list[dict]:
+    """The words of what was picked, each with its box, when some of them are plain English: what a person types stands
+    in for ALL of these marks, so they should pick only the math. [] when there is nothing but math."""
+    runs: list[list] = []
+    for i in glyphs:
+        g = page.glyphs[i]
+        last = runs[-1][-1] if runs else None
+        if last and g.i == last.i + 1 and _gap(last.bbox, g.bbox) < 0.25 * g.size:
+            runs[-1].append(g)
+        else:
+            runs.append([g])
+    parts = [("".join(g.ch or "?" for g in run), run) for run in runs]
+    if not any(not _MATH_WORD.fullmatch(w) for text, _ in parts for w in _WORD.findall(text)):
+        return []
+    return [{"text": text, "bbox": [round(v, 3) for v in _around([g.bbox for g in run])]} for text, run in parts]
+
+
+def _gap(a, b) -> float:
+    """How far apart two marks are, whichever way the line runs; below 0 when they overlap."""
+    return max(max(a[0], b[0]) - min(a[2], b[2]), max(a[1], b[1]) - min(a[3], b[3]))
 
 
 def _earlier(page, pdf_page, doc, readings, answers, added) -> list[tuple[dict, Found]]:

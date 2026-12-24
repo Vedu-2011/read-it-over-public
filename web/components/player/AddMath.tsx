@@ -5,7 +5,7 @@ import type { PhraseKind } from "@/lib/engine-client";
 import { cropReadings, type Crop } from "@/lib/pdf";
 import type { Look } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
-import { asReading, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
+import { asReading, fromPdf, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
 import type { PageInfo, PdfDoc } from "./pages";
 import type { Rect } from "./script";
 
@@ -220,6 +220,30 @@ export function AddMath(p: AddMathProps) {
             </p>
           )}
 
+          {!covered && !!look?.parts.length && (
+            <div className="pl-add-note" data-testid="add-parts">
+              <p>There are plain words in this box. What you type replaces all of it.</p>
+              <label>
+                Pick only the math
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const part = look.parts[Number(e.target.value)];
+                    if (e.target.value && part) p.onSpot(page, fromPdf(info, part.bbox));
+                  }}
+                  data-testid="add-part"
+                >
+                  <option value="">All of it</option>
+                  {look.parts.map((w, i) => (
+                    <option key={i} value={i}>
+                      {w.text}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
           {!covered && (
             <>
               <label className="pl-add-label" htmlFor="pl-add-words" data-testid="add-label">
@@ -273,6 +297,7 @@ function sayLook(look: Look | null): string {
   if (look.why === "already_read") return `This already has words: ${look.taken.map((t) => t.words).join(", ")}.`;
   if (look.why) return whyNot(look.why);
   if (look.guess) return `My guess: ${look.guess}. Is this right?`;
+  if (look.parts.length) return "There are plain words in this box. What you type replaces all of it. You can pick only the math.";
   return look.text ? `In the box: ${look.text}. Type what it says.` : "There is a drawing in the box. Type what it says.";
 }
 

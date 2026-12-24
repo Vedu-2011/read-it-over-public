@@ -195,6 +195,14 @@
   background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
   line-height: 1.4;
 }
+.pl-add-note label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .pl-add-label {
   margin-bottom: -6px;
   font-weight: 600;
@@ -249,6 +257,12 @@
   background: color-mix(in oklab, var(--persimmon-soft) 70%, var(--paper));
 }
 @media (max-width: 1023px) {
+  .pl-add-crop {
+    min-height: 60px;
+  }
+  .pl-add-crop img {
+    max-height: 90px;
+  }
   /* room to scroll the last lines of the page up from under the panel */
   .pl-open[data-adding] .pl-grid {
     padding-bottom: 62svh;
@@ -295,6 +309,18 @@
   }
   .pl-add-crop img {
     max-height: 130px;
+  }
+}
+
+@media (max-width: 699px) {
+  /* the four shortcuts on one row */
+  .pl-add-shorts {
+    gap: 6px;
+  }
+  .pl-add-shorts .pl-btn-quiet {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    font-size: 0.92rem;
   }
 }
 

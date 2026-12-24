@@ -283,3 +283,18 @@ def test_shortcuts_use_the_words_the_app_uses(kind, parts, words):
 
 def test_the_shortcut_for_a_fraction_follows_the_over_setting():
     assert added.phrase("fraction", ["3", "4"], "over") == "three over four"
+
+
+def test_a_box_with_plain_words_in_it_lists_its_parts():
+    pdf = make_pdf(b"BT /F1 12 Tf 72 700 Td (The sides are 5n and 3k long.) Tj ET\n", FONTS)
+    whole = seen(pdf, [60, 690, 400, 715])
+    assert [p["text"] for p in whole["parts"]] == ["The", "sides", "are", "5n", "and", "3k", "long."]
+    five_n = whole["parts"][3]["bbox"]
+    alone = seen(pdf, five_n)
+    assert (alone["text"], alone["parts"], alone["why"]) == ("5n", [], None)     # nothing but math: no list
+
+
+@pytest.mark.parametrize("line", ["7 + n = 12", "sin x + cos y", "4ab - 2xy", "log 100"])
+def test_math_alone_has_no_list_of_parts(line):
+    pdf = make_pdf(f"BT /F1 12 Tf 72 700 Td ({line}) Tj ET\n".encode(), FONTS)
+    assert seen(pdf, [60, 690, 400, 715])["parts"] == []

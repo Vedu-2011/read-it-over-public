@@ -1006,7 +1006,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     if (was && el) {
       const r = el.getBoundingClientRect();
       const top = was.top >= 0 && was.top < window.innerHeight * 0.6 ? was.top : was.top < 0 && was.top > -was.height ? (was.top / was.height) * r.height : SCROLL_MARGIN_PX;
-      const to = window.scrollY + r.top - top;
+      // on a phone the page rests on the panel, so as much of it shows as can
+      const panel = isAdding && window.innerWidth < WIDE_PX ? document.querySelector(".pl-add")?.getBoundingClientRect().top : undefined;
+      const to = window.scrollY + (panel ? Math.max(r.bottom - panel, r.top - SCROLL_MARGIN_PX) : r.top - top);
       const lenis = getLenis();
       lenis?.resize();
       if (lenis) lenis.scrollTo(to, { immediate: true, force: true });
@@ -1028,7 +1030,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       const box = document.querySelector<HTMLElement>(".pl-add-box")?.getBoundingClientRect();
       if (!box) return;
       const floor = (window.innerWidth < WIDE_PX ? panel.getBoundingClientRect().top : window.innerHeight) - LAND_MARGIN_PX;
-      const roof = SCROLL_MARGIN_PX * 0.75;
+      const roof = SCROLL_MARGIN_PX;
       const by = box.bottom > floor ? Math.min(box.bottom - floor, box.top - roof) : box.top < roof ? box.top - roof : 0;
       if (Math.abs(by) < STILL_PX) return;
       const lenis = getLenis();
