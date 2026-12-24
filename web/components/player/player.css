@@ -348,25 +348,38 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
-  /* large text on a phone: the two readings go one above the other */
-  .pl-show {
-    container-type: inline-size;
-  }
-  @container (max-width: 15rem) {
-    .pl-show-pair {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .pl-show-label,
-    .pl-show-big {
-      white-space: normal;
-    }
-    .pl-show-foot {
-      flex-wrap: wrap;
-    }
-  }
   .pl-go {
     min-height: 64px;
     padding: 10px 16px;
+  }
+}
+
+.pl-show {
+  container-type: inline-size;
+}
+/* phones under 375px, or larger text: the big words are as wide as the card allows, the small ones may take two lines */
+@container (max-width: 20.3rem) {
+  .pl-show-pair p {
+    justify-content: flex-end; /* the two readings stay on one line with each other */
+  }
+  .pl-show-label {
+    white-space: normal;
+  }
+  .pl-show-big {
+    font-size: 9.3cqi;
+  }
+}
+/* large text: the two readings go one above the other, at full size */
+@container (max-width: 15rem) {
+  .pl-show-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pl-show-big {
+    font-size: 1.9rem;
+    white-space: normal;
+  }
+  .pl-show-foot {
+    flex-wrap: wrap;
   }
 }
 

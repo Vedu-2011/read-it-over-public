@@ -198,7 +198,7 @@
   }
   .part {
     display: grid;
-    grid-template-columns: 1fr 1.9fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
     gap: clamp(32px, 5vw, 130px);
   }
 }
@@ -219,36 +219,39 @@
     grid-template-columns: minmax(0, 6.6em) minmax(0, 1fr);
     gap: 1em;
   }
-  /* large text on a phone: long addresses wrap */
-  .how :is(a, b) {
-    overflow-wrap: anywhere;
+}
+/* large text: long addresses wrap */
+.how :is(a, b) {
+  overflow-wrap: anywhere;
+}
+:is(.part-say, .step-pic) {
+  container-type: inline-size;
+}
+/* no room beside the math: its words go under it */
+@container (max-width: 14rem) {
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5em;
   }
-  :is(.part-say, .step-pic) {
-    container-type: inline-size;
+}
+/* larger text: the counts and the headings may take two lines */
+@container (max-width: 20.2rem) {
+  .score :is(span, thead th) {
+    white-space: normal;
   }
-  /* no room beside the math: its words go under it */
-  @container (max-width: 14rem) {
-    .check {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.5em;
-    }
+}
+/* no room for three columns: the set's name takes a line, its two results sit under it */
+@container (max-width: 17rem) {
+  .score tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 9px;
   }
-  /* no room for three columns: the set's name takes a line, its two results sit under it */
-  @container (max-width: 15rem) {
-    .score tr {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border-radius: 9px;
-    }
-    .score tr > :first-child {
-      grid-column: 1 / -1;
-    }
-    .score thead td {
-      padding: 0;
-    }
-    .score :is(span, thead th) {
-      white-space: normal;
-    }
+  .score tr > :first-child {
+    grid-column: 1 / -1;
+  }
+  .score thead td {
+    padding: 0;
   }
 }
 /* the smallest phones: the counts may break too, so the table never runs past its column */

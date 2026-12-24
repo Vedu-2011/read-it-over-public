@@ -41,6 +41,19 @@ const cutWords = (page: Page) => page.evaluate(() => {
   }
   return cut;
 });
+/** Text that ends past the right edge of the screen. The page clips it, so its scroll width says nothing. */
+const pastEdge = (page: Page) => page.evaluate(() => {
+  const past: string[] = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const text = (node as Text).data.trim(), el = node.parentElement!;
+    if (!text || !el.checkVisibility() || el.closest(".sr-only, math, script, style, [aria-hidden=true]")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const over = range.getBoundingClientRect().right - document.documentElement.clientWidth;
+    if (over > 0.5) past.push(`"${text.slice(0, 24)}" is ${Math.round(over)}px past the edge`);
+  }
+  return past;
+});
 const readAll = (page: Page, n: number) => expect(page.getByTestId("page-counter").first()).toContainText(`Read ${n} of ${n} pages`, { timeout: 90_000 });
 
 test("refresh in the middle of reading: the fixer starts clean and the same file reads again", async ({ page }) => {
@@ -228,3 +241,23 @@ test("the Add panel's list of kinds is a box a finger can hit, in Safari too", a
   expect((await list.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await list.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
 });
+
+for (const url of ["/", "/fix/", "/how/"]) {
+  test(`${url} on every width, with text from 100 to 200 percent: nothing past the edge, no word cut in two`, async ({ page }) => {
+    await page.goto(url);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      document.querySelectorAll("details").forEach((d) => { d.open = true; });
+    });
+    const bad: string[] = [];
+    for (const percent of [100, 115, 125, 137, 150, 175, 200]) {
+      await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, percent);
+      for (const width of [320, 360, 375, 390, 414, 430, 600, 700, 768, 900, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const wrong = [...await pastEdge(page), ...await cutWords(page)];
+        if (wrong.length) bad.push(`${width}px, ${percent}%: ${wrong.slice(0, 4).join(" | ")}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+}
