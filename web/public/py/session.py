@@ -3,6 +3,7 @@ unchanged engine: each page is parsed once and kept, so reading page 12 does not
 writing the fixed PDF does not parse the file again."""
 import io
 
+import engine.added
 import engine.fix
 import engine.reader
 from engine.drawings import unread_drawings
@@ -49,12 +50,20 @@ class Session:
         return {"picture": not visible and painted, "blank": not visible and not painted, "tagged": tagged,
                 "broken": bool(page.broken), "drawings": drawings}
 
-    def fix(self, readings: list, answers: dict, skip=()):
-        """skip: every page the teacher was told I did not read, so none of them is changed."""
+    def look(self, n: int, box, readings: list, answers: dict, added: list, style: str = "teacher") -> dict:
+        """What is under a box the teacher put on page n (engine/added.py)."""
+        return engine.added.look(self.content(n), self.reader.pages[n - 1], self.reader, box, readings, answers, added, style)
+
+    def phrase(self, kind: str, parts: list, style: str = "teacher") -> str:
+        return engine.added.phrase(kind, parts, style)
+
+    def fix(self, readings: list, answers: dict, skip=(), added=()):
+        """skip: every page the teacher was told I did not read, so none of them is changed.
+        added: the math the teacher pointed at and put into words."""
         for n in set(skip) - self.skip:
             self.skip.add(n)
             self.contents.pop(n, None)
-        return engine.fix.fix(self.data, readings, answers)
+        return engine.fix.fix(self.data, readings, answers, list(added))
 
 
 _open: Session | None = None

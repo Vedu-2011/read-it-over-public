@@ -1,0 +1,322 @@
+"use client";
+// "Add math it missed": the teacher points at a spot, sees it up close, says what it is, and the words go into the same PDF.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { PhraseKind } from "@/lib/engine-client";
+import { cropReadings, type Crop } from "@/lib/pdf";
+import type { Look } from "@/lib/types";
+import type { PageText } from "@/lib/webcopy";
+import { asReading, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
+import type { PageInfo, PdfDoc } from "./pages";
+import type { Rect } from "./script";
+
+/** After the box stops moving for this long I look under it. */
+const SETTLE_MS = 220;
+const AROUND_PT = 14;
+
+const SHORTCUTS: { kind: PhraseKind; name: string; fields: string[] }[] = [
+  { kind: "fraction", name: "Fraction", fields: ["Top", "Bottom"] },
+  { kind: "power", name: "Power", fields: ["Number", "Power"] },
+  { kind: "root", name: "Root", fields: ["Under the root"] },
+  { kind: "mixed", name: "Mixed number", fields: ["Whole", "Top", "Bottom"] },
+];
+
+export interface AddMathProps {
+  pdf: PdfDoc;
+  infos: PageInfo[];
+  texts: PageText[];
+  page: number;
+  spot: Spot | null;
+  /** the piece being changed, if this is not a new one */
+  editing: Added | null;
+  /** what happened to the last piece added here */
+  last: { words: string; status: "writing" | "in" | "web"; why?: string } | null;
+  phrase: (kind: PhraseKind, parts: string[]) => Promise<string>;
+  lookUnder: (page: number, box: Rect) => Promise<Look>;
+  onSpot: (page: number, spot: Spot | null) => void;
+  onHear: (text: string) => void;
+  onSave: (piece: Omit<Added, "id">) => void;
+  onUndo: (() => void) | null;
+  onClose: () => void;
+  onLive: (text: string) => void;
+}
+
+type Seen = { key: string; look: Look | null; crop: Crop | null };
+
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export function AddMath(p: AddMathProps) {
+  const { editing, spot, page } = p;
+  const info = p.infos[page - 1];
+  const title = useRef<HTMLHeadingElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [words, setWords] = useState(editing?.words ?? "");
+  const [own, setOwn] = useState(!!editing); // the words were typed by a person: my guess never replaces them
+  const [seen, setSeen] = useState<Seen | null>(null);
+  const [short, setShort] = useState<(typeof SHORTCUTS)[number] | null>(null);
+  const lines = useMemo(() => textLines(info, p.texts[page - 1].items), [info, p.texts, page]);
+
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [words, spot]);
+
+  // ---- look under the box once it rests ----
+  const box = spot ? toPdf(info, spot) : null;
+  const key = box ? `${page}|${box.join(",")}` : "";
+  const now = useRef(key);
+  const latest = useRef({ ...p, own });
+  useLayoutEffect(() => {
+    now.current = key;
+    latest.current = { ...p, own };
+  });
+  useEffect(() => {
+    if (!box) return;
+    const t = setTimeout(async () => {
+      const q = latest.current;
+      const [look, crop] = await Promise.all([
+        q.lookUnder(page, box).catch((err) => {
+          console.error("Could not look under the box", err);
+          return null;
+        }),
+        cropReadings(q.pdf, [asReading({ id: "spot", page, box, bbox: box, words: "", text: "", replaces: [] })], AROUND_PT)
+          .then((c) => c.spot ?? null)
+          .catch(() => null),
+      ]);
+      if (now.current !== key) return;
+      setSeen({ key, look, crop });
+      if (!latest.current.own) setWords(look?.guess ?? "");
+      q.onLive(sayLook(look));
+    }, SETTLE_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const ready = !!seen && seen.key === key;
+  const look = ready ? seen.look : null;
+  const guess = look?.guess ?? "";
+  const isGuess = !own && !!guess && words === guess;
+  const said = clean(words);
+  const covered = !!look && look.why === "already_read";
+  const webOnly = ready && (!look || !!look.why);
+  const canSave = ready && !covered && !!said;
+
+  const insert = (text: string) => {
+    const el = area.current;
+    const fresh = isGuess || !said || !el;
+    const [from, to] = fresh ? [0, words.length] : [el.selectionStart, el.selectionEnd];
+    const next = clean(`${words.slice(0, from)} ${text} ${words.slice(to)}`);
+    setWords(next);
+    setOwn(true);
+    setShort(null);
+    p.onLive(`The words are now: ${next}.`);
+    el?.focus({ preventScroll: true });
+  };
+
+  const save = () => {
+    if (!canSave || !box) return;
+    p.onSave({ page, box, words: said, bbox: look && look.kind !== "nothing" && look.bbox ? look.bbox : box, text: look?.text ?? "", replaces: look?.replaces ?? [] });
+    setWords("");
+    setOwn(false);
+    setShort(null);
+    title.current?.focus({ preventScroll: true });
+  };
+
+  return (
+    <section className="pl-add" aria-labelledby="pl-add-title" data-testid="add-panel" data-spot={spot ? true : undefined}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) p.onClose();
+      }}
+    >
+      <div className="pl-add-head">
+        <h2 id="pl-add-title" ref={title} tabIndex={-1} className="pl-add-title">
+          {editing ? "Change what it says" : "Add math it missed"}
+        </h2>
+        <button type="button" className="pl-btn-quiet" onClick={p.onClose} data-testid="add-close">
+          {editing || spot ? "Cancel" : "Done"}
+        </button>
+      </div>
+
+      {!spot && (
+        <>
+          {p.last && (
+            <div className="pl-add-last" data-testid="add-last" data-web={p.last.status === "web" || undefined}>
+              <p>
+                {p.last.status === "web" ? "In the web copy only" : p.last.status === "in" ? "It is in the PDF" : "Writing it into the PDF"}: <strong>{p.last.words}</strong>
+              </p>
+              {p.last.status === "web" && p.last.why && <p>{whyNot(p.last.why)}</p>}
+              {p.onUndo && (
+                <button type="button" className="pl-btn-quiet" onClick={p.onUndo} data-testid="add-undo">
+                  Undo
+                </button>
+              )}
+            </div>
+          )}
+          <p className="pl-add-how">Drag a box around {p.last ? "the next one" : "the math"} on the page, or tap it.</p>
+        </>
+      )}
+      {!spot && (
+        <div className="pl-add-keys">
+          {lines.length > 0 && (
+            <label>
+              Or pick a line{p.infos.length > 1 ? ` on page ${page}` : ""}
+              <select value="" onChange={(e) => e.target.value && p.onSpot(page, lines[Number(e.target.value)].spot)} data-testid="add-line">
+                <option value="">Choose a line</option>
+                {lines.map((l, i) => (
+                  <option key={i} value={i}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            className="pl-btn-quiet"
+            onClick={() => {
+              p.onSpot(page, spotAt(info, info.w / 2, info.h / 4));
+              requestAnimationFrame(() => {
+                const el = document.querySelector<HTMLElement>('[data-testid="add-box"]');
+                el?.focus({ preventScroll: true });
+                el?.scrollIntoView({ block: "center" });
+              });
+            }}
+            data-testid="add-keys"
+          >
+            Use the arrow keys
+          </button>
+        </div>
+      )}
+
+      {spot && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save();
+          }}
+        >
+          <div className="pl-add-crop" aria-busy={!ready} data-testid="add-crop">
+            {seen?.crop ? (
+              <span className="pl-need-marks" style={{ width: seen.crop.width }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={seen.crop.src} width={seen.crop.width} height={seen.crop.height} alt={`The spot you chose on page ${page}`} />
+                {seen.crop.frame && <span className="pl-add-frame" style={{ left: `${seen.crop.frame.left}%`, top: `${seen.crop.frame.top}%`, width: `${seen.crop.frame.width}%`, height: `${seen.crop.frame.height}%` }} aria-hidden="true" />}
+              </span>
+            ) : (
+              <span>Looking…</span>
+            )}
+          </div>
+
+          {look && look.taken.length > 0 && (
+            <p className="pl-add-note" data-testid="add-taken">
+              {covered ? "This already has words" : "Part of this already has words, and stays as it is"}: {look.taken.map((t) => `“${t.words}”`).join(", ")}.{covered && " Move the box to math that isn’t marked yet."}
+            </p>
+          )}
+          {ready && !covered && webOnly && (
+            <p className="pl-add-note" data-testid="add-why">
+              {look ? whyNot(look.why) : "I couldn't look at this spot."} Your words can still go in the web copy.
+            </p>
+          )}
+
+          {!covered && (
+            <>
+              <label className="pl-add-label" htmlFor="pl-add-words" data-testid="add-label">
+                {isGuess ? "My guess. Is this right?" : "What does it say?"}
+              </label>
+              <textarea
+                ref={area}
+                id="pl-add-words"
+                rows={1}
+                value={words}
+                onChange={(e) => {
+                  setWords(e.target.value);
+                  setOwn(!!e.target.value.trim());
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }}
+                placeholder="Type the words here"
+                autoComplete="off"
+                enterKeyHint="done"
+                data-testid="add-words"
+              />
+              <div className="pl-add-shorts" role="group" aria-label="Shortcuts for the words">
+                {SHORTCUTS.map((s) => (
+                  <button key={s.kind} type="button" className="pl-btn-quiet" aria-expanded={short?.kind === s.kind} onClick={() => setShort(short?.kind === s.kind ? null : s)} data-testid={`short-${s.kind}`}>
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              {short && <Shortcut key={short.kind} short={short} phrase={p.phrase} onWords={insert} />}
+              <div className="pl-add-actions">
+                <button type="submit" className="pl-btn" aria-disabled={!canSave || undefined} data-testid="add-save">
+                  {webOnly ? "Add to the web copy" : editing ? "Save" : "Add to the PDF"}
+                </button>
+                <button type="button" className="pl-btn-quiet" onClick={() => said && p.onHear(said)} disabled={!said} data-testid="add-hear">
+                  Hear it
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      )}
+    </section>
+  );
+}
+
+function sayLook(look: Look | null): string {
+  if (!look) return "I couldn't look at this spot.";
+  if (look.why === "already_read") return `This already has words: ${look.taken.map((t) => t.words).join(", ")}.`;
+  if (look.why) return whyNot(look.why);
+  if (look.guess) return `My guess: ${look.guess}. Is this right?`;
+  return look.text ? `In the box: ${look.text}. Type what it says.` : "There is a drawing in the box. Type what it says.";
+}
+
+function Shortcut({ short, phrase, onWords }: { short: (typeof SHORTCUTS)[number]; phrase: AddMathProps["phrase"]; onWords: (w: string) => void }) {
+  const [parts, setParts] = useState(() => short.fields.map(() => ""));
+  const [no, setNo] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus({ preventScroll: true }), []);
+  const go = async () => {
+    const words = await phrase(short.kind, parts).catch(() => "");
+    if (words) onWords(words);
+    else setNo(true);
+  };
+  return (
+    <div className="pl-add-short" role="group" aria-label={short.name}>
+      {short.fields.map((f, i) => (
+        <label key={f}>
+          {f}
+          <input
+            ref={i ? undefined : first}
+            value={parts[i]}
+            onChange={(e) => {
+              setNo(false);
+              setParts(parts.map((v, k) => (k === i ? e.target.value : v)));
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              void go();
+            }}
+            autoComplete="off"
+            autoCapitalize="off"
+            data-testid={`short-field-${i}`}
+          />
+        </label>
+      ))}
+      <button type="button" className="pl-btn-quiet" onClick={() => void go()} data-testid="short-go">
+        Put it in
+      </button>
+      {no && (
+        <p role="alert" data-testid="short-no">
+          Fill each box with numbers, letters or signs like +. Or type the words yourself.
+        </p>
+      )}
+    </div>
+  );
+}

@@ -25,6 +25,8 @@ export interface FinishProps {
   onPdf: () => void;
   onWeb: () => void;
   onAgain: () => void;
+  /** the math added by hand: its own list, apart from what I found */
+  added: React.ReactNode;
 }
 
 const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawing", picture: "a picture" };
@@ -49,6 +51,12 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
   if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
+}
+
+/** I found nothing here, and a person added the math by hand. */
+export function addedStatement(added: number, check: number, webOnly: boolean): string {
+  const done = `The math you added is in ${webOnly ? "the web copy" : "the fixed PDF"}.`;
+  return check > 0 ? `${done} Check ${check === 1 ? "one page" : `${check} pages`} by hand.` : done;
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -101,12 +109,12 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
 export function Finish(p: FinishProps) {
   const s = p.now;
   // Nothing could go into the PDF (for one: its own reading tags had no safe place for it). Then the words live in the web copy only.
-  const webOnly = s.read > 0 && s.inPdf === 0;
-  const none = !p.reading && s.found === 0;
+  const webOnly = s.read + s.added > 0 && s.inPdf + s.addedInPdf === 0;
+  const none = !p.reading && s.found + s.added === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && s.inPdf > 0 && s.inPdf < s.read;
   const check = p.reading ? [] : pagesToCheck(s);
-  const say = p.reading ? "I'm still reading this file." : s.pending && !p.fixError ? "I'm writing the math into your PDF." : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
+  const say = p.reading ? "I'm still reading this file." : s.pending && !p.fixError ? "I'm writing the math into your PDF." : s.found === 0 && s.added > 0 ? addedStatement(s.added, check.length, noPdf || s.addedInPdf < s.added) : statement(s.found, s.left, p.count, check.length, noPdf || someWebOnly ? "in the web copy" : undefined);
   const [lead, rest] = splitSay(say);
   // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
   const showLeft = s.left > 0 || check.length === 0;
@@ -145,6 +153,11 @@ export function Finish(p: FinishProps) {
               </span>
             )}
           </p>
+          {s.added > 0 && (
+            <p className="pl-count-added" data-testid="count-added">
+              <span className="tnum">{s.added}</span> more added by you
+            </p>
+          )}
         </div>
         {s.allTagged && !p.reading && (
           <p className="pl-band-note" data-testid="note-tagged">
@@ -204,6 +217,8 @@ export function Finish(p: FinishProps) {
         ))}
         <p id="pl-style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
       </fieldset>}
+
+      {p.added}
 
       {notes && !p.reading && (
         <ul className="pl-notes" data-testid="report-notes">

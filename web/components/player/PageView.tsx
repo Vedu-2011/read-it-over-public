@@ -5,6 +5,8 @@ import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
 import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
+import { AddBox } from "./AddBox";
+import type { Spot } from "./add";
 import { besideMath, clearBeside, placeStyle, textPx, viewOf, wordsBox, type View } from "./beside";
 
 export interface Drawing {
@@ -46,6 +48,12 @@ export interface PageViewProps {
   tags: Record<string, string> | null;
   tagMode: Mode;
   reduced: boolean;
+  /** the teacher is pointing at math I missed, on any page; `spot` = the box, when it is on this one */
+  adding: boolean;
+  spot: Spot | null;
+  onAdd: (page: number) => void;
+  onSpot: (page: number, spot: Spot) => void;
+  onSpotDone: () => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onMathPress: (r: Reading) => void;
   onMathBlur: (r: Reading) => void;
@@ -156,7 +164,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const readingIds = p.readings.map((r) => r.id).join(",");
   const drawingCount = p.drawings.length;
   // a page I can't read is shown whole, so nothing on it is cut away unseen
-  const whole = p.state === "picture" || p.state === "failed";
+  const whole = p.state === "picture" || p.state === "failed" || p.adding;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, p.drawings)), [whole, info, itemCount, readingIds, drawingCount]);
 
@@ -290,6 +298,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   const marks = useMemo(() => p.items.filter((it) => it.str.trim()), [p.items]);
   const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
+  const canPoint = p.state !== "waiting" && p.state !== "blank";
   const focused = !!p.focus && !reduced;
   const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
   const cam = p.focus && focused && !keyboardHere ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
@@ -446,10 +455,16 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             </span>
           );
         })()}
+        {p.adding && canPoint && <AddBox info={info} spot={p.spot} onSpot={p.onSpot} onDone={p.onSpotDone} />}
       </div>
       </div>
       </div>
     </div>
+    {canPoint && !p.adding && (
+      <button type="button" id={`pl-add-page-${info.n}`} className="pl-btn-quiet pl-add-page" onClick={() => p.onAdd(info.n)} data-testid="add-open-page">
+        Add math it missed{p.numbered && <span className="sr-only"> on page {info.n}</span>}
+      </button>
+    )}
     {crowded && (
       <div className="pl-taps" data-testid="crowded-math">
         <p>The math on this page is printed close together. Tap it here.</p>

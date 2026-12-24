@@ -71,6 +71,7 @@ async function handle(msg) {
     pyodide.globals.set("pdf_js", msg.bytes);
     pyodide.globals.set("doc_name", msg.name || "");
     pyodide.globals.set("skip_json", JSON.stringify(msg.skip || []));
+    pyodide.globals.set("added_json", JSON.stringify(msg.added || []));
     try {
       const session = await pyodide.runPythonAsync(`session.open_pdf(bytes(pdf_js.to_py()), doc_name, json.loads(skip_json))`);
       open = { doc: msg.doc, session };
@@ -86,13 +87,28 @@ async function handle(msg) {
     const out = await pyodide.runPythonAsync(`json.dumps(_session.read(page_n, fraction_style), ensure_ascii=False)`);
     return { ...JSON.parse(out), page: msg.page, engineSha };
   }
+  if (cmd === "look") {
+    pyodide.globals.set("_session", sessionFor(msg.doc));
+    pyodide.globals.set("look_json", JSON.stringify({
+      n: msg.page, box: msg.box, readings: msg.readings, answers: msg.answers || {}, added: msg.added || [],
+      style: msg.style === "over" ? "over" : "teacher",
+    }));
+    const out = await pyodide.runPythonAsync(`json.dumps(_session.look(**json.loads(look_json)), ensure_ascii=False)`);
+    return JSON.parse(out);
+  }
+  if (cmd === "phrase") {
+    pyodide.globals.set("_session", sessionFor(msg.doc));
+    pyodide.globals.set("look_json", JSON.stringify({ kind: msg.kind, parts: msg.parts, style: msg.style === "over" ? "over" : "teacher" }));
+    return { words: await pyodide.runPythonAsync(`_session.phrase(**json.loads(look_json))`) };
+  }
   if (cmd === "fixOpen") {
     pyodide.globals.set("_session", sessionFor(msg.doc));
     pyodide.globals.set("readings_json", JSON.stringify(msg.readings));
     pyodide.globals.set("answers_json", JSON.stringify(msg.answers || {}));
     pyodide.globals.set("skip_json", JSON.stringify(msg.skip || []));
+    pyodide.globals.set("added_json", JSON.stringify(msg.added || []));
     const pair = await pyodide.runPythonAsync(`
-_out_bytes, _out_report = _session.fix(json.loads(readings_json), json.loads(answers_json), json.loads(skip_json))
+_out_bytes, _out_report = _session.fix(json.loads(readings_json), json.loads(answers_json), json.loads(skip_json), json.loads(added_json))
 [_out_bytes, json.dumps(_out_report, ensure_ascii=False)]
 `);
     const proxy = pair.get(0);

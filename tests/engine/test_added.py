@@ -6,6 +6,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, StreamObject)
 
 import engine
+from engine import added
 from engine.added import look
 from engine.dev.compare_pixels import compare as compare_pixels
 from engine.dev.reading_order import reading_order
@@ -260,3 +261,25 @@ def test_words_with_odd_characters_round_trip(tmp_path):
     words = 'theta (θ) is "about" 3 \\ 4'
     _, _, path = put(tmp_path, make_pdf(LINE, FONTS), [piece(FIRST, words)])
     assert formulas(path)[0]["alt"] == words
+
+
+@pytest.mark.parametrize("kind, parts, words", [
+    ("fraction", ["3", "4"], "three fourths"),
+    ("fraction", ["x", "4"], "x over four"),
+    ("fraction", ["x + 1", "2"], "begin fraction x plus one over two end fraction"),
+    ("power", ["5", "2"], "five squared"),
+    ("power", ["2", "12"], "two to the power of twelve"),
+    ("root", ["9"], "square root of nine"),
+    ("mixed", ["2", "3", "4"], "two and three fourths"),
+    ("fraction", ["3", ""], ""),
+    ("fraction", ["3", "\u03c0"], ""),
+    ("mixed", ["x", "1", "2"], ""),
+    ("fraction", ["3"], ""),
+])
+def test_shortcuts_use_the_words_the_app_uses(kind, parts, words):
+    got = added.phrase(kind, parts)
+    assert got.startswith(words) if words else got == ""
+
+
+def test_the_shortcut_for_a_fraction_follows_the_over_setting():
+    assert added.phrase("fraction", ["3", "4"], "over") == "three over four"

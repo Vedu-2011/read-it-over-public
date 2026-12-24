@@ -1,0 +1,426 @@
+"""Math a person points at because the app missed it: find the marks in their box and tag them like any other piece.
+
+look() tells the person what sits under the box, before anything is written. fix() calls join() (their pieces go
+in after the app's own), fitting() (on a page with tags, a piece that would push out one of the app's is left out),
+on_drawings() (a picture that already has a tag of its own) and settle() (their pieces are reported apart, so the
+app's own counts never change). A piece here is {"id", "page", "box": [x0, y0, x1, y1], "words"}, in PDF points.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from pypdf.generic import ContentStream, NameObject, TextStringObject
+
+from .check import check
+from .glyphs import IDENTITY, Line, OpRef, PageContent, apply, mul
+from .ink import document_root
+from .marking import OTHER_DRAWS, PAINT, SHOW_OPS, CannotSplit, artifact_flags, scan_marked
+from .rules import Box, PageMath, RegionParser
+from .structure import _kid_list, _mcid_of, _number_tree_get
+
+SLOP = 2.0             # points a drawn mark may stick out of the box; hands are not exact
+OWN_TAG = ("/Figure", "/P", "/Span")   # tags that hold only the drawing and may turn into a Formula
+
+
+@dataclass
+class Found:
+    """What sits under one box."""
+    kind: str = "nothing"                              # "marks" | "hidden" | "drawing" | "nothing"
+    glyphs: list[int] = field(default_factory=list)
+    lines: list[int] = field(default_factory=list)     # places in PageContent.lines
+    groups: list[tuple] = field(default_factory=list)  # (operator, box) of whole pictures and drawn groups
+    taken: list[dict] = field(default_factory=list)    # pieces with words that already hold marks in the box
+    replaces: list[str] = field(default_factory=list)  # pieces nobody has words for, whose marks go to this one
+    why: str | None = None                             # why it cannot go into this PDF
+    bbox: list[float] | None = None
+
+
+# ------------------------------------------------------------------ what is under the box
+
+def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added=(), style: str = "teacher") -> dict:
+    """For the person who drew the box. readings, answers and added: everything on this page that has words, or
+    could. Nothing is changed. "guess" is the app's own reading of these marks, or None; it is never sure."""
+    found = _find(page, pdf_page, doc, box, readings, answers or {}, _earlier(page, pdf_page, doc, readings, answers, added))
+    out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
+           "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None}
+    if found.kind == "marks":
+        out["guess"] = _guess(page, found, readings, style)
+    if not found.why and _is_tagged(page, pdf_page) and found.kind == "drawing":
+        out["why"] = _own_tag(page, pdf_page, doc, found)[1]
+    return out
+
+
+def _earlier(page, pdf_page, doc, readings, answers, added) -> list[tuple[dict, Found]]:
+    out: list[tuple[dict, Found]] = []
+    for piece in added:
+        out.append((piece, _find(page, pdf_page, doc, piece["box"], readings, answers or {}, out)))
+    return out
+
+
+def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlier: list) -> Found:
+    found = Found()
+    if page.broken:
+        found.why = "page_commands_broken"
+        return found
+    box = (min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3]))
+    glyph_of, line_of, worded = _owned(readings, answers, earlier)
+    here = [g for g in page.glyphs if _middle_in(g.bbox, box) and (g.ch is None or g.ch.strip())]
+    seen = [g for g in here if g.visible]
+    use = [g for g in seen if g.op.stream == ()] or ([] if seen else [g for g in here if g.op.stream == ()])
+    for g in use:
+        if g.i in glyph_of and glyph_of[g.i] not in [t["id"] for t in found.taken]:
+            found.taken.append({"id": glyph_of[g.i], "words": worded[glyph_of[g.i]]})
+    free = [g for g in use if g.i not in glyph_of]
+    tagged = _is_tagged(page, pdf_page)
+    inside, straddles = _drawn_in(page, box, line_of, small_only=bool(free))
+    groups, cut = ([], False) if tagged and free else _groups_in(page, pdf_page, doc, box)
+    grouped = {name for name, *_ in groups}
+    stuck = [g for g in seen if g.op.stream != () and g.op.stream[0] not in grouped]
+    found.replaces = [r["id"] for r in readings if r["id"] not in worded
+                      and {g["i"] for g in r["glyphs"]} & {g.i for g in free}]
+    if any(g.i in glyph_of for g in seen if g.op.stream != ()):     # the app already reads math in that group
+        groups, stuck = [], stuck or [g for g in seen if g.op.stream != ()]
+        found.taken += [{"id": i, "words": worded[i]} for i in dict.fromkeys(glyph_of[g.i] for g in stuck if g.i in glyph_of)]
+    found.glyphs = [g.i for g in free]
+    found.lines = inside
+    found.groups = [(op, b) for _name, op, b in groups]
+    boxes = [g.bbox for g in free] + [_all_lines(page)[k].bbox for k in inside] + [b for _, b in found.groups]
+    if free:
+        found.kind = "marks" if free[0].visible else "hidden"
+    elif found.lines or found.groups:
+        found.kind = "drawing"
+    if boxes and found.kind != "nothing":
+        found.bbox = [round(min(b[0] for b in boxes), 3), round(min(b[1] for b in boxes), 3),
+                      round(max(b[2] for b in boxes), 3), round(max(b[3] for b in boxes), 3)]
+    if found.kind == "nothing" or stuck:
+        found.why = ("already_read" if found.taken else "inside_form_xobject" if stuck
+                     else "part_of_a_picture" if cut else "part_of_a_drawing" if straddles else "nothing_here")
+    return found
+
+
+def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict]:
+    """Which piece with words holds each glyph and each drawn line, and those words."""
+    from .fix import _bar_lines                 # fix.py imports this file, so this waits until it is asked
+    glyph_of, line_of, worded = {}, {}, {}
+    for r in readings:
+        words = answers.get(r["id"]) or (r["speech"] if r["status"] == "ok" else None)
+        if words:
+            worded[r["id"]] = words
+            glyph_of.update((g["i"], r["id"]) for g in r["glyphs"])
+            line_of.update((k, r["id"]) for k in _bar_lines(r["tree"]))
+    for piece, got in earlier:
+        worded[piece["id"]] = piece["words"]
+        glyph_of.update((i, piece["id"]) for i in got.glyphs)
+        line_of.update((k, piece["id"]) for k in got.lines)
+    return glyph_of, line_of, worded
+
+
+def _middle_in(b, box) -> bool:
+    return box[0] <= (b[0] + b[2]) / 2 <= box[2] and box[1] <= (b[1] + b[3]) / 2 <= box[3]
+
+
+def _inside(b, box) -> bool:
+    return b[0] >= box[0] - SLOP and b[1] >= box[1] - SLOP and b[2] <= box[2] + SLOP and b[3] <= box[3] + SLOP
+
+
+def _meets(b, box) -> bool:
+    return b[0] < box[2] and b[2] > box[0] and b[1] < box[3] and b[3] > box[1]
+
+
+def _all_lines(page: PageContent) -> list[Line]:
+    return page.lines + page.drawn
+
+
+def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[list[int], bool]:
+    """Painted lines and shapes that lie wholly in the box, as places in _all_lines(), and whether one lies partly in
+    it. One painting command can draw several shapes; it counts only when all of them are inside."""
+    every = _all_lines(page)
+    outside = {ln.op for ln in every + page.pieces if ln.visible and not _inside(ln.bbox, box)}
+    outside |= {every[k].op for k in line_of if k < len(every)}
+    inside, straddles = [], False
+    for k, ln in enumerate(every):
+        if not ln.visible or ln.op.stream != () or k in line_of:
+            continue
+        if small_only and k >= len(page.lines):
+            break
+        if ln.op not in outside:
+            inside.append(k)
+        elif _meets(ln.bbox, box):
+            straddles = True
+    return inside, straddles
+
+
+def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], bool]:
+    """Whole pictures and drawn groups (Do, inline pictures) in the box: (name, operator, box); and whether the box
+    covers only part of one."""
+    if not page.images and not page.forms:
+        return [], False
+    out, cut = [], False
+    placed = _placed_groups(pdf_page, doc)
+    names = [name for name, *_ in placed]
+    for name, op, b, own_tags in placed:
+        marks = [m.bbox for m in _all_lines(page) + page.images if m.op.stream[:1] == (name,)] + \
+                [g.bbox for g in page.glyphs if g.visible and g.op.stream[:1] == (name,)]
+        whole = _inside(b, box) or bool(marks) and names.count(name) == 1 and all(_inside(m, box) for m in marks)
+        if whole and not own_tags:
+            out.append((name, op, b if _inside(b, box) else _around(marks)))
+        elif _meets(b, box) and (whole or not marks or any(_meets(m, box) for m in marks)):
+            cut = True
+    return out, cut
+
+
+def _around(boxes) -> tuple:
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def _placed_groups(pdf_page, doc) -> list[tuple]:
+    """Every picture or drawn group the page's own content draws: (name, operator, box, does it hold tags of its own)."""
+    resources = pdf_page.get("/Resources")
+    xobjects = resources.get_object().get("/XObject") if resources is not None else None
+    xobjects = xobjects.get_object() if xobjects is not None else {}
+    out, ctm, stack = [], IDENTITY, []
+    for index, (operands, op) in enumerate(ContentStream(pdf_page.get_contents(), doc).operations):
+        if op == b"q":
+            stack.append(ctm)
+        elif op == b"Q" and stack:
+            ctm = stack.pop()
+        elif op == b"cm":
+            ctm = mul(tuple(float(v) for v in operands), ctm)
+        elif op == b"INLINE IMAGE":
+            out.append(("", index, _corners(ctm, (0, 0, 1, 1)), False))
+        elif op == b"Do" and operands[0] in xobjects:
+            drawn = xobjects[operands[0]].get_object()
+            if drawn.get("/Subtype") == "/Image":
+                out.append((str(operands[0]), index, _corners(ctm, (0, 0, 1, 1)), False))
+            elif drawn.get("/Subtype") == "/Form" and "/BBox" in drawn:
+                at = mul(tuple(float(v) for v in drawn.get("/Matrix", IDENTITY)), ctm)
+                tags = "/StructParents" in drawn or "/StructParent" in drawn or b"/MCID" in drawn.get_data()
+                out.append((str(operands[0]), index, _corners(at, [float(v) for v in drawn["/BBox"]]), tags))
+    return out
+
+
+def _corners(m, b) -> tuple:
+    points = [apply(m, x, y) for x in (b[0], b[2]) for y in (b[1], b[3])]
+    return _around([(x, y, x, y) for x, y in points])
+
+
+def _is_tagged(page: PageContent, pdf_page) -> bool:
+    return "/StructParents" in pdf_page or any(g.mcid is not None for g in page.glyphs)
+
+
+def _guess(page: PageContent, found: Found, readings, style: str) -> str | None:
+    """The app's own reading of exactly these marks. It may be wrong: a person says yes before it is used."""
+    ids = set(found.glyphs)
+    for r in readings:
+        if r["id"] in found.replaces and r.get("speech") and {g["i"] for g in r["glyphs"]} == ids:
+            return r["speech"]
+    try:
+        pm = PageMath(page)
+        if any(pm.is_word_letter(i) for i in ids):
+            return None                                  # plain words: nothing to guess, the person knows them
+        bars = sorted(k for k in found.lines if k in pm.bars)
+        roots = [r for r in pm.root_seeds() if r[0] in ids]
+        tree = RegionParser(pm).parse(sorted(ids), bars, roots)
+        speech = check(page, sorted(ids), bars, tree, Box(*found.bbox), style).speech
+    except Exception:  # noqa: BLE001 (the marks can be anything at all; no guess is a fine answer, the box stays empty)
+        return None
+    return speech if speech and "\ufffd" not in speech else None
+
+
+# ------------------------------------------------------------------ writing: called by fix()
+
+def join(added, pages: list, writer, by_page: dict, all_by_page: dict, answers: dict) -> dict:
+    """Put each piece into by_page as if the app had read it, after the app's own. Returns what settle() needs."""
+    state = {"pieces": {}, "skipped": [], "drawings": [], "retagged": [], "app_pages": set(all_by_page),
+             "app_words": set(by_page)}
+    order: dict[int, list] = {}
+    for piece in added:
+        words = " ".join(str(piece["words"]).split())
+        if words and 1 <= piece["page"] <= len(pages):
+            order.setdefault(piece["page"], []).append({**piece, "words": words})
+        else:
+            state["skipped"].append({"id": piece["id"], "why": "no words" if not words else "nothing_here"})
+    for k, page in enumerate(pages):
+        n = page.page
+        readings = list(all_by_page.get(n, []))
+        earlier: list = []
+        for piece in order.get(n, []):
+            found = _find(page, writer.pages[n - 1], writer, piece["box"], readings, answers, earlier)
+            if found.why:
+                state["skipped"].append({"id": piece["id"], "why": found.why})
+                continue
+            earlier.append((piece, found))
+            state["pieces"][piece["id"]] = n
+            if found.kind == "drawing" and _is_tagged(page, writer.pages[n - 1]):
+                state["drawings"].append((page, piece, found))
+                continue
+            pages[k], lines = _with_groups(page, pages[k], found)
+            reading = _reading(page, piece, found, lines)
+            by_page.setdefault(n, []).append(reading)
+            all_by_page.setdefault(n, []).append(reading)
+    return state
+
+
+def _with_groups(page: PageContent, grown: PageContent, found: Found) -> tuple[PageContent, list[int]]:
+    """fix() wraps a drawn line by its place in page.lines. Bigger drawings and pictures get a place there too, in a
+    copy (grown): the page itself is kept for the next read."""
+    lines, every, out = list(grown.lines), _all_lines(page), []
+    for k in found.lines:
+        if k < len(page.lines):
+            out.append(k)
+        else:
+            out.append(len(lines))
+            lines.append(every[k])
+    for op, box in found.groups:
+        out.append(len(lines))
+        lines.append(Line(kind="picture", bbox=box, thickness=0.0, points=(), op=OpRef((), op), start=op, visible=True))
+    return replace(grown, lines=lines), out
+
+
+def _reading(page: PageContent, piece: dict, found: Found, lines: list[int]) -> dict:
+    return {"id": piece["id"], "page": page.page, "bbox": found.bbox, "status": "ok", "why": None, "added": True,
+            "glyphs": [page.glyphs[i].to_contract() for i in found.glyphs], "speech": piece["words"], "alt": piece["words"],
+            "tree": {"t": "row", "c": [{"t": "text", "v": "", "g": [], "line": k} for k in lines]}}
+
+
+NO_PLAN = (CannotSplit, ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError)   # as in fix.py
+
+
+def fitting(plan, readings: list[dict], every: list[dict], state: dict | None) -> tuple[list[dict], list[dict]]:
+    """On a page that already has tags one piece that cannot be cut out stops every other piece in the same tag. So
+    each added piece is tried with the app's own, and left out when it would cost one of them its place."""
+    mine = [r for r in readings if r.get("added")]
+    if not mine:
+        return readings, every
+
+    def tried(extra):
+        try:
+            why, active, *_ = plan([r for r in readings if not r.get("added")] + extra,
+                                   [r for r in every if not r.get("added")] + extra)
+            return {r["id"] for r in active.values()}, why
+        except NO_PLAN:
+            return set(), {}
+
+    kept: list[dict] = []
+    placed, _ = tried(kept)
+    for r in mine:
+        got, why = tried(kept + [r])
+        if placed | {r["id"]} <= got:
+            kept.append(r)
+            placed = got
+        else:
+            state["skipped"].append({"id": r["id"], "why": why.get(r["id"]) or "would_push_out_another_piece"})
+    out = {r["id"] for r in mine} - {r["id"] for r in kept}
+    return [r for r in readings if r["id"] not in out], [r for r in every if r["id"] not in out]
+
+
+def _own_tag(page: PageContent, pdf_page, doc, found: Found):
+    """A drawing on a page with tags: (the tag that holds it and nothing else, None), or (None, why not)."""
+    try:
+        return _own_tag_of(page, pdf_page, doc, found)
+    except NO_PLAN:
+        return None, "tags_do_not_match"
+
+
+def _own_tag_of(page: PageContent, pdf_page, doc, found: Found):
+    ops = list(ContentStream(pdf_page.get_contents(), doc).operations)
+    marked = scan_marked(ops)
+    chosen = {op for op, _ in found.groups} | {_all_lines(page)[k].op.index for k in found.lines}
+    if any(artifact_flags(ops)[k] for k in chosen):
+        return None, "math_marked_as_decoration"
+    pieces = {marked.piece_of[k] for k in chosen}
+    if -1 in pieces:
+        return None, "math_outside_every_tag"
+    root = document_root(doc).get("/StructTreeRoot")
+    key = pdf_page.get("/StructParents")
+    if root is None or key is None:
+        return None, "page_has_no_tag_list"
+    if sum(p.get("/StructParents") == key for p in doc.pages) != 1:
+        return None, "two_pages_share_a_tag_list"
+    root = root.get_object()
+    parents = _number_tree_get(root["/ParentTree"].get_object(), int(key), 0).get_object()
+    mcids = set()
+    for n in pieces:
+        piece = marked.pieces[n]
+        if piece.nested or piece.end < 0 or piece.mcid is None or piece.mcid in marked.repeated:
+            return None, "tags_do_not_match"
+        mcids.add(piece.mcid)
+        drawn = {k for k in range(piece.start, piece.end) if ops[k][1] in PAINT + OTHER_DRAWS + SHOW_OPS
+                 and ops[k][1] != b"n"}
+        if not drawn <= chosen:
+            return None, "part_of_a_drawing"
+    tags = {parents[m].idnum: parents[m] for m in mcids}
+    if len(tags) != 1:
+        return None, "math_crosses_two_tags"
+    (ref,) = tags.values()
+    tag = ref.get_object()
+    if [_mcid_of(kid, tag.get("/Pg"), pdf_page.indirect_reference) for kid in _kid_list(tag)] != sorted(mcids):
+        return None, "part_of_a_drawing"
+    if _role(tag, root) not in OWN_TAG:
+        return None, "tag_kind_not_known"
+    if _says_something(tag):
+        return None, "tag_has_its_own_words"
+    return tag, None
+
+
+def _role(tag, root) -> str:
+    if "/NS" in tag:
+        return ""
+    name, roles = str(tag.get("/S", "")), root.get("/RoleMap")
+    roles = roles.get_object() if roles is not None else {}
+    for _ in range(10):
+        if name not in roles:
+            break
+        name = str(roles[name])
+    return name
+
+
+def _says_something(tag) -> bool:
+    for _ in range(64):
+        if tag is None:
+            return False
+        tag = tag.get_object()
+        if any(str(tag.get(k, "") or "").strip() for k in ("/Alt", "/ActualText")) or tag.get("/S") == "/Formula":
+            return True
+        tag = tag.get("/P")
+    return True
+
+
+def on_drawings(writer, state: dict) -> None:
+    """A picture that has a tag of its own, with no words: the tag becomes a Formula that says the person's words.
+    Nothing on the page itself is touched."""
+    for page, piece, found in state["drawings"]:
+        tag, why = _own_tag(page, writer.pages[page.page - 1], writer, found)
+        if why:
+            state["skipped"].append({"id": piece["id"], "why": why})
+            continue
+        tag[NameObject("/S")] = NameObject("/Formula")
+        tag[NameObject("/Alt")] = TextStringObject(piece["words"])
+        state["retagged"].append(piece["id"])
+
+
+def settle(report: dict, state: dict) -> None:
+    """Take the added pieces out of the app's own counts and list them apart: added_written and added_skipped."""
+    pieces = state["pieces"]
+    written = [i for i in report["formulas_written"] if i in pieces] + state["retagged"]
+    skipped = {s["id"]: s["why"] for s in state["skipped"]}
+    for s in report["formulas_skipped"]:
+        if s["id"] in pieces:
+            skipped.setdefault(s["id"], s.get("tag_why") or s["why"])
+    for i in pieces:                               # its marks were found, and then nothing on the page took a tag
+        if i not in written:
+            skipped.setdefault(i, "math_marked_as_decoration")
+    report["formulas_written"] = [i for i in report["formulas_written"] if i not in pieces]
+    report["formulas_skipped"] = [s for s in report["formulas_skipped"] if s["id"] not in pieces]
+    for row in report["pages_not_fixed"]:
+        row["formulas"] = [i for i in row["formulas"] if i not in pieces]
+    for row in report["pages_tagged"]:
+        row["formulas"] -= sum(pieces[i] == row["page"] for i in written)
+    for row in report["pages_written_into_tags"]:
+        n = row["page"]
+        row["written"] -= sum(at == n and i in written and i not in state["retagged"] for i, at in pieces.items())
+        left_as_is = n in state["app_words"] and not row["written"]
+        report["pages_already_tagged"] = [k for k in report["pages_already_tagged"] if k != n] + [n] * left_as_is
+    report["pages_written_into_tags"] = [r for r in report["pages_written_into_tags"] if r["page"] in state["app_pages"]]
+    report["added_written"] = [i for i in pieces if i in written]
+    report["added_skipped"] = [{"id": i, "why": why} for i, why in skipped.items()]

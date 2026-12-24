@@ -1,5 +1,6 @@
 // The fix report as the shipped engine writes it (docs/CONTRACTS.md), wider than lib/types FixReport.
 import type { FixReport, Reading } from "@/lib/types";
+import type { Added } from "./add";
 import type { PageRead } from "./reading";
 import type { Rect } from "./script";
 
@@ -31,6 +32,11 @@ export function sameReadings(a: Reading[], b: Reading[]): boolean {
 /** Everything the finish says, counted from what was really read and really written. */
 export interface Standing {
   found: number;
+  /** pieces I could not tell that a person has put into words by hand (they count as neither read nor left) */
+  replaced: number;
+  /** math a person added by hand: how many, and how many of those are in the fixed PDF. Never part of the counts above. */
+  added: number;
+  addedInPdf: number;
   /** readings with words: the engine was sure, or the teacher answered */
   read: number;
   left: number;
@@ -53,8 +59,8 @@ export interface Standing {
   notFixed: { page: number; pieces: number }[];
 }
 
-export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null): Standing {
-  const s: Standing = { found: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], notFixed: [] };
+export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null, added: Added[] = []): Standing {
+  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], notFixed: [] };
   const written = new Set(report?.formulas_written ?? []);
   const skipped = report?.formulas_skipped ?? [];
   const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
@@ -76,7 +82,11 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     }
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
   });
-  s.left = s.found - s.read;
+  const stoodIn = new Set(added.flatMap((a) => a.replaces));
+  s.replaced = pages.flatMap((p) => p?.readings ?? []).filter((r) => r.status !== "ok" && !answers[r.id] && stoodIn.has(r.id)).length;
+  s.left = s.found - s.read - s.replaced;
+  // until the PDF is written I count on every piece going in; then the report says which ones did
+  s.addedInPdf = added.length - (report?.added_skipped ?? []).filter((x) => added.some((a) => a.id === x.id)).length;
   if (report?.formulas_written) s.inPdf = report.formulas_written.length + s.spoken;
   s.allTagged = s.read > 0 && s.inPdf === 0 && s.tagLeft.reduce((n, t) => n + t.pieces, 0) === s.read;
   s.notFixed = (report?.pages_not_fixed ?? [])

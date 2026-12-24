@@ -111,8 +111,11 @@ const cache = new WeakMap<PageText, Map<Mode, { page: PageRead; answers: string;
 
 /** What the voice reads on one page. Kept until that page's reading or answers change, so a new page costs one page of work. */
 export function pageLines(mode: Mode, info: PageInfo, text: PageText, page: PageRead, answers: Record<string, string>): Line[] {
-  if (page.failed) return [noteLine(info, failedWords(info.n))];
-  if (page.facts.picture) return [noteLine(info, pictureWords(info.n))];
+  if (page.failed || page.facts.picture) {
+    const note = noteLine(info, page.failed ? failedWords(info.n) : pictureWords(info.n));
+    // the math a person added to it is all I can say about a page like this
+    return mode === "fixed" && page.readings.length ? [note, ...fixedScript([{ ...text, items: [] }], page.readings, answers)] : [note];
+  }
   const mine = mode === "fixed" ? JSON.stringify(page.readings.map((r) => answers[r.id] ?? null)) : "";
   const kept = cache.get(text) ?? new Map();
   cache.set(text, kept);

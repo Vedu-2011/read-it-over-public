@@ -1,5 +1,5 @@
 "use client";
-import type { FixReport, FractionStyle, Reading } from "./types";
+import type { AddedMath, FixReport, FractionStyle, Look, Reading } from "./types";
 
 export interface Progress {
   step: number;
@@ -127,6 +127,21 @@ export function readPage(doc: number, page: number, style: FractionStyle, timeou
 }
 
 /** `skip` = every page I told the teacher I did not read. Nothing on those is changed. */
-export function fixOpen(doc: number, readings: Reading[], answers: Record<string, string>, skip: number[], timeoutMs: number) {
-  return call<{ bytes: Uint8Array; report: FixReport; engineSha: string }>({ cmd: "fixOpen", doc, readings, answers, skip }, undefined, [], timeoutMs);
+export function fixOpen(doc: number, readings: Reading[], answers: Record<string, string>, skip: number[], timeoutMs: number, added: AddedMath[] = []) {
+  return call<{ bytes: Uint8Array; report: FixReport; engineSha: string }>({ cmd: "fixOpen", doc, readings, answers, skip, added }, undefined, [], timeoutMs);
+}
+
+/** What is under a box the teacher put on a page, in PDF points. */
+export function lookAt(
+  doc: number, page: number, box: AddedMath["box"], readings: Reading[], answers: Record<string, string>, added: AddedMath[],
+  style: FractionStyle, timeoutMs: number,
+) {
+  return call<Look>({ cmd: "look", doc, page, box, readings, answers, added, style }, undefined, [], timeoutMs);
+}
+
+export type PhraseKind = "fraction" | "power" | "root" | "mixed";
+
+/** A fraction, power, root or mixed number in the app's own wording, from its parts. "" = the parts need words of their own. */
+export function phraseFor(doc: number, kind: PhraseKind, parts: string[], style: FractionStyle, timeoutMs: number) {
+  return call<{ words: string }>({ cmd: "phrase", doc, kind, parts, style }, undefined, [], timeoutMs);
 }

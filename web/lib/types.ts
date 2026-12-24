@@ -41,4 +41,31 @@ export interface FixReport {
   /** tag_why: on a page with its own tags, why a piece was left out ("already_spoken" = the file already had words for it) */
   formulas_skipped?: { id: string; why: string; tag_why?: string }[];
   pages_already_tagged?: number[];
+  /** math the teacher added by hand: ids that are in the PDF, and the ones that could not go in, with why */
+  added_written?: string[];
+  added_skipped?: { id: string; why: string }[];
+}
+
+/** Math the app missed, pointed at and put into words by the teacher (engine/added.py). `box` is in PDF points. */
+export interface AddedMath {
+  id: string;
+  page: number;
+  box: [number, number, number, number];
+  words: string;
+}
+
+/** What engine/added.py finds under a box. */
+export interface Look {
+  /** marks = letters and signs; hidden = a scan's hidden text; drawing = lines, shapes or a picture; nothing = no way to put it in the PDF */
+  kind: "marks" | "hidden" | "drawing" | "nothing";
+  /** tight around what is under the box; null when there is nothing */
+  bbox: [number, number, number, number] | null;
+  why: string;
+  /** math already read that the box touches: its marks are never used twice */
+  taken: { id: string; words: string }[];
+  /** pieces I could not read that this one stands in for */
+  replaces: string[];
+  text: string;
+  /** my own reading of the marks, never a sure one; null = none */
+  guess: string | null;
 }

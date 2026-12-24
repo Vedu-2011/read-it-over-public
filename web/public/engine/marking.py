@@ -115,10 +115,12 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
             out.append((operands, op))
         elif op in SHOW_OPS and index in by_op and not artifact[index]:
             text_owner = _text_owners(by_op[index], plan, state, then_by_owner)
-            for owner, piece in _split_show(operands, op, by_op[index], plan.owners, text_owner):
+            shown = _split_show(operands, op, by_op[index], plan.owners, text_owner)
+            last = {owner: k for k, (owner, _) in enumerate(shown)}
+            for k, (owner, piece) in enumerate(shown):
                 open_(owner)
                 out.append(piece)
-                if owner in then_by_owner:     # this piece holds a host glyph: its formulas are read after it
+                if owner in then_by_owner and last[owner] == k:     # its host glyph ends here: its formulas come next
                     units[-1].then = units[-1].then + then_by_owner.pop(owner)
         elif index in plan.bars and not artifact[index]:
             close()

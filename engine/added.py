@@ -7,6 +7,7 @@ app's own counts never change). A piece here is {"id", "page", "box": [x0, y0, x
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 
 from pypdf.generic import ContentStream, NameObject, TextStringObject
@@ -16,7 +17,9 @@ from .glyphs import IDENTITY, Line, OpRef, PageContent, apply, mul
 from .ink import document_root
 from .marking import OTHER_DRAWS, PAINT, SHOW_OPS, CannotSplit, artifact_flags, scan_marked
 from .rules import Box, PageMath, RegionParser
+from .speech import to_speech
 from .structure import _kid_list, _mcid_of, _number_tree_get
+from .tree import leaf, row
 
 SLOP = 2.0             # points a drawn mark may stick out of the box; hands are not exact
 OWN_TAG = ("/Figure", "/P", "/Span")   # tags that hold only the drawing and may turn into a Formula
@@ -424,3 +427,38 @@ def settle(report: dict, state: dict) -> None:
     report["pages_written_into_tags"] = [r for r in report["pages_written_into_tags"] if r["page"] in state["app_pages"]]
     report["added_written"] = [i for i in pieces if i in written]
     report["added_skipped"] = [{"id": i, "why": why} for i, why in skipped.items()]
+
+
+# ------------------------------------------------------------------ the shortcuts beside the words box
+
+_PART = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+|[A-Za-z]|[-+\u2212\u00d7\u00f7*=<>()\u2264\u2265.%$\u00b0]")
+
+
+def phrase(kind: str, parts: list[str], style: str = "teacher") -> str:
+    """A fraction, power, root or mixed number typed as its parts, in the wording the app itself uses (engine/speech.py).
+    "" when a part is empty or holds something I have no words for: the person then types the words."""
+    try:
+        got = [_part(p) for p in parts]
+        if kind == "fraction":
+            tree = {"t": "frac", "n": got[0], "d": got[1], "bar": []}
+        elif kind == "power":
+            tree = {"t": "sup", "b": got[0], "e": got[1]}
+        elif kind == "root":
+            tree = {"t": "root", "c": got[0], "i": None}
+        elif kind == "mixed" and all(g["t"] == "num" for g in got):
+            tree = {"t": "mixed", "w": got[0], "f": {"t": "frac", "n": got[1], "d": got[2], "bar": []}}
+        else:
+            return ""
+        return to_speech(tree, style)
+    except (ValueError, KeyError, IndexError):
+        return ""
+
+
+def _part(text: str) -> dict:
+    left = _PART.sub("", text).strip()
+    marks = _PART.findall(text)
+    if left or not marks:
+        raise ValueError(text)
+    same = {"-": "\u2212", "*": "\u00d7"}
+    return row([leaf("num", m.replace(",", ""), []) if m[0].isdigit() or len(m) > 1 else
+                leaf("id", m, []) if m.isalpha() else leaf("op", same.get(m, m), []) for m in marks])
