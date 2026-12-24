@@ -78,7 +78,8 @@ test("the New York page plays at once; the Today / Fixed switch flips the same s
   await page.getByTestId("sample").click();
   await expect(page.getByTestId("play")).toHaveAttribute("aria-label", "Pause"); // nobody pressed play
   await expect.poll(async () => (await spoken(page)).join(" "), { timeout: 20_000 }).toContain("four fourths");
-  await expect(page.locator(".pl-math[data-now]")).toHaveCount(1);
+  // the quick test voice lights a piece of math for about a tenth of a second, so look on every frame
+  await page.waitForFunction(() => document.querySelectorAll(".pl-math[data-now]").length === 1, null, { polling: "raf", timeout: 5_000 });
 
   const before = (await spoken(page)).length;
   await page.getByTestId("mode-today-side").click();
