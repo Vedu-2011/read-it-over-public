@@ -252,11 +252,25 @@ def _colorspace_kind(name, resources) -> str:
 
 def _device(kind: str, resources) -> str:
     """A page may swap a device colour space for its own (/DefaultGray, /DefaultRGB, /DefaultCMYK): then the colour
-    numbers no longer say how dark the paint is."""
+    numbers no longer say how dark the paint is. An ICC profile with the same number of parts keeps their meaning,
+    the same as an ICCBased space the page names itself (printed test papers carry /DefaultCMYK like this)."""
     spaces = resources.get("/ColorSpace") if resources is not None else None
     if kind.startswith("Device") and spaces is not None and "/Default" + kind[6:] in spaces.get_object():
-        return "Other"
+        return kind if _same_profile(spaces.get_object()["/Default" + kind[6:]], kind) else "Other"
     return kind
+
+
+def _same_profile(space, kind: str) -> bool:
+    """A Default space that is an ICC profile with as many parts as the device space it stands in for."""
+    try:
+        space = space.get_object()
+        return isinstance(space, list) and len(space) > 1 and str(space[0]) == "/ICCBased" and \
+            int(space[1].get_object().get("/N", 0)) == DEVICE_PARTS[kind]
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return False
+
+
+DEVICE_PARTS = {"DeviceGray": 1, "DeviceRGB": 3, "DeviceCMYK": 4}
 
 
 class _Walker:

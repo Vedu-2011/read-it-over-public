@@ -79,7 +79,7 @@ def check(page: PageContent, glyph_list: list[int], line_list: list[int], tree: 
     except SpeechError as err:
         problems.append(("unknown_symbol", f"cannot say it in words: {err}"))
     problems += _check_signs(page, tree)
-    problems += _check_dots_over(page, glyph_list) + _check_unit_rates(page, tree)
+    problems += _check_dots_over(page, glyph_list) + _check_unit_rates(page, tree) + _check_codes(page, tree)
     problems += [("low_confidence", msg) for msg in _check_after_roots(tree)]
     problems += [("low_confidence", msg) for msg in _check_points(tree)]
     problems += [("low_confidence", msg) for msg in doubts(page, tree)]
@@ -606,6 +606,20 @@ def _check_unit_rates(page: PageContent, tree: dict) -> list[tuple[str, str]]:
                     (pair in ALWAYS_RATES or _gap(page, before, kids[at]) >= 0.15 * _size(page, kids[at])):
                 out.append(("low_confidence", f"{pair[0]}/{pair[1]} after a number is a unit, not a division"))
     return out
+
+
+HYPHENS = {"-", "\u2010", "\u2011", "\u2013"}      # not U+2212, the real minus sign
+
+
+def _check_codes(page: PageContent, tree: dict) -> list[tuple[str, str]]:
+    """"2-A" standing alone, with a plain hyphen set tight, is the name of a section or a page, not "two minus A"."""
+    kids = tree["c"] if tree["t"] == "row" else []
+    if len(kids) == 3 and kids[0]["t"] == "num" and kids[1]["t"] == "op" and kids[2]["t"] in ("id", "text") and \
+            len(kids[2]["v"]) == 1 and kids[2]["v"].isupper() and \
+            all(page.glyphs[i].ch in HYPHENS for i in glyph_ids(kids[1])) and \
+            max(_gap(page, kids[0], kids[1]), _gap(page, kids[1], kids[2])) < 0.15 * _size(page, kids[1]):
+        return [("low_confidence", "a number, a hyphen and a capital letter may be a name, as in section 2-A")]
+    return []
 
 
 def _sequences(tree: dict):
