@@ -59,7 +59,11 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   await expect(page.getByTestId("final-answered")).toHaveText(/When it gave an answer, 97% were right \(313 of 323\)\..* 68%, 6% and 41% above\./);
   await expect(part.getByText("The middle row is a bad result.")).toBeVisible();
   await expect(part).toContainText("At least 42 of its 72 pieces have no letters or numbers stored");
-  await expect(part).toContainText("The other 30 do, and it still missed most of them.");
+  await expect(part).toContainText("The rest do, and it still missed most of them.");
+  // on a phone the table stays inside its column
+  await page.setViewportSize({ width: 375, height: 800 });
+  const over = await page.getByTestId("final-test").evaluate((t) => t.getBoundingClientRect().right - t.parentElement!.getBoundingClientRect().right);
+  expect(over).toBeLessThanOrEqual(0.5);
   // practice and the first looks wait behind the fold out
   const practice = part.getByText("it reads 157 of 201 right");
   await expect(practice).toBeHidden();

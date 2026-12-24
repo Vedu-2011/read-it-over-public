@@ -12,7 +12,9 @@
     "missed": 73,
     "wrong": 8,
     "answered": 231,
-    "rightOldRule": 222
+    "rightOldRule": 222,
+    "noKey": 31,
+    "wrongPowers": 7
   },
   "finalB": {
     "files": 12,
@@ -26,7 +28,9 @@
     "missed": 67,
     "wrong": 0,
     "answered": 4,
-    "rightOldRule": 4
+    "rightOldRule": 4,
+    "noKey": 0,
+    "wrongPowers": 0
   },
   "finalC": {
     "files": 12,
@@ -40,11 +44,12 @@
     "missed": 61,
     "wrong": 2,
     "answered": 88,
-    "rightOldRule": 79
+    "rightOldRule": 79,
+    "noKey": 27,
+    "wrongPowers": 1
   },
   "finalKeys": {
     "nothingStored": 42,
-    "stored": 30,
     "corrected": 72
   },
   "common": {

@@ -85,11 +85,43 @@ Both run this same engine inside the browser. The PDF is never uploaded.
 5. `engine/fix.py` wraps the drawing operators in marked content and adds Formula elements with Alt text to
    the tag tree. Nothing that draws is changed.
 
-## What I checked (on the DEV file, so these are dev checks, not test results)
+## The final test
 
-DEV files are the ones I used to find and fix mistakes. The final test used other files, which I kept closed until the engine was locked.
+I locked the engine (commit 2b29e7a), then ran it once on three sets of files it never practiced on, on December 24, 2026. The run was logged
+before it started and is never repeated (`bench/RUNS.md`, `docs/evidence/frozen/`). Math it missed counts against it.
+The test scores the reading, not how much was written into the PDF.
 
-On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
+| | A: Massachusetts 2025 state tests | B: New York and Oklahoma test questions, Core Knowledge lessons | C: real worksheets and lessons, openly licensed |
+|---|---:|---:|---:|
+| Pieces of math | 328 in 7 files | 72 in 12 files | 208 in 12 files |
+| Answers from | the state's own spoken text | AI | AI |
+| Found | 255 (77.7%) | 5 (6.9%) | 147 (70.7%) |
+| **Right, other wording allowed** | **223 (68.0%)** | **4 (5.6%)** | **86 (41.3%)** |
+| 95% range, by file | 60% to 78% | 0% to 18% | 26% to 53% |
+| Right, exact words | 170 (51.8%) | 4 (5.6%) | 63 (30.3%) |
+| Can't tell | 24 | 1 | 59 |
+| Missed | 73 | 67 | 61 |
+| Wrong but sure | 8 | 0 | 2 |
+
+Set A is home ground: the finder learned from older Massachusetts tests (2021 to 2023). In set C the engine read 60 of 100 pieces right in the AMSI teacher modules
+and the ORCCA algebra book, but only 26 of 108 in the NASA and Utah worksheets. I practiced on other files from the same four publishers.
+
+**Set B is a bad result.** The app found 5 of 72 pieces. At least 42 of the 72 have no letters or numbers stored in the PDF at that spot, so there
+is nothing for the app to read there. The rest do, and it still missed most of them.
+On the New York tests in set B, the same series as my demo page, it read only 2 of 21 right.
+
+When the app does answer, it is rarely wrong, except on powers: 313 of 323 answers were right (97%), but 8 of its 20 answers on powers were wrong. That leaves out all it missed or couldn't tell. It also
+gave 58 answers on pieces my keys don't cover, and nobody has graded those. Counting
+everything, it is 68% (A), 6% (B) and 41% (C). So it is a helper that saves typing. The teacher checks the page and adds what it missed.
+
+For set C, 72 of the 208 AI answers were corrected before any run (`docs/evidence/ANSWER-KEYS.md`). I chose the main score, and the rule that
+matches readings to answers, on December 23, before any scored run. By the older matching rule, 222, 4 and 79 are right.
+
+## Practice checks (on files I used to find and fix mistakes, so not test results)
+
+DEV files are the ones I used to find and fix mistakes. The final test used other files. The engine never ran on them before that one run.
+
+On `ny2023g3.pdf`, an earlier build found 31 expressions and all 31 passed the checker (the final engine gives 32, `docs/evidence/ENGINE-FREEZE-080.md`). Only Question 16's 5 expressions there have
 labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
 An earlier build, with 22 of those expressions, was checked in five ways:
 - PDFium (Chrome's PDF renderer) shows the same pixels at 150 dpi on all 29 pages.
@@ -100,11 +132,11 @@ An earlier build, with 22 of those expressions, was checked in five ways:
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
 A build from December 23 was checked with a different renderer (poppler at 60 dpi, `python -m engine.dev.poppler_check`): all six
-NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
-same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
+NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The final
+engine also reads 58 question numbers on those tests before their questions instead of after them. The pages still look the same (`docs/evidence/ENGINE-FREEZE-080.md`).
 
-The reports are in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
+Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
+`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -123,8 +155,8 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 
 | | Before | Now |
 |---|---:|---:|
-| Found | 55% (34% to 74%) | 83% (74% to 90%) |
-| Right, exact words | 22% (10% to 37%) | 54% (38% to 71%) |
+| Found | 55% (34% to 74%) | 83% (74% to 91%) |
+| Right, exact words | 22% (10% to 37%) | 55% (39% to 71%) |
 | Right, other wording allowed | 29% (16% to 44%) | 78% (70% to 85%) |
 | Can't tell | 24% (11% to 36%) | 3% (1% to 6%) |
 | Said ok, but means something else | 2% (0% to 5%) | 2% (0% to 5%) |
@@ -132,12 +164,24 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
 The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were kept closed for the final test (set C).
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were set aside for the final test (set C).
 
-**First look at worksheets it had never seen (`python -m bench.dev4_report`, run once on December 23; `docs/evidence/DEV4-FIRST-LOOK.md`).**
-293 expressions on 40 pages of 12 other free worksheets, also AI labels. It found 154 (53%, range 26% to 80%), read 110 right (38%, range
-16% to 60%), said "can't tell" on 43 and gave 1 wrong reading as ok. That is much lower than the practice score, and closer to what a new
-worksheet will get. PDFs made in Word did worst. I have since used these pages to fix mistakes, so they are practice now too.
+**First looks at worksheets it had never seen.** I ran the app once on each set on December 23, before fixing anything it showed. Both have AI labels.
+
+| | DEV-4: 40 pages, 12 files | DEV-5: 50 pages, 16 files |
+|---|---:|---:|
+| Pieces of math | 293 | 149 |
+| Found | 154 (53%, range 26% to 80%) | 69 (46%, range 22% to 68%) |
+| Right, other wording allowed | 110 (38%, range 16% to 60%) | 39 (26%, range 5% to 45%) |
+| Can't tell | 43 | 30 |
+| Said ok, but wrong | 1 | 0 |
+| Missed | 139 | 80 |
+| Words written into the PDF | 90 | 37 |
+
+DEV-5 uses a newer rule to match readings to labels (`docs/CONTRACTS.md`). By the old rule, the one DEV-4 uses, it found 65 (44%), said
+"can't tell" on 26 and missed 84. The 39 right and 0 wrong stay the same.
+
+In these two early looks the app missed about half of the math. The final test above is the newer result.
 
 A separate finder, trained the same way but with every 2023 test held out (it is not the one the app ships), marked 1,295 of the 1,322 math pieces in the seven 2023 tests (98.0%),
 and 99.0% of what it marked was math. That is about finding math, not reading it, and some 2023 formulas repeat from

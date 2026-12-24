@@ -24,6 +24,7 @@ function finalSet(name) {
   return {
     files: files(d.documents), of: t.labels, found: t.found, right: t.right_wording, low, high, exact: t.right,
     cantTell: t.cant_tell, missed: t.missed, wrong: t.wrong_real, answered: t.found - t.cant_tell, rightOldRule: d.old_box_rule.total.right_wording,
+    noKey: d.no_label.ok, wrongPowers: d.kinds.exponent.wrong_real,
   };
 }
 
@@ -32,7 +33,7 @@ function finalKeys() {
   const empty = /At least (\d+) of the (\d+) have no letters or numbers stored/.exec(md);
   const fixed = /(\d+) rows changed/.exec(md);
   if (!empty || !fixed) throw new Error("docs/evidence/ANSWER-KEYS.md no longer has the set B or set C sentence");
-  return { nothingStored: Number(empty[1]), stored: empty[2] - empty[1], corrected: Number(fixed[1]) };
+  return { nothingStored: Number(empty[1]), corrected: Number(fixed[1]) };
 }
 
 const files = (docs) => (Array.isArray(docs) ? docs.length : typeof docs === "number" ? docs : Object.keys(docs).length);

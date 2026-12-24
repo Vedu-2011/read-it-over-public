@@ -17,11 +17,11 @@ const EXPERTS = experts.items.filter((i) => i.who.trim() && i.said.trim());
 const grade = (doc: string) => doc.replace(/^ny2023g/, "");
 
 const FINAL = [
-  { what: "Massachusetts 2025 state tests", set: A, key: "The answers are the state’s own spoken text." },
+  { what: "Massachusetts 2025 state tests", set: A, key: "The answers are the state’s own spoken text. The app learned from older tests in this series (2021 to 2023), so this is home ground." },
   { what: "New York and Oklahoma tests, Core Knowledge lessons", set: B, key: "AI wrote the answers from pictures of the pages." },
   { what: "Real worksheets and lessons", set: C, key: `AI wrote the answers, and ${KEYS.corrected} of the ${C.of} were corrected before any run.` },
 ];
-const sum = (k: "right" | "answered") => A[k] + B[k] + C[k];
+const sum = (k: "right" | "answered" | "wrong" | "wrongPowers" | "noKey") => A[k] + B[k] + C[k];
 
 /** One part of the page: its name on the left, a few plain lines on the right. */
 function Part({ id, title, testId, children }: { id: string; title: ReactNode; testId?: string; children: ReactNode }) {
@@ -110,11 +110,11 @@ export default function HowPage() {
         <ResultsTable rows={FINAL} />
         <p data-testid="final-answered">
           <b>When it gave an answer, {percent(sum("right"), sum("answered"))} were right</b> ({sum("right")} of {sum("answered")}). Counting everything it missed or couldn&rsquo;t tell, it
-          is the {percent(A.right, A.of)}, {percent(B.right, B.of)} and {percent(C.right, C.of)} above.
+          is the {percent(A.right, A.of)}, {percent(B.right, B.of)} and {percent(C.right, C.of)} above. It also answered {sum("noKey")} pieces my answer keys don&rsquo;t cover, so nobody has graded those.
         </p>
         <p>
           <b>The middle row is a bad result.</b> At least {KEYS.nothingStored} of its {B.of} pieces have no letters or numbers stored in the PDF at that spot, so there is nothing for
-          the app to read there. The other {KEYS.stored} do, and it still missed most of them.
+          the app to read there. The rest do, and it still missed most of them.
         </p>
         <More title="How I counted">
           <p>
@@ -128,6 +128,7 @@ export default function HowPage() {
               </li>
             ))}
           </ul>
+          <p>{sum("wrongPowers")} of the {sum("wrong")} wrong answers were on powers, like x².</p>
           <p>
             <b>Before the final test.</b> On {PRACTICE.files} practice files it reads {PRACTICE.right} of {PRACTICE.of} right ({percent(PRACTICE.right, PRACTICE.of)}). I fixed its mistakes on those, so that is too kind. On two sets of
             files it had never seen, it first read {FIRST.right} of {FIRST.of} right ({percent(FIRST.right, FIRST.of)}) and {SECOND.right} of {SECOND.of} ({percent(SECOND.right, SECOND.of)}). I have fixed mistakes from those since, so they are
@@ -186,7 +187,7 @@ export default function HowPage() {
           <p>
             I gave Claude Opus 5.6 the same pages two ways, one request per page, and told it how to word the math. Asking cost ${PC.dollars}. I had used these pages
             to fix my app&rsquo;s mistakes, so the numbers favor mine. An answer counts when its words appear inside a longer one, for all three, so this is looser
-            than the word for word count above.
+            than counting word for word, where mine gets {RM.rulesRight} of {RM.total}.
           </p>
           <ul className="lines">
             <li><b>From a picture: {PC.picture} of {PC.total}.</b> Both misses are labels the publisher worded oddly (&ldquo;A equals I w&rdquo;), so it really got them all.</li>
@@ -208,7 +209,7 @@ export default function HowPage() {
       <div id="notes">
         <Part id="survey" title="How common is this?">
           <p>
-            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none. I left out 3 because they were saved for my final test.
+            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none. The other 3 were saved for my final test, so I didn&rsquo;t look.
           </p>
           <p id="counted">
             In New York&rsquo;s six released 2023 tests (grades 3 to 8), {COMMON.nyFlagged} of the {COMMON.nyFound} math expressions my detector found were stored out of order with no spoken

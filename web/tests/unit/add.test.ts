@@ -1,3 +1,4 @@
+import { finishSay } from "../../components/player/Finish";
 import { describe, expect, it } from "vitest";
 import { asReading, cutText, fromPdf, isAdded, keySpot, MIN_SPOT, moved, nextId, overDrawing, shiftSpot, spotAt, textLines, tidySpot, toPdf, whyNot, type Added, type Spot } from "@/components/player/add";
 import type { PageInfo } from "@/components/player/pages";
@@ -82,6 +83,32 @@ describe("what is counted", () => {
     expect(standing(pages, {}, null, [one]).left).toBe(1);
     expect(standing(pages, {}, null, [one, other]).left).toBe(1);
     expect(standing(pages, {}, null, [one, rest]).left).toBe(0);
+  });
+});
+
+describe("the big line on the finish", () => {
+  const maybe = sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence", glyphs: [{ i: 7 }] as never });
+  const facts = { picture: false, blank: false, tagged: false, broken: false, drawings: [] };
+  const file = (readings: unknown[]) => [{ readings, facts }] as unknown as Parameters<typeof standing>[0];
+  const mine = added({ holds: { glyphs: [7], lines: [], groups: [] } });
+  const kept = { formulas_written: ["p1-e1"], formulas_skipped: [] };
+  const refused = { ...kept, added_skipped: [{ id: mine.id, why: "page_broken" }] };
+  type Report = Parameters<typeof standing>[2];
+  const on = { reading: false, fixReady: true, fixError: null, count: 1, check: 0, noPdf: false };
+  it("says the web copy when the piece that stands in for a can't tell one did not fit the PDF", () => {
+    const both = file([sampleReading(), maybe]);
+    expect(finishSay(standing(both, {}, kept as unknown as Report, [mine]), on)).toBe("Every piece of math I found is in words in the fixed PDF.");
+    expect(finishSay(standing(both, {}, refused as unknown as Report, [mine]), on)).toBe("Every piece of math I found is in words in the web copy.");
+  });
+  it("never claims for the app what only a person put into words", () => {
+    const one = standing(file([maybe]), {}, { formulas_written: [], formulas_skipped: [] } as unknown as Report, [mine]);
+    expect(finishSay(one, on)).toBe("The math you added is in the fixed PDF.");
+  });
+  it("does not say an added piece is in the PDF before the PDF is written", () => {
+    const none = standing(file([]), {}, null, [mine]);
+    expect(finishSay(none, { ...on, fixReady: false })).toBe("I'm writing the math into your PDF.");
+    expect(finishSay(none, { ...on, fixReady: false, fixError: "no", noPdf: true })).toBe("The math you added is in the web copy.");
+    expect(finishSay(none, on)).toBe("The math you added is in the fixed PDF.");
   });
 });
 

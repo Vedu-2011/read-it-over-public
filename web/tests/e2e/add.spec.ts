@@ -390,6 +390,54 @@ test("change, remove and undo", async ({ page }) => {
   expect((await readBack(await download(page, "download-pdf"), 1)).formulas).toContain("five n");
 });
 
+test("a piece removed while it is being changed: Save keeps the typed words", async ({ page }) => {
+  await open(page);
+  await page.getByTestId("add-open").click();
+  await add(page, FIVE_N, "five m");
+  await page.getByTestId("add-close").click();
+  await page.getByTestId("added-change").click();
+  await looked(page);
+  await page.getByTestId("add-words").fill("five n");
+  await page.getByTestId("added-remove").click();
+  await expect(page.getByTestId("added-item")).toHaveCount(0);
+  await looked(page);
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("added-item")).toContainText("five n");
+});
+
+test("a shortcut that answers late keeps what was typed since, and never lands in the next piece (SAMPLE: a slow answer)", async ({ page }) => {
+  await page.route("**/engine-worker.js", async (route) => {
+    const res = await route.fetch();
+    const code = await res.text();
+    const find = 'if (cmd === "phrase") {';
+    expect(code).toContain(find);
+    await route.fulfill({ response: res, body: code.replace(find, `${find} await new Promise((r) => setTimeout(r, 1500));`) });
+  });
+  await open(page);
+  await page.getByTestId("add-open").click();
+  await drag(page, FIVE_N);
+  await looked(page);
+  const words = page.getByTestId("add-words");
+  const half = async () => {
+    await page.getByTestId("short-fraction").click();
+    await page.getByTestId("short-field-0").fill("1");
+    await page.getByTestId("short-field-1").fill("2");
+    await page.getByTestId("short-go").click();
+  };
+  await words.fill("five n");
+  await half();
+  await words.fill("five n plus");
+  await expect(words).toHaveValue("five n plus one half", { timeout: 60_000 });
+  await half();
+  await page.getByTestId("add-save").click();
+  await expect(page.getByTestId("add-last")).toContainText("five n plus one half", { timeout: 60_000 });
+  await drag(page, THREE_K);
+  await looked(page);
+  await words.fill("three k");
+  await page.waitForTimeout(2500); // longer than the slow answer
+  await expect(words).toHaveValue("three k");
+});
+
 test("a page that is turned: the box lands on the same marks", async ({ page }) => {
   await open(page);
   await page.getByTestId("add-open").click();
