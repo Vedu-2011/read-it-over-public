@@ -48,6 +48,12 @@
 .hero-wide .frac-stage {
   inset: 6% 32% 6% 0;
 }
+/* small tile: the fraction moves over so "Press to hear" never touches it */
+@media (max-width: 1100px) {
+  .hero-wide .frac-stage {
+    inset: 6% 52% 6% 0;
+  }
+}
 .hero-w2 {
   color: var(--ink);
 }
@@ -1737,10 +1743,27 @@ html:has(.hero-more) body::after {
     height: 100svh;
   }
 }
-@media (max-width: 767px) {
+/* no room beside "next." here: the button goes under the headline, on one line */
+@media (max-width: 1180px) and (orientation: portrait) {
   .cl-h {
-    bottom: 200px;
+    bottom: 210px;
   }
+  .cl-do {
+    left: 3.2vw;
+    right: auto;
+    bottom: 60px;
+    justify-items: start;
+  }
+  .cl-cta {
+    white-space: nowrap;
+  }
+  .cl-sheet {
+    right: -14vw;
+    bottom: calc(206px + 30cqw);
+    width: 84vw;
+  }
+}
+@media (max-width: 767px) {
   .cl-l1 {
     font-size: 12.6cqw;
   }
@@ -1755,11 +1778,46 @@ html:has(.hero-more) body::after {
   }
   .cl-cta {
     justify-content: center;
+    padding: 24px 20px;
   }
   .cl-sheet {
     right: -46vw;
-    bottom: calc(196px + 36cqw);
+    bottom: calc(206px + 36cqw);
     width: 150vw;
+  }
+}
+
+/* a small screen held sideways: no height to stack, so everything gets smaller and the button stays beside "next." */
+@media (max-width: 1180px) and (orientation: landscape) {
+  .cl-h {
+    bottom: 6vh;
+  }
+  .cl-l1 {
+    font-size: 12.1cqw;
+  }
+  .cl-l2 {
+    font-size: 14cqw;
+  }
+  .cl-do {
+    left: auto;
+    right: 3.2vw;
+    bottom: 9vh;
+    justify-items: center;
+    gap: 10px;
+  }
+  .cl-cta {
+    gap: 10px;
+    padding: 18px 20px;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .cl-drop {
+    font-size: 0.9rem;
+  }
+  .cl-sheet {
+    right: 2vw;
+    bottom: calc(6vh + 26cqw);
+    width: 56vw;
   }
 }
 

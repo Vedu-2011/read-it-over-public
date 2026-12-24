@@ -44,9 +44,14 @@ build() {
 
   say "4. practice reports (offline, free)"
   mkdir -p "$TMP/before" && git archive "$BEFORE_TAGS" engine | tar -x -C "$TMP/before"
-  # Each one writes its own files, so they run side by side.
-  local names=() pids=() bad=0 i
-  report() { local n="$1"; shift; "$PY" -B -m "$@" > "$TMP/$n.log" 2>&1 & names+=("$n"); pids+=($!); }
+  # Each one writes its own files, so they run side by side, unless the computer is already full.
+  local names=() pids=() bad=0 i full
+  full=$(uptime | sed 's/.*averages*: *//' | awk -v cores="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" '{ print ($1 + 0 > cores) }')
+  report() {
+    local n="$1"; shift
+    "$PY" -B -m "$@" > "$TMP/$n.log" 2>&1 & names+=("$n"); pids+=($!)
+    if [ "$full" = 1 ]; then wait $! || true; fi
+  }
   report dev-table engine.dev.dev_table
   report worksheets bench.worksheets_report
   report plain-claude engine.dev.plain_ai score
@@ -69,16 +74,40 @@ build() {
 }
 
 check() {
-  say "7. engine and scoring tests"
-  # test_snap_boxes needs pymupdf, which is not in the environment.
-  "$PY" -B -m pytest -q -p no:cacheprovider --ignore=bench/test_snap_boxes.py | tail -4
-  say "8. website: numbers, types, lint, unit tests, build"
+  # Parts that don't need each other run side by side, unless the computer is already full.
+  local names=() pids=() bad=0 i n=0 f full a=() b=()
+  full=$(uptime | sed 's/.*averages*: *//' | awk -v cores="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" '{ print ($1 + 0 > 2 * cores) }')
+  part() { local name="$1"; shift; "$@" > "$TMP/$name.log" 2>&1 & names+=("$name"); pids+=($!); if [ "$full" = 1 ]; then wait $! || true; fi; }
+  finish() {
+    for i in "${!pids[@]}"; do
+      if wait "${pids[$i]}"; then echo "${names[$i]}: ok"; grep -E "passed|Tests " "$TMP/${names[$i]}.log" | tail -1 || true
+      else echo "${names[$i]}: FAILED"; tail -40 "$TMP/${names[$i]}.log"; bad=1; fi
+    done
+    names=(); pids=(); [ "$bad" = 0 ] || exit 1
+  }
+  web_static() { cd web && npx tsc --noEmit && npm run --silent lint && npx vitest run --maxWorkers=2; }
+  web_browser() { cd web && npx playwright test --workers=1; }
+  extension_browser() { cd extension && npm test -- --workers=1; }
+
+  say "7. engine and scoring tests, types, lint, unit tests"
   node web/scripts/evidence-numbers.mjs --check
-  (cd web && npx tsc --noEmit && npm run --silent lint && npx vitest run --maxWorkers=2 && npm run --silent build)
-  say "9. website in a browser: accessibility, keyboard, reduced motion, file privacy, layer memory"
-  (cd web && npx playwright test --workers=1)
-  say "10. extension in a browser"
-  (cd extension && npm test -- --workers=1)
+  for f in tests/engine/test_*.py; do if [ $((n++ % 2)) = 0 ]; then a+=("$f"); else b+=("$f"); fi; done
+  part engine-1 "$PY" -B -m pytest -q -p no:cacheprovider "${a[@]}"
+  # test_snap_boxes needs pymupdf, which is not in the environment.
+  part engine-2 "$PY" -B -m pytest -q -p no:cacheprovider "${b[@]}" bench --ignore=bench/test_snap_boxes.py
+  part web-static web_static
+  finish
+
+  say "8. the extension zip on the site is the one these files make, and the website builds"
+  (cd extension && npm run --silent zip)
+  cmp extension/release/read-it-over-extension.zip web/public/downloads/read-it-over-extension.zip || { echo "The zip is old. Run: bash scripts/refresh-engine.sh build $REF"; exit 1; }
+  (cd web && npm run --silent build)
+
+  say "9. in a browser: accessibility, keyboard, reduced motion, file privacy, layer memory, and the extension"
+  part web-browser web_browser
+  part extension-browser extension_browser
+  finish
+
   say "All checks passed. Now:"
   cat <<'NEXT'
   1. If step 5 said a number moved, change the same number in README.md and submission/ (the site reads it by itself).

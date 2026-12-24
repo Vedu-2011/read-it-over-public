@@ -37,7 +37,7 @@ export function PlainClaude() {
       </ul>
       <div className="how-foot">
       <p className="how-quiet">
-        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favour my app.
+        These are practice pages. I also used them to fix my app&rsquo;s mistakes, so the numbers favor my app.
         On {FIRST.files} worksheets it had never seen, it found only {FIRST.found} of {FIRST.of} (<a href="#first-look">how that went</a>).{" "}
         <span data-testid="final-slot">The final test, on files I have not opened, is not run yet. I run it once, at the end.</span>
       </p>

@@ -73,11 +73,11 @@ export default function HowPage() {
       <Band id="say" title={<>Why it says<span className="sr-only"> “four fourths”</span></>} testId="why-fourths" look="peach">
         <p className="say-swap" aria-hidden="true"><s>four over four</s> <b>four fourths</b></p>
         <div className="how-foot">
-          <p className="how-big">An expert told me to say fractions the way a teacher does, so I changed it.</p>
+          <p className="how-big">A researcher who studies STEM education for blind students told me to say fractions the way a teacher does, so I changed it.</p>
           <More about="why it says four fourths">
             <p>
-              Massachusetts writes its test fractions with &ldquo;over&rdquo;, so I first had it say &ldquo;four over four&rdquo;. An expert
-              told me to say fractions the way a teacher does, so I changed it to &ldquo;four fourths&rdquo;.
+              Massachusetts writes its test fractions with &ldquo;over&rdquo;, so I first had it say &ldquo;four over four&rdquo;. Then the researcher
+              told me to read fractions the way a teacher says them, so now it says &ldquo;four fourths&rdquo;.
             </p>
             <p>
               Teachers who want the Massachusetts wording can pick &ldquo;four over four&rdquo; on the Fix page. Fractions like 2/1 or x/4
