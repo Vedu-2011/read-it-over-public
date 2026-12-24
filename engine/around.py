@@ -11,6 +11,7 @@ import unicodedata
 from fractions import Fraction
 
 from .glyphs import PageContent
+from .school_text import school_row
 from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
@@ -90,7 +91,7 @@ def around(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "sup" and (reason := _no_power(node)):
             out.append(reason)
         elif node["t"] == "row":
-            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node)
+            out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node) + school_row(node)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
     out += _shapes_of_math(page, tree) + _marks_over_signs(page, tree, used)

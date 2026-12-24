@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from .answers import blank_lines
 from .around import does_something, leftmost, not_a_subtraction, signs_beside, times_dot
 from .glyphs import PageContent
+from .school_text import range_in_words
 from .units import KNOWN
 from .tree import BLANK, children, glyph_ids, printed_lines
 
@@ -132,6 +133,7 @@ def beside(page: PageContent, tree: dict) -> list[str]:
         if k == 0:
             out += _before(page, words[:first][::-1], words[first:last + 1], part, size)
             out += not_a_subtraction(page, _items(part), words[:first][::-1], words[last + 1:], size, SAFE_BEFORE - NUMBERED)
+            out += range_in_words(_items(part), words[:first][::-1], words[last + 1:])
         if k == len(printed) - 1:
             out += _after(words[last + 1:], words[last], part, size)
         out += _far_apart(page, part, size) + _short_lines(page, part, size)
