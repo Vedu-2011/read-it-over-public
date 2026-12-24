@@ -265,7 +265,7 @@ def main():
     data = {"labels": len(labels), "pages": len(pages), "docs": len({p["doc"] for p in pages}),
             "fraction_style": STYLE, "seed": SEED, "resamples": RESAMPLES, "default_mode": ENGINE_MODE,
             "modes": {r["mode"]: {k: v for k, v in r.items() if k != "rows"} for r in results},
-            "wrong_ok": wrong_ok_rows(results), "worst": [str(p.relative_to(REPO)) for p in images],
+            "wrong_ok": wrong_ok_rows(results), "worst": [str(p.relative_to(REPO)) for p in images if p is not None],
             "labels_with_unmapped_glyphs": no_character,
             "boxes_fixed": [f"{lb['doc']} page {lb['page']} {lb['id']}" for lb in labels if lb.get("box_fixed")],
             "how_common": how_common}

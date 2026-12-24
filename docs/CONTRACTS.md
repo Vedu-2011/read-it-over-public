@@ -146,7 +146,7 @@ with the ParentTree updated. Anything it cannot prove safe is left as it was. Ex
   (`python3 -m data.worksheets split`); the other 17 are DEV-3 (practice). Which document is on which side: `split` column of data/worksheets-files.csv.
   Files and labels: ~/Hackathons/_data/forge/frozen/C. 40 pages by seed 20261232. Two separate AI labelers from page images, a third settles. Never run
   the engine, the finder or plain_ai on FROZEN C, and never hand its cases to fh1; the planner orders one scored run after the engine freezes.
-  It is the unseen test for AI for Humanity. bench/score.py treats every FROZEN C document name as frozen.
+  It is an unseen test set. bench/score.py treats every FROZEN C document name as frozen.
 - NY 2023 grade 3 (the demo page) is DEV, never reported as a test result.
 - Alt text is only used as a label when it describes math (numbers, operators, "over"), not pictures or charts. Log how many were kept and dropped, and why.
 

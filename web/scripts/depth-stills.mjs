@@ -14,7 +14,6 @@ const GLYPHS = {
   four: [mark("C4"), "blue", [0.16, -0.5, 0.12]],
   two: [mark("A2"), "blue", [-0.12, 0.52, -0.1]],
   ask: [mark("q"), "hot", [0.1, -0.45, 0.16]],
-  x: [reel["ma2021g8-p6-e1"].marks[0].d, "blue", [0.18, 0.5, 0.14]],
   five: [reel["ny2023g8-p33-e1"].marks[0].d, "hot", [0.12, 0.45, -0.14]],
 };
 const PAGE = `<!doctype html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>

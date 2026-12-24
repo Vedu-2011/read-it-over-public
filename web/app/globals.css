@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Palette: docs/DESIGN-DIRECTION.md. One job per color.
+/* Palette: one job per color.
    cream = the page · peach = the warm edge glow · cobalt = the fixed, spoken math (and the one action)
    persimmon = what the file says today (the broken order) · night = the dark "what the file says" scene */
 :root {

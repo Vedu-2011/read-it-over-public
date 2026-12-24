@@ -11,10 +11,10 @@ interface Shape { box: number[]; marks: { i: number; ch: string; d: string }[]; 
 const SHAPES = shapes as unknown as Record<string, Shape>;
 type Tile = (typeof reel.tiles)[number];
 /** Five of the traced expressions, small ones and wide ones in turn. All eight stay in reel.json. */
-const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4", "ma2021g8-p6-e1", "ny2023g6-p10-e1"];
+const SHOWN = ["ny2023g5-p10-e4", "ny2023g8-p12-e2", "ny2023g8-p9-e4", "ny2023g5-p21-e3", "ny2023g6-p10-e1"];
 const TILES: Tile[] = SHOWN.map((id) => reel.tiles.find((t) => t.id === id)!);
 /** Clay marks between expressions, clear of the words. Keyed by the tile before the gap. */
-const CLAY: Record<number, string> = { 0: "two", 2: "five", 3: "x" };
+const CLAY: Record<number, string> = { 0: "two", 2: "five", 3: "four" };
 const CLAY_AT = Object.keys(CLAY).map((k) => (Number(k) + 1) / SHOWN.length);
 const wordStarts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 
@@ -145,7 +145,7 @@ export function Reel() {
         <div className="rl-track">
           <div className="rl-head">
             <h2 id="rl-title" className="rl-h">More from real tests.</h2>
-            <p className="rl-sub">Each one is cut from a released New York or Massachusetts test. Press one to hear the words Read It Over writes.</p>
+            <p className="rl-sub">Each one is cut from a released New York test. Press one to hear the words Read It Over writes.</p>
           </div>
           <ul className="rl-row" onFocus={onFocus}>
             {TILES.map((t, i) => <TileItem key={t.id} t={t} clay={CLAY[i]} at={playing?.id === t.id ? playing.at : null} onPress={() => press(t)} />)}
