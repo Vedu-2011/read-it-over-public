@@ -22,6 +22,7 @@ LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "ev
          "what", "whats", "equals"}
 ASKING = {"what", "how"}     # "What is 9 - 5?"
 IS = {"is", "are", "was", "were"}
+ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always"}
 
 
 def _op(node: dict, signs) -> bool:
@@ -128,15 +129,16 @@ def _price_after(kids: list) -> list[str]:
 
 
 def _answer_word(kids: list) -> list[str]:
-    """"2 = No", "N = No", "Yes = 1": a capital letter and small letters on one side of the only equals sign spell a word."""
+    """"2 = No", "N = No", "Yes = 1", "2 = OK": the letters on one side of the only equals sign spell an answer on a form.
+    Only these words: letters side by side are a product in math ("V = Bh"), so any other word may be one."""
     eq = [j for j, n in enumerate(kids) if _op(n, {"="})]
     if len(eq) != 1:
         return []
     sides = kids[:eq[0]], kids[eq[0] + 1:]
     for word, other in (sides, sides[::-1]):
-        if len(word) >= 2 and all(n["t"] == "id" and len(n["v"]) == 1 and n["v"].isascii() for n in word) and \
-                word[0]["v"].isupper() and all(n["v"].islower() for n in word[1:]) and len(other) == 1 and other[0]["t"] in ("num", "id"):
-            return ["a capital letter then small letters beside an equals sign spell a word, like 2 = No"]
+        if len(word) >= 2 and all(n["t"] == "id" and len(n["v"]) == 1 for n in word) and word[0]["v"].isupper() and \
+                "".join(n["v"] for n in word).lower() in ANSWERS and len(other) == 1 and other[0]["t"] in ("num", "id"):
+            return ["the letters beside the equals sign spell an answer on a form, like 2 = No"]
     return []
 
 
