@@ -41,3 +41,17 @@ def test_a_raised_bracket_is_read_before_its_formula(bracket_y):
 def test_a_bracket_clearly_above_the_formula_is_not_its_host():
     # box bottom 620.5 pt: 6.6 pt (0.22 em) above the fraction, more than the 0.05 em touch allowed
     assert _order(625.0) == ["1.", "[math] three eighths", "(", ")", "Next line."]
+
+
+@pytest.mark.parametrize("line_y", [617.0, 616.0, 615.5])
+def test_a_text_bracket_on_the_line_above_is_not_the_host(line_y):
+    # a fresh reviewer's page: "See (note)" a little above "1." and a stacked 3/8; the "(" is text size, not as tall
+    # as the fraction, so it only counts when half of it sits inside the fraction's height, as before
+    pdf = make_pdf(f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
+                   + f"BT /F1 12 Tf 98 {line_y} Td (\\(note\\)) Tj ET\n".encode()
+                   + b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n"
+                   + frac(110, 603, "3", "8")
+                   + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n", FONTS)
+    readings = engine.read(pdf, "test")
+    out, _ = fix(pdf, readings, {})
+    assert reading_order(out, 1)["reading_order"] == ["See", "(note)", "1.", "[math] three eighths", "Next line."]

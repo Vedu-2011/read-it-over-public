@@ -15,6 +15,7 @@ from __future__ import annotations
 from math import gcd
 
 TYPED = set("-\u2010\u2011\u2013")
+OPEN, CLOSE = set("([{"), set(")]}")
 YEARS = range(1900, 2100)
 GRADES = 12                  # "K - 5" ... "K - 12"
 AREA_CODE = range(1, 5)      # digits inside the brackets of "+49 (30) 1234-5678", "(495) 123-45-67"
@@ -22,7 +23,16 @@ AREA_CODE = range(1, 5)      # digits inside the brackets of "+49 (30) 1234-5678
 LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "evaluate", "simplify", "estimate", "write",
          "rewrite", "show", "check", "model", "use", "try", "add", "work", "answer", "expression", "difference", "problem",
          "what", "whats", "equals", "practice", "bonus", "challenge", "draw", "then", "review", "part", "example", "exercise",
-         "question"}
+         "question", "step", "q", "ex", "mental", "warm", "hint", "turn", "this", "directions", "equation", "sentence",
+         "circle", "complete", "determine", "fill", "explain", "why", "regroup", "doubles", "ten", "operations", "value"}
+OF_A_SUM = {"value", "difference", "sum", "result", "answer"}
+# Words after the math that keep it a sum: "12 - 7 equals", "15 - 8 is 7".
+AFTER_SUM = {"equals", "is", "makes", "means", "gives", "plus", "minus", "times"}
+# Words after a number that name its place or coin: "2 tens + 3" is place value, not a count of things.
+PLACE_WORDS = {"ones", "tens", "hundreds", "thousands", "tenths", "hundredths", "dimes", "nickels", "pennies", "quarters",
+               "cents", "dollars"}
+GRADE_LETTERS = set("ABCDF")
+GRADE_SCALE = range(50, 101)  # "89 - 80 = B": both numbers on a grading scale
 ASKING = {"what", "how"}     # "What is 9 - 5?"
 IS = {"is", "are", "was", "were"}
 ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always", "in", "at",
@@ -77,17 +87,19 @@ def _dash(kids: list, k: int) -> list[str]:
     if up and (len(left) > 1 and _op(left[-2], {"$"}) or _op(right[0], {"$"}) and _num(a)):
         return ["two amounts of money with a dash, like $5 - $10 or 5 - $10: a price range, not a subtraction"]
     after = right[1:] if right[0] is b else right[2:]
-    if up and (_op(left[-1], {"%", "\u00b0"}) or after and _op(after[0], {"%", "\u00b0"})):
+    alone = all(n is a or n is b or _op(n, TYPED | {"%", "\u00b0", "$", "="}) or _capital(n) for n in kids)   # not "x = 1 - 30%"
+    if up and alone and va != 1 and (_op(left[-1], {"%", "\u00b0"}) or after and _op(after[0], {"%", "\u00b0"})):
         return ["a dash between two numbers that go up, with a percent or degree sign: a range like 90 - 100%"]
     if up and _grade_letter(kids, left, right):
         return ["a capital letter set equal to two numbers that go up: a line of a grading scale"]
     if _date(left[-5:]) or _date(right[:5]):
         return ["a date written with two slashes, like 12/21/2026, beside a dash"]
-    if _num(a, {4}) and _num(b) and int(a["v"]) in YEARS and int(b["v"]) in (int(a["v"]) + 1, (int(a["v"]) + 1) % 100):
+    if len(kids) == 3 and _num(a, {4}) and _num(b, {2, 4}) and int(a["v"]) in YEARS and int(b["v"]) in (int(a["v"]) + 1, (int(a["v"]) + 1) % 100):
         return ["a year, a dash and the next year: a school year like 2026-27"]
     if _num(a, {3}) and _num(b, {4}) and len(left) == 1 or _num(a, {3}) and _num(b, {4}) and not _op(left[-2], TYPED | {"+", "="}):
         return ["three digits, a dash and four digits: a phone number like 555-1234"]
-    if len(kids) == 3 and k == 1 and a["t"] == "id" and a["v"] == "K" and _num(b) and int(b["v"]) <= GRADES:
+    price = len(kids) > 4 and _op(kids[3], {"="}) and _op(kids[4], {"$"})                  # "K-5 = $2.50"
+    if (len(kids) == 3 or price) and k == 1 and a["t"] == "id" and a["v"] == "K" and _num(b) and int(b["v"]) <= GRADES:
         return ["K, a dash and a number: a band of grades like K - 5"]
     if _section(left, right):
         return ["letters in brackets on both sides of a dash: a range of sections like 48900(a)-(e)"]
@@ -98,7 +110,7 @@ def _only_a_range(kids: list) -> list[str]:
     """The whole math is "(6 - 8)", "100 - 90 A", "9 - 5 M-F", "3 - 2 (OT)", "W-L 8-4", "A+ 97 - 100" or "95123-4567":
     two plain numbers and a dash, alone in brackets, or with only capital letters (and dashes or brackets) after or
     before them. A score, a line of a grading scale or hours, not a subtraction."""
-    if len(kids) == 5 and _op(kids[0], {"("}) and _op(kids[4], {")"}) and _pair(kids[1:4]):
+    if len(kids) == 5 and _op(kids[0], OPEN) and _op(kids[4], CLOSE) and _pair(kids[1:4]):
         return ["two plain numbers and a dash alone in brackets, like (6 - 8): a range of ages or grades"]
     if len(kids) > 3 and _pair(kids[:3]) and _labels(kids[3:]):
         return ["two numbers with a dash, then only capital letters: a score or a range with a label, like 90-100 A or 3 - 2 (OT)"]
@@ -126,9 +138,9 @@ def _labels(nodes: list) -> bool:
     "A", "M-F", "W", "(OT)", "(2OT)", "- W"."""
     depth, capitals = 0, 0
     for n in nodes:
-        if _op(n, {"("}):
+        if _op(n, OPEN):
             depth += 1
-        elif _op(n, {")"}):
+        elif _op(n, CLOSE):
             depth -= 1
         elif _capital(n):
             capitals += 1
@@ -157,9 +169,10 @@ def _range_equals(kids: list) -> list[str]:
             continue
         up = int(pair[0]["v"]) < int(pair[2]["v"])
         amount = other[1:] if _op(other[0], {"$"}) else other                     # "$5", "12", never "5x"
-        count = len(amount) == 1 and _num(amount[0])
+        count = len(amount) == 1 and _value(amount[0]) is not None
         named = any(n["t"] == "text" for n in other) or _capital(other[0]) and len(other) > 1 or \
-            len(other) == 1 and _capital(other[0]) and pair is sides[0]
+            len(other) == 1 and other[0]["t"] == "id" and other[0]["v"] in GRADE_LETTERS and pair is sides[0] and \
+            all(int(n["v"]) in GRADE_SCALE for n in pair[::2])     # "89 - 80 = B", not a code-breaker's "12 - 7 = N"
         if up and count or named:
             return ["two numbers with a dash set equal to something their difference can never be: a range, like Ages 6-8 = $5"]
     return []
@@ -168,7 +181,7 @@ def _range_equals(kids: list) -> list[str]:
 def _year_month_day(kids: list) -> list[str]:
     """"2026 - 12 - 23", "2026-12-23": a year, a month and a day joined by dashes."""
     if len(kids) == 5 and _num(kids[0], {4}) and int(kids[0]["v"]) in YEARS and _op(kids[1], TYPED) and _op(kids[3], TYPED) and \
-            _num(kids[2]) and int(kids[2]["v"]) in MONTHS and _num(kids[4]) and int(kids[4]["v"]) in DAYS:
+            _num(kids[2], {2}) and int(kids[2]["v"]) in MONTHS and _num(kids[4], {2}) and int(kids[4]["v"]) in DAYS:
         return ["a year, a month and a day joined by dashes: a date like 2026-12-23"]
     return []
 
@@ -195,6 +208,8 @@ def _dates(kids: list) -> list[str]:
     a, b = _day(kids[0]), _day(kids[2])
     if a is None or b is None:
         return []
+    if a[1] == b[1] and a[0] != b[0]:
+        return []                                                       # "11/13 - 2/13": fractions over one number
     later = a < b or a[0] >= 11 and b[0] <= 2
     if later and (_odd_fraction(*a) or _odd_fraction(*b)):
         return ["two dates with a dash, like 12/21 - 1/1: a break or a week, not fractions"]
@@ -213,7 +228,8 @@ def _slash_then_word(kids: list) -> list[str]:
 def _some_numbers_named(kids: list) -> list[str]:
     """"3 kids + 1 adult" read as "three kids plus one": a word follows one number inside the math but the last number
     has none, so the word after the math was left out."""
-    named = any(_num(kids[j]) and kids[j + 1]["t"] == "text" for j in range(len(kids) - 1))
+    named = any(_num(kids[j]) and kids[j + 1]["t"] == "text" and kids[j + 1]["v"].lower() not in PLACE_WORDS
+                for j in range(len(kids) - 1))
     if named and len(kids) > 2 and _num(kids[-1]) and _op(kids[-2], {"+", "-", "\u2013"}):
         return ["a word follows one number in the math but not the last one: the last word was left out"]
     return []
@@ -298,20 +314,39 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
     worded = _near_word(before) and not _told(before)
     if plain and values[0] < values[1] and worded:
         return ["two numbers with a dash that go up, with nothing setting a problem: a range, like 45 - 52"]
-    if plain and not _told(before) and not (before and before[0].kind == "num") and after and (after[0].kind == "word" and len(after[0].text) > 1 or
+    told = _told(before) or _set_on_line(before)
+    if plain and not told and not (before and before[0].kind == "num") and after and (_word_after(after) or
                                                   len(after) > 2 and after[0].text == "," and after[1].kind == "num" and
                                                   after[2].text in TYPED or _then_word(after)):
         return ["two numbers with a dash and a word or another pair after them: a score or hours, like 21 - 14 Lions"]
-    if plain and len(before) > 2 and before[0].text == "," and before[1].kind == "num" and before[2].text in TYPED:
+    if plain and not told and len(before) > 2 and before[0].text == "," and before[1].kind == "num" and before[2].text in TYPED:
         return ["two numbers with a dash after another pair and a comma: a list of scores, like 25 - 20, 23 - 25"]
     if _near_word(before) and not _lead(before):
         return ["numbers joined only by dashes, after words that set no problem: a range, a score or dates"]
     return []
 
 
+def _word_after(after: list) -> bool:
+    """"21 - 14 Lions", "9 - 5 daily", but not "12 - 7 equals"."""
+    return after[0].kind == "word" and len(after[0].text) > 1 and after[0].text.lower() not in AFTER_SUM
+
+
 def _then_word(after: list) -> bool:
-    """"9 - 5 (Mon)", "21 - 14: Lions", "9 - 5, daily": a bracket or a stop, then a word."""
-    return len(after) > 1 and after[0].text in ("(", "[", ":", ";", ",") and after[1].kind == "word" and len(after[1].text) > 1
+    """"9 - 5 (Mon)", "21 - 14: Lions", "9 - 5, daily", "90 - 100: A": a bracket or a stop, then a word (or a capital
+    letter after a colon)."""
+    if len(after) < 2 or after[1].kind != "word":
+        return False
+    return after[0].text in ("(", "[", ":", ";", ",") and len(after[1].text) > 1 or \
+        after[0].text == ":" and len(after[1].text) == 1 and after[1].text.isupper()
+
+
+def _set_on_line(before: list) -> bool:
+    """"Solve: 15 - 8, 12 - 7, 9 - 4": past the other sums of a list, the first word on the line sets the problem."""
+    for w in before:
+        if w.kind == "num" or w.text in TYPED or w.text in (",", ";", ":", "/", "$", "%"):
+            continue
+        return w.kind == "word" and w.text.lower() in LEADS
+    return False
 
 
 def _near_word(before: list) -> bool:
@@ -336,11 +371,13 @@ def _told(before: list) -> bool:
     if len(before) > 1 and before[0].text in (".", ")") and (before[1].kind == "num" or before[1].kind == "word" and
                                                              len(before[1].text) == 1 and before[1].text not in PAGE):
         return True
-    near = before[0] if before and before[0].kind == "word" else before[1] if len(before) > 1 and before[0].text == ":" and \
+    near = before[0] if before and before[0].kind == "word" else before[1] if len(before) > 1 and before[0].text in (":", ".") and \
         before[1].kind == "word" else None
     if near is None:
         return False
     word = near.text.lower()
+    if word == "of" and len(before) > 1 and before[1].text.lower() in OF_A_SUM:
+        return True                                                     # "Find the value of 20 - 4 - 3"
     return word in LEADS or word in IS and any(w.text.lower() in ASKING for w in _words(before)[1:3])
 
 

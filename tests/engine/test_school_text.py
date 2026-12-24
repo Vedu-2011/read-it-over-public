@@ -28,6 +28,9 @@ NOT_MATH = [
     "A+ 97 - 100", "A+ (97 - 100)", "9 - 5 (Mon)", "21 - 14 (home)", "12 - 7 (Lions)", "3 - 2 (OT)", "4 - 2 (2OT)",
     "9 - 5 (M-F)", "21 - 14 W", "12 - 10 L", "21 - 14: Lions", "9 - 5, daily", "21 - 14 - W", "W-L 8-4", "W/L 8 - 4",
     "2026 - 12 - 23",
+    # third reviewer: prices with cents, a range in square brackets or braces, a grading line with a colon
+    "Ages 6-8 = $5.00", "Grades 3-5 = $2.50", "Ages 6 - 8 = 5.50", "Gr 6-8 = 1.5", "K-5 = $2.50", "[6 - 8]", "[90 - 100]",
+    "{6 - 8}", "90 - 100: A", "93 - 100: A",
 ]
 
 
@@ -59,3 +62,51 @@ WORKSHEET = [("Practice 12 - 7", "twelve minus seven"), ("Bonus: 12 - 7", "twelv
 @pytest.mark.parametrize("line,speech", REAL + WORKSHEET)
 def test_real_math_on_school_pages_stays_sure(line, speech):
     assert sure(line) == [speech] * len(LAYOUTS), readings(line)
+
+# A third fresh reviewer: item labels and directions before a difference, a word after it, percent work (1 - 15%),
+# subtracting across zeros (2000 - 1), code-breaker letters (12 - 7 = N), fractions over one number and place value.
+REVIEW3 = [
+           ('Q4. 12 - 7', 'twelve minus seven'),
+           ('Step 1: 12 - 7', 'twelve minus seven'),
+           ('Ex. 1: 12 - 7', 'twelve minus seven'),
+           ('Find the value of 20 - 4 - 3', 'twenty minus four minus three'),
+           ('Hint: 12 - 7', 'twelve minus seven'),
+           ('Your turn: 12 - 7', 'twelve minus seven'),
+           ('Try this: 12 - 7', 'twelve minus seven'),
+           ('Directions: 12 - 7', 'twelve minus seven'),
+           ('Equation: 12 - 7', 'twelve minus seven'),
+           ('Number sentence: 15 - 8', 'fifteen minus eight'),
+           ('Circle 12 - 7', 'twelve minus seven'),
+           ('Complete 12 - 7', 'twelve minus seven'),
+           ('Explain 12 - 7', 'twelve minus seven'),
+           ('Regroup 52 - 18', 'fifty two minus eighteen'),
+           ('Doubles 12 - 6', 'twelve minus six'),
+           ('Make ten 13 - 5', 'thirteen minus five'),
+           ('Order of operations: 20 - 4 - 3', 'twenty minus four minus three'),
+           ('12 - 7 equals', 'twelve minus seven'),
+           ('Explain why 15 - 8 is 7', 'fifteen minus eight'),
+           ('1 - 15%', 'one minus fifteen percent'),
+           ('x = 1 - 30%', 'x equals one minus thirty percent'),
+           ('1 - 5% = 95%', 'one minus five percent equals ninety five percent'),
+           ('2000 - 1 = 1999', 'two thousand minus one equals one thousand nine hundred ninety nine'),
+           ('2001 - 2', 'two thousand one minus two'),
+           ('2000 - 12 - 5', 'two thousand minus twelve minus five'),
+           ('12 - 7 = N', 'twelve minus seven equals n'),
+           ('15 - 8 = A', 'fifteen minus eight equals a'),
+           ('11/13 - 2/13', 'eleven thirteenths minus two thirteenths'),
+           ('12/13 - 1/13', 'twelve thirteenths minus one thirteenth'),
+           ('2 tens + 3', 'two tens plus three'),
+           ('3 hundreds + 4 tens + 5', 'three hundreds plus four tens plus five'),
+           ('5 dimes + 3', 'five dimes plus three'),
+]
+
+
+@pytest.mark.parametrize("line,speech", REVIEW3)
+def test_worksheet_lines_found_by_the_third_reviewer_stay_sure(line, speech):
+    assert sure(line) == [speech] * len(LAYOUTS), readings(line)
+
+
+def test_a_list_after_solve_stays_sure():
+    line = "Solve: 15 - 8, 12 - 7, 9 - 4"
+    want = ["fifteen minus eight", "twelve minus seven", "nine minus four"]
+    assert sorted(sure(line)) == sorted(want * len(LAYOUTS)), readings(line)

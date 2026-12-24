@@ -419,6 +419,8 @@ HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left
 # it only needs to touch the formula's height ("{" before a system, "(" before a stacked fraction; fh4 job 070).
 OPENERS = set("([{\u27e8\u2329")
 OPENER_TOUCH = 0.05    # em: ... or end this little above it
+# ... but only when the very next glyph drawn belongs to a formula: a text "(" on the line above, as in "See (note)",
+# is followed by its own words. (Math fonts' big brackets report a short box, so their height cannot tell them apart.)
 
 
 def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
@@ -433,7 +435,8 @@ def _host_glyph(page_content, owners: dict[int, int], bbox) -> int | None:
         height = max(y1 - y0, 1e-6)
         overlap = min(y1, fy1) - max(y0, fy0)
         em = max(g.size, 1.0)
-        if overlap < HOST_OVERLAP * height and not (g.ch in OPENERS and overlap >= -OPENER_TOUCH * em):
+        opens_math = g.ch in OPENERS and g.i + 1 in owners and overlap >= -OPENER_TOUCH * em
+        if overlap < HOST_OVERLAP * height and not opens_math:
             continue
         if x1 > fx0 + HOST_SLACK * em or fx0 - x1 > HOST_REACH * em:
             continue
