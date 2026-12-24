@@ -36,9 +36,8 @@ CAUSES = {
     "math_font_no_char": "Word math font (Cambria Math) glyphs with no character for (, ), = and the like: the engine reads "
                          "\"\ufffd\" or doubled letters (pp, jj), so the reading is can't tell or cut short. Some of these also "
                          "sit under half overlap, but the missing characters are the real problem",
-    "box_offset_only": "Read right, word for word, at the same place, but the label box and the engine box overlap a bit "
-                       "under one half (0.48 to 0.49; 15 of the 16 are on kpu-decimals page 3). A scoring artifact from how the label boxes were tightened, not an "
-                       "engine mistake: see the note at the top",
+    "box_offset_only": "Read right, word for word, at about the same place, but the boxes still do not pair under the "
+                       "same-height rule. A box question, not a reading mistake",
     "picture_or_handwriting": "No text under the math: a picture or handwriting, so there is nothing to read (needs OCR)",
     "prince_no_text_map": "The page's text has no usable character map (letters come out shifted, \"I=:\" for \"the\") "
                           "and its math is drawn as shapes (Prince)",
@@ -160,10 +159,6 @@ def cause(row, f) -> str:
 
 
 NOTES: dict[tuple[str, str], tuple[str, str]] = {   # (doc, label id) -> (cause, why), filled after looking at the crops
-    ("wmcs-integers", "p1-e10"): ("blank_boxes", "hand note: the picture shows \u25a1 \u2022 \u25a1 = \u221212; the engine read "
-                                  "only \u25a1 = \u221212, with no words"),
-    ("wmcs-integers", "p1-e12"): ("blank_boxes", "hand note: the picture shows \u25a1 over \u25a1 = \u221212, a fraction of two "
-                                  "answer boxes; nothing read"),
 }
 
 
@@ -196,21 +191,21 @@ def main() -> None:
 
 def write(sorted_cases, total: int) -> None:
     order = sorted(sorted_cases, key=lambda k: (k not in DEV4, -len(sorted_cases[k])))
-    lines = ["# DEV-5 causes: every miss and every wrong but ok of the first look, by general cause", "",
-             "Lane fh9, job 040, for lane fh4. Made from the saved first-look run (default engine, mode `rules`); the "
-             "engine's reader was not run again. Green box = the AI label, red box = the engine reading that overlaps it "
-             "most (none drawn if nothing overlaps). Pictures are in causes/ next to this file.", "",
-             "After fh4 fixes these, the DEV-5 files are practice like the rest. Only the first-look number in "
-             "docs/evidence/DEV4-FIRST-LOOK.md stays honest, because it was measured before anyone looked at these cases.", "",
-             "Note on box_offset_only, for fh4: these are not engine mistakes. Before the label lock I tightened each "
-             "label box to the ink of its glyphs with small glyph heights (glyph height = font size). The engine's boxes "
-             "use the font's ascent and descent, so they are taller and sit about 2.4 pt higher (about 4.9 pt on the "
-             "Cambria Math Word files). On one-line math the two boxes then overlap 0.48 to 0.49, just under the "
-             "scorer's 0.5. Do not change the engine for these. The math_font_no_char cases also often sit at 0.4 to "
-             "0.49, but there the missing characters are the real problem.", "",
+    lines = ["# DEV-5 causes: every miss, every can't tell and every wrong but ok of the first look, by general cause", "",
+             "Lane fh9, job 040, for lane fh4 (job 080). Made from the saved first-look run (default engine, mode `rules`, "
+             "scored with the same-height box rule, which leads since Dec 23); the engine's reader was not run again. "
+             "Green box = the AI label, red box = the engine reading that overlaps it most (none drawn if nothing "
+             "overlaps). Pictures are in causes/ next to this file.", "",
+             "After fh4 fixes these, the DEV-5 files are practice like the rest. Only the first-look numbers in "
+             "docs/evidence/DEV5-FIRST-LOOK.md stay honest, because they were measured before anyone looked at these cases.", "",
              "The rules that sort the cases are in bench/dev5_causes.py; each case gets the first rule that fits, in the "
-             "order the table lists them in the code. I looked at the pictures for every cause to check the rule.", "",
-             f"{total} cases. Count by cause; causes also found in DEV-4 come first:", "",
+             "order the code checks them. Hand notes (NOTES in the code) name the cause where a rule can't tell, and say "
+             "why. I looked at the pictures for every cause to check the rule.", "",
+             "Causes found in BOTH DEV-4 and DEV-5 come first: they are general, not one file's quirk. The DEV-4 column is "
+             "from ~/Hackathons/_data/forge/worksheets4/causes.md (first look on engine b3c2baa, old box rule, before fh4's "
+             "fixes), so the two columns were not measured the same way; box_offset_only in particular mostly goes away "
+             "under the same-height rule.", "",
+             f"{total} cases. Count by cause:", "",
              "| cause | DEV-5 count | DEV-4 count (first look, before fh4's fixes) |", "|---|---:|---:|"]
     lines += [f"| {CAUSES[k]} | {len(sorted_cases[k])} | {DEV4.get(k, '—')} |" for k in order]
     for k in order:
