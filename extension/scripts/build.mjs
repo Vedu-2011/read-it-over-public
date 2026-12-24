@@ -50,6 +50,7 @@ export const SITE_FILES = {
   "readings.js": "lib/readings.ts",
   "report.js": "components/player/report.ts",
   "copy.js": "components/player/copy.ts",
+  "add.js": "components/player/add.ts", // report.js counts math added by hand; the extension has none
 };
 mkdirSync(join(dist, "site"), { recursive: true });
 for (const [out, from] of Object.entries(SITE_FILES)) {
