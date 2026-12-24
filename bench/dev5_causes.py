@@ -18,6 +18,7 @@ import pypdfium2 as pdfium
 
 from bench.normalize import normalize_speech
 from bench.score import FROZEN_C_DOCS, frozen_path
+from bench.worksheets_report import loose
 from bench.worksheets_cases import draw_case
 from data.worksheets5 import WS5
 from engine.glyphs import read_pages
@@ -38,7 +39,11 @@ CAUSES = {
                          "sit under half overlap, but the missing characters are the real problem",
     "box_offset_only": "Read right, word for word, at about the same place, but the boxes still do not pair under the "
                        "same-height rule. A box question, not a reading mistake",
-    "picture_or_handwriting": "No text under the math: a picture or handwriting, so there is nothing to read (needs OCR)",
+    "picture_or_handwriting": "No text under the math, so there is nothing to read without matching shapes or OCR. In DEV-5 "
+                              "every case is typed math drawn as filled vector shapes in the ALFM books (Prince): checked "
+                              "with PyMuPDF, the box holds filled paths, no characters and no image. That includes the "
+                              "long divisions there. DEV-4's 18 were the same kind (wmcs-integers) plus fractions in a "
+                              "picture (map-soup)",
     "prince_no_text_map": "The page's text has no usable character map (letters come out shifted, \"I=:\" for \"the\") "
                           "and its math is drawn as shapes (Prince)",
     "wide_page_right_side": "Plain one-line math on the right side of a wide (landscape, 792 pt) page: the trained finder "
@@ -49,13 +54,25 @@ CAUSES = {
     "ratio_colon": "Ratio with a colon (24 : 36, 5 : 3 : 2, a : b = c : d) not picked up",
     "unit_after_number": "Number with a square unit (136.4 ft\u00b2) not picked up as math",
     "split": "One labeled chain read as two or more pieces",
-    "short_not_found": "Short expression in a line of words not picked up (GCF = 7, p\u00b2, ab, 2x, 25p)",
-    "blank_boxes": "Answer boxes (\u25a1) standing in for numbers (\u25a1 \u2022 \u25a1 = \u221212, \u25a1 over \u25a1): "
-                   "not read, or read only in part",
+    "short_not_found": "Short expression in a line of words not picked up (GCF = 7, p\u00b2, ab, 2x, 25p; in DEV-5 a > 0 "
+                        "and 4 \u00d7 5)",
+    "percent_in_words": "A percent in a sentence (70%, 112%, 15%) not picked up. A kind of short expression in words, "
+                        "kept apart because it is common in word problems",
+    "blank_boxes": "Answer blanks standing in for a number or a sign: a box (\u25a1 \u2022 \u25a1 = \u221212; in DEV-5 a box "
+                   "between two expressions for <, > or =), a dotted or underlined answer line (2 348 cm\u00b2 = ....... m\u00b2), "
+                   "or a ? (2/3 = ?/15): not read, or only the part on one side of the blank is read",
+    "trailing_equals": "An exercise that ends in = with empty space for the answer (8 + 11 =): the engine reads the "
+                       "math before the = right but leaves the = unused, so it says can't tell (glyph_unused)",
+    "root_sign": "A square or cube root sign not read: the root is dropped, or a cube root's small 3 is read as a "
+                 "digit (\u221b\u221264 read as 3 \u221264), so the engine says can't tell (unknown_symbol)",
+    "read_right_not_sure": "Read right (word for word, or with the wording the scorer allows) at the right place, but "
+                           "under the engine's sure cut (low_confidence or glyph_unused): plain stacked fractions on an "
+                           "STA test page, one-line division and subtraction in the ALFM book, 6 \u00d7 8 = 48 in a sentence",
     "one_big_glyph": "The math is drawn as one big glyph with no character, so nothing is found",
     "wording_end_sub": "Wrong but ok: the engine says \"end sub\" after a subscript where the label does not. The scorer "
                        "counts this as more than wording",
-    "cant_tell_other": "Found at the right place, but the engine said it can't tell (its own reason is in each line)",
+    "cant_tell_other": "Found at the right place but cut short or with an extra piece, and the engine said it can't tell "
+                        "(its own reason is in each line)",
     "other": "Other",
 }
 
@@ -126,11 +143,7 @@ def cause(row, f) -> str:
     if row["result"] == "wrong_ok":
         return "wording_end_sub" if "end sub" in (row["reading"] or {}).get("speech", "") else "other"
     if row["result"] == "cant_tell":
-        if f["unreadable"]:
-            return "prince_no_text_map"
-        if f["no_char"]:
-            return "math_font_no_char"
-        return "cant_tell_other"
+        return cant_tell_cause(row, f)
     if f["unreadable"]:
         return "prince_no_text_map"
     if not f["glyphs"]:
@@ -139,6 +152,8 @@ def cause(row, f) -> str:
         return "one_big_glyph"
     if f["no_char"]:
         return "math_font_no_char"
+    if "blank" in label["speech"].split():
+        return "blank_boxes"
     if best and f["best_overlap"] >= NEAR and best["status"] == "ok" and same_words(best, label):
         return "box_offset_only"
     if not best and "divided by" in label["speech"] and not any(ch in f["text"] for ch in "\u00f7/"):
@@ -149,16 +164,43 @@ def cause(row, f) -> str:
         return "unit_after_number"
     if not best and f["page_width"] > WIDE and label["bbox"][0] > WIDE_RIGHT:
         return "wide_page_right_side"
+    if not best and label["speech"].endswith("percent") and len(label["speech"].split()) <= SHORT:
+        return "percent_in_words"
+    if re.search(r"[a-z]{3,}", f["text"]):        # words in the line come first: "Cost price = R240" is short too
+        return "words_in_chain"
     if not best and len(label["speech"].split()) <= SHORT:
         return "short_not_found"
-    if re.search(r"[a-z]{3,}", f["text"]):
-        return "words_in_chain"
     if f["pieces"] >= 2:
         return "split"
     return "other"
 
 
+def cant_tell_cause(row, f) -> str:
+    label, got = row["label"]["speech"], (row["reading"] or {}).get("speech", "")
+    if f["unreadable"]:
+        return "prince_no_text_map"
+    if f["no_char"]:
+        return "math_font_no_char"
+    if label.endswith(" equals") and not got.endswith(" equals"):
+        return "trailing_equals"
+    if "root" in label and "root" not in got:
+        return "root_sign"
+    if loose(got) == loose(label):
+        return "read_right_not_sure"
+    if got and loose(label).endswith(loose(got)) and re.search(r"[a-z]{3,}", f["text"]):
+        return "words_in_chain"
+    return "cant_tell_other"
+
+
 NOTES: dict[tuple[str, str], tuple[str, str]] = {   # (doc, label id) -> (cause, why), filled after looking at the crops
+    **{("alfm5", f"p120-e{n}"): ("picture_or_handwriting", "hand note: the fraction is filled shapes like the rest of the "
+                                 "page's math (PyMuPDF: filled paths, no characters); the few glyphs under the box are "
+                                 "the words beside it") for n in (3, 4, 10)},
+    **{("alfm4", f"p228-e{n}"): ("blank_boxes", "hand note: also, the page draws each letter twice (fake bold), so the "
+                                 "engine reads \"d d e e c c\"") for n in (2, 3)},
+    ("siy-gr7a", "p253-e2"): ("blank_boxes", "hand note: also, the engine read the decimal comma in 5,104 (five point one "
+                              "zero four in South Africa) as a thousands comma, \"five thousand one hundred four\"; it said "
+                              "can't tell here, but a sure reading like this would be wrong"),
 }
 
 
@@ -205,6 +247,12 @@ def write(sorted_cases, total: int) -> None:
              "from ~/Hackathons/_data/forge/worksheets4/causes.md (first look on engine b3c2baa, old box rule, before fh4's "
              "fixes), so the two columns were not measured the same way; box_offset_only in particular mostly goes away "
              "under the same-height rule.", "",
+             "Three things seen in the pictures that are not causes of their own: Siyavula (South Africa) writes "
+             "decimals with a comma (5,104 = five point one zero four), and the engine reads it as a thousands comma; one "
+             "ALFM page draws each letter twice (fake bold); and the label box on siy-gr8a p28 \"4 \u00d7 5\" also takes in "
+             "the next word \"a\" (the engine found nothing there, so the result does not change).", "",
+             "DEV-4 sorted only misses and wrong but ok, so its column has no count for the can't tell causes "
+             "(trailing_equals, root_sign, read_right_not_sure, cant_tell_other).", "",
              f"{total} cases. Count by cause:", "",
              "| cause | DEV-5 count | DEV-4 count (first look, before fh4's fixes) |", "|---|---:|---:|"]
     lines += [f"| {CAUSES[k]} | {len(sorted_cases[k])} | {DEV4.get(k, '—')} |" for k in order]
