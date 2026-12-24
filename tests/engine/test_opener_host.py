@@ -96,3 +96,23 @@ def test_a_text_bracket_drawn_right_after_a_formula_is_not_its_host(line_y):
                         + f"BT /F1 12 Tf 98 {line_y} Td (\\(note\\)) Tj ET\n".encode()
                         + f"BT /F1 12 Tf 60 {line_y} Td (See) Tj ET\n".encode()
                         + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")[:3] == ["1.", "[math] three eighths", "(note)"]
+
+
+def _big(x: float, ch: str) -> bytes:
+    return f"BT /F1 30 Tf {x} 616 Td ({ch}) Tj ET\n".encode()
+
+
+def test_brackets_drawn_after_their_formulas_followed_by_the_next_formula_stay_the_hosts():
+    # a sixth reviewer's page: each "(" is drawn after its fraction, and the 3/8's "(" is followed by the 1/4's digits
+    order = _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8") + _big(92, "\\(")
+                         + frac(200, 603, "1", "4") + _big(182, "\\(") + _big(120, "\\)") + _big(210, "\\)")
+                         + b"BT /F1 12 Tf 140 600 Td (and) Tj ET\n" + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n")
+    assert order[:5] == ["1.", "(", "[math] three eighths", "(", "[math] one fourth"]
+
+
+@pytest.mark.parametrize("inside", [b"BT /F1 12 Tf 140 600 Td (cups) Tj ET\n", b"BT /F1 7 Tf 128 612 Td (2) Tj ET\n"])
+def test_a_bracket_drawn_after_its_formula_then_a_smaller_word_or_power_stays_the_host(inside):
+    # a sixth reviewer's page: the tall "(" is followed by a word or a power in a smaller size, not by its own letters
+    order = _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8") + _big(92, "\\(")
+                         + inside + _big(120, "\\)") + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n")
+    assert order[:3] == ["1.", "(", "[math] three eighths"]

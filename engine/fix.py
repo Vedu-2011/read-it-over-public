@@ -421,9 +421,11 @@ HOST_SLACK = 0.25      # em: the host may end this far inside the formula's left
 OPENERS = set("([{\u27e8\u2329")
 OPENER_TOUCH = 0.05    # em: ... or end this little above it
 # ... but only when the glyph drawn right after it, past spaces, belongs to this same formula, or the glyph drawn
-# right before it does and no letter or digit comes right after it (a bracket drawn after its formula, then ")"):
-# a text "(" on the line above, as in "See (note)", is followed by its own words or by another formula. (Math fonts'
-# big brackets report a short box, so their height cannot tell them apart.)
+# right before it does and what comes right after it is not its own word (a bracket drawn after its formula, then
+# ")", the next formula, or a word or power in another font or size): a text "(" on the line above, as in
+# "See (note)", is followed by its own letters in its own font and size, or by another formula. (Math fonts' big
+# brackets report a short box, so their height cannot tell them apart.)
+SAME_SIZE = 0.01       # share of the size two glyphs of one word may differ by
 
 
 def _drawn_beside(page_content) -> dict[int, tuple[int | None, int | None]]:
@@ -432,14 +434,21 @@ def _drawn_beside(page_content) -> dict[int, tuple[int | None, int | None]]:
     return {i: (drawn[k - 1] if k else None, drawn[k + 1] if k + 1 < len(drawn) else None) for k, i in enumerate(drawn)}
 
 
-def _opens(page_content, owners: dict[int, int], near, f: int) -> bool:
-    """near: the glyphs drawn just before and just after a bracket. Is it drawn as part of formula f?"""
+def _opens(page_content, owners: dict[int, int], g, f: int, near) -> bool:
+    """near: the glyphs drawn just before and just after bracket g. Is it drawn as part of formula f?"""
     if near is None:
         return False
     before, after = near
     if after is not None and owners.get(after) == f:
         return True
-    return before is not None and owners.get(before) == f and (after is None or not page_content.glyphs[after].ch.isalnum())
+    return before is not None and owners.get(before) == f and (after is None or not _its_word(page_content, owners, g, after))
+
+
+def _its_word(page_content, owners: dict[int, int], g, after: int) -> bool:
+    """Is the glyph drawn right after bracket g a letter or digit of the bracket's own word, as "n" in "(note)"?"""
+    a = page_content.glyphs[after]
+    return (after not in owners and a.ch.isalnum() and a.font == g.font
+            and abs(a.size - g.size) <= SAME_SIZE * max(g.size, 1.0))
 
 
 def _host_glyph(page_content, owners: dict[int, int], bbox, f: int, beside: dict) -> int | None:
@@ -454,7 +463,7 @@ def _host_glyph(page_content, owners: dict[int, int], bbox, f: int, beside: dict
         height = max(y1 - y0, 1e-6)
         overlap = min(y1, fy1) - max(y0, fy0)
         em = max(g.size, 1.0)
-        opens_math = g.ch in OPENERS and _opens(page_content, owners, beside.get(g.i), f) and overlap >= -OPENER_TOUCH * em
+        opens_math = g.ch in OPENERS and _opens(page_content, owners, g, f, beside.get(g.i)) and overlap >= -OPENER_TOUCH * em
         if overlap < HOST_OVERLAP * height and not opens_math:
             continue
         if x1 > fx0 + HOST_SLACK * em or fx0 - x1 > HOST_REACH * em:
