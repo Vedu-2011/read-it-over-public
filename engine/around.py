@@ -574,7 +574,7 @@ def number_then_dash(page: PageContent, items: list[dict], before: list, size: f
     items = _without_blank(items)
     asks = items[-1].get("v") == "=" and items[-1]["t"] == "op"
     if dash == 0:
-        named = _left_of(page, items[0], size)                # "1   - 8 + 11 =", "1.  - 8 + 11 =": a minus of a number is typed against it
+        named = _left_of(page, items[0], size, any_height=True)                # "1   - 8 + 11 =", "1.  - 8 + 11 =": a minus of a number is typed against it
         apart = _apart(page, items[0], items[1])
         return ["something stands before this dash, so the dash may come after the name of the problem"] if asks and named and apart > TIGHT * size else []
     first = items[0]
@@ -627,15 +627,16 @@ def _without_blank(items: list[dict]) -> list[dict]:
     return items[:end] if items[end - 1]["t"] == "op" and items[end - 1]["v"] == "=" else items
 
 
-def _left_of(page: PageContent, node: dict, size: float) -> str:
-    return _left_of_mark(page, page.glyphs[glyph_ids(node)[0]], size)
+def _left_of(page: PageContent, node: dict, size: float, any_height: bool = False) -> str:
+    return _left_of_mark(page, page.glyphs[glyph_ids(node)[0]], size, any_height)
 
 
-def _left_of_mark(page: PageContent, g, size: float) -> str:
-    """The marks on the line left of this one, up to a tab away: "1.", "101", "= 7"."""
+def _left_of_mark(page: PageContent, g, size: float, any_height: bool = False) -> str:
+    """The marks on the line left of this one, up to a tab away: "1.", "101", "= 7". any_height also takes marks that only
+    reach into the line, such as a small stacked fraction or a big number; the row below may come along where lines are tight."""
     from .rules import vbox
     row = [h for h in page.marks_near(g.origin[1] - 0.3 * size, g.origin[1] + 0.3 * size)
-           if (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= 0.3 * size and vbox(h).x1 <= vbox(g).x0]
+           if (h.ch or "").strip() and (any_height or abs(h.origin[1] - g.origin[1]) <= 0.3 * size) and vbox(h).x1 <= vbox(g).x0]
     text, edge = "", vbox(g).x0
     for h in sorted(row, key=lambda h: -vbox(h).x1):
         if edge - vbox(h).x1 > A_TAB * size or len(text) > 9:
@@ -658,7 +659,8 @@ def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bo
     g = page.glyphs[glyph_ids(first)[0]]
     x0, whole = vbox(g).x0, int(first["v"].split(".")[0])
     point = x0 + (vbox(page.glyphs[glyph_ids(first)[-1]]).x1 - x0) * len(str(whole)) / len(first["v"])
-    labelled = NAMED.fullmatch(_left_of_mark(page, g, size))
+    label = _left_of_mark(page, g, size)
+    label = label if NAMED.fullmatch(label) else ""
     rows: dict[float, list] = {}
     for h in page.marks_near(g.origin[1] - COUNT_FAR * size, g.origin[1] + COUNT_FAR * size):
         if (h.ch or "").strip():
@@ -669,13 +671,15 @@ def _counts_on(page: PageContent, first: dict, size: float, own: set[int]) -> bo
         for k, h in enumerate(row):
             if k and vbox(h).x0 - vbox(row[k - 1]).x1 < WORD_ROOM * size:
                 continue                                                # not the start of a number
-            if h.i in own or k and row[k - 1].ch in SUM_SIGNS and vbox(h).x0 - vbox(row[k - 1]).x1 < NEAR_WORD * size:
+            if h.i in own or k > 1 and row[k - 1].ch in SUM_SIGNS and vbox(h).x0 - vbox(row[k - 1]).x1 < NEAR_WORD * size \
+                    and vbox(row[k - 1]).x0 - vbox(row[k - 2]).x1 < NEAR_WORD * size:
                 continue                                                # "+ 2.9": a number inside a sum starts no problem
             m = re.match(r"(\d{1,3})\.[^\s.]" if "." in first["v"] else r"(\d{1,3})[-\u2010\u2011\u2013][^\s]", "".join(x.ch[:1] for x in row[k:k + 5]))
-            if m and "." in first["v"] and (labelled or not row[k + len(m[1]) + 1].ch[:1].isdigit()) and \
+            if m and "." in first["v"] and (re.fullmatch(r"\d+\.", label) and label != m[1] + "." or not row[k + len(m[1]) + 1].ch[:1].isdigit()) and \
                     vbox(row[k + len(m[1]) + 1]).x0 - vbox(row[k + len(m[1])]).x1 >= WORD_ROOM * size:
                 continue                                                # "2. Find", or "2. 9.5 - 4 =" when this one has a label too
-            if m and labelled and NAMED.fullmatch(_left_of_mark(page, h, size)):
+            other = _left_of_mark(page, h, size) if m and label else ""
+            if NAMED.fullmatch(other) and other != label:               # "(5)" before both is what each one is worth
                 continue
             if m and abs(int(m[1]) - whole) == 1 and (beside or abs(vbox(h).x0 - x0) <= 0.5 * size
                                                       or abs(vbox(row[k + len(m[1]) - 1]).x1 - point) <= 0.5 * size):

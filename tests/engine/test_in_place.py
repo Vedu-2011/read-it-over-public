@@ -186,3 +186,19 @@ def test_a_small_drawing_under_the_label_still_waits_for_the_words(label, x, wor
     pdf = make_pdf(at(72, 700, label) + at(x, 700, words) + at(72, 600, "Name the next number.") + b"72 640 %d 40 re S\n" % wide, FONTS)
     out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [71, 639, 73 + wide, 681], "words": "a shape"}])
     assert order(out, "a shape") == [label, words, "a shape", "Name the next number."]
+
+
+@pytest.mark.parametrize("names", [("Figure 1", "Figure 2: a square"), ("Step 1", "Step 2: Fold"), ("Figure 1", "Not to scale"), ("5", "5.5"), ("A", "Triangle")])
+@pytest.mark.parametrize("room", [18, 30])
+def test_pictures_under_labels_with_more_words_stay_with_their_own_label(names, room, tmp_path):
+    """Reviewer round 6: a picture under "Figure 1" waited for "Figure 2: a square"."""
+    x, page, added, want = 72, b"", [], []
+    for k, label in enumerate(names, 1):
+        wide = round(len(label) * 6.3)
+        page += at(x, 700, label) + b"%d 640 %d 50 re S\n" % (x, wide)
+        added.append({"id": f"p1-a{k}", "page": 1, "box": [x - 1, 639, x + wide + 1, 691], "words": f"picture {k}"})
+        want += [label, f"picture {k}"]
+        x += wide + room
+    pdf = make_pdf(page, FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=added)
+    assert [w for w in order(out, "picture 1") if w.strip()] == want

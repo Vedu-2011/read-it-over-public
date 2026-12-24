@@ -188,3 +188,17 @@ def test_a_number_inside_the_sum_beside_it_numbers_nothing():
 def test_the_label_of_the_next_sum_does_not_count_a_labelled_sum_on():
     assert ok(t("1. 3.5 + 2.4 =") + t("4. 7.2 + 1.3 =", 300)) == ["three point five plus two point four equals", "seven point two plus one point three equals"]
     assert ok(t("1.8 + 11 =") + t("2. 9 - 4 =", 300)) == ["nine minus four equals"]
+
+
+def test_a_number_that_is_not_level_with_the_dash_still_stands_before_it():
+    """Reviewer round 6: a small stacked fraction or a big number left of the dash was no longer seen."""
+    small = "BT /F1 8 Tf 74 506.5 Td (3) Tj ET\nBT /F1 8 Tf 74 493.5 Td (4) Tj ET\n0.6 w 72 503.4 m 80 503.4 l S\n"
+    for left in (small, "BT /F1 18 Tf 72 496 Td (1) Tj ET\n"):
+        for x in (94, 98):
+            assert "minus eight plus eleven equals" not in ok(left + t("- 8 + 11 =", x, 500))
+
+
+def test_the_same_mark_before_every_sum_is_no_label():
+    assert ok(t("(5)") + t("1.8 + 11 =", 92) + t("(5)", 72, 610) + t("2.9 - 4 =", 92, 610)) == []
+    assert ok(t("1)") + t("3.5 + 2.4 =", 92) + t("2)", 72, 610) + t("4.2 + 1.3 =", 92, 610)) == \
+        ["three point five plus two point four equals", "four point two plus one point three equals"]
