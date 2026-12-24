@@ -1,0 +1,213 @@
+"""DEV-4 causes: sort every miss and every wrong-but-ok of the first look by general cause, with a picture. Lane fh9, job 030.
+
+    ~/Hackathons/ForgeHacks/.venv/bin/python -m bench.dev4_causes
+
+Reads the saved first-look run (~/Hackathons/_data/forge/worksheets4/run/rows.json and readings.json, default mode). It never
+runs the engine's reader again. It only uses engine.glyphs to see whether the page has text under a label. Writes causes.md and
+causes/*.png next to the run, outside git, for lane fh4. The causes are sorted by rules written here. Where a rule can't tell,
+the hand notes in NOTES name a cause, and each note says why.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import pypdfium2 as pdfium
+
+from bench.normalize import normalize_speech
+from bench.score import FROZEN_C_DOCS, frozen_path
+from bench.worksheets_cases import draw_case
+from data.worksheets4 import WS4
+from engine.glyphs import read_pages
+
+RUN = WS4 / "run"
+OUT_MD = WS4 / "causes.md"
+OUT_DIR = WS4 / "causes"
+MODE = "rules"
+NEAR = 0.3   # a reading overlapping the label this much (but under the scorer's 0.5) was read at the same place
+UNREADABLE = 0.2   # share of a page's glyphs with no usable character above which the page text is unreadable
+SHORT = 6   # words in a short expression's label
+WIDE, WIDE_RIGHT = 700, 500   # a page wider than this (landscape) and a label starting right of this x
+
+CAUSES = {
+    "math_font_no_char": "Word math font (Cambria Math) glyphs with no character for (, ), = and the like: the engine reads "
+                         "\"\ufffd\" or doubled letters (pp, jj), so the reading is can't tell or cut short. Some of these also "
+                         "sit under half overlap, but the missing characters are the real problem",
+    "box_offset_only": "Read right, word for word, at the same place, but the label box and the engine box overlap a bit "
+                       "under one half (0.48 to 0.49; 15 of the 16 are on kpu-decimals page 3). A scoring artifact from how the label boxes were tightened, not an "
+                       "engine mistake: see the note at the top",
+    "picture_or_handwriting": "No text under the math: a picture or handwriting, so there is nothing to read (needs OCR)",
+    "prince_no_text_map": "The page's text has no usable character map (letters come out shifted, \"I=:\" for \"the\") "
+                          "and its math is drawn as shapes (Prince)",
+    "wide_page_right_side": "Plain one-line math on the right side of a wide (landscape, 792 pt) page: the trained finder "
+                            "scores the \u00d7 there 0.07 to 0.12, under its 0.7 cut, so the line is dropped",
+    "long_division": "Long division drawn as divisor ) dividend under a line (6.4)90.24), not picked up",
+    "words_in_chain": "A line that mixes words and math (\"total parts = 5 + 3 + 2 = 10 parts\", \"x = 12 workers\"): the "
+                      "engine reads only the math part, or nothing, and the label spans the whole line",
+    "ratio_colon": "Ratio with a colon (24 : 36, 5 : 3 : 2, a : b = c : d) not picked up",
+    "unit_after_number": "Number with a square unit (136.4 ft\u00b2) not picked up as math",
+    "split": "One labeled chain read as two or more pieces",
+    "short_not_found": "Short expression in a line of words not picked up (GCF = 7, p\u00b2, ab, 2x, 25p)",
+    "blank_boxes": "Answer boxes (\u25a1) standing in for numbers (\u25a1 \u2022 \u25a1 = \u221212, \u25a1 over \u25a1): "
+                   "not read, or read only in part",
+    "one_big_glyph": "The math is drawn as one big glyph with no character, so nothing is found",
+    "wording_end_sub": "Wrong but ok: the engine says \"end sub\" after a subscript where the label does not. The scorer "
+                       "counts this as more than wording",
+    "other": "Other",
+}
+
+
+def overlap(a, b) -> float:
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, x1 - x0) * max(0, y1 - y0)
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union else 0.0
+
+
+def centre_in(box, outer, margin=2.0) -> bool:
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return outer[0] - margin <= x <= outer[2] + margin and outer[1] - margin <= y <= outer[3] + margin
+
+
+def guard(doc: str) -> Path:
+    path = WS4 / f"{doc}.pdf"
+    if doc.lower() in FROZEN_C_DOCS or frozen_path(path):
+        raise SystemExit(f"refusing a frozen document: {doc}")
+    return path
+
+
+def page_glyphs(rows) -> dict:
+    want = defaultdict(set)
+    for row in rows:
+        want[row["label"]["doc"]].add(row["label"]["page"])
+    out = {}
+    for doc, pages in want.items():
+        for content in read_pages(guard(doc).read_bytes(), sorted(pages)):
+            out[(doc, content.page)] = content
+    return out
+
+
+def unreadable(content) -> bool:
+    """Most of the page's text has no character, or only a stand-in one: the fonts carry no usable character map."""
+    chars = [g.ch for g in content.glyphs if g.ch is None or g.ch.strip()]
+    bad = sum(ch is None or ch == "\ufffd" or not ch.isprintable() for ch in chars)
+    return bool(chars) and bad / len(chars) > UNREADABLE
+
+
+def features(row, readings, content) -> dict:
+    box = row["label"]["bbox"]
+    near = sorted(((overlap(box, r["bbox"]), r) for r in readings if overlap(box, r["bbox"]) > 0), key=lambda t: -t[0])
+    inside = [r for r in readings if centre_in(r["bbox"], box)]
+    glyphs = [g for g in content.glyphs if g.visible and centre_in(g.bbox, box) and (g.ch is None or g.ch.strip())]
+    big = [g for g in content.glyphs if centre_in(g.bbox, box) and (g.bbox[3] - g.bbox[1]) > 3 * (box[3] - box[1])]
+    text = "".join(g.ch or "" for g in sorted(glyphs, key=lambda g: g.bbox[0]))
+    return {"best": near[0][1] if near else None, "best_overlap": round(near[0][0], 2) if near else 0.0,
+            "pieces": len(inside), "glyphs": len(glyphs), "no_char": sum(g.ch is None or g.ch == "\ufffd" for g in glyphs),
+            "big": len(big), "text": text, "unreadable": unreadable(content),
+            "page_width": content.mediabox[2] - content.mediabox[0]}
+
+
+def same_words(reading, label) -> bool:
+    return bool(reading and reading.get("speech")) and normalize_speech(reading["speech"]) == normalize_speech(label["speech"])
+
+
+def cause(row, f) -> str:
+    label, best = row["label"], f["best"]
+    if row["result"] == "wrong_ok":
+        return "wording_end_sub" if "end sub" in (row["reading"] or {}).get("speech", "") else "other"
+    if f["unreadable"]:
+        return "prince_no_text_map"
+    if not f["glyphs"]:
+        return "picture_or_handwriting"
+    if f["big"] and not best:
+        return "one_big_glyph"
+    if f["no_char"]:
+        return "math_font_no_char"
+    if best and f["best_overlap"] >= NEAR and best["status"] == "ok" and same_words(best, label):
+        return "box_offset_only"
+    if not best and "divided by" in label["speech"] and not any(ch in f["text"] for ch in "\u00f7/"):
+        return "long_division"
+    if ":" in f["text"]:
+        return "ratio_colon"
+    if "square feet" in label["speech"]:
+        return "unit_after_number"
+    if not best and f["page_width"] > WIDE and label["bbox"][0] > WIDE_RIGHT:
+        return "wide_page_right_side"
+    if not best and len(label["speech"].split()) <= SHORT:
+        return "short_not_found"
+    if re.search(r"[a-z]{3,}", f["text"]):
+        return "words_in_chain"
+    if f["pieces"] >= 2:
+        return "split"
+    return "other"
+
+
+NOTES: dict[tuple[str, str], tuple[str, str]] = {   # (doc, label id) -> (cause, why), filled after looking at the crops
+    ("wmcs-integers", "p1-e10"): ("blank_boxes", "hand note: the picture shows \u25a1 \u2022 \u25a1 = \u221212; the engine read "
+                                  "only \u25a1 = \u221212, with no words"),
+    ("wmcs-integers", "p1-e12"): ("blank_boxes", "hand note: the picture shows \u25a1 over \u25a1 = \u221212, a fraction of two "
+                                  "answer boxes; nothing read"),
+}
+
+
+def main() -> None:
+    rows = json.loads((RUN / "rows.json").read_text())[MODE]
+    readings = json.loads((RUN / "readings.json").read_text())[MODE]
+    by_page = defaultdict(list)
+    for r in readings:
+        by_page[(r["doc"], r["page"])].append(r)
+    cases = [r for r in rows if r["result"] == "missed" or r["result"] == "wrong_ok"]
+    contents = page_glyphs(cases)
+    OUT_DIR.mkdir(exist_ok=True)
+    for old in OUT_DIR.glob("case-*.png"):        # this script's own output only, rebuilt every run
+        old.unlink()
+    sorted_cases = defaultdict(list)
+    for n, row in enumerate(cases, 1):
+        label = row["label"]
+        f = features(row, by_page[(label["doc"], label["page"])], contents[(label["doc"], label["page"])])
+        name, why = NOTES.get((label["doc"], label["id"]), (cause(row, f), ""))
+        shown = row["reading"] or f["best"]
+        pdf = pdfium.PdfDocument(str(guard(label["doc"])))
+        try:
+            picture = draw_case(pdf, {"label": label, "reading": shown}, OUT_DIR / f"case-{n:03d}.png")
+        finally:
+            pdf.close()
+        sorted_cases[name].append({"n": n, "row": row, "f": f, "why": why, "shown": shown, "picture": picture.name})
+    write(sorted_cases, len(cases))
+    print(json.dumps({k: len(v) for k, v in sorted(sorted_cases.items(), key=lambda kv: -len(kv[1]))}))
+
+
+def write(sorted_cases, total: int) -> None:
+    order = sorted(sorted_cases, key=lambda k: -len(sorted_cases[k]))
+    lines = ["# DEV-4 causes: every miss and every wrong but ok of the first look, by general cause", "",
+             "Lane fh9, job 030, for lane fh4. Made from the saved first-look run (default engine, mode `rules`); the "
+             "engine's reader was not run again. Green box = the AI label, red box = the engine reading that overlaps it "
+             "most (none drawn if nothing overlaps). Pictures are in causes/ next to this file.", "",
+             "After fh4 fixes these, the DEV-4 files are practice like the rest. Only the first-look number in "
+             "docs/evidence/DEV4-FIRST-LOOK.md stays honest, because it was measured before anyone looked at these cases.", "",
+             "Note on box_offset_only, for fh4: these are not engine mistakes. Before the label lock I tightened each "
+             "label box to the ink of its glyphs with small glyph heights (glyph height = font size). The engine's boxes "
+             "use the font's ascent and descent, so they are taller and sit about 2.4 pt higher (about 4.9 pt on the "
+             "Cambria Math Word files). On one-line math the two boxes then overlap 0.48 to 0.49, just under the "
+             "scorer's 0.5. Do not change the engine for these. The math_font_no_char cases also often sit at 0.4 to "
+             "0.49, but there the missing characters are the real problem.", "",
+             "The rules that sort the cases are in bench/dev4_causes.py; each case gets the first rule that fits, in the "
+             "order the table lists them in the code. I looked at the pictures for every cause to check the rule.", "",
+             f"{total} cases. Count by cause:", "", "| cause | count |", "|---|---:|"]
+    lines += [f"| {CAUSES[k]} | {len(sorted_cases[k])} |" for k in order]
+    for k in order:
+        lines += ["", f"## {CAUSES[k]} ({len(sorted_cases[k])})", ""]
+        for c in sorted_cases[k]:
+            label, f, shown = c["row"]["label"], c["f"], c["shown"]
+            got = (f"engine: \"{shown['speech']}\" ({shown['status']}, overlap {f['best_overlap']})" if shown
+                   else "engine: nothing overlaps")
+            lines.append(f"- {label['doc']} p{label['page']} {label['id']} ({c['row']['result']}): label \"{label['speech']}\"; "
+                         f"{got}; {f['glyphs']} text glyphs under the label, {f['no_char']} with no character"
+                         + (f"; {c['why']}" if c["why"] else "") + f". ![case {c['n']}](causes/{c['picture']})")
+    OUT_MD.write_text("\n".join(lines) + "\n")
+
+
+if __name__ == "__main__":
+    main()

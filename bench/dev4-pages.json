@@ -1,0 +1,282 @@
+[
+{
+"doc": "map-percent",
+"page": 18,
+"labels": 0,
+"more": false,
+"note": "money amounts inside diagram boxes only; no math labeled"
+},
+{
+"doc": "yorgey-figurate",
+"page": 5,
+"labels": 0,
+"more": false,
+"note": "dot pictures and instructions only"
+},
+{
+"doc": "yorgey-fibonacci",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "only '3 meters', '4 meters' (bare numbers with units)"
+},
+{
+"doc": "wmcs-integers",
+"page": 1,
+"labels": 14,
+"more": false,
+"note": "cover collage; ordered by height, left first on same line; '-3 x -4 =' has no blank after ="
+},
+{
+"doc": "map-soup",
+"page": 11,
+"labels": 0,
+"more": false,
+"note": "teacher-guide prose only"
+},
+{
+"doc": "kpu-fractions",
+"page": 3,
+"labels": 15,
+"more": true,
+"note": "41 problems; first 15 labels; worded items (Take a from b) split into two mixed numbers"
+},
+{
+"doc": "otu-ratios",
+"page": 1,
+"labels": 11,
+"more": false,
+"note": "table cells 3:4 and 3/4 skipped; word labels like 'Marketing:' left out of boxes; 'Total parts' and 'Value of 1 part' kept as part of the equation"
+},
+{
+"doc": "im-summer6",
+"page": 12,
+"labels": 8,
+"more": false,
+"note": "5a/5b '__ to __' word ratios skipped, 5d '__ : __' labeled; 7 read left column a-d then right e-g"
+},
+{
+"doc": "wmcs-algebra",
+"page": 61,
+"labels": 15,
+"more": true,
+"note": "whole page sits in a question frame, treated as text not table cells; 1c four-line chain as one label; single terms 25p and 2x labeled"
+},
+{
+"doc": "kpu-decimals",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "answer key of bare decimals; repeating decimals and 666.58 ft^2 are table cells"
+},
+{
+"doc": "tea-fluency6",
+"page": 17,
+"labels": 15,
+"more": false,
+"note": "15 problems in a ruled grid, treated as exercises not table cells; row order; long division 6.4)90.24 read as divided by"
+},
+{
+"doc": "otu-fractions",
+"page": 3,
+"labels": 15,
+"more": true,
+"note": "quick-reference table formula skipped as table cell; stopped at practice 9, more practice and answer line remain"
+},
+{
+"doc": "map-percent",
+"page": 22,
+"labels": 0,
+"more": false,
+"note": "projector slide, instructions only"
+},
+{
+"doc": "yorgey-figurate",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "dot pictures and instructions only"
+},
+{
+"doc": "yorgey-fibonacci",
+"page": 1,
+"labels": 4,
+"more": false,
+"note": "number list 0, 1, 1, 2 ... skipped as bare numbers; (n > 1) kept as its own label"
+},
+{
+"doc": "wmcs-integers",
+"page": 21,
+"labels": 15,
+"more": true,
+"note": "whole page is a Questions/Answers table, treated as exercises (doubt); left column first; flow-diagram boxes skipped; worded 4a-e skipped"
+},
+{
+"doc": "map-soup",
+"page": 20,
+"labels": 8,
+"more": false,
+"note": "handwritten student work; ditto marks ignored; 'Total cost' and 'Profit' kept as left side of equations"
+},
+{
+"doc": "kpu-fractions",
+"page": 2,
+"labels": 15,
+"more": true,
+"note": "49 problems; 'a and b' items split into two fractions; stopped at first-section item 11"
+},
+{
+"doc": "otu-ratios",
+"page": 2,
+"labels": 12,
+"more": false,
+"note": "cross-multiplication rule table at top skipped as table cells"
+},
+{
+"doc": "im-summer6",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "book cover, unit numbers only"
+},
+{
+"doc": "wmcs-algebra",
+"page": 38,
+"labels": 15,
+"more": true,
+"note": "Questions/Answers table treated as exercises (doubt); left column first so no answers reached; single term ab labeled"
+},
+{
+"doc": "kpu-decimals",
+"page": 3,
+"labels": 15,
+"more": true,
+"note": "exercise grid treated as exercises not table cells; row order; stopped at multiply item 35"
+},
+{
+"doc": "tea-fluency6",
+"page": 29,
+"labels": 15,
+"more": false,
+"note": "same layout as page 11; long division 3.4)87.04 read as divided by"
+},
+{
+"doc": "otu-fractions",
+"page": 2,
+"labels": 12,
+"more": false,
+"note": "fractions under the pie-chart figure skipped; cancel-marks chain read as the printed digits without the small cancel numbers"
+},
+{
+"doc": "map-percent",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "lesson cover page, no math"
+},
+{
+"doc": "yorgey-figurate",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "dot triangles and instructions only"
+},
+{
+"doc": "yorgey-fibonacci",
+"page": 2,
+"labels": 4,
+"more": false,
+"note": "four fill-in sums, answer lines read as blank"
+},
+{
+"doc": "wmcs-integers",
+"page": 22,
+"labels": 15,
+"more": true,
+"note": "flow-diagram numbers skipped; 6d left out (16th)"
+},
+{
+"doc": "map-soup",
+"page": 16,
+"labels": 0,
+"more": false,
+"note": "survey answer cards, no math"
+},
+{
+"doc": "kpu-fractions",
+"page": 6,
+"labels": 15,
+"more": true,
+"note": "answer key grids of mixed numbers and fractions"
+},
+{
+"doc": "im-summer6",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "ratio questions in words, no math"
+},
+{
+"doc": "wmcs-algebra",
+"page": 75,
+"labels": 15,
+"more": true,
+"note": "boxed algebra expressions, many more below"
+},
+{
+"doc": "kpu-decimals",
+"page": 2,
+"labels": 15,
+"more": true,
+"note": "ft squared in word problem labeled as powers; subtraction grid row order"
+},
+{
+"doc": "tea-fluency6",
+"page": 19,
+"labels": 15,
+"more": false,
+"note": "15 problem cells in rows; long division read as divided by"
+},
+{
+"doc": "otu-fractions",
+"page": 1,
+"labels": 5,
+"more": false,
+"note": "pie chart fraction labels skipped; factor lists are bare numbers"
+},
+{
+"doc": "map-percent",
+"page": 20,
+"labels": 0,
+"more": false,
+"note": "money cards with bare dollar amounts only"
+},
+{
+"doc": "yorgey-figurate",
+"page": 6,
+"labels": 1,
+"more": false,
+"note": "one expression in running text"
+},
+{
+"doc": "yorgey-fibonacci",
+"page": 8,
+"labels": 0,
+"more": false,
+"note": "bit strings are bare numbers"
+},
+{
+"doc": "wmcs-integers",
+"page": 3,
+"labels": 4,
+"more": false,
+"note": "sign/operation callout labels not included in the equation box"
+},
+{
+"doc": "map-soup",
+"page": 15,
+"labels": 0,
+"more": false,
+"note": "only bare money and unit amounts"
+}
+]
