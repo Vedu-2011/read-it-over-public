@@ -43,7 +43,7 @@
 .pl-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px clamp(18px, 2.4vw, 56px);
+  gap: 6px clamp(18px, 2.4vw, 34px);
   margin: 0;
   padding: 0;
   list-style: none;
