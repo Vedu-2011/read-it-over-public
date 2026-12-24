@@ -207,8 +207,8 @@ a link to the license page.
 - The worksheet crops in `docs/evidence/worksheets/` are from CC BY and US government (public domain) worksheets. Worksheets whose
   license allows no changed copies get no picture.
 - `web/public/py/` holds numpy and pypdf (BSD-3-Clause; numpy also bundles parts under other open licenses). `web/public/pdf.worker.min.mjs` is
-  Mozilla's pdf.js (Apache-2.0). The site loads Pyodide (MPL-2.0) from jsDelivr when you fix a file. The 3D letters use outlines
-  from the Lexend font (SIL Open Font License, [notice](web/components/three/LEXEND-OFL.txt)).
+  Mozilla's pdf.js (Apache-2.0). The site loads Pyodide (MPL-2.0) from jsDelivr when you fix a file. The type is
+  Lexend (SIL Open Font License, [notice](submission/fonts/OFL-Lexend.txt)).
 
 ## AI use
 

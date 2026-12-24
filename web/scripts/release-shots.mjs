@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { launchSilent } from "../tests/silent-browser.mjs";
 
-const [base, out, sizes = "375x812,390x844,768x1024,1440x900,1920x1080", paths = "/,/?first=a,/fix/,/how/"] = process.argv.slice(2);
+const [base, out, sizes = "375x812,390x844,768x1024,1440x900,1920x1080", paths = "/,/fix/,/how/"] = process.argv.slice(2);
 if (!out) { console.error("usage: node scripts/release-shots.mjs <site url> <outdir> [sizes] [paths]"); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 const browser = await launchSilent(chromium, { args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
@@ -21,23 +21,21 @@ async function shoot(size, p) {
   await page.goto(new URL(p, base).href, { waitUntil: "load" });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(out, `${name}-00.png`) });
-  if (p !== "/?first=a") {
-    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    const n = Math.min(60, Math.ceil(tall / height) + 1);
-    for (let i = 1; i < n; i++) {
-      await page.mouse.wheel(0, height);
-      await page.waitForTimeout(900);
-      await page.screenshot({ path: path.join(out, `${name}-${String(i).padStart(2, "0")}.png`) });
-    }
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  const n = Math.min(60, Math.ceil(tall / height) + 1);
+  for (let i = 1; i < n; i++) {
+    await page.mouse.wheel(0, height);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(out, `${name}-${String(i).padStart(2, "0")}.png`) });
   }
-  // cut by the window side = part of it inside, part outside. The row of examples on Home slides sideways on purpose.
+  // cut by the window side = part of it inside, part outside.
   const wide = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const past = document.documentElement.scrollWidth > vw + 1 ? [`the page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`] : [];
     for (const el of document.querySelectorAll("h1,h2,h3,p,a,button,li,summary")) {
       const r = el.getBoundingClientRect();
       const cut = (r.right > vw + 1 && r.left < vw) || (r.left < -1 && r.right > 0);
-      if (r.width > 2 && r.height > 2 && cut && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true],.rl"))
+      if (r.width > 2 && r.height > 2 && cut && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true]"))
         past.push(`${el.tagName} "${(el.textContent || "").trim().slice(0, 40)}" ${Math.round(r.left)}..${Math.round(r.right)}`);
     }
     return past;

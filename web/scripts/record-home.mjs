@@ -46,7 +46,7 @@ const b = await page.getByTestId("show-fix").boundingBox();
 await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 30 });
 await page.waitForTimeout(250);
 await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
-const part = await page.waitForFunction(() => document.querySelector(".qs-pin").dataset.part === "fixed").then(() => "fixed");
+const part = await page.waitForFunction(() => document.querySelector(".qs").dataset.part === "fixed").then(() => "fixed");
 await until(16.5); await page.mouse.move(W * 0.72, H * 0.6, { steps: 20 });
 await until(17); await roll(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 21_000);
 await until(40.5);

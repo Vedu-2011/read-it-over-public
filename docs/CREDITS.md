@@ -25,11 +25,7 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 |---|---|---|---|---|---|
 | `web/public/samples/ny2023-grade3-page9.pdf` | One page of the 2023 Grade 3 test | NYSED | NYSED terms | Cut to one page | Yes, educational, free |
 | `web/public/samples/baked/ny2023-grade3-page9.json` | Words the engine wrote for that page | Made by this code from the NYSED page | NYSED terms for the page text | — | Yes |
-| `web/public/q16/*.png`, `page.webp`, `page9.webp`, `bars.webp` | Question 16 of that page and its single marks, cut by `web/scripts/q16-sprites.py` | NYSED | NYSED terms | Cropped; `blank.png` has marks painted out | Yes, educational, free |
-| `web/public/reel/ny2023g5-p10-e4.png`, `ny2023g5-p21-e3.png`, `ny2023g6-p10-e1.png`, `ny2023g8-p9-e4.png`, `ny2023g8-p11-e2.png`, `ny2023g8-p12-e2.png`, `ny2023g8-p33-e1.png` | Single expressions from the 2023 Grade 5, 6 and 8 tests, cut by `web/scripts/reel-crops.py` (the site draws them from `web/lib/reel-shapes.json`; these PNGs are kept as the record) | NYSED | NYSED terms | Cropped | Yes, educational, free |
-| `web/public/how/letters-line.png`, `q20-window.png` | Parts of 2023 Grade 8 page 12, cut by `web/scripts/how-story.py` | NYSED | NYSED terms | Cropped | Yes, educational, free |
-| `web/public/hero/part-*.png`, `web/public/hero/part-*.webp` | Clay renders of the fraction 4/4 and "?" made in the site's 3D scene | Mine; letter shapes from Lexend | MIT for the render; Lexend outlines OFL 1.1 | — | Yes |
-| `web/public/depth/ask.webp`, `two.webp`, `four.webp`, `five.webp` | Clay renders of single marks traced from the New York pages above (`web/scripts/depth-stills.mjs`) | Mine, outlines traced from NYSED pages | NYSED terms for the outlines | Traced and rendered in 3D | Yes, educational, free |
+| `web/public/how/letters-line.png` | Part of 2023 Grade 8 page 12, cut by `web/scripts/how-story.py` | NYSED | NYSED terms | Cropped | Yes, educational, free |
 | `docs/evidence/fix-ny2023g3-chrome-fixed.png` | Screenshot of the fixed New York page open in Chrome | Mine, shows a NYSED page | NYSED terms for the page | — | Yes, educational, free |
 | `docs/evidence/paint/*.jpg` | Screenshots of this site (Question 16 scenes) | Mine, shows a NYSED question | NYSED terms for the question | — | Yes, educational, free |
 | `web/tests/fixtures/*.pdf` | Test PDFs made by `web/tests/fixtures/make.py`: made-up pages plus the same New York sample page (`cover`, `mixed`, `password`, `protected` hold it) | Mine + NYSED | MIT + NYSED terms | Locked, mixed, renamed | Yes, educational, free |
@@ -46,7 +42,6 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 
 | File | What it is | License |
 |---|---|---|
-| `web/components/three/glyphs.json` | Outlines of a few Lexend letters and digits, taken from the font by `web/scripts/glyph-paths.py` for the 3D scene | SIL OFL 1.1. Copyright 2018 The Lexend Project Authors. Notice and full license: [`web/components/three/LEXEND-OFL.txt`](../web/components/three/LEXEND-OFL.txt) |
 | (no file) Lexend on the site | Loaded by `next/font/google` when the site is built | SIL OFL 1.1 |
 
 ## Code from others that is checked in
@@ -66,10 +61,10 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 | `data/SOURCES.csv`, `data/worksheets.csv`, `data/worksheets-files.csv` | Links, sizes, checksums and license notes for the test and worksheet PDFs. The PDFs themselves are not in git: `data/fetch.py` downloads them from the owners. | Mine (MIT). Facts and links only. |
 | `bench/*.jsonl`, `bench/*.json` | Where each expression sits on a page and how it should be read aloud, written by AI labelers and checked by code | Mine (MIT). Short spoken readings, not page copies. |
 | `engine/model/finder.json`, `engine/model/relations.json` and the copies `web/public/engine/model/*.json` | Weights of the two small models I trained (on Massachusetts 2021–2023 pages and made-up pages); numbers only, no page content | Mine (MIT) |
-| `web/lib/*.json` (`reel.json`, `reel-shapes.json`, `q16-shapes.json`, `q16-marks.json`, `how-shapes.json`) | Outlines traced from New York test marks and their spoken words. The "can't tell" example is New York 2023 grade 4, page 11, question 19. | NYSED terms |
+| `web/lib/*.json` (`q16-shapes.json`, `q16-marks.json`, `how-shapes.json`) | Outlines and places of New York test marks, traced by `web/scripts/trace-marks.py` | NYSED terms |
 | `web/data/*.json` | Numbers and words the site shows; one expert's note paraphrased by role, with no name | Mine (MIT) |
 | `docs/evidence/*.json`, `docs/evidence/*/*.json`, `docs/evidence/*.jsonl`, `docs/evidence/*.txt`, `docs/a11y/*.txt` | Outputs of my own test runs | Mine (MIT) |
 
 ## Still open
 
-Nothing. The home page's "can't tell" example is a New York line and the favicon is my own icon (both changed December 23).
+Nothing. The favicon is my own icon. The pictures of the older home page (3D letters, the row of examples) left the site on December 24.

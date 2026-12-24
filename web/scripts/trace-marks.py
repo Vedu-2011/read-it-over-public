@@ -3,20 +3,16 @@
 # Coordinates: hundredths of a PDF point, page top-left origin, y down. One path per mark, keyed the way the engine numbers it.
 #
 # Writes: lib/q16-shapes.json   Question 16's marks + fraction bars (NY 2023 grade 3, page 9)
-#         public/q16/page9.webp the whole page 9 with Question 16's marks and bars taken out (they are drawn as shapes on top)
-#         lib/reel-shapes.json  the expressions in lib/reel.json + the "Can't tell" one (? x 3/6 = 15 x 1/6, with a blank to fill in)
 #         lib/how-shapes.json   the line on /how (NY 2023 grade 8, page 12)
-# Needs scikit-image + pypdfium2 + pillow, and the engine's own readings:
-#   for d in ny2023g4 ny2023g5 ny2023g6 ny2023g8: python -m engine read <data>/$d.pdf > <reads>/$d.jsonl
-#   usage: python web/scripts/trace-marks.py web <reads> [q16] [reel] [how]   (no names = all three)
+# Needs scikit-image + pypdfium2.
+#   usage: python web/scripts/trace-marks.py web [q16] [how]   (no names = both)
 import json, sys
 from pathlib import Path
 import numpy as np
 import pypdfium2 as pdfium
-from PIL import ImageDraw
 from skimage.measure import approximate_polygon, find_contours
 
-WEB, READS = Path(sys.argv[1]), Path(sys.argv[2])
+WEB = Path(sys.argv[1])
 DATA = Path.home() / "Hackathons/_data/forge"
 SCALE = 48        # px per point while tracing
 TOLERANCE = 0.45  # px at that scale: under a hundredth of a point
@@ -128,43 +124,6 @@ def q16():
             marks.append({"id": m["id"], "text": m["text"], **shape(got[m["id"]])})
     write("lib/q16-shapes.json", {"source": meta["source"], "page": [round(w * UNIT), round(h * UNIT)], "marks": marks,
                                   "bars": sorted(bars, key=lambda b: (b[1], b[0]))})
-    k = 4
-    img = page.render(scale=k).to_pil().convert("RGB")
-    d = ImageDraw.Draw(img)
-    for x0, y0, x1, y1 in [m["box"] for m in marks] + bars:
-        d.rectangle([x0 / UNIT * k - 3, y0 / UNIT * k - 3, x1 / UNIT * k + 3, y1 / UNIT * k + 3], fill=(255, 255, 255))
-    img.save(WEB / "public/q16/page9.webp", quality=60, method=6)
-    print("page9.webp", (WEB / "public/q16/page9.webp").stat().st_size)
-
-
-def reel():
-    data = json.loads((WEB / "lib/reel.json").read_text())
-    out = {}
-    for t in data["tiles"] + [data["cant"]]:
-        rows = [json.loads(l) for l in (READS / f"{t['doc']}.jsonl").read_text().splitlines()]
-        rows = [r for r in rows if r["page"] == t["page"]]
-        if t["id"] == "cant-tell":
-            rs = [r for r in rows if r["id"] == "p11-e1"]
-            assert {r["status"] for r in rs} == {"cant_tell"}
-        else:
-            rs = [next(r for r in rows if r["speech"] == t["words"])]
-            assert rs[0]["status"] == "ok"
-        x0 = min(r["bbox"][0] for r in rs); y0 = min(r["bbox"][1] for r in rs)
-        x1 = max(r["bbox"][2] for r in rs); y1 = max(r["bbox"][3] for r in rs)
-        boxes = {g["i"]: tuple(g["bbox"]) for r in rs for g in r["glyphs"]}
-        before = 37 if t["id"] == "cant-tell" else 0  # the blank the engine asks about stands before the math it read
-        got, left = assign(t["doc"], t["page"], (x0 - 1.6 - before, y0 - 3, x1 + 1.6, y1 + 3), boxes)
-        every = [p for ps in got.values() for p in ps] + left
-        chars = {g["i"]: g["ch"] for r in rs for g in r["glyphs"]}
-        entry = {"box": bounds(every), "marks": [{"i": i, "ch": chars[i], "d": to_d(ps)} for i, ps in got.items() if ps]}
-        ask = [p for p in left if before and bounds([p])[2] < x0 * UNIT]
-        left = [p for p in left if not any(p is a for a in ask)]
-        if left:
-            entry["rest"] = to_d(left)
-        if ask:
-            entry["ask"] = to_d(ask)
-        out[t["id"]] = entry
-    write("lib/reel-shapes.json", out)
 
 
 def how():
@@ -180,5 +139,5 @@ def how():
     write("lib/how-shapes.json", out)
 
 
-for part in sys.argv[3:] or ["q16", "reel", "how"]:
-    {"q16": q16, "reel": reel, "how": how}[part]()
+for part in sys.argv[2:] or ["q16", "how"]:
+    {"q16": q16, "how": how}[part]()
