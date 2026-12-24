@@ -1,0 +1,26 @@
+{
+ "state": "WV",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://student-progress.wvde.us/"
+ ],
+ "note": "West Virginia points to online practice tests; the pages that would link them were not reachable by the survey rules.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "new.wvde.us could not be reached (robots.txt connection error) and the vendor portal wv.portal.cambiumast.com is disallowed by its robots.txt; wvde.us was not tried as it is the same site under another host name."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "new.wvde.us could not be reached (robots.txt connection error) and the vendor portal wv.portal.cambiumast.com is disallowed by its robots.txt; wvde.us was not tried as it is the same site under another host name."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "new.wvde.us could not be reached (robots.txt connection error) and the vendor portal wv.portal.cambiumast.com is disallowed by its robots.txt; wvde.us was not tried as it is the same site under another host name."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "new.wvde.us could not be reached (robots.txt connection error) and the vendor portal wv.portal.cambiumast.com is disallowed by its robots.txt; wvde.us was not tried as it is the same site under another host name."
+  }
+ }
+}

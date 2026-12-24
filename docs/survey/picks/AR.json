@@ -1,0 +1,54 @@
+{
+ "state": "AR",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://dese.ade.arkansas.gov/Offices/public-school-accountability/assessment/educator-toolkit",
+  "https://dese.ade.arkansas.gov/Offices/public-school-accountability/assessment/3-hs-atlas-content-assessments",
+  "https://dese.ade.arkansas.gov/Offices/learning-services/augmented-benchmark-and-iowa/2014-archived-benchmark-ancillary-materials",
+  "https://dese.ade.arkansas.gov/Offices/learning-services/algebra-i/2014-archived-algebra-i-resource-materials"
+ ],
+ "note": "The newest math question PDFs found are the 2014 released item booklets from the old Benchmark and end-of-course exams. The current ATLAS test has an online practice test only.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Released Item Booklets, Grade 3 (2014 Archived Benchmark Ancillary Materials, Spring 2014)",
+   "kind": "released_items",
+   "linked_from": "https://dese.ade.arkansas.gov/Offices/learning-services/augmented-benchmark-and-iowa/2014-archived-benchmark-ancillary-materials",
+   "pdf_url": "https://dese.ade.arkansas.gov/Files/20210107232248_Released_Item_Booklet_Grade_3.pdf",
+   "other_versions": "I noticed no accessible version linked beside it. The current test (ATLAS) has only an online practice test: https://arpt.cambiumtds.com/student",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Released Item Booklets, Grade 5 (2014 Archived Benchmark Ancillary Materials, Spring 2014)",
+   "kind": "released_items",
+   "linked_from": "https://dese.ade.arkansas.gov/Offices/learning-services/augmented-benchmark-and-iowa/2014-archived-benchmark-ancillary-materials",
+   "pdf_url": "https://dese.ade.arkansas.gov/Files/20210107232505_Released_Item_Booklet_Grade_5.pdf",
+   "other_versions": "I noticed no accessible version linked beside it. The current test (ATLAS) has only an online practice test: https://arpt.cambiumtds.com/student",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Released Item Booklets, Grade 8 (2014 Archived Benchmark Ancillary Materials, Spring 2014)",
+   "kind": "released_items",
+   "linked_from": "https://dese.ade.arkansas.gov/Offices/learning-services/augmented-benchmark-and-iowa/2014-archived-benchmark-ancillary-materials",
+   "pdf_url": "https://dese.ade.arkansas.gov/Files/20210107233200_Released_Item_Booklet_Grade_8.pdf",
+   "other_versions": "I noticed no accessible version linked beside it. The current test (ATLAS) has only an online practice test: https://arpt.cambiumtds.com/student",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Released Item Booklet (2014 Archived Algebra I Resource Materials)",
+   "kind": "released_items",
+   "course": "Algebra I",
+   "linked_from": "https://dese.ade.arkansas.gov/Offices/learning-services/algebra-i/2014-archived-algebra-i-resource-materials",
+   "pdf_url": "https://dese.ade.arkansas.gov/Files/20201202133514_Released_Item_Booklet_Algebra_I.pdf",
+   "other_versions": "I noticed no accessible version linked beside it. The current test (ATLAS) has only an online practice test: https://arpt.cambiumtds.com/student",
+   "runner_up": ""
+  }
+ }
+}

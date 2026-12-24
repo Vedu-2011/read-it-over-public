@@ -1,0 +1,43 @@
+{
+ "state": "NE",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.education.ne.gov/assessment/nscas-general-summative-assessment/nscas-mathematics/",
+  "https://connection.nwea.org/s/nebraska-practice-tests?language=en_US"
+ ],
+ "note": "Nebraska sends users to the NWEA Nebraska Portal, whose list did not appear in plain HTML, so these PDFs come from search results only.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2024",
+   "title": "NSCAS Growth Grade 3 Item Type Sampler, English Language Arts and Mathematics",
+   "kind": "sample_items",
+   "linked_from": "search result only",
+   "pdf_url": "https://www.nwea.org/uploads/G3_Paper_Test.pdf",
+   "other_versions": "Online item type sampler on the NWEA Nebraska Portal",
+   "runner_up": "https://cdn.nwea.org/docs/NE/NE_ITS/Paper_ITS/ELA_Math/G3.pdf",
+   "note": "One file with an English part first and a math part after it."
+  },
+  "5": {
+   "status": "picked",
+   "year": "2024",
+   "title": "NSCAS Growth Grade 5 Item Type Sampler, English Language Arts and Mathematics",
+   "kind": "sample_items",
+   "linked_from": "search result only",
+   "pdf_url": "https://www.nwea.org/uploads/G5_Paper_Test.pdf",
+   "other_versions": "Online item type sampler on the NWEA Nebraska Portal",
+   "runner_up": "https://www.education.ne.gov/wp-content/uploads/2017/07/ENE009_GR05_MATH_IS_SAMP.pdf",
+   "note": "One file with an English part first and a math part after it."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The one grade 8 math sampler found (2021) is on cdn.nwea.org, which answered robots.txt with HTTP 403. An older link on the state's own site gave Page Not Found (HTTP 404).",
+   "wanted_url": "https://cdn.nwea.org/docs/NE/2021+Paper+Item+Type+Samplers/NE2021_Gr8_MATH_PP_Classroom_Assessment-FINAL%5B1%5D.pdf",
+   "other_versions": "Online item type sampler on the NWEA Nebraska Portal"
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "Searches found no general high school math sample PDF (only an alternate assessment sampler)."
+  }
+ }
+}

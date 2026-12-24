@@ -1,0 +1,27 @@
+{
+ "state": "DE",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://education.delaware.gov/",
+  "https://de.portal.cambiumast.com/"
+ ],
+ "note": "",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "education.delaware.gov gave HTTP 403, and the testing portal blocks crawlers in robots.txt"
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "education.delaware.gov gave HTTP 403, and the testing portal blocks crawlers in robots.txt"
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "education.delaware.gov gave HTTP 403, and the testing portal blocks crawlers in robots.txt"
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "education.delaware.gov gave HTTP 403, and the testing portal blocks crawlers in robots.txt"
+  }
+ }
+}

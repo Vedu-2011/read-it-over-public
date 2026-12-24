@@ -1,0 +1,26 @@
+{
+ "state": "WY",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://edu.wyoming.gov/transparency/assessment/wy-topp/"
+ ],
+ "note": "Wyoming's practice material sits on a vendor site that refused us.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "The state's WY-TOPP page links the vendor site wy.mypearsonsupport.com (shown as wyoassessment.org), whose robots.txt gave HTTP 403; the state page itself links only blueprints."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "The state's WY-TOPP page links the vendor site wy.mypearsonsupport.com (shown as wyoassessment.org), whose robots.txt gave HTTP 403; the state page itself links only blueprints."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "The state's WY-TOPP page links the vendor site wy.mypearsonsupport.com (shown as wyoassessment.org), whose robots.txt gave HTTP 403; the state page itself links only blueprints."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "The state's WY-TOPP page links the vendor site wy.mypearsonsupport.com (shown as wyoassessment.org), whose robots.txt gave HTTP 403; the state page itself links only blueprints."
+  }
+ }
+}

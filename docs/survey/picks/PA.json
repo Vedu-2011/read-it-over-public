@@ -1,0 +1,52 @@
+{
+ "state": "PA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/pennsylvania-system-of-school-assessment-pssa",
+  "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/keystone-exams"
+ ],
+ "note": "Pennsylvania posts yearly item and scoring samplers as PDFs for PSSA grades 3-8 and the Algebra I Keystone.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2025",
+   "title": "2025 Mathematics Item and Scoring Sampler Grade 3",
+   "kind": "sample_items",
+   "linked_from": "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/pennsylvania-system-of-school-assessment-pssa",
+   "pdf_url": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2025%20pssa%20mathematics%20grade%203%20item%20sampler.pdf",
+   "other_versions": "",
+   "runner_up": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2024-pssa-mathematics-grade-3-item-sampler.pdf"
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "2025 Mathematics Item and Scoring Sampler Grade 5",
+   "kind": "sample_items",
+   "linked_from": "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/pennsylvania-system-of-school-assessment-pssa",
+   "pdf_url": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2025%20pssa%20mathematics%20grade%205%20item%20sampler.pdf",
+   "other_versions": "",
+   "runner_up": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2024-pssa-mathematics-grade-5-item-sampler.pdf"
+  },
+  "8": {
+   "status": "picked",
+   "year": "2025",
+   "title": "2025 Mathematics Item and Scoring Sampler Grade 8",
+   "kind": "sample_items",
+   "linked_from": "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/pennsylvania-system-of-school-assessment-pssa",
+   "pdf_url": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2025%20pssa%20mathematics%20grade%208%20item%20sampler.pdf",
+   "other_versions": "",
+   "runner_up": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/pssa/item-and-scoring-samples/2024-pssa-mathematics-grade-8-item-sampler.pdf"
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2025",
+   "title": "2025 Item and Scoring Sampler- Algebra 1",
+   "kind": "sample_items",
+   "course": "Algebra 1",
+   "linked_from": "https://www.pa.gov/agencies/education/programs-and-services/instruction/elementary-and-secondary-education/assessment-and-accountability/keystone-exams",
+   "pdf_url": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/keystone-exams/keystone-exams-item-and-scoring-samplers/2025%20keystone%20algebra%20i%20item%20sampler.pdf",
+   "other_versions": "",
+   "runner_up": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/assessment-and-accountability/keystone-exams/keystone-exams-item-and-scoring-samplers/2024-keystone-algebra-i-item-sampler-module-1.pdf"
+  }
+ }
+}

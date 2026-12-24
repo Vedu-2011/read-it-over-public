@@ -1,0 +1,46 @@
+{
+ "state": "RI",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://ride.ri.gov/Released-Items",
+  "https://ride.ri.gov/instruction-assessment/assessment/released-items-practice-tests",
+  "https://ricas.onlinehelp.cognia.org/practice-tests/"
+ ],
+ "note": "Rhode Island posts paper-based RICAS released items as PDFs for grades 3-8.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Mathematics Released Items, 2026, Grade 3: English",
+   "kind": "released_items",
+   "linked_from": "https://ride.ri.gov/instruction-assessment/assessment/released-items-practice-tests",
+   "pdf_url": "https://ride.ri.gov/media/47321/download",
+   "other_versions": "Spanish paper version beside it; computer-based released items online (RICAS Digital Item Catalog / Resource Center).",
+   "runner_up": "https://ride.ri.gov/media/40896/download"
+  },
+  "5": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Mathematics Released Items, 2026, Grade 5: English",
+   "kind": "released_items",
+   "linked_from": "https://ride.ri.gov/instruction-assessment/assessment/released-items-practice-tests",
+   "pdf_url": "https://ride.ri.gov/media/47331/download",
+   "other_versions": "Spanish paper version beside it; computer-based released items online (RICAS Digital Item Catalog / Resource Center).",
+   "runner_up": "https://ride.ri.gov/media/40916/download"
+  },
+  "8": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Mathematics Released Items, 2026, Grade 8: English",
+   "kind": "released_items",
+   "linked_from": "https://ride.ri.gov/instruction-assessment/assessment/released-items-practice-tests",
+   "pdf_url": "https://ride.ri.gov/media/47346/download",
+   "other_versions": "Spanish paper version beside it; computer-based released items online (RICAS Digital Item Catalog / Resource Center).",
+   "runner_up": "https://ride.ri.gov/media/40946/download"
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "RICAS covers grades 3-8; the released items page has no high school state math test (high school uses the SAT suite)."
+  }
+ }
+}

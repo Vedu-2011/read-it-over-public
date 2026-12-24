@@ -1,0 +1,45 @@
+{
+ "state": "LA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://doe.louisiana.gov/school-system-leaders/measuring-results/practice-tests"
+ ],
+ "note": "The current practice tests page posts a paper math practice test PDF for grade 3 only among grades 3, 5, 8 and high school; grades 5 and 8 are filled from 2013-2014 practice tests found by search on the state site.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "no year printed",
+   "title": "LEAP 2025 Grade 3 Math Paper Practice Test",
+   "kind": "practice_test",
+   "linked_from": "https://doe.louisiana.gov/school-system-leaders/measuring-results/practice-tests",
+   "pdf_url": "https://doe.louisiana.gov/docs/default-source/assessment/leap-2025-grade-3-math-paper-practice-test.pdf?sfvrsn=6ba1971f_0",
+   "other_versions": "Large print PDF, Human Reader (zip), Kurzweil text-to-speech file, Spanish paper test; computer-based practice test",
+   "runner_up": "",
+   "note": "LEAP 2025 is the name of the test program, not the year. The file itself was made in February 2017. I searched for a dated 2013-2014 grade 3 test like the ones used for grades 5 and 8 and found none."
+  },
+  "5": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Grade 5 Math Practice Test 2013-2014",
+   "kind": "practice_test",
+   "linked_from": "search result only",
+   "pdf_url": "https://doe.louisiana.gov/docs/default-source/assessment/practice-test-math-grade-5.pdf?sfvrsn=9d36a69a_0",
+   "other_versions": "Current LEAP 2025 practice test for this grade appears online only (answer key PDF posted, no test PDF on the practice tests page). This is an older 2013-2014 file not linked there.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2014",
+   "title": "Grade 8 Mathematics Practice Test 2013-2014",
+   "kind": "practice_test",
+   "linked_from": "search result only",
+   "pdf_url": "https://doe.louisiana.gov/docs/default-source/assessment/practice-test-math-grade-8.pdf?sfvrsn=6a8338e1_0",
+   "other_versions": "Current LEAP 2025 practice test for this grade appears online only (answer key PDF posted, no test PDF on the practice tests page). This is an older 2013-2014 file not linked there.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "Practice tests page posts only answer keys for Algebra I and Geometry; searches found no high school math test PDF, only answer keys and assessment guides."
+  }
+ }
+}

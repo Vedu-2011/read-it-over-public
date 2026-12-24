@@ -1,0 +1,56 @@
+{
+ "state": "NC",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.dpi.nc.gov/districts-schools/accountability-and-testing/state-tests/end-grade-eog",
+  "https://www.dpi.nc.gov/districts-schools/accountability-and-testing/state-tests/end-course-eoc",
+  "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-3-released-form",
+  "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-5-released-form",
+  "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-8-released-form",
+  "https://www.dpi.nc.gov/documents/accountability/testing/eoc/eoc-nc-math-1-released-form"
+ ],
+ "note": "North Carolina posts released math test forms for grades 3-8 and end-of-course NC Math 1 and NC Math 3.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2026",
+   "title": "2025-26_Grade 3 Math Released Form_0.pdf",
+   "kind": "released_test",
+   "linked_from": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-3-released-form",
+   "pdf_url": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-3-released-form/open",
+   "other_versions": "Released braille form and uncontracted braille form",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2026",
+   "title": "2025-26_Grade 5 Math Released Form.pdf",
+   "kind": "released_test",
+   "linked_from": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-5-released-form",
+   "pdf_url": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-5-released-form/open",
+   "other_versions": "Released braille form and uncontracted braille form",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2026",
+   "title": "Grade 8 Math Released 2026.pdf",
+   "kind": "released_test",
+   "linked_from": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-8-released-form",
+   "pdf_url": "https://www.dpi.nc.gov/documents/accountability/testing/eog/eog-mathematics-grade-8-released-form/open",
+   "other_versions": "Released braille form and uncontracted braille form",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2026",
+   "title": "NCMath1_Released2026.pdf",
+   "kind": "released_test",
+   "course": "NC Math 1",
+   "linked_from": "https://www.dpi.nc.gov/documents/accountability/testing/eoc/eoc-nc-math-1-released-form",
+   "pdf_url": "https://www.dpi.nc.gov/documents/accountability/testing/eoc/eoc-nc-math-1-released-form/open",
+   "other_versions": "Released braille form",
+   "runner_up": ""
+  }
+ }
+}

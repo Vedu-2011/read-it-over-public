@@ -1,0 +1,29 @@
+{
+ "state": "IA",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://educate.iowa.gov/pk-12/standards/instruction/science/science-assessment",
+  "https://ia.mypearsonsupport.com/",
+  "https://iowa.pearsonaccessnext.com/",
+  "https://itp.education.uiowa.edu/"
+ ],
+ "note": "The state links its ISASP practice tests to Pearson's Iowa support site, which refuses robots.txt.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "ia.mypearsonsupport.com gave HTTP 403 on robots.txt; no other official page with a math test PDF found."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "ia.mypearsonsupport.com gave HTTP 403 on robots.txt; no other official page with a math test PDF found."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "ia.mypearsonsupport.com gave HTTP 403 on robots.txt; no other official page with a math test PDF found."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "ia.mypearsonsupport.com gave HTTP 403 on robots.txt; no other official page with a math test PDF found."
+  }
+ }
+}

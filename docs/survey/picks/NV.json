@@ -1,0 +1,45 @@
+{
+ "state": "NV",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://doe.nv.gov/offices/office-of-assessment-data-and-accountability-management-adam/office-of-assessments/smarter-balanced-assessments",
+  "https://smarterbalanced.org/our-system/students-and-families/samples/"
+ ],
+ "note": "The state page links straight to the vendor page that lists these guides. The guides print each question as a picture.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2019",
+   "title": "Smarter Balanced Mathematics Practice Test Scoring Guide, Grade 3",
+   "kind": "scoring_guide",
+   "linked_from": "https://smarterbalanced.org/our-system/students-and-families/samples/",
+   "pdf_url": "https://portal.smarterbalanced.org/library/en/grade-3-math-practice-test-scoring-guide.pdf",
+   "other_versions": "A braille scoring guide and online practice tests are linked beside it.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2019",
+   "title": "Smarter Balanced Mathematics Practice Test Scoring Guide, Grade 5",
+   "kind": "scoring_guide",
+   "linked_from": "https://smarterbalanced.org/our-system/students-and-families/samples/",
+   "pdf_url": "https://portal.smarterbalanced.org/library/en/grade-5-math-practice-test-scoring-guide.pdf",
+   "other_versions": "A braille scoring guide and online practice tests are linked beside it.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2019",
+   "title": "Smarter Balanced Mathematics Practice Test Scoring Guide, Grade 8",
+   "kind": "scoring_guide",
+   "linked_from": "https://smarterbalanced.org/our-system/students-and-families/samples/",
+   "pdf_url": "https://portal.smarterbalanced.org/library/en/grade-8-math-practice-test-scoring-guide.pdf",
+   "other_versions": "A braille scoring guide and online practice tests are linked beside it.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "The high school math test is a national college entrance test, which is not counted."
+  }
+ }
+}

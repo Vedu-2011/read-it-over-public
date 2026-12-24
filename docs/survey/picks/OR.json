@@ -1,0 +1,51 @@
+{
+ "state": "OR",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.oregon.gov/ode/educator-resources/assessment/pages/mathematics.aspx"
+ ],
+ "note": "An older 2010-13 sample test turned up in a search, but its link now goes to a Page Not Found page. The guides print each question as a picture.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2025",
+   "title": "OSAS Mathematics Sample Test Scoring Guide, Grade 3 CAT",
+   "kind": "scoring_guide",
+   "linked_from": "https://www.oregon.gov/ode/educator-resources/assessment/pages/mathematics.aspx",
+   "pdf_url": "https://www.oregon.gov/ode/educator-resources/assessment/Documents/OSAS_Math_CAT_Sample_Test_Scoring_Guide_G3.pdf",
+   "other_versions": "The guide points readers to the online sample test, which it says works with text-to-speech, supported screen readers and braille.",
+   "runner_up": ""
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "OSAS Mathematics Sample Test Scoring Guide, Grade 5 CAT",
+   "kind": "scoring_guide",
+   "linked_from": "https://www.oregon.gov/ode/educator-resources/assessment/pages/mathematics.aspx",
+   "pdf_url": "https://www.oregon.gov/ode/educator-resources/assessment/Documents/OSAS_Math_CAT_Sample_Test_Scoring_Guide_G5.pdf",
+   "other_versions": "The guide points readers to the online sample test, which it says works with text-to-speech, supported screen readers and braille.",
+   "runner_up": ""
+  },
+  "8": {
+   "status": "picked",
+   "year": "2025",
+   "title": "OSAS Mathematics Sample Test Scoring Guide, Grade 8 CAT",
+   "kind": "scoring_guide",
+   "linked_from": "https://www.oregon.gov/ode/educator-resources/assessment/pages/mathematics.aspx",
+   "pdf_url": "https://www.oregon.gov/ode/educator-resources/assessment/Documents/OSAS_Math_CAT_Sample_Test_Scoring_Guide_G8.pdf",
+   "other_versions": "The guide points readers to the online sample test, which it says works with text-to-speech, supported screen readers and braille.",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2025",
+   "title": "OSAS Mathematics Sample Test Scoring Guide, High School CAT",
+   "kind": "scoring_guide",
+   "linked_from": "https://www.oregon.gov/ode/educator-resources/assessment/pages/mathematics.aspx",
+   "pdf_url": "https://www.oregon.gov/ode/educator-resources/assessment/Documents/OSAS_Math_CAT_Sample_Test_Scoring_Guide_HS.pdf",
+   "other_versions": "The guide points readers to the online sample test, which it says works with text-to-speech, supported screen readers and braille.",
+   "runner_up": "",
+   "course": "High school"
+  }
+ }
+}

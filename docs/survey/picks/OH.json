@@ -1,0 +1,30 @@
+{
+ "state": "OH",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://education.ohio.gov/Topics/Testing/Ohios-State-Test-in-ELA-Math-Science-SocialStudies/Sample-test-items-and-practice-tests",
+  "https://education.ohio.gov/Topics/Learning-in-Ohio/Mathematics/Assessments-in-Mathematics/Review-Previous-Mathematics-Test-Items",
+  "https://education.ohio.gov/Topics/Learning-in-Ohio/Mathematics/Assessments-in-Mathematics/Grade-8-%E2%80%93-Mathematics",
+  "https://education.ohio.gov/Topics/Learning-in-Ohio/Mathematics/Assessments-in-Mathematics/Grade-4-%E2%80%93-Mathematics",
+  "http://education.ohio.gov/Topics/Ohio-s-Graduation-Requirements/High-School-State-Tested-Courses-Resources/Algebra-I"
+ ],
+ "note": "Ohio posts paper item releases (including large print) on its Cambium portal, which robots.txt closes to us.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "Ohio's math item releases and practice tests are on the vendor portal oh-ost.portal.cambiumast.com, whose robots.txt disallows everything; the education.ohio.gov pages read link no test PDF of their own."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "Ohio's math item releases and practice tests are on the vendor portal oh-ost.portal.cambiumast.com, whose robots.txt disallows everything; the education.ohio.gov pages read link no test PDF of their own."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "Ohio's math item releases and practice tests are on the vendor portal oh-ost.portal.cambiumast.com, whose robots.txt disallows everything; the education.ohio.gov pages read link no test PDF of their own."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "Ohio's math item releases and practice tests are on the vendor portal oh-ost.portal.cambiumast.com, whose robots.txt disallows everything; the education.ohio.gov pages read link no test PDF of their own."
+  }
+ }
+}

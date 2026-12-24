@@ -1,0 +1,27 @@
+{
+ "state": "AL",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.alabamaachieves.org/assessment/",
+  "https://www.alabamaachieves.org/assessment/acap/"
+ ],
+ "note": "The ACAP page posts math test blueprints and performance level descriptors. I found no released or sample test PDF; item specifications turn up in search but do not count.",
+ "slots": {
+  "3": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the ACAP page or in searches of the state site."
+  },
+  "5": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the ACAP page or in searches of the state site."
+  },
+  "8": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the ACAP page or in searches of the state site."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the ACAP page or in searches of the state site."
+  }
+ }
+}

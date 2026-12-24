@@ -1,0 +1,55 @@
+{
+ "state": "SC",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.ed.sc.gov/tests/assessment-information/quick-links-for-teachers/sample-items-sc-ready-and-eocep/"
+ ],
+ "note": "South Carolina posts sample item PDFs for SC READY grades 3-8 and the Algebra 1 end-of-course test.",
+ "slots": {
+  "3": {
+   "status": "picked",
+   "year": "2025",
+   "title": "SC READY Sample Items for Math Grade 3 (Realigned to the 2025 Math Standards)",
+   "kind": "sample_items",
+   "linked_from": "https://www.ed.sc.gov/tests/assessment-information/quick-links-for-teachers/sample-items-sc-ready-and-eocep/",
+   "pdf_url": "https://www.ed.sc.gov/tests/tests-files/sc-ready-files/math-grade-3-release-items/",
+   "other_versions": "",
+   "runner_up": "",
+   "note": "Sample items from 2015 that the state matched to its 2025 math standards. 2025 is the latest year printed."
+  },
+  "5": {
+   "status": "picked",
+   "year": "2025",
+   "title": "SC READY Sample Items for Math Grade 5 (Realigned to the 2025 Math Standards)",
+   "kind": "sample_items",
+   "linked_from": "https://www.ed.sc.gov/tests/assessment-information/quick-links-for-teachers/sample-items-sc-ready-and-eocep/",
+   "pdf_url": "https://www.ed.sc.gov/tests/tests-files/sc-ready-files/math-grade-5-release-items/",
+   "other_versions": "",
+   "runner_up": "",
+   "note": "Sample items from 2015 that the state matched to its 2025 math standards. 2025 is the latest year printed."
+  },
+  "8": {
+   "status": "picked",
+   "year": "2025",
+   "title": "SC READY Sample Items for Math Grade 8 (Realigned to the 2025 Math Standards)",
+   "kind": "sample_items",
+   "linked_from": "https://www.ed.sc.gov/tests/assessment-information/quick-links-for-teachers/sample-items-sc-ready-and-eocep/",
+   "pdf_url": "https://www.ed.sc.gov/tests/tests-files/sc-ready-files/math-grade-8-release-items/",
+   "other_versions": "",
+   "runner_up": "",
+   "note": "Sample items from 2015 that the state matched to its 2025 math standards. 2025 is the latest year printed."
+  },
+  "HS": {
+   "status": "picked",
+   "year": "2025",
+   "title": "EOCEP Sample Items for Algebra 1 (Realigned to the 2025 Math Standards)",
+   "kind": "sample_items",
+   "course": "Algebra 1",
+   "linked_from": "https://www.ed.sc.gov/tests/assessment-information/quick-links-for-teachers/sample-items-sc-ready-and-eocep/",
+   "pdf_url": "https://www.ed.sc.gov/tests/tests-files/eocep-files/algebra1-sample-release-items/",
+   "other_versions": "",
+   "runner_up": "",
+   "note": "Sample items from 2015 that the state matched to its 2025 math standards. 2025 is the latest year printed."
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "state": "KS",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://ksassessments.org/",
+  "https://ksassessments.org/resources",
+  "https://ksassessments.org/educators-test-administrators/summative",
+  "https://www.ksde.gov/student-success/assessments/kansas-assessment-program",
+  "https://www.ksde.gov/student-success/resources-by-subject-area/mathematics/educator-resources"
+ ],
+ "note": "The KAP site posts blueprints, resource sheets, level descriptors, a mini test list and an online practice test guide. I found no math test question PDF.",
+ "slots": {
+  "3": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the KAP or state pages."
+  },
+  "5": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the KAP or state pages."
+  },
+  "8": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the KAP or state pages."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "No released, practice or sample math test PDF on the KAP or state pages."
+  }
+ }
+}

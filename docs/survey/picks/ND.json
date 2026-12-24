@@ -1,0 +1,29 @@
+{
+ "state": "ND",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.nd.gov/dpi/districtsschools/assessment/assessment-archive",
+  "https://www.nd.gov/dpi/districtsschools/assessment/nd-plus",
+  "https://ndaplus.mypearsonsupport.com/",
+  "https://ndaplus.mypearsonsupport.com/practice-tests.html"
+ ],
+ "note": "North Dakota's current test (ND A+) posts online-only math practice, and no math test PDF was found.",
+ "slots": {
+  "3": {
+   "status": "no_pdf_found",
+   "reason": "Practice tests are only online TestNav logins on the state-linked ND A+ portal; no math test PDF on the NDDPI assessment or ND A+ pages read."
+  },
+  "5": {
+   "status": "no_pdf_found",
+   "reason": "Practice tests are only online TestNav logins on the state-linked ND A+ portal; no math test PDF on the NDDPI assessment or ND A+ pages read."
+  },
+  "8": {
+   "status": "no_pdf_found",
+   "reason": "Practice tests are only online TestNav logins on the state-linked ND A+ portal; no math test PDF on the NDDPI assessment or ND A+ pages read."
+  },
+  "HS": {
+   "status": "no_pdf_found",
+   "reason": "Practice tests are only online TestNav logins on the state-linked ND A+ portal; no math test PDF on the NDDPI assessment or ND A+ pages read."
+  }
+ }
+}

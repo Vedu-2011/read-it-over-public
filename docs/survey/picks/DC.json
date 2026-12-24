@@ -1,0 +1,34 @@
+{
+ "state": "DC",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://osse.dc.gov/dccape",
+  "https://osse.dc.gov/parcc",
+  "https://resources.newmeridiancorp.org/released-items/"
+ ],
+ "note": "DC's practice tests are on a vendor site that refused us; the older PARCC released items page OSSE links has one math item set, for grade 8.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "Current DC CAPE practice tests are on dc.mypearsonsupport.com, whose robots.txt gave HTTP 403; the only other vendor page OSSE links (New Meridian released items) has just an alignment and answer key for this grade."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "Current DC CAPE practice tests are on dc.mypearsonsupport.com, whose robots.txt gave HTTP 403; the only other vendor page OSSE links (New Meridian released items) has just an alignment and answer key for this grade."
+  },
+  "8": {
+   "status": "picked",
+   "year": "2021",
+   "title": "Grade 08 Math 2021 – Item Set",
+   "kind": "released_items",
+   "linked_from": "https://resources.newmeridiancorp.org/released-items/",
+   "pdf_url": "https://resources.newmeridiancorp.org/wp-content/uploads/2022/01/Grade-8-Math-Item-Set-2021.pdf",
+   "other_versions": "",
+   "runner_up": ""
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "Current DC CAPE practice tests are on dc.mypearsonsupport.com (robots.txt HTTP 403); the New Meridian page OSSE links has no high school math item set."
+  }
+ }
+}

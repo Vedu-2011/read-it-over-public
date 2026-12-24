@@ -1,0 +1,28 @@
+{
+ "state": "CO",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://www.cde.state.co.us/assessment/cmas_testdesign",
+  "https://coassessments.com/",
+  "https://colorado.pearsonaccessnext.com/"
+ ],
+ "note": "The state site's robots.txt disallows crawling and the vendor sites could not be read.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "www.cde.state.co.us robots.txt disallows the page; coassessments.com gave HTTP 403 on robots.txt; colorado.pearsonaccessnext.com robots.txt could not be read."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "www.cde.state.co.us robots.txt disallows the page; coassessments.com gave HTTP 403 on robots.txt; colorado.pearsonaccessnext.com robots.txt could not be read."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "www.cde.state.co.us robots.txt disallows the page; coassessments.com gave HTTP 403 on robots.txt; colorado.pearsonaccessnext.com robots.txt could not be read."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "www.cde.state.co.us robots.txt disallows the page; coassessments.com gave HTTP 403 on robots.txt; colorado.pearsonaccessnext.com robots.txt could not be read."
+  }
+ }
+}

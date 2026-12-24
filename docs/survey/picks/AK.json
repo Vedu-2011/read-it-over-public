@@ -1,0 +1,28 @@
+{
+ "state": "AK",
+ "checked": "2026-12-23",
+ "pages_seen": [
+  "https://education.alaska.gov/assessments/akstar/student-readiness",
+  "https://akstar-assess.state.nwea.org/inbrowser/index.html",
+  "https://education.alaska.gov/standards/mathematics"
+ ],
+ "note": "The state pages seen link AK STAR practice tests only as an online tool. The state site then answered HTTP 403, so it is closed.",
+ "slots": {
+  "3": {
+   "status": "not_reachable",
+   "reason": "education.alaska.gov answered HTTP 403 on /assessments/akstar; the linked NWEA practice page showed no PDF links."
+  },
+  "5": {
+   "status": "not_reachable",
+   "reason": "education.alaska.gov answered HTTP 403 on /assessments/akstar; the linked NWEA practice page showed no PDF links."
+  },
+  "8": {
+   "status": "not_reachable",
+   "reason": "education.alaska.gov answered HTTP 403 on /assessments/akstar; the linked NWEA practice page showed no PDF links."
+  },
+  "HS": {
+   "status": "not_reachable",
+   "reason": "education.alaska.gov answered HTTP 403 on /assessments/akstar; the linked NWEA practice page showed no PDF links."
+  }
+ }
+}
