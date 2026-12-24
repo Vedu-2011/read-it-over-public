@@ -9,6 +9,8 @@ for (const path of PAGES) {
     test(`axe: 0 violations on ${path} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
+      // the worksheet fades in once on load: read the colors when everything that moves has come to rest
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === "finished"), null, { timeout: 15_000 });
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });

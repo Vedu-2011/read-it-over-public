@@ -1803,3 +1803,15 @@
 .pl-band-say:focus {
   outline: none;
 }
+/* the smallest phones: the big words stay on the card */
+@media (max-width: 359px) {
+  .pl-show-pair {
+    grid-template-columns: auto 1fr;
+  }
+  .pl-show-pair p {
+    padding-inline: 16px 8px;
+  }
+  .pl-show-big {
+    font-size: 1.5rem;
+  }
+}

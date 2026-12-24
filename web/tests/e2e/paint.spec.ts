@@ -38,7 +38,7 @@ async function toQuestion(page: Page) {
   await wheelTo(page, await page.evaluate(() => document.querySelector(".qs")!.getBoundingClientRect().top + scrollY));
 }
 
-/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is there: on screen and not
+/** Every one of the five sets of words in the fixed question ("four fourths?" and A to D) is there: on screen and not
  *  see-through. This reads the page, not the screen, so it cannot see a dropped tile; the tile check is the cc
  *  trace above and scripts/paint-probe.mjs + paint-diff.py. */
 async function wordsShown(page: Page) {
@@ -74,7 +74,7 @@ test("no layer holds more than about 4 screens of tiles as Question 16 turns int
   expect(tooBig, `limit ${(limit / 2 ** 20).toFixed(0)} MB per layer`).toEqual([]);
 
   const words = await wordsShown(page);
-  expect(words.map((w) => w.words)).toEqual(["four fourths", "two over one", "two halves", "four over one", "four halves"]);
+  expect(words.map((w) => w.words)).toEqual(["four fourths?", "two over one", "two halves", "four over one", "four halves"]);
   expect(words.filter((w) => !w.shown), "words missing at rest").toEqual([]);
 });
 

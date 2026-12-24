@@ -177,7 +177,7 @@ for (const width of [375, 1440]) {
   });
 }
 
-test("a calm page: no glow, no soft shadow, no blur, and nothing moves by itself", async ({ page }) => {
+test("a calm page: soft shadows only under paper, cards and buttons, no blur, and nothing moves by itself", async ({ page }) => {
   await stubSpeech(page);
   await page.goto("/fix/");
   const loud = () =>
@@ -186,7 +186,8 @@ test("a calm page: no glow, no soft shadow, no blur, and nothing moves by itself
       for (const el of document.querySelectorAll<HTMLElement>("main *")) {
         const s = getComputedStyle(el);
         const name = el.className?.toString().split(" ")[0] || el.tagName;
-        for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) {
+        // the worksheet, its cards and the buttons lie on the colored fields (the Dec 24 design); nothing else may lift off the page
+        if (!el.matches(".btn, .pl-show, .pl-page, .pl-play, .pl-bubble, .pl-style, .pl-dock")) for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) {
           const [x, y, blur] = (shadow.replace(/rgba?\([^)]*\)|color\([^)]*\)|oklch\([^)]*\)|inset/g, "").match(/-?[\d.]+px/g) ?? []).map(parseFloat);
           if (blur > 0 || x || y) found.add(`${name} shadow ${shadow.trim()}`);
         }

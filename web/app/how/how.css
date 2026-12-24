@@ -294,3 +294,11 @@
     gap: 1em;
   }
 }
+.how sup {
+  font-size: 0.8em;
+}
+@media (max-width: 359px) {
+  .step-pic text {
+    font-size: 520px;
+  }
+}
