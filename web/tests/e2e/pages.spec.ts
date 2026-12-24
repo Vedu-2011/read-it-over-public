@@ -615,6 +615,8 @@ for (const [file, says, todo] of BAD) {
 for (const [what, url] of [
   ["the math reader", "**/cdn.jsdelivr.net/**"],
   ["the page library", "**/pdf.worker.min.mjs"],
+  ["the math reader's own file", "**/engine-worker.js"],
+  ["the biggest file of the math reader", "**/pyodide.asm.wasm"],
   ["the PDF library for Python", "**/py/*.whl"],
   ["the last files of the math reader", "**/engine/*.py"],
 ]) {

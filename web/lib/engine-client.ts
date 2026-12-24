@@ -52,7 +52,8 @@ function getWorker(): Worker {
     }
     p.reject(new Error(msg.message));
   };
-  worker.onerror = (event) => shutDown(event.message || "The engine stopped.");
+  // an error with no words: the worker's own file did not come down
+  worker.onerror = (event) => shutDown(event.message || "Could not load the reader.");
   return worker;
 }
 

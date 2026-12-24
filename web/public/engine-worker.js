@@ -54,13 +54,25 @@ async function boot(id) {
   let now = [];
   let percent;
   let lost = "";
+  // Pyodide never answers when its biggest file breaks off or can't start: it only prints a warning. So don't wait for it.
+  let giveUp;
+  const broken = new Promise((_, reject) => (giveUp = reject));
+  const startWasm = WebAssembly.instantiateStreaming;
+  WebAssembly.instantiateStreaming = (...given) => {
+    const started = startWasm.apply(WebAssembly, given);
+    started.catch(giveUp);
+    return started;
+  };
   const say = (...step) => progress(id, ...(now = step), step[0] < 3 ? percent : undefined);
   const stop = countDownloads((n) => {
     percent = n;
     if (now[0] < 3) say(...now); // the count can end a moment after the files are in use
-  }, (name) => (lost = name));
+  }, (name) => {
+    lost = name;
+    giveUp(new Error("Could not load " + name));
+  });
   try {
-    return await start(say);
+    return await Promise.race([start(say), broken]);
   } catch (err) {
     await new Promise((r) => setTimeout(r, 50)); // the count hears of a broken download a moment later
     if (!lost) throw err;
@@ -70,6 +82,7 @@ async function boot(id) {
     throw new Error("Could not load " + lost);
   } finally {
     stop();
+    WebAssembly.instantiateStreaming = startWasm;
   }
 }
 
