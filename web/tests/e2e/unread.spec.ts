@@ -64,6 +64,7 @@ test("each page with drawn math says so once, a page without it says nothing, an
   await expect(line(page, 3)).toHaveCount(0);
   await expect(line(page, 4).locator("p")).toHaveText("I can’t read 1 spot on this page. It is drawn, not typed.");
   await expect(page.getByRole("button", { name: /^Show me/ })).toHaveCount(3);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("I could read 1 piece of math."); // not "found": there is more
   await expect(page.getByTestId("unread-spot")).toHaveCount(0); // nothing is drawn on the page until asked
 
   await expect(page.locator("#pl-finish-title")).toHaveText(/The one piece of math I could read is in words in the fixed PDF\.\s*I can’t read 6 more spots\./, { timeout: 60_000 });

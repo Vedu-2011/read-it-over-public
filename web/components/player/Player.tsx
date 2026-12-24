@@ -762,7 +762,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           : "I didn't find any math here."
         : reading
           ? `I found ${pieces(all.length)} so far.`
-          : `I found ${pieces(all.length)}.`;
+          : blind && !left
+            ? `I could read ${pieces(all.length)}.` // "found" would sound as if that were all of it
+            : `I found ${pieces(all.length)}.`;
   const missed = `${MISS}${canAdd ? " If you see math, press Add math it missed." : ""}`;
   // a long file says this with its buttons and its map; one page has neither
   const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
