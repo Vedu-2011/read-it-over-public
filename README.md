@@ -80,18 +80,18 @@ Both run this same engine inside the browser. The PDF is never uploaded.
    `engine/rules.py` then builds each expression: fractions, mixed numbers, powers, subscripts and roots.
 3. `engine/check.py` checks each reading. Every glyph must be used exactly once, the layout must match within
    stated tolerances, and the speech must read back to the same tree. If any check fails, the reading
-   is "can't tell", with the reason, and it is never written into the file.
+   is "can't tell", with the reason, and it is not written into the file unless a person gives or accepts the words.
 4. In `--mode model`, `engine/relations.py` builds the expression instead of the rules: a small neural net (numpy only, weights in
    `engine/model/relations.json`, 59 KB) labels each pair of marks as over / under / power / subscript /
    inside root / next to / separate, and the tree is built from those labels. Its confidence is calibrated on
    documents it never trained on, and readings below the cut (0.9285, picked on DEV) become "can't tell".
    Training: `python -m engine.dev.train_relations` (seed fixed; made-up pages + MA 2021–2023).
 5. `engine/fix.py` wraps the drawing operators in marked content and adds Formula elements with Alt text to
-   the tag tree. Nothing that draws is changed.
+   the tag tree. The page should look the same (one rare pixel case is under Limits).
 
 ## What I checked (on the DEV file, so these are dev checks, not test results)
 
-DEV files are the ones I used to find and fix mistakes. The frozen files are held back for one single test run.
+DEV files are the ones I used to find and fix mistakes. The frozen files are held back for the final test: one logged run for each engine version.
 
 On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
 labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
@@ -118,7 +118,7 @@ On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90 (the
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
 with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
-result. The test files stay closed until one single run. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
+result. The test files stay closed until the final test. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
@@ -149,6 +149,9 @@ readings are right. I tuned on these pages, so this is practice too. Sixteen oth
 | Said ok, but wrong | 1 | 0 |
 | Missed | 139 | 80 |
 | Words written into the PDF | 90 | 37 |
+
+DEV-5 uses a newer rule to match readings to labels (`docs/CONTRACTS.md`). By the old rule, the one DEV-4 uses, it found 65 (44%), said
+"can't tell" on 26 and missed 84. The 39 right and 0 wrong stay the same.
 
 On brand new worksheets the app misses about half of the math. That is much worse than the practice score, and closer to what your worksheet will get.
 The teacher can add what it missed by hand, with **Add math it missed**. I have since used both sets to fix mistakes, so they are practice now too
@@ -196,8 +199,8 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
   66 inches", "13 ÷ 4 = 3 R 1"), and when two sums on one line cannot be told apart.
 - Columns of numbers to add or subtract are not marked as math.
 - Pages that already have reading tags keep them, and the math goes in only where the engine can show it is safe. On my 17 practice
-  worksheets the words went into 143 of all 201 pieces, and into 101 of the 144 that are on pages with tags (`docs/evidence/TAGGED-PAGES.md`). The report says why each other piece was
-  left out, and the site puts it in a web copy.
+  worksheets the words went into 143 of all 201 pieces, and into 101 of the 144 that are on pages with tags (`docs/evidence/TAGGED-PAGES.md`). The report says why it left out a piece it found, and the site puts
+  those in a web copy. Pieces it never found are in neither.
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
