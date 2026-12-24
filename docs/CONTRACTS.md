@@ -76,11 +76,11 @@ Job 060, last hunt (fh1, Dec 23). No new field and no new `why`. New file `engin
 Lowercase; numbers to words; "over" for a fraction; "multiplied by"/"times" equal; "to the power of"/"squared"/"cubed" equal; strip "the", "begin/end fraction", commas.
 Massachusetts writes "seven over four" and "48 divided by 6 equals n". That is only the scoring form; it is not what the app says. "seven fourths" and "seven over four" score as equal. Normalizer: bench/normalize.py, with its own unit tests, written BEFORE any scoring.
 
-## Spoken style (changed Dec 22, 4 PM: a professor of education who studies STEM for blind students told us to read fractions the way a teacher does)
+## Spoken style (changed Dec 22, 4 PM: a researcher who studies STEM education for blind students told us to read fractions the way a teacher does)
 What the app SAYS, everywhere (Alt text, web copy, site, extension, video):
 - Whole number over whole number, bottom 2 to 20 or 100: ordinal words. 4/4 "four fourths", 1/2 "one half", 2/2 "two halves", 3/4 "three fourths" (never "quarters"), 5/12 "five twelfths", 1/8 "one eighth".
 - Mixed numbers: "two and three fourths".
-- Bottom of 1 or 0, any other bottom, decimals, letters or longer parts: keep "over". 2/1 "two over one", x/4 "x over four". Our own call, not the professor's.
+- Bottom of 1 or 0, any other bottom, decimals, letters or longer parts: keep "over". 2/1 "two over one", x/4 "x over four". Our own call, not the researcher's.
 - The checker must read the words back to the SAME tree. If the ordinal reading could mean two things, say "over" instead.
 - Option `fraction_style`: "teacher" (default) or "over", for teachers who want the Massachusetts wording.
 MathML and page pixels don't change.
