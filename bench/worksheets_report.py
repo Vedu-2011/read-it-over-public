@@ -82,9 +82,14 @@ def loose(speech: str) -> str:
     return " ".join(re.sub(r"\bpositive\b", "plus", text).split())
 
 
-def outcomes(labels: list[dict], readings: list[dict]) -> tuple[list[dict], list[dict]]:
-    """One row per label (what the engine did with it) and the readings that matched no label."""
-    matched, _ = match_readings(labels, readings)
+def outcomes(labels: list[dict], readings: list[dict], rule: str = "old") -> tuple[list[dict], list[dict]]:
+    """One row per label (what the engine did with it) and the readings that matched no label.
+    rule "same": boxes rebuilt with one letter-height rule (bench/same_height.py; rows need with_same_height first)."""
+    if rule == "same":
+        from bench.same_height import may_pair, same_box
+        matched, _ = match_readings(labels, readings, box_of=same_box, may_pair=may_pair)
+    else:
+        matched, _ = match_readings(labels, readings)
     used = set(matched.values())
     rows = []
     for i, label in enumerate(labels):

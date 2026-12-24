@@ -165,6 +165,19 @@ For FROZEN A, baseline 1 must have the Alt text removed (it IS the answer key); 
 - Shares are of all labels, so what the app misses or can't tell counts against it. Right out of the answers it gave is printed as an extra line.
 - Labels on a page that is only a picture (no text in the file) count as missed. The report says how many there are.
 - One run per set and engine commit, logged in `bench/RUNS.md`. Command: `bench/run_frozen.py`. Try it on practice files: `python -m bench.run_frozen --rehearse`.
+- **Box rule (decided by the planner on Dec 23, 2026, before any scored run on a frozen file; fh4 job 060).** A label is paired with a reading
+  in two ways, and both are printed. **The same-height rule leads; the old rule is printed beside it, and the write-up says so.**
+  - Old rule: each box as it was drawn, overlap (IoU) of at least 0.50 (`bench/score.match_readings`, unchanged).
+  - Same-height rule (`bench/same_height.py`): the label box and the reading box are both rebuilt from the printed letters whose middle lies inside
+    them, every letter given the same height (0.2 em under its baseline to 0.7 em over it), then the same 0.50 cut. The two boxes must also share
+    letters (at least half of the smaller box's letters), so a label is never paired with a neighbour's math.
+  - Why: label boxes and the engine's boxes measure letter height in different ways (PyMuPDF glyph boxes, by-eye boxes, or the publisher's marks,
+    against the engine's baseline-to-cap-height boxes). The DEV-4 first look found 16 readings with the right words that overlapped their label
+    by 0.48 to 0.49 only because of that. Practice numbers for the engine of job 060: on DEV-4 the same-height rule pairs 65 more labels
+    (49 right, 16 can't tell) and loses none; on DEV-3 it pairs 14 more (6 right, 7 wrong but said ok, 1 can't tell) and loses none. The code that made the frozen label boxes measures height in those other ways too (A: publisher marks with glyph and drawing
+    bounds; B: drawn by eye; C: snapped to PyMuPDF glyph boxes), so the same thing can happen there.
+  - What counts as a right reading does not change. Only which reading is compared with which label. The older two-file form of
+    `bench/run_frozen.py` has no PDFs to rebuild boxes from, so it prints the old rule only.
 
 ## Fixed PDF: done means
 Pixels identical before/after at 150 dpi · opens in Chrome, Preview, Acrobat Reader if present · every "ok" expression is a Formula element with Alt = speech, in reading order ·
