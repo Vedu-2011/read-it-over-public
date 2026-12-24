@@ -40,7 +40,8 @@ class Found:
     replaces: list[str] = field(default_factory=list)  # pieces nobody has words for, whose marks are all in added ones
     why: str | None = None                             # why it cannot go into this PDF
     bbox: list[float] | None = None
-    cut: list[tuple] = field(default_factory=list)     # boxes of the drawings and pictures it takes only a part of
+    cut: list[tuple] = field(default_factory=list)     # (operator, box) of drawings and pictures it takes a part of
+    left: list[str] = field(default_factory=list)      # plain words the box only touches: their letters stay out
 
 
 # ------------------------------------------------------------------ what is under the box
@@ -84,7 +85,7 @@ def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added
     found = _find(real, pdf_page, doc, box, readings, answers or {}, earlier)
     out = {"kind": found.kind, "bbox": found.bbox, "why": found.why, "taken": found.taken, "replaces": found.replaces,
            "text": "".join(page.glyphs[i].ch or "?" for i in found.glyphs), "guess": None, "parts": [], "whole": None,
-           "holds": _holds(found)}
+           "left": found.left, "holds": _holds(found)}
     if found.kind == "marks":
         out["guess"] = _guess(page, found, readings, style)
         out["parts"] = _parts(real, found.glyphs)
@@ -95,10 +96,18 @@ def look(page: PageContent, pdf_page, doc, box, readings=(), answers=None, added
     return out
 
 
-def _whole(page, real, pdf_page, doc, box, readings, answers: dict, earlier: list) -> list[float] | None:
-    """The box around all of a drawing the person boxed a part of, when all of it can have words; else None."""
+def _whole(page, real, pdf_page, doc, cut, readings, answers: dict, earlier: list) -> list[float] | None:
+    """The box around all of a drawing the person boxed a part of, when all of it can have words; else None. Never a
+    box that takes something else too, or one side of a shape drawn side by side."""
+    op, box = cut
     every = _find(real, pdf_page, doc, box, readings, answers, earlier)
     if every.kind != "drawing" or every.why or every.taken:
+        return None
+    lines = _all_lines(real)
+    if {k for k, _ in every.groups} | {lines[k].op.index for k in every.lines} != {op}:
+        return None
+    if not every.groups and any(ln.visible and ln.op != OpRef((), op) and _meets(_grown(ln.bbox), box) and not _inside(box, ln.bbox)
+                                for ln in lines + real.pieces):
         return None
     if _is_tagged(page, pdf_page) and _own_tag(page, pdf_page, doc, every)[1]:
         return None
@@ -156,7 +165,8 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
     here = [g for g in page.glyphs if _middle_in(g.bbox, box) and (g.ch is None or g.ch.strip())]
     seen = [g for g in here if g.visible]
     use = [g for g in seen if g.op.stream == ()] or ([] if seen else [g for g in here if g.op.stream == ()])
-    use = [g for g in use if g.i in holds["glyphs"]] if holds else _without_cut_words(page, use)
+    picked = use
+    use, left = ([g for g in use if g.i in holds["glyphs"]], []) if holds else _without_cut_words(page, use)
     takes(glyph_of[g.i] for g in use if g.i in glyph_of)
     free = [g for g in use if g.i not in glyph_of]
     tagged = _is_tagged(page, pdf_page)
@@ -188,40 +198,80 @@ def _find(page: PageContent, pdf_page, doc, box, readings, answers: dict, earlie
         found.kind = "drawing"
     if found.kind != "nothing":
         found.bbox = _bbox(page, found)
+    if len(use) < len(picked) and found.glyphs:
+        found.left = left
     if found.kind == "nothing" or stuck:
         found.cut = cut or straddles
         found.why = ("already_read" if found.taken else "inside_form_xobject" if stuck
                      else "part_of_a_picture" if cut else "part_of_a_drawing" if straddles else "nothing_here")
     elif holds and _holds(found) != {k: sorted(v) for k, v in holds.items()}:
         found.why = "already_read" if found.taken else "nothing_here"       # some of its marks have other words now
+    elif _decoration(page, pdf_page, doc) & ({page.glyphs[i].op.index for i in found.glyphs} | {op for op, _ in found.groups}
+                                             | {every[k].op.index for k in found.lines}):
+        found.why = "math_marked_as_decoration"
     return found
 
 
-def _without_cut_words(page: PageContent, picked: list) -> list:
-    """A box drawn by hand around "3k" often touches the l of "long" next to it. When a box has half of a plain word or
-    less, those letters stay with their word, unless they are all there is."""
-    mine = {g.i for g in picked}
+def _decoration(page: PageContent, pdf_page, doc) -> frozenset[int]:
+    """The page's own commands inside an /Artifact: the file says to skip them, so they never get a tag."""
+    if "added_decoration" not in page.__dict__:
+        content = ContentStream(pdf_page.get_contents(), doc) if pdf_page.get_contents() is not None else None
+        ops = content.operations if content is not None and b"/Artifact" in content.get_data() else []
+        page.__dict__["added_decoration"] = frozenset(k for k, flag in enumerate(artifact_flags(ops)) if flag)
+    return page.__dict__["added_decoration"]
+
+
+_PLAIN = re.compile(r"[A-Za-z][a-z]{2,}")
+_CLOSE = 0.1           # em: letters of one word are nearer than this; a thin space (0.17) already parts "sin x"
+
+
+def _without_cut_words(page: PageContent, picked: list) -> tuple[list, list[str]]:
+    """A box drawn by hand around "3k" often touches the l of "long" next to it. When a box has only the first or last
+    letters of a plain word, half of it or less, they stay with their word, unless they are all there is. Letters that
+    belong to the math (2sin x, lwh + 3, 3abc) are kept: when in doubt, the box is right. Also the words left out."""
+    glyphs, mine = page.glyphs, {g.i for g in picked}
 
     def letter(g) -> bool:
-        return bool(g.ch and g.ch.isalpha() and g.visible)
+        return bool(g.ch and g.ch.isascii() and g.ch.isalpha() and g.visible and not g.math_letter)
+
+    def close(a, b) -> bool:
+        return a.op.stream == b.op.stream and _gap(a.bbox, b.bbox) < _CLOSE * a.size
 
     def joined(a, b) -> bool:
-        return letter(b) and a.op.stream == b.op.stream and _gap(a.bbox, b.bbox) < 0.25 * a.size
+        m = a.matrix
+        off = abs((b.origin[0] - a.origin[0]) * m[1] - (b.origin[1] - a.origin[1]) * m[0]) / ((m[0] ** 2 + m[1] ** 2) ** 0.5 or 1)
+        return letter(b) and close(a, b) and off < 0.05 * a.size and abs(a.size - b.size) < 0.05 * a.size
+
+    def held(at: int, step: int) -> bool:
+        """Is the picked mark next to this end of the word math the letters go with: against it, or an operator?"""
+        end, k = glyphs[at], at + step
+        while 0 <= k < len(glyphs) and glyphs[k].ch is not None and not glyphs[k].ch.strip():
+            k += step
+        if not 0 <= k < len(glyphs) or k not in mine:
+            return False
+        ch = glyphs[k].ch
+        return close(end, glyphs[k]) or ch is None or not (ch.isalnum() or ch in ".,;:!?()[]'\"\u2019\u201c\u201d")
 
     drop: set[int] = set()
+    left: list[str] = []
     for g in picked:
         if not letter(g) or g.i in drop:
             continue
         first = last = g.i
-        while first > 0 and joined(page.glyphs[first], page.glyphs[first - 1]):
+        while first > 0 and joined(glyphs[first], glyphs[first - 1]):
             first -= 1
-        while last + 1 < len(page.glyphs) and joined(page.glyphs[last], page.glyphs[last + 1]):
+        while last + 1 < len(glyphs) and joined(glyphs[last], glyphs[last + 1]):
             last += 1
-        word = range(first, last + 1)
-        inside = mine & set(word)
-        if len(word) >= 3 and 2 * len(inside) <= len(word):
-            drop |= inside
-    return [g for g in picked if g.i not in drop] or picked
+        word, text = range(first, last + 1), "".join(glyphs[k].ch for k in range(first, last + 1))
+        inside = sorted(mine & set(word))
+        if not _PLAIN.fullmatch(text) or not re.search("[aeiou]", text, re.I) or _MATH_WORD.match(text) or 2 * len(inside) > len(word):
+            continue
+        starts, ends = inside == list(word[:len(inside)]), inside == list(word[-len(inside):])
+        if starts and not held(first, -1) or ends and not held(last, 1):
+            drop |= set(inside)
+            left.append(text)
+    kept = [g for g in picked if g.i not in drop]
+    return (kept, left) if kept else (picked, [])
 
 
 def _owned(readings, answers: dict, earlier: list) -> tuple[dict, dict, dict, dict]:
@@ -260,13 +310,17 @@ def _meets(b, box) -> bool:
     return b[0] < box[2] and b[2] > box[0] and b[1] < box[3] and b[3] > box[1]
 
 
+def _grown(b) -> tuple:
+    return (b[0] - SLOP, b[1] - SLOP, b[2] + SLOP, b[3] + SLOP)
+
+
 def _all_lines(page: PageContent) -> list[Line]:
     return page.lines + page.drawn
 
 
 def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[list[int], list[tuple]]:
-    """Painted lines and shapes that lie wholly in the box, as places in _all_lines(), and the boxes of those that lie
-    partly in it. One painting command can draw several shapes; it counts only when all of them are inside."""
+    """Painted lines and shapes that lie wholly in the box, as places in _all_lines(), and (operator, box) of those that
+    lie partly in it. One painting command can draw several shapes; it counts only when all of them are inside."""
     every = _all_lines(page)
     outside = {ln.op for ln in every + page.pieces if ln.visible and not _inside(ln.bbox, box)}
     outside |= {every[k].op for k in line_of if k < len(every)}
@@ -279,13 +333,13 @@ def _drawn_in(page: PageContent, box, line_of: dict, small_only: bool) -> tuple[
         if ln.op not in outside:
             inside.append(k)
         elif _meets(ln.bbox, box):
-            partly[ln.op] = _around([m.bbox for m in every + page.pieces if m.visible and m.op == ln.op])
-    return inside, list(partly.values())
+            partly[ln.op.index] = _around([m.bbox for m in every + page.pieces if m.visible and m.op == ln.op])
+    return inside, list(partly.items())
 
 
 def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], list[tuple]]:
-    """Whole pictures and drawn groups (Do, inline pictures) in the box: (name, operator, box); and the boxes of
-    those it covers only a part of."""
+    """Whole pictures and drawn groups (Do, inline pictures) in the box: (name, operator, box); and (operator,
+    box) of those it covers only a part of."""
     if not page.images and not page.forms:
         return [], []
     out, cut = [], []
@@ -294,11 +348,12 @@ def _groups_in(page: PageContent, pdf_page, doc, box) -> tuple[list[tuple], list
     for name, op, b, own_tags in placed:
         marks = [m.bbox for m in _all_lines(page) + page.images if m.op.stream[:1] == (name,)] + \
                 [g.bbox for g in page.glyphs if g.visible and g.op.stream[:1] == (name,)]
-        whole = _inside(b, box) or bool(marks) and names.count(name) == 1 and all(_inside(m, box) for m in marks)
+        once = bool(marks) and names.count(name) == 1                     # then the marks are all its own
+        whole = _inside(b, box) or once and all(_inside(m, box) for m in marks)
         if whole and not own_tags:
             out.append((name, op, b if _inside(b, box) else _around(marks)))
         elif _meets(b, box) and (whole or not marks or any(_meets(m, box) for m in marks)):
-            cut.append(b)
+            cut.append((op, _around(marks) if once else b))
     return out, cut
 
 
@@ -502,8 +557,6 @@ def _own_tag_of(page: PageContent, pdf_page, doc, found: Found):
     ops = list(ContentStream(pdf_page.get_contents(), doc).operations)
     marked = scan_marked(ops)
     chosen = {op for op, _ in found.groups} | {_all_lines(page)[k].op.index for k in found.lines}
-    if any(artifact_flags(ops)[k] for k in chosen):
-        return None, "math_marked_as_decoration"
     pieces = {marked.piece_of[k] for k in chosen}
     if -1 in pieces:
         return None, "math_outside_every_tag"
