@@ -4,7 +4,7 @@ import { clamp01, prefersReducedMotion } from "@/lib/motion/env";
 import { scrubSection } from "@/lib/motion/load";
 import { setTone } from "@/lib/motion/tone";
 import { holdTone } from "@/lib/motion/useTone";
-import { CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import { ASKED, CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
 import { evenShift, ONE_WORDS, PIECES, QUESTION_MARKS, sceneAt } from "@/lib/steps-scene";
 import shapes from "@/lib/reel-shapes.json";
 import reel from "@/lib/reel.json";
@@ -12,7 +12,7 @@ import reel from "@/lib/reel.json";
 /** One sentence a step. The longer story, with every number, is on /how. */
 const STEPS = [
   "It reads every mark and its exact spot.",
-  "It finds the math: five fractions here.",
+  "It finds the math: five fractions in Question\u00a016.",
   "It rebuilds each one, or says “Can’t\u00a0tell”.",
   "The words go into the same PDF.",
 ] as const;
@@ -60,7 +60,7 @@ function StepScene({ step, lit }: { step: number; lit: number }) {
         ))}
       </svg>
       {step === LAST && <div className="hs-sheet hs-tags" style={{ width: PAGE_W * page.k, transform: `translate(${page.x.toFixed(1)}px, ${page.y.toFixed(1)}px) rotate(${page.r}deg)` }}>
-        <span className="hs-word" style={{ left: pc(273, PAGE_W), top: pc(306.4, PAGE_H) }}>four fourths</span>
+        <span className="hs-word is-under" style={{ left: pc(ASKED.x, PAGE_W), top: pc(ASKED.y, PAGE_H) }}>{ASKED.words}</span>
         {CHOICES.map((c) => (
           <span key={c.words} className="hs-word" style={{ left: pc(c.x, PAGE_W), top: pc(c.y, PAGE_H) }}>{c.words}</span>
         ))}

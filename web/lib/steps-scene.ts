@@ -69,7 +69,7 @@ export function sceneAt(step: number, lit: number, W: number, H: number): StepSc
   const page: PageShot = tall
     ? { k: W / 320, r: -3, x: 0, y: 0 }
     : { k: Math.min((W * 0.62) / 404, H / 300), r: -3.5, x: W * 0.41, y: 0 };
-  if (tall) page.x = 4 - 58 * page.k;
+  if (tall) page.x = 0.045 * W - 54 * page.k;
   page.y = (tall ? 0.5 : 0.31) * H - 306 * page.k;
 
   // step one: the question's own printed marks, wrapped to fill the screen under the sentence

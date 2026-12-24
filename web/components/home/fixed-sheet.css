@@ -31,3 +31,6 @@
   white-space: nowrap;
   color: var(--cobalt);
 }
+.fs .is-under {
+  translate: -50% -50%;
+}

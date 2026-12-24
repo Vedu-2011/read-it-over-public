@@ -1124,6 +1124,7 @@ html:has(.hero-more) body::after {
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
+  text-wrap: balance;
   color: #fff;
 }
 .hs-scene .hs-tags {
@@ -1178,6 +1179,9 @@ html:has(.hero-more) body::after {
   letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
+}
+.hs-word.is-under {
+  translate: -50% -50%;
 }
 .hs-cant {
   position: relative;
@@ -1468,9 +1472,11 @@ html:has(.hero-more) body::after {
 .cl-sheet {
   position: absolute;
   /* a slip with only Question 16 on it: the rest of the sheet is cut away, so its box is bigger than what shows */
-  right: -19.9vw;
-  bottom: calc(6vh + 26cqw);
-  width: 68vw;
+  /* as big as fits between the headline and the top of the window */
+  --slip: min(68vw, (92vh - 28.4cqw) * 2.45);
+  right: calc(var(--slip) * -0.293);
+  bottom: calc(6vh + 28.4cqw);
+  width: var(--slip);
   clip-path: inset(53.5% 34% 1% 0);
   box-shadow: none;
   transform: rotate(-3deg);
@@ -1558,9 +1564,9 @@ html:has(.hero-more) body::after {
     white-space: nowrap;
   }
   .cl-sheet {
+    --slip: 130vw;
     right: -40vw;
-    bottom: calc(206px + 30cqw);
-    width: 130vw;
+    bottom: calc(206px + 32.4cqw);
   }
 }
 @media (max-width: 767px) {
@@ -1581,9 +1587,9 @@ html:has(.hero-more) body::after {
     padding: 24px 20px;
   }
   .cl-sheet {
+    --slip: 138vw;
     right: -42vw;
-    bottom: calc(206px + 36cqw);
-    width: 138vw;
+    bottom: calc(206px + 38.4cqw);
   }
 }
 
@@ -1615,16 +1621,16 @@ html:has(.hero-more) body::after {
     font-size: 0.9rem;
   }
   .cl-sheet {
-    right: -17.8vw;
-    bottom: calc(6vh + 23.4cqw);
-    width: 62vw;
+    --slip: min(62vw, (92vh - 25.8cqw) * 2.45);
+    right: calc(var(--slip) * -0.287);
+    bottom: calc(6vh + 25.8cqw);
   }
 }
 
 @media (max-width: 820px) and (orientation: landscape) {
   .cl-sheet {
-    right: -12.2vw;
-    width: 45vw;
+    --slip: min(45vw, (92vh - 25.8cqw) * 2.45);
+    right: calc(var(--slip) * -0.271);
   }
   .cl-do {
     bottom: 8vh;

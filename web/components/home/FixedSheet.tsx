@@ -1,5 +1,5 @@
 "use client";
-import { BARS, CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
+import { ASKED, BARS, CHOICES, ORDER, PAGE_H, PAGE_W, UNIT } from "@/lib/q16-order";
 import "./fixed-sheet.css";
 
 /** How much of the page the sheet shows, in points (matches .fs in fixed-sheet.css). */
@@ -16,7 +16,7 @@ export function FixedSheet({ className = "" }: { className?: string }) {
         {ORDER.map((m) => <path key={m.id} d={m.d} fillRule="evenodd" className={m.group >= 0 ? "is-math" : ""} />)}
         {BARS.map((b) => <rect key={b[1]} x={b[0] * UNIT} y={b[1] * UNIT} width={(b[2] - b[0]) * UNIT} height={(b[3] - b[1]) * UNIT} className="is-math" />)}
       </svg>
-      <span style={at(274, 306.4)}>four fourths</span>
+      <span className="is-under" style={at(ASKED.x, ASKED.y)}>{ASKED.words}</span>
       {CHOICES.map((c) => <span key={c.words} style={at(c.x, c.y)}>{c.words}</span>)}
     </div>
   );

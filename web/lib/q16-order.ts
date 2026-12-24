@@ -20,6 +20,9 @@ export const BARS: Box[] = shapes.bars.map(toPt);
 /** The words Read It Over writes for choices A to D, and the middle of each fraction bar on the page (points). */
 export const CHOICES = ["two over one", "two halves", "four over one", "four halves"].map((words, i) => ({ words, x: 118, y: (BARS[i + 1][1] + BARS[i + 1][3]) / 2 }));
 
+/** The question's own fraction: its words sit centred under it, because after the "?" they would read as an answer. */
+export const ASKED = { words: "four fourths", x: (BARS[0][0] + BARS[0][2]) / 2, y: (BARS[0][1] + BARS[0][3]) / 2 + 26 };
+
 export const FILE_WORDS = FILE_SAYS.split(" ");
 const starts = (text: string) => [...text.matchAll(/\S+/g)].map((m) => m.index);
 const FILE_STARTS = starts(FILE_SAYS);
