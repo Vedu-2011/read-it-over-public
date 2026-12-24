@@ -7,7 +7,7 @@
     python3 -m data.worksheets5 sample    50 pages by a fixed seed (pages with no math stay in)
     python3 -m data.worksheets5 render    page pictures with a point grid, for labeling by eye
 
-Rules written down before any page was picked (Dec 23, 2026, 8:55 PM PT):
+Rules written down before any page was picked (Dec 23, 2026; committed in 2c02f03 at 8:43 PM PT, sampling in 771ef8a at 8:44 PM PT):
 - Makers: none of the publishers or documents in data/*.csv (DEV-3, DEV-4, FROZEN C sources, both sides), and
   none of the state-test publishers of FROZEN A/B. Licenses: Creative Commons, US public domain or the UK Open
   Government Licence v3.0, with the license sentence inside the PDF itself. At most 4 documents per maker (DEV-4
