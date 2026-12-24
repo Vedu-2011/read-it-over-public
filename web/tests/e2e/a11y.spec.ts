@@ -40,17 +40,8 @@ for (const path of PAGES) {
   });
 }
 
-test("reduced motion: the hero headline shows at once and no section is pinned", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.locator(".hero-line").first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.classList.contains("mw"))).toBe(false);
-  await expect(page.locator(".pin-spacer")).toHaveCount(0);
-});
-
 test("the results table shows no numbers until the frozen run", async ({ page }) => {
   await page.goto("/how/");
-  await page.getByRole("heading", { name: "The final test" }).click();
   const empty = page.getByTestId("results-empty");
   await expect(empty).toBeVisible();
   expect(await empty.textContent()).not.toMatch(/\d/);

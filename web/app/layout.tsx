@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
-import { INTRO_WAIT_SCRIPT, Motion } from "@/components/Motion";
+import { Voices } from "@/components/Motion";
 import { PdfCarrier } from "@/components/PdfCarrier";
+import { REPO_URL } from "@/lib/links";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import "./globals.css";
 
-// One geometric face, used huge for display and plain for reading (Lexend was drawn for reading ease).
-const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
+// One geometric face, used large and plain (Lexend was drawn for reading ease).
+const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
   title: { default: "Read It Over · Math you can hear", template: "%s · Read It Over" },
@@ -21,43 +22,31 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SILENT_WHEN_ROBOT }} />
-        <script dangerouslySetInnerHTML={{ __html: INTRO_WAIT_SCRIPT }} />
       </head>
       <body>
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
         <header className="site-head">
-          <Link href="/" className="wordmark">
-            <span>Read</span> <span aria-hidden="true" className="wordmark-dot" /> <span>It Over</span>
-          </Link>
-          <nav aria-label="Main" className="capsule">
-            <Link href="/how/" className="capsule-link">
-              How it works
+          <nav aria-label="Main">
+            <Link href="/" className="wordmark">
+              Read It Over<span className="sr-only">, home</span>
             </Link>
-            <Link href="/" className="capsule-chip">
-              <span className="sr-only">Home</span>
-              <span aria-hidden="true" className="chip-frac">
-                <span>4</span>
-                <span className="chip-bar" />
-                <span>4</span>
-              </span>
-            </Link>
-            <Link href="/fix/" className="capsule-link">
-              Fix a worksheet
-            </Link>
+            <Link href="/how/">How it works</Link>
+            <Link href="/fix/">Fix a worksheet</Link>
           </nav>
         </header>
-        <Motion />
+        <Voices />
         <PdfCarrier />
         {children}
         <footer className="site-foot">
-          <p>
-            Made by Vedhanth. Your PDF is read inside your own browser and never uploaded.{" "}
-            <a className="link" href="/how/#limits">
-              What it can’t do yet
-            </a>
-          </p>
+          <p>Made by Vedhanth.</p>
+          <ul role="list">
+            <li><Link href="/how/">How it works</Link></li>
+            <li><Link href="/how/#limits">What it can’t do</Link></li>
+            <li><Link href="/how/#extension">Chrome extension</Link></li>
+            {REPO_URL && <li><a href={REPO_URL}>Code</a></li>}
+          </ul>
         </footer>
       </body>
     </html>

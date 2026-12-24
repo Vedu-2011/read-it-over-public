@@ -13,7 +13,7 @@ const OUT = path.resolve(process.cwd(), "..", "docs", "a11y");
 for (const route of ["/", "/fix/", "/how/"]) {
   test(`accessibility tree rotor order on ${route}`, async ({ page }) => {
     await page.goto(route);
-    if (route === "/fix/") await expect(page.getByRole("button", { name: /3 test page/ })).toBeVisible(); // it rises in first
+    if (route === "/fix/") await expect(page.getByRole("button", { name: /3 test page/ })).toBeVisible(); // it is there once the page is ready
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: AXNode[] };
     const byId = new Map(nodes.map((n) => [n.nodeId, n]));

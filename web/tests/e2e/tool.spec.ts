@@ -5,7 +5,7 @@ import { HERO_AFTER, HERO_BEFORE } from "../../lib/hear";
 import { forceFirstCantTell, spoken, stubSpeech, tabTo, test } from "./helpers";
 
 // The Fix page is a tool: what it does, a real result and a sample that plays are all on the first screen.
-// And the home page's first screen: / has one sentence and one button, /?first=a is the headline alone.
+// And the home page's one button opens that sample.
 const SIZES = [[375, 812], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1440, 810], [1920, 1080]] as const;
 const PHONE_FOLD_PX = 812;
 
@@ -95,11 +95,8 @@ test("home: opening the sample in a new tab leaves nothing behind in this one", 
   await stubSpeech(page);
   await page.goto("/");
   const tab = context.waitForEvent("page");
-  await page.getByTestId("hear-worksheet").click({ modifiers: ["ControlOrMeta"] });
+  await page.getByTestId("try-sample").click({ modifiers: ["ControlOrMeta"] });
   await (await tab).close();
-  // the click above can scroll the page while the button is still sliding in, and the menu hides on the way down: scroll up like a reader would
-  await page.mouse.wheel(0, -3000);
-  await expect(page.locator("html")).toHaveAttribute("data-head", "top");
   await page.getByRole("link", { name: "Fix a worksheet" }).first().click();
   await expect(page.getByTestId("choose")).toBeVisible();
   await page.waitForTimeout(1500);
@@ -237,38 +234,11 @@ for (const [width, height] of SIZES) {
   });
 }
 
-test("home, first screen A (/?first=a): the headline and the fraction, nothing else", async ({ page }) => {
-  await page.goto("/?first=a");
-  await expect(page.getByTestId("hear-fraction")).toBeVisible();
-  await expect(page.getByTestId("hero-more")).toHaveCount(0);
-  expect(await page.locator(".hero a, .hero button:visible").count()).toBe(1);
-});
-
-for (const [width, height] of SIZES) {
-  test(`home, first screen B: one sentence and one button, on the first screen, off the headline (${width}x${height})`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    const line = page.locator(".hero-line:visible").last();
-    await page.goto("/");
-    const more = page.getByTestId("hero-more");
-    await expect(more).toBeVisible();
-    await still(page);
-    const box = (await more.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(height);
-    const letters = await line.evaluate((el) => { // the letters end well above the line box
-      const r = el.getBoundingClientRect();
-      return r.top + r.height * 0.9;
-    });
-    expect(box.y - letters).toBeGreaterThanOrEqual(width < 768 ? 24 : 1); // on a phone the sentence has air above it
-    expect(await sideways(page)).toBeLessThanOrEqual(0);
-  });
-}
-
-test("home, first screen B: the button opens the New York page already playing, by keyboard too, and axe finds nothing", async ({ page }) => {
+test("home: the sample button opens the New York page already playing, by keyboard too, and axe finds nothing", async ({ page }) => {
   await stubSpeech(page);
   await page.goto("/");
-  await expect(page.getByTestId("hero-more")).toBeVisible();
   expect(await axe(page)).toEqual([]);
-  await tabTo(page, "hear-worksheet");
+  await tabTo(page, "try-sample");
   await page.keyboard.press("Enter");
   await page.waitForURL("**/fix/");
   await expect(page.getByTestId("headline")).toHaveText("I found 5 pieces of math.");
