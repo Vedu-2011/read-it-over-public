@@ -1,4 +1,4 @@
-import { chromium, expect, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { launchSilent, launchSilentContext } from "../silent-browser.mjs";
 import { test } from "./helpers";
 
@@ -20,12 +20,13 @@ test("every way a test gets a page gives it the silent voice", async ({ page, co
   await lone.close();
 });
 
-test("every way a script gets a page gives it the silent voice", async () => {
-  const browser = await launchSilent(chromium);
+test("every way a script gets a page gives it the silent voice", async ({ playwright, browserName }) => {
+  const browserType = playwright[browserName];
+  const browser = await launchSilent(browserType);
   expect(await isSilent(await browser.newPage())).toBe(true);
   expect(await isSilent(await (await browser.newContext()).newPage())).toBe(true);
   await browser.close();
-  const context = await launchSilentContext(chromium, "");
+  const context = await launchSilentContext(browserType, "");
   expect(await isSilent(await context.newPage())).toBe(true);
   await context.close();
 });

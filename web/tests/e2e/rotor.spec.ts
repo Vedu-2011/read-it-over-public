@@ -10,6 +10,8 @@ type AXNode = { nodeId: string; role?: { value: string }; name?: { value: string
 const ROTOR_ROLES = new Set(["heading", "navigation", "main", "contentinfo", "banner", "region", "link", "button", "radio", "textbox", "math", "MathMLMath", "progressbar", "status"]);
 const OUT = path.resolve(process.cwd(), "..", "docs", "a11y");
 
+test.skip(({ browserName }) => browserName !== "chromium", "reads Chromium's own accessibility tree");
+
 for (const route of ["/", "/fix/", "/how/"]) {
   test(`accessibility tree rotor order on ${route}`, async ({ page }) => {
     await page.goto(route);

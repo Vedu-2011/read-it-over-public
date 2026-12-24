@@ -12,6 +12,7 @@ const DPR = 2;
 const MAX_SCREENS = 4;
 const REST_MS = 1200;
 
+test.skip(({ browserName }) => browserName !== "chromium", "reads Chromium's own drawing memory");
 test.use({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
 
 test.beforeEach(async ({ page }) => {

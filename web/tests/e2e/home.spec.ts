@@ -23,7 +23,8 @@ test.beforeEach(async ({ page }) => {
 /** Boxes of the parts of the question, and whether each fixed row is all there. */
 function sceneBoxes(page: Page) {
   return page.evaluate(() => {
-    const box = (el: Element | Range) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const tenth = (n: number) => Math.round(n * 10) / 10; // Firefox works in sixtieths of a pixel and may give one more or less
+    const box = (el: Element | Range) => { const r = el.getBoundingClientRect(); return { l: tenth(r.left), t: tenth(r.top), r: tenth(r.right), b: tenth(r.bottom) }; };
     const all = (s: string) => [...document.querySelectorAll(s)];
     return {
       seen: all(".qp-seen .qp-band").map(box), file: all(".qp-file .qp-band").map(box), fixed: all(".qp-fixed .qp-band").map(box),

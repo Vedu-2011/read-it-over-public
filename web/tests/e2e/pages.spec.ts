@@ -154,7 +154,8 @@ for (const [width, reducedMotion] of [[375, "no-preference"], [1440, "no-prefere
     // back up to the cover: it reads the cover when that is what I am looking at
     await page.getByTestId(width < 1024 ? "play-dock" : "play").click();
     await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click(); // a paused voice is let go
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.wheel(0, -9000); // the way a person goes up: a jump by script during the glide's 1.2 s does not count as theirs
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await page.waitForTimeout(500);
     const heard = (await spoken(page)).length;
     await page.getByTestId(width < 1024 ? "play-dock" : "play").click();

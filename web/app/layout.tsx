@@ -6,6 +6,7 @@ import { PdfCarrier } from "@/components/PdfCarrier";
 import { REPO_URL } from "@/lib/links";
 import { KEEP_EARLY_PRESSES } from "@/lib/early";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
+import { WAKE_VOICE } from "@/lib/wake-voice";
 import "./globals.css";
 
 // One geometric face, used large and plain (Lexend was drawn for reading ease).
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={lexend.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SILENT_WHEN_ROBOT }} />
+        <script dangerouslySetInnerHTML={{ __html: WAKE_VOICE }} />
         <script dangerouslySetInnerHTML={{ __html: KEEP_EARLY_PRESSES }} />
       </head>
       <body>

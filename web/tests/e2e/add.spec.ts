@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { spoken, stubSpeech, tabTo, test } from "./helpers";
+import { spoken, stubSpeech, tabKey, tabTo, test } from "./helpers";
 
 // "Add math it missed": missed.pdf is made up (tests/fixtures/make_missed.py). The app reads one sum on it, is not sure
 // of another, and misses the rest: two short pieces in one sentence, a fraction drawn as shapes, a power in a picture.
@@ -174,7 +174,7 @@ test("keyboard only: a line from the list, one part of it, the words, the shortc
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("short-field-0")).toBeFocused();
   await page.keyboard.type("3");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tabKey(page));
   await page.keyboard.type("8");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("add-words")).toHaveValue("three eighths", { timeout: 60_000 });
@@ -457,6 +457,7 @@ for (const [width, height] of [[375, 812], [1440, 900]] as const) {
 
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+  test.skip(({ browserName }) => browserName !== "chromium", "only Chromium lets a test drag a finger; everywhere.spec.ts taps in the others");
   test("a finger across draws a box, a tap drops one, a corner sizes it, up and down still scrolls", async ({ page }) => {
     await open(page, 375, 812);
     await page.getByTestId("add-open-page").first().tap();
