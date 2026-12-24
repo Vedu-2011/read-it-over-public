@@ -4,7 +4,7 @@
 
 Inputs: bench/dev5.jsonl (settled AI labels), bench/dev5-pages.json, bench/dev5-labels.sha256 (the lock), and the PDFs in
 ~/Hackathons/_data/forge/worksheets5 (`python3 -m data.worksheets5 fetch`). Refuses any FROZEN C document or frozen path.
-Outputs: docs/evidence/DEV4-FIRST-LOOK.md, docs/evidence/dev5-first-look.json, and every label's outcome (with the engine's
+Outputs: docs/evidence/DEV5-FIRST-LOOK.md, docs/evidence/dev5-first-look.json, and every label's outcome (with the engine's
 words) in ~/Hackathons/_data/forge/worksheets5/run/rows.json for the causes list.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parents[1]
 LABELS = REPO / "bench" / "dev5.jsonl"
 PAGES = REPO / "bench" / "dev5-pages.json"
 LOCK = REPO / "bench" / "dev5-labels.sha256"
-OUT_MD = REPO / "docs" / "evidence" / "DEV4-FIRST-LOOK.md"
+OUT_MD = REPO / "docs" / "evidence" / "DEV5-FIRST-LOOK.md"
 OUT_JSON = REPO / "docs" / "evidence" / "dev5-first-look.json"
 RUN = WS5 / "run"
 MODES = ("rules", "model")
