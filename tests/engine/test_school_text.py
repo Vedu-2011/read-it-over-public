@@ -36,7 +36,17 @@ REAL = [("1/4 - 1/8", "one fourth minus one eighth"), ("12 - 7", "twelve minus s
         ("1. 12 - 15", "twelve minus fifteen"), ("a. 6 - 8", "six minus eight"), ("Find 21 - 14", "twenty one minus fourteen"),
         ("$10 - 5", "ten dollars minus five"), ("3 - 8", "three minus eight")]
 
+# The second reviewer found real worksheet lines the rules above had made "can't tell": a label that sets the problem
+# ("Practice", "Bonus:", "Problem 3:", "Part A") and fractions that are not in lowest terms (1/4 - 2/8).
+WORKSHEET = [("Practice 12 - 7", "twelve minus seven"), ("Bonus: 12 - 7", "twelve minus seven"),
+             ("Problem 3: 15 - 8", "fifteen minus eight"), ("Estimate 48 - 21", "forty eight minus twenty one"),
+             ("Draw 12 - 7", "twelve minus seven"), ("Then 8 - 3", "eight minus three"), ("Part A 12 - 7", "twelve minus seven"),
+             ("Practice: 3/4 - 1/2", "three fourths minus one half"), ("1/4 - 2/8", "one fourth minus two eighths"),
+             ("3/4 - 6/8", "three fourths minus six eighths"), ("1/2 - 3/6", "one half minus three sixths"),
+             ("1/3 - 1/15", "one third minus one fifteenth"), ("3/10 - 4/15", "three tenths minus four fifteenths"),
+             ("1/6 - 1/18", "one sixth minus one eighteenth"), ("7/9 - 7/18", "seven ninths minus seven eighteenths")]
 
-@pytest.mark.parametrize("line,speech", REAL)
+
+@pytest.mark.parametrize("line,speech", REAL + WORKSHEET)
 def test_real_math_on_school_pages_stays_sure(line, speech):
     assert sure(line) == [speech] * len(LAYOUTS), readings(line)

@@ -21,13 +21,16 @@ AREA_CODE = range(1, 5)      # digits inside the brackets of "+49 (30) 1234-5678
 # Words that set a sum to work on: with one of these right before it, "9 - 5" is a problem, not a range or a score.
 LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "evaluate", "simplify", "estimate", "write",
          "rewrite", "show", "check", "model", "use", "try", "add", "work", "answer", "expression", "difference", "problem",
-         "what", "whats", "equals"}
+         "what", "whats", "equals", "practice", "bonus", "challenge", "draw", "then", "review", "part", "example", "exercise",
+         "question"}
 ASKING = {"what", "how"}     # "What is 9 - 5?"
 IS = {"is", "are", "was", "were"}
 ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always", "in", "at",
            "out", "na"}
 PAGE = {"p", "P"}           # "p. 12 - 15" is a page range, not the item letter of a choice
 MONTHS, DAYS = range(1, 13), range(1, 32)
+# Days past 12 that a worksheet almost never puts under a fraction bar in lowest terms (1/15, 3/16, 1/18 and 4/25 do occur).
+ODD_DAYS = {13, 17, 19, 21, 22, 23, 26, 27, 29, 31}
 ZIP, ZIP4 = 5, 4             # "95123-4567"
 
 
@@ -112,9 +115,9 @@ def _day(node: dict) -> tuple[int, int] | None:
 
 
 def _odd_fraction(m: int, d: int) -> bool:
-    """Not how a worksheet writes a fraction: over 1, not in lowest terms, or over a number past 12 that is not 16,
-    20, 24 or 25 (12/21, 1/1, 3/23)."""
-    return d == 1 or gcd(m, d) > 1 or d > 12 and d not in (16, 20, 24, 25)
+    """Not how a worksheet writes a fraction: over 1 (1/1), over a day like 21 or 23 (12/21, 3/23), or not in lowest
+    terms over a number past 12 (12/14). 2/8 and 6/8 are common in fraction work, so lowest terms alone is no sign."""
+    return d == 1 or d in ODD_DAYS or gcd(m, d) > 1 and d > 12
 
 
 def _dates(kids: list) -> list[str]:
@@ -256,6 +259,8 @@ def _words(before: list) -> list:
 
 def _told(before: list) -> bool:
     """A word that sets a sum to work on, or an item number ("1.", "b)"), stands right before the math."""
+    if len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].text.lower() in LEADS:
+        return True                                                     # "Part A 12 - 7", "Problem B: 9 - 5"
     if len(before) > 1 and before[0].text in (".", ")") and (before[1].kind == "num" or before[1].kind == "word" and
                                                              len(before[1].text) == 1 and before[1].text not in PAGE):
         return True

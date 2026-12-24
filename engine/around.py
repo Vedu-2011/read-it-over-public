@@ -11,7 +11,7 @@ import unicodedata
 from fractions import Fraction
 
 from .glyphs import PageContent
-from .school_text import school_row
+from .school_text import LEADS as SETS_A_SUM, school_row
 from .tree import BLANK, OP_CANON, children, glyph_ids, printed_lines
 
 BESIDE = 0.5          # a small raised or lowered mark this close to the end of the math belongs to it, em
@@ -552,7 +552,8 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
         return ["the word after these two numbers makes them a name or a range"]
     if named and typed and up:
         return ["the word before these two numbers makes them a range"]
-    if typed and len(values) == 2 and not unit and (named or _word_and_letter(before, safe)):
+    right_before = named and word.text.lower() not in SETS_A_SUM and (word is before[0] or before[0].text == ":" and word is before[1])
+    if typed and len(values) == 2 and not unit and (right_before or _word_and_letter(before, safe)):
         return ["a word right before two numbers with a dash and no other sign: a range or a score, like Hours 9 - 5"]
     return []
 
@@ -560,7 +561,7 @@ def not_a_subtraction(page: PageContent, items: list[dict], before: list, after:
 def _word_and_letter(before: list, safe) -> bool:
     """"Test A 7 - 4": one letter right before the numbers, and a word before that letter. A letter alone may be a choice."""
     return len(before) > 1 and before[0].kind == "word" and len(before[0].text) == 1 and before[1].kind == "word" and \
-        len(before[1].text) > 1 and before[1].text.lower() not in safe
+        len(before[1].text) > 1 and before[1].text.lower() not in safe and before[1].text.lower() not in SETS_A_SUM
 
 
 def _name_follows(after: list, safe) -> bool:
