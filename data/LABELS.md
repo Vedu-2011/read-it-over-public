@@ -184,3 +184,33 @@ engine output.
 - Box check after settling (glyph positions only, no engine): 4 of the 208 final boxes hold no digit or math sign, so they may sit
   beside their math (the same slip moved 2 DEV-3 boxes about 30 points). I left them as they are for the planner to decide; ids
   are in `frozen/C/labels/box-check.jsonl`, outside git.
+
+## DEV-4: fresh worksheets, first look (Dec 23, 2026, lane fh9, job 030). Written BEFORE any page was looked at.
+Sources: 12 openly licensed worksheet and lesson PDFs from 7 makers that are not in DEV-3, FROZEN C or the state-test sets
+(data/worksheets4.csv, data/worksheets4-files.csv; `python3 -m data.worksheets4 fetch|check|sample|render`). Maker programs from the
+PDF producer field: Word 6, LaTeX 4, InDesign 1, Prince 1. I found no openly licensed Google Docs file I was allowed to fetch (see the
+job handoff). 40 pages with seed 20261241 (rule in data/worksheets4.py, committed before sampling), pages with no math kept. The
+sample is bench/dev4-sample.json.
+
+THESE ARE AI LABELS, NOT HUMAN LABELS. Same rules as DEV-3 above (what to label, the 15 per page cap, spoken style, kinds, boxes
+drawn on the grid then snapped by `bench/snap_boxes.py`). Labeler 1 and labeler 2 are two separate fresh Claude sessions that see
+only the page pictures and these rules, never PDF text, tags or engine output, and never each other's file. A third fresh session
+sees only the expressions where the two differ (`bench.label_agree`) and settles them. The settled file is bench/dev4.jsonl; its
+sha256 goes in bench/dev4-labels.sha256 and is committed BEFORE the engine runs on any DEV-4 page. Raw passes stay in
+~/Hackathons/_data/forge/worksheets4/labels/.
+
+Result (written after labeling, before any engine run): both labelers gave 293 expressions on 25 of the 40 pages (15 pages have
+no math that the rules count). Tightening the boxes needed two fixes, both found by comparing tightened boxes with the drawn
+ones, before any engine run: glyph heights come from the font size (`pymupdf.TOOLS.set_small_glyph_heights`), because Word's math
+fonts report boxes about 4 times taller than the ink; and a single glyph more than twice the size of the drawn box is ignored (one
+131-point glyph on im-summer6 p12). After both, every one of the 586 tightened boxes overlaps
+its drawn box at least 0.47. Paired by box (`python3 -m bench.dev4_labels agree`, the scorer's pairing, overlap at least 0.5): 282 pairs, all with
+the same kind; 279 also had the same words. 25 cases went to the third session: 3 wording differences ("square feet" or "feet
+squared" on kpu-decimals p2) and 11 + 11 one-sided items. The one-sided items look like the same 11 expressions labeled by both, with
+boxes that overlap less than half: 6 fractions inside a picture on map-soup p20 (no text there, so the boxes could not be tightened),
+one fraction on otu-fractions p1 and 4 expressions on wmcs-algebra p38. So the passes agreed on 279 of about 293 expressions (95%).
+This agreement is much higher than DEV-3's 67% because both labelers are the same model reading the same detailed rules, not two
+different people or tools. So it shows the labels are consistent, not that they are right. Both labelers' tool calls were checked
+afterwards: neither opened the other's file, a PDF, engine output or a frozen path. The third session settled twice: first a list
+of 19 differences (kept in labels/settled-round1.jsonl), then, after the glyph-height fix changed the boxes, the new list of 25 that
+the locked file uses. Both rounds were before any engine run. (Note added after the run; the labels did not change.)
