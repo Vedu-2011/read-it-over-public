@@ -1,7 +1,7 @@
 # Compared with plain Claude (practice pages)
 
 Commands: `python -m engine.dev.plain_ai ask` (needs an API key) and `python -m engine.dev.plain_ai score` (offline).
-Model: claude-opus-5-6, effort medium, one request per page, one run. Cost: $3.95. Raw answers: `plain-ai-answers.json`.
+Model: claude-opus-5-6, effort medium, one request per page, one run. Cost: $3.95. The raw answers write out the math of Massachusetts test pages, which I may not share in changed form, so they are not in this repository.
 These are practice pages I also used to fix mistakes, so the numbers favour my app. The frozen test files were not used.
 
 Claude got the page in one of two ways: the text the file stores, or a picture of the page (110 dpi). It was told how to

@@ -2,7 +2,7 @@
 
 Opened again from the live link on Dec 23, 2026, 7:27 AM Pacific. I looked at the page and at the words stored on the picture.
 
-- **On the page:** "Enter the sum: 2/5 + 4/5 =" (two fifths plus four fifths). Crops: `sample-e-picture.png`, `sample-e-with-heading.png`; whole page: `page-2.png`.
+- **On the page:** "Enter the sum: 2/5 + 4/5 =" (two fifths plus four fifths). I found no terms that let me share a picture of this page, so none is here. Open either booklet below at page 2.
 - **The words stored on that same picture (Alt text, exact):** `Enter the sum: two fourths plus five fourths equals`
 - **Where:** page 2, Sample E, in two booklets with the same sample page.
 

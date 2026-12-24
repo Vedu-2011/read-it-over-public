@@ -20,7 +20,7 @@ DEV = ma2024g10, ny2023g3: 108 labelled expressions on 79 pages. Found = one reg
 
 Still missed by "both": {'equation': 18}.
 
-"Regions with no label" are not all false alarms: the publisher left some real equations unlabelled. They are listed in `finder-table.json`.
+"Regions with no label" are not all false alarms: the publisher left some real equations unlabelled. The list writes out math from Massachusetts test pages, so it is not in this repository; `python -m engine.dev.finder_table` makes it again.
 
 The missed ones are on: ma2024g10 p48. That page is the reference sheet, whose letters are drawn as shapes with hidden machine-read text behind them. The engine does not read hidden text.
 
