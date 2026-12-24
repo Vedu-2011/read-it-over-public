@@ -2,6 +2,7 @@
 // "today" = the file's own text in the order it is stored (what a screen reader gets from the file now).
 // "fixed" = top to bottom, left to right, with each math expression replaced by the engine's reading.
 import type { Reading } from "@/lib/types";
+import { ownText } from "@/lib/mathtext";
 import type { PageText, TextItem } from "@/lib/webcopy";
 
 export type Mode = "today" | "fixed";
@@ -46,13 +47,15 @@ export function union(a: Rect, b: Rect): Rect {
   return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 }
 
-function finishLine(page: number, raw: Omit<Piece, "start">[]): Line {
+type RawPiece = Omit<Piece, "start"> & { /** a full stop or comma right up against the math before it */ glued?: boolean };
+
+function finishLine(page: number, raw: RawPiece[]): Line {
   let text = "";
   const pieces: Piece[] = [];
-  for (const p of raw) {
+  for (const { glued, ...p } of raw) {
     const t = p.text.replace(/\s+/g, " ").trim();
     if (!t) continue;
-    if (text) text += " ";
+    if (text && !(glued && pieces[pieces.length - 1].mathId)) text += " ";
     pieces.push({ ...p, text: t, start: text.length });
     text += t;
   }
@@ -72,7 +75,7 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
   const lines: Line[] = [];
   for (const pg of pages) {
     const rs = readings.filter((r) => r.page === pg.page);
-    let cur: Omit<Piece, "start">[] = [];
+    let cur: RawPiece[] = [];
     let curY: number | null = null;
     let curH = 10;
     const flush = () => {
@@ -80,10 +83,10 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
       cur = [];
       curY = null;
     };
-    for (const it of pg.items) {
+    for (const it of ownText(pg.items, rs)) {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
-      const r = rs.find((x) => insideBox(rect, x.bbox));
+      const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
       const y = it.y + (it.h || 10) / 2;
       const h = it.h || 10;
       const sameLine = curY !== null && Math.abs(curY - y) <= Math.max(curH, h) * LINE_TOLERANCE;
@@ -98,7 +101,7 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
         curY = y;
         curH = h;
       }
-      cur.push({ text: it.str, page: pg.page, rect, mathId: r?.id, unsure: r ? r.status !== "ok" : undefined });
+      cur.push({ text: it.str, page: pg.page, rect, mathId: r?.id, unsure: r ? r.status !== "ok" : undefined, glued: it.glued });
     }
     flush();
   }
@@ -111,16 +114,16 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
   for (const pg of pages) {
     const rs = readings.filter((r) => r.page === pg.page);
     const own = new Map<string, string[]>();
-    const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean }[] = [];
-    for (const it of pg.items) {
+    const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean; glued?: boolean }[] = [];
+    for (const it of ownText(pg.items, rs)) {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
-      const r = rs.find((x) => insideBox(rect, x.bbox));
+      const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
       if (r) {
         own.set(r.id, [...(own.get(r.id) ?? []), it.str]);
         continue;
       }
-      raw.push({ text: it.str, rect });
+      raw.push({ text: it.str, rect, glued: it.glued });
     }
     for (const r of rs) {
       const w = fixedWords(r, answers, (own.get(r.id) ?? []).join(" "));

@@ -46,6 +46,7 @@ export const SITE_FILES = {
   "reading.js": "components/player/reading.ts",
   "script.js": "components/player/script.ts",
   "webcopy.js": "lib/webcopy.ts",
+  "mathtext.js": "lib/mathtext.ts",
   "mathml.js": "lib/mathml.ts",
   "readings.js": "lib/readings.ts",
   "report.js": "components/player/report.ts",
