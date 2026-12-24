@@ -38,18 +38,15 @@ async function toQuestion(page: Page) {
   await wheelTo(page, await page.evaluate(() => document.querySelector(".qs")!.getBoundingClientRect().top + scrollY));
 }
 
-/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is revealed: on screen and its
- *  row not clipped away. This reads the page, not the screen, so it cannot see a dropped tile; the tile check is the cc
+/** Every one of the five sets of words in the fixed question ("four fourths" and A to D) is there: on screen and not
+ *  see-through. This reads the page, not the screen, so it cannot see a dropped tile; the tile check is the cc
  *  trace above and scripts/paint-probe.mjs + paint-diff.py. */
 async function wordsShown(page: Page) {
   return page.evaluate(() => {
     const inView = (r: DOMRect) => r.width > 4 && r.height > 4 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
-    return [...document.querySelectorAll<HTMLElement>(".qp-fixed .is-fixed")].map((el) => {
+    return [...document.querySelectorAll<HTMLElement>(".got .word")].map((el) => {
       const cs = getComputedStyle(el);
-      // the reveal clips each row from the right; shown = the right inset is back to nothing
-      const cut = getComputedStyle(el.closest(".qp-band")!).clipPath;
-      const clipped = !/^(none|inset\(0(px|%)?( 0(px|%)?)*\))$/.test(cut);
-      return { words: el.textContent?.trim(), shown: inView(el.getBoundingClientRect()) && !clipped && Number(cs.opacity) > 0.9 && cs.visibility === "visible" };
+      return { words: el.textContent?.trim(), shown: inView(el.getBoundingClientRect()) && Number(cs.opacity) > 0.9 && cs.visibility === "visible" };
     });
   });
 }

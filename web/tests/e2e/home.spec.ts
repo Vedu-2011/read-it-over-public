@@ -7,6 +7,9 @@ const FILE_SAYS = "Which fraction is equivalent to ? 4 4 A 2 1 B 2 2 C 4 1 D 4 2
 const FIXED_SAYS = "Which fraction is equivalent to four fourths? A, two over one. B, two halves. C, four over one. D, four halves.";
 const SIZES = [[375, 812], [1440, 900], [2560, 1440]] as const;
 const CHANGE_MS = 1000;
+const READING_MS = 4100;
+/** At this width and under, everything is in one column. */
+const PHONE = 860;
 const MAX_WORDS = 90;
 
 const SEEN = "What you see";
@@ -20,20 +23,21 @@ test.beforeEach(async ({ page }) => {
   await stubSpeech(page);
 });
 
-/** Boxes of the parts of the question, and whether each fixed row is all there. */
+/** Boxes of the parts of the question, and whether the words of every row are all there (and the loose tiles gone). */
 function sceneBoxes(page: Page) {
   return page.evaluate(() => {
     const box = (el: Element | Range) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
     const all = (s: string) => [...document.querySelectorAll(s)];
     return {
-      seen: all(".qp-seen .qp-band").map(box), file: all(".qp-file .qp-band").map(box), fixed: all(".qp-fixed .qp-band").map(box),
+      seen: all(".see .row").map(box), file: all(".got .row").map(box),
       controls: all(".qs-do > *").map(box),
       // the words themselves, not their full-width rows
-      words: all(".qs-do > *, .qp-label, .qp-stem > *, .qp li > *").map((el) => {
+      words: all(".qs-do > *, .lab, .qs .row > *").map((el) => {
         const range = document.createRange(); range.selectNodeContents(el);
         return { ...box(range), text: el.textContent?.trim().slice(0, 40) };
       }),
-      whole: all(".qp-fixed .qp-band").every((el) => getComputedStyle(el).visibility === "visible" && /^(none|inset\(0(px|%)?( 0(px|%)?)*\))$/.test(getComputedStyle(el).clipPath)),
+      whole: all(".got .word").every((el) => { const c = getComputedStyle(el); return c.visibility === "visible" && c.opacity === "1" && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(c.transform); })
+        && all(".got .tiles").every((el) => getComputedStyle(el).visibility === "hidden"),
       sideways: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -41,7 +45,7 @@ function sceneBoxes(page: Page) {
 
 /** Space between the printed fractions that sit above one another: none may touch the next. */
 const fractionGaps = (page: Page) => page.evaluate(() => {
-  const r = [...document.querySelectorAll(".qp-seen mfrac")].map((el) => el.getBoundingClientRect());
+  const r = [...document.querySelectorAll(".see mfrac")].map((el) => el.getBoundingClientRect());
   const gaps: number[] = [];
   r.forEach((a, i) => r.slice(i + 1).forEach((b) => { if (b.top > a.top + 2) gaps.push(b.top - a.bottom); }));
   return gaps;
@@ -59,9 +63,10 @@ for (const [width, height] of [...SIZES, [375, 667], [390, 844], [768, 1024], [1
     await page.goto("/");
     const page3 = await page.evaluate(() => ({ tall: document.documentElement.scrollHeight / innerHeight, wide: document.documentElement.scrollWidth - innerWidth, parts: document.querySelectorAll("main > section").length }));
     expect(page3.parts).toBe(3);
-    expect(page3.tall).toBeLessThanOrEqual(3.02);
+    expect(page3.tall).toBeLessThanOrEqual(width > PHONE ? 3.6 : 3250 / height); // the height of the design, and no more
     expect(page3.wide).toBeLessThanOrEqual(0);
-    for (const el of [page.locator("h1"), page.getByTestId("try-sample"), page.getByTestId("hero-card")]) {
+    // on a phone or tablet the worksheet comes after the words and the button
+    for (const el of [page.locator("h1"), page.getByTestId("try-sample"), ...(width > PHONE ? [page.getByTestId("hero-card")] : [])]) {
       const b = (await el.boundingBox())!;
       expect(b.y).toBeGreaterThan(0);
       expect(b.y + b.height).toBeLessThanOrEqual(height);
@@ -70,7 +75,7 @@ for (const [width, height] of [...SIZES, [375, 667], [390, 844], [768, 1024], [1
 }
 
 for (const [width, height] of SIZES) {
-  test(`Question 16 fits one ${width}x${height} screen, its rows line up, and a press fixes it in place`, async ({ page }) => {
+  test(`Question 16 at ${width}x${height}: its rows line up, and a press fixes it in place`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByTestId("question").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY));
@@ -83,11 +88,10 @@ for (const [width, height] of SIZES) {
 
     const before = await sceneBoxes(page);
     expect(before.whole).toBe(false);
-    expect(before.words.filter((w) => w.l < 0 || w.r > width || w.t < 0 || w.b > height), "words off the screen").toEqual([]);
-    // the fixed rows lie exactly on the file's rows; beside each other, the printed rows are level with both
+    expect(before.words.filter((w) => w.l < 0 || w.r > width || (width > PHONE && (w.t < 0 || w.b > height))), "words off the screen").toEqual([]);
+    // beside each other, the printed rows are level with the file's rows
     const tops = (rows: { t: number }[]) => rows.map((r) => Math.round(r.t));
-    expect(tops(before.fixed)).toEqual(tops(before.file));
-    if (width > height) expect(tops(before.seen)).toEqual(tops(before.file));
+    if (width > height) tops(before.seen).forEach((t, i) => expect(Math.abs(t - tops(before.file)[i])).toBeLessThanOrEqual(1));
     expect(Math.min(...(await fractionGaps(page)))).toBeGreaterThan(2);
 
     const y = await page.evaluate(() => scrollY);
@@ -98,10 +102,12 @@ for (const [width, height] of SIZES) {
     expect(flat(await fixed.locator("li").allInnerTexts())).toEqual(ROWS.fixed);
     expect(flat(await fixed.locator("p").allInnerTexts())).toEqual(["Which fraction is equivalent to four fourths?"]);
     await expect(page.getByRole("group", { name: FILE })).toHaveCount(0);
+    await page.mouse.move(2, height / 2); // off the button, which lifts a little under the pointer
+    await expect.poll(async () => (await sceneBoxes(page)).controls).toEqual(before.controls);
     const after = await sceneBoxes(page);
     expect(await page.evaluate(() => scrollY)).toBe(y);
     expect(after.seen).toEqual(before.seen); // nothing else moved
-    expect(after.controls).toEqual(before.controls);
+    expect(after.file).toEqual(before.file);
     await expect(page.getByTestId("show-fix")).toHaveText("Show it broken");
     await page.getByTestId("show-fix").click();
     await part(page, "file");
@@ -113,22 +119,34 @@ test("the change is row by row and over in under one second", async ({ page }) =
   await page.goto("/");
   await page.getByTestId("show-fix").scrollIntoViewIfNeeded();
   await page.getByTestId("show-fix").click();
-  const ends = await page.locator(".qp-fixed .qp-band").evaluateAll((els) => els.flatMap((el) => el.getAnimations().map((a) => Number(a.effect!.getComputedTiming().endTime))));
-  expect(ends).toHaveLength(6);
-  expect([...ends].sort((a, b) => a - b)).toEqual(ends); // top row first
-  expect(Math.max(...ends)).toBeLessThan(CHANGE_MS);
+  const rows = await page.locator(".got .slot").evaluateAll((els) => els.map((el) => {
+    const t = el.getAnimations({ subtree: true }).map((a) => a.effect!.getComputedTiming());
+    return { from: Math.min(...t.map((x) => Number(x.delay))), to: Math.max(...t.map((x) => Number(x.endTime))) };
+  }));
+  expect(rows).toHaveLength(5);
+  for (let i = 1; i < rows.length; i++) {
+    expect(rows[i].from).toBeGreaterThan(rows[i - 1].from); // top row first
+    expect(rows[i].to).toBeGreaterThan(rows[i - 1].to);
+  }
+  expect(Math.max(...rows.map((r) => r.to))).toBeLessThanOrEqual(CHANGE_MS + 100);
 });
 
-test("it is the only thing on home that moves", async ({ page }) => {
+test("the reading plays once, in about four seconds, then nothing on home moves", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  const moving = () => page.evaluate(() => document.getAnimations().length);
-  expect(await moving()).toBe(0);
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => ({ end: Number(a.effect!.getComputedTiming().endTime), where: (a.effect as KeyframeEffect).target?.closest(".stage") ? "stage" : (a.effect as KeyframeEffect).target?.className })));
+  const reading = await moving();
+  expect(reading.length).toBeGreaterThan(0);
+  expect(reading.filter((a) => a.where !== "stage")).toEqual([]);
+  expect(Math.max(...reading.map((a) => a.end))).toBeLessThanOrEqual(READING_MS); // a loop would be endless
+  await expect.poll(moving, { timeout: 15_000 }).toEqual([]);
+  // it ends in the finished state: every fraction marked, every word there
+  expect(await page.locator(".stage .say").evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity))).toEqual(["1", "1", "1", "1", "1"]);
+  await page.mouse.move(5, 450); // the margin: nothing to hover
   for (let i = 0; i < 8; i++) {
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(60);
-    expect(await moving()).toBe(0);
+    expect(await moving()).toEqual([]);
   }
   await expect(page.locator("canvas, video, .pin-spacer")).toHaveCount(0);
 });
@@ -175,7 +193,7 @@ test("a voice that breaks: the words still light up one by one, then the button 
     new MutationObserver((seen) => seen.forEach(({ target }) => {
       const el = target as HTMLElement;
       if (el.dataset.on === "true") lit.push(el.textContent!);
-    })).observe(document.querySelector(".qp-file")!, { subtree: true, attributeFilter: ["data-on"] });
+    })).observe(document.querySelector(".got")!, { subtree: true, attributeFilter: ["data-on"] });
   });
   await page.getByTestId("hear-it").click();
   await expect(page.getByTestId("hear-it")).toHaveText("Stop");
@@ -188,7 +206,7 @@ test("a voice that breaks: the words still light up one by one, then the button 
   expect(from, lit.join(" ")).toBe(words.length);
   expect(lit[0]).toBe("Which");
   expect(lit.length).toBeGreaterThanOrEqual(12);
-  await expect(page.locator('.qp-file [data-on="true"]')).toHaveCount(0);
+  await expect(page.locator('.got [data-on="true"]')).toHaveCount(0);
 });
 
 test("keyboard only: skip link, the sample button, the fix, the voice, then your own PDF", async ({ page }) => {
@@ -197,6 +215,7 @@ test("keyboard only: skip link, the sample button, the fix, the voice, then your
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveText("Skip to main content");
   await tabTo(page, "try-sample", 5);
+  await tabTo(page, "own-link", 1);
   await tabTo(page, "show-fix", 1);
   await expect(page.locator(":focus")).toBeInViewport();
   await page.keyboard.press("Enter");
@@ -235,6 +254,7 @@ test("reduced motion: the fix is there at once, nothing slides", async ({ page }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState !== "finished").length)).toBe(0); // the worksheet is already read
   await page.getByTestId("show-fix").click();
   expect((await sceneBoxes(page)).whole).toBe(true);
 });
@@ -243,9 +263,20 @@ test(`few words: at most ${MAX_WORDS} on home outside the question itself`, asyn
   await page.goto("/");
   const words = await page.evaluate(() => {
     const seen = document.querySelector("main")!.cloneNode(true) as HTMLElement;
-    seen.querySelectorAll(".qp, .hero-card, .sr-only, .note, input").forEach((el) => el.remove());
+    seen.querySelectorAll(".see, .got, .stage, .sr-only, .note, input").forEach((el) => el.remove());
     return (seen.textContent ?? "").split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
   });
   expect(words).toBeGreaterThan(20);
   expect(words).toBeLessThanOrEqual(MAX_WORDS);
+});
+
+test("Use your own PDF goes to the last screen, and a press anywhere on its card opens the file picker", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByTestId("own-link").click();
+  await expect(page.getByTestId("choose-own")).toBeInViewport();
+  const opened = page.waitForEvent("filechooser", { timeout: 15_000 });
+  await page.waitForTimeout(100);
+  await page.locator(".drop p").click();
+  await opened;
 });

@@ -3,6 +3,8 @@ const PATHS = {
   arrow: "M3 9h12M10 4l5 5-5 5",
   check: "M3 9.5l4 4 8-9",
   up: "M9 15V3M4 8l5-5 5 5",
+  down: "M9 3v12M4 10l5 5 5-5",
+  play: "M6 4v10l8-5z",
 } as const;
 
 /** The round end of a main button. */

@@ -62,7 +62,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
 
     // and on to How, and home again: nowhere to get stuck
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+    // on a phone the header has room for two links, so How is in the footer
+    await page.getByRole(width > 860 ? "navigation" : "contentinfo").getByRole("link", { name: "How it works" }).click();
     await page.waitForURL("**/how/");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
     await expect(page.getByTestId("try-sample")).toBeVisible();
