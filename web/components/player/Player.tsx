@@ -77,6 +77,13 @@ function baseName(name: string) {
   return name.replace(/\.pdf$/i, "") || "worksheet";
 }
 
+/** The saved file's name. A computer takes 255 bytes at most, and a browser cuts a longer one anywhere, ending and all. */
+function saveName(name: string, end: string) {
+  const letters = [...baseName(name)];
+  while (new TextEncoder().encode(letters.join("")).length > 200) letters.pop();
+  return letters.join("").trimEnd() + end;
+}
+
 function download(data: BlobPart, type: string, filename: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");
@@ -832,7 +839,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     download(
       fixed.bytes as BlobPart,
       "application/pdf",
-      `${baseName(doc.name)} - read it over.pdf`,
+      saveName(doc.name, " - read it over.pdf"),
     );
     setSaved({ key: fixed.key, what: "pdf" });
     // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
@@ -852,7 +859,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} Check it by hand.`;
     });
     const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
-    download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
+    download(html, "text/html", saveName(doc.name, " - web copy.html"));
     setSaved({ key: fixKey, what: "web" });
     setKept(workKey);
     setLive("Web copy saved. Check your downloads.");

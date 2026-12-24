@@ -1,7 +1,7 @@
 /* Home: three plain screens. Two type sizes on each, plus small print. The one thing that moves is the right side of
    Question 16, row by row, when "Show the fix" is pressed. */
 .home {
-  --big: clamp(3.4rem, 7.4vw, 11.5rem);
+  --big: clamp(min(3.4rem, 23vw), 7.4vw, 11.5rem); /* 23vw: large text on a phone, the longest line still fits */
   --mid: clamp(1.3125rem, 1.75vw, 2.6rem);
   --small: clamp(1rem, 1.2vw, 1.9rem);
   --side: clamp(20px, 6.5vw, 190px);
@@ -93,6 +93,7 @@
 /* ---- 1. what it is ---- */
 .hero {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   gap: clamp(36px, 6vw, 150px);
 }
@@ -120,6 +121,7 @@
 }
 .qs-panels {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: var(--mid);
 }
 .qp-band {
@@ -302,6 +304,9 @@
     padding-top: 84px;
     padding-bottom: 32px;
   }
+  .home > :is(.qs, .try) {
+    grid-template-columns: minmax(0, 1fr); /* large text wraps inside the screen */
+  }
   .home > .qs {
     --row: clamp(2.5rem, 5.4svh, 3.6rem);
     padding-block: 24px;
@@ -316,6 +321,7 @@
   .qp-seen ul {
     margin-top: 14px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
   .qp-seen li {
@@ -330,7 +336,7 @@
     margin-top: 12px;
   }
   .home .try h2 {
-    font-size: clamp(2.6rem, 13vw, 3.4rem);
+    font-size: clamp(min(2.6rem, 18vw), 13vw, 3.4rem);
   }
   .qp-stem {
     min-height: calc(var(--row) * 1.5);

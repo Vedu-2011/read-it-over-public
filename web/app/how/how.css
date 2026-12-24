@@ -65,6 +65,7 @@
 }
 .step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px clamp(32px, 5vw, 130px);
 }
 .step-pic {
@@ -209,7 +210,23 @@
     padding: 0.55em 0.6em;
   }
   .check {
-    grid-template-columns: 6.6em 1fr;
+    grid-template-columns: minmax(0, 6.6em) minmax(0, 1fr);
     gap: 1em;
+  }
+  /* large text on a phone: long words and the table's numbers wrap */
+  .how b {
+    overflow-wrap: anywhere;
+  }
+  .part-say {
+    container-type: inline-size;
+  }
+  @container (max-width: 15rem) {
+    .score span {
+      white-space: normal;
+    }
+    .score :is(th, td) {
+      padding-inline: 0.3em;
+      overflow-wrap: anywhere;
+    }
   }
 }

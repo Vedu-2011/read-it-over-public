@@ -28,7 +28,7 @@
   margin: 0;
   max-width: none;
   padding: 0;
-  font-size: clamp(2.5rem, 5.6vw, 9rem);
+  font-size: clamp(min(2.5rem, 18vw), 5.6vw, 9rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1;
@@ -66,7 +66,7 @@
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  grid-template-rows: minmax(320px, 1fr) auto;
+  grid-template-rows: minmax(min-content, 1fr) auto; /* large text makes the row taller, never the buttons fall out of it */
   gap: 14px clamp(16px, 1.8vw, 32px);
   max-height: 62vh;
 }
@@ -106,6 +106,7 @@
 @media (min-width: 900px) {
   .pl-well {
     justify-content: stretch;
+    min-height: 320px;
   }
   /* the words at the top of the drop area, the two buttons at its foot */
   .pl-well-actions {
@@ -347,6 +348,22 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
+  /* large text on a phone: the two readings go one above the other */
+  .pl-show {
+    container-type: inline-size;
+  }
+  @container (max-width: 15rem) {
+    .pl-show-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pl-show-label,
+    .pl-show-big {
+      white-space: normal;
+    }
+    .pl-show-foot {
+      flex-wrap: wrap;
+    }
+  }
   .pl-go {
     min-height: 64px;
     padding: 10px 16px;
@@ -371,6 +388,7 @@
   gap: 10px;
 }
 .pl-file {
+  overflow-wrap: anywhere; /* a file name can be one very long word */
   font-size: var(--small);
   color: var(--ink-2);
   letter-spacing: -0.01em;
@@ -1020,6 +1038,7 @@
 .pl-controls-dock .pl-switch-opt {
   min-height: 50px;
   padding: 0 8px;
+  font-size: min(1.12rem, 6vw); /* large text on a phone: both words stay inside the switch */
 }
 
 /* ---------- the map: one small sheet per page ---------- */
@@ -1179,7 +1198,7 @@
   border: 0;
   border-radius: 10px;
   font: inherit;
-  font-size: calc(0.86 * var(--unit));
+  font-size: min(0.86 * var(--unit), 5vw);
   font-weight: 600;
   color: var(--ink);
   background: var(--paper-3);
@@ -1336,7 +1355,7 @@
   border-radius: 8px;
   font: inherit;
   font-size: calc(1.2 * var(--unit));
-  line-height: 30px;
+  line-height: max(30px, 1.3em);
   color: var(--ink);
   background: var(--pl-white);
   resize: none;
@@ -1494,6 +1513,7 @@
   }
 }
 .pl-says {
+  min-width: 0;
   color: var(--paper);
 }
 .pl-says h3 {
@@ -1519,7 +1539,7 @@
   background: var(--paper);
 }
 .pl-says p {
-  font-size: clamp(1.45rem, 2.7vw, 4.3rem);
+  font-size: clamp(min(1.45rem, 8.4vw), 2.7vw, 4.3rem);
   font-weight: 500;
   line-height: 1.32;
   letter-spacing: -0.035em;

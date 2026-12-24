@@ -76,7 +76,8 @@ math {
 .skip-link {
   position: absolute;
   left: 1rem;
-  top: -4rem;
+  top: 0;
+  transform: translateY(-101%); /* its own height, so large text never leaves a strip of it showing */
   z-index: 80;
   background: var(--ink);
   color: var(--paper);
@@ -86,6 +87,7 @@ math {
 }
 .skip-link:focus {
   top: 1rem;
+  transform: none;
 }
 
 /* ---- Header: three words of type, at the top of the page. It scrolls away with it ---- */
@@ -105,6 +107,17 @@ math {
 .site-head a {
   padding: 10px 0;
   white-space: nowrap;
+}
+/* large text on a phone: the three links go onto two lines each and stay on the screen */
+@media (max-width: 699px) {
+  .site-head nav {
+    font-size: min(0.9rem, 5.5vw);
+  }
+  .site-head a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
 }
 .wordmark {
   margin-right: auto;
