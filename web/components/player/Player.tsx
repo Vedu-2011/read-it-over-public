@@ -1,6 +1,7 @@
 "use client";
-// /fix as a player for your worksheet: drop a page, it appears at once, the marks light up as pdf.js reads them,
-// the math glows when the engine finds it, then one play control reads the page and one switch flips Today / Fixed.
+// /fix as a player for your worksheet: drop a page, it appears at once, each piece of math gets a flat outline when the
+// engine finds it, then one play control reads the page and one switch flips Today / Fixed. The one thing that moves is
+// the highlight on the word being read.
 import {
   useCallback,
   useEffect,
@@ -9,15 +10,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { EngineStopped, OLD_WORK, fixOpen, openInEngine } from "@/lib/engine-client";
+import { EngineStopped, OLD_WORK, fixOpen, lookAt, openInEngine, phraseFor, type PhraseKind } from "@/lib/engine-client";
 import { cropReadings, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
-import { EASE, prefersReducedMotion, setupGsap } from "@/lib/motion/gsap";
-import { getLenis } from "@/components/Motion";
-import { takeSample } from "@/lib/handoff";
+import { takeEarlySample } from "@/lib/early";
+import { isPdf, takeSample } from "@/lib/handoff";
 import { TAGGED_SHORT } from "./copy";
-import { Hero } from "./Hero";
+import { Hero, type Opening } from "./Hero";
 import { PageView, contentBox, type NowMark, type PageState } from "./PageView";
 import { boxOf, inside } from "./pages";
 import { Controls } from "./Controls";
@@ -25,6 +25,9 @@ import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish } from "./Finish";
+import { AddMath } from "./AddMath";
+import { AddedList } from "./Added";
+import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { standing, type FullReport } from "./report";
 import {
@@ -33,7 +36,6 @@ import {
   fixedWords,
   matchSpot,
   pickExample,
-  union,
   wordRect,
   type Line,
   type Rect,
@@ -44,6 +46,7 @@ import { partRect, step, type Key, type MathNode } from "./explore";
 import { readFrom, sayOnce, type Cursor } from "./voice";
 import { stillOpen, useEngineDoc } from "./useEngineDoc";
 import "./player.css";
+import "./add.css";
 
 const EXPLORE_KEYS: Key[] = [
   "Enter",
@@ -60,10 +63,14 @@ const AROUND_PT = 64; // how much of the page a "Can't tell" card shows on each 
 const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
 const FIX_TIMEOUT_MS = 180_000;
+/** A look under a box, or a shortcut's words: it waits behind a PDF that is being written. */
+const LOOK_TIMEOUT_MS = 180_000;
 const SCROLL_MARGIN_PX = 120;
-/** How far an opened page rises into its place. */
-const PAGE_RISE_PX = 28;
 const UNSURE_IN_VIEW = 0.65; // share of the screen a piece may sit down the page and still be seen without help (the phone has a bar below)
+const ONE_AT_A_TIME = "I open one PDF at a time, so I opened the first. Drop the next one after.";
+const LEAVE = "Your answers are not in a saved file yet. If you go on, they are gone.";
+const LEAVE_SOME = "Some of your answers did not go into the PDF. Save the web copy to keep them. If you go on, they are gone.";
+const MISS = "I can miss some. Please look before you hand this out.";
 const NO_VOICE = "No voice on this device, so the words light up without sound.";
 
 function baseName(name: string) {
@@ -84,6 +91,12 @@ function download(data: BlobPart, type: string, filename: string) {
 type Played = Cursor & { mode: Mode };
 /** What the teacher chose for a "Can't tell". My own guess, taken as it is, still follows the fraction setting. */
 type Pick = { text: string; guess: boolean };
+/** The teacher is pointing at math I missed. `edit` = a piece being changed; `from` = the button that opened this. */
+type Adding = { page: number; spot: AddSpot | null; edit: Added | null; lastId: string | null; from: string };
+/** One step back: the added pieces as they were, and what the button says. */
+type Undo = { added: Added[]; words: string };
+const NO_ADDED: Added[] = [];
+const WIDE_PX = 1024;
 
 const NO_READINGS: Reading[] = [];
 const NO_DRAWINGS: PageRead["facts"]["drawings"] = [];
@@ -111,14 +124,16 @@ const LAND_MARGIN_PX = 20;
 const STILL_PX = 8;
 
 function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
-  const lenis = getLenis();
   const at = window.scrollY + el.getBoundingClientRect().top;
   const down = at - LAND_MARGIN_PX > window.scrollY;
   const top = at - (margin ?? (down ? LAND_MARGIN_PX : SCROLL_MARGIN_PX));
-  lenis?.resize(); // the page may have just changed its height, and a glide stops at the height Lenis knows
-  if (lenis) lenis.scrollTo(top, { duration: 0.7 });
-  else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+  window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
 }
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** These move the page. Space does too, unless it presses something. */
+const SCROLL_KEYS = ["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "];
+const TAKES_KEYS = "button, a, input, select, textarea, summary, [role]";
 
 /** The reader's three start-up steps (public/engine-worker.js), in plain words. */
 const BOOT_WORDS: Record<number, string> = {
@@ -132,14 +147,14 @@ const SCROLLED_PX = 40;
 /** How long the page takes to glide to the first math, with room to spare: a Play pressed on the way starts there too. */
 const LANDING_MS = 1200;
 
-/** Writes the fixed PDF from the file that is open in the reader, opening it again if the reader had to restart. */
-async function writeFixed(doc: { id: number; bytes: Uint8Array; name: string }, readings: Reading[], answers: Record<string, string>, skip: number[]) {
+/** Asks the reader about the file that is open in it, opening the file again if the reader had to restart. */
+async function withOpen<T>(doc: { id: number; bytes: Uint8Array; name: string }, skip: number[], ask: () => Promise<T>): Promise<T> {
   try {
-    return await fixOpen(doc.id, readings, answers, skip, FIX_TIMEOUT_MS);
+    return await ask();
   } catch (err) {
     if (err instanceof EngineStopped || !/no longer open/.test(String(err)) || !stillOpen(doc.id)) throw err;
     await openInEngine(doc.id, doc.bytes, doc.name, skip);
-    return fixOpen(doc.id, readings, answers, skip, FIX_TIMEOUT_MS);
+    return ask();
   }
 }
 
@@ -172,6 +187,14 @@ export function Player() {
   const input = useRef<HTMLInputElement>(null);
   const takeRef = useRef<(file: File) => void>(() => {});
   const choose = useCallback(() => input.current?.click(), []);
+  // a file picked while the page's code was still loading
+  useEffect(() => {
+    const el = input.current;
+    const early = el?.files?.[0];
+    if (!el || !early) return;
+    el.value = "";
+    takeRef.current(early);
+  }, []);
   return (
     <>
       <Fixer takeRef={takeRef} onChoose={choose} />
@@ -214,6 +237,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     return () => io.disconnect();
   }, [moreEl]);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
+  const [added, setAdded] = useState<Added[]>(NO_ADDED);
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const [playing, setPlaying] = useState(false);
   const following = useRef(true); // the page scrolls along with the voice
   const moved = useRef(false); // the page has been scrolled since this file opened
@@ -244,6 +270,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [fixError, setFixError] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [failedKey, setFailedKey] = useState("");
+  const [opening, setOpening] = useState<Opening>(null);
+  const [several, setSeveral] = useState(false); // files came in together, and I took the first PDF
+  const [saved, setSaved] = useState<{ key: string; what: "pdf" | "web" } | null>(null);
+  const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
+  const unsaved = useRef(""); // what to ask before leaving, while there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
     doc: number;
     crops: Record<string, Crop>;
@@ -266,14 +297,30 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const guesses = new Map(all.map((r) => [r.id, r.speech]));
     return Object.fromEntries(Object.entries(picks).map(([id, p]) => [id, (p.guess && guesses.get(id)) || p.text]));
   }, [picks, all]);
+  // the pages as they are shown and heard: what I read, with the math added by hand in its place
+  const shownPages = useMemo(() => {
+    if (!added.length) return pages;
+    return pages.map((p, i) => {
+      const mine = added.filter((a) => a.page === i + 1);
+      if (!p || !mine.length) return p;
+      const stoodIn = stoodInFor(mine, p.readings);
+      return {
+        ...p,
+        readings: [...p.readings.filter((r) => r.status === "ok" || answers[r.id] || !stoodIn.has(r.id)), ...mine.map(asReading)],
+        facts: { ...p.facts, drawings: p.facts.drawings.filter((d) => !mine.some((a) => overDrawing(a, d.bbox))) },
+      };
+    });
+  }, [pages, added, answers]);
+  const shown = useMemo(() => shownPages.flatMap((p) => p?.readings ?? NO_READINGS), [shownPages]);
+  const texts = useMemo(() => (doc ? doc.texts.map((t) => cutText(t, added)) : []), [doc, added]);
   const count = doc?.count ?? 0;
   const firstMath = all[0]?.page ?? 0;
   const ready = doc ? readyPages(pages, doc.texts) : 0;
   const [today, fixedLines] = useMemo(() => {
-    const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, doc.texts[i], pages[i]!, answers)) : []);
+    const lines = (m: Mode) => (doc ? doc.infos.slice(0, ready).flatMap((info, i) => pageLines(m, info, texts[i], shownPages[i]!, answers)) : []);
     // the New York page is here for Question 16: its lines with math, not the page number and "GO ON" under them
     return doc?.sample ? [mathLines(lines("today")), mathLines(lines("fixed"))] : [lines("today"), lines("fixed")];
-  }, [doc, pages, ready, answers]);
+  }, [doc, texts, shownPages, ready, answers]);
   // the voice reads from here, so pages that are read while it plays join the end of the line
   const lines = useRef<{ today: Line[]; fixed: Line[]; done: boolean }>({
     today: [],
@@ -323,10 +370,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, []);
 
   const onPlay = useCallback(() => {
-    if (playing) {
-      getLenis()?.reset(); // paused: a glide to the next word ends here too, or it pulls back someone who scrolls away
-      return stop();
-    }
+    if (playing) return stop();
     following.current = true;
     const startAt = () => {
       if (count < 2) return 0;
@@ -371,16 +415,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     [mode, cursor, playing, playFrom, doc],
   );
 
-  // ---- the line the page camera follows: only while the voice plays ----
-  const focus: { page: number; rect: Rect } | null = useMemo(() => {
-    if (!playing || !cursor) return null;
-    const line = byMode[cursor.mode][cursor.line];
-    const here = line?.pieces[cursor.piece];
-    if (!line || !here || line.note) return null;
-    const onPage = line.pieces.filter((x) => x.page === here.page);
-    return { page: here.page, rect: onPage.reduce((r, x) => union(r, x.rect), here.rect) };
-  }, [playing, cursor, byMode]);
-
   // ---- what is lit on the page ----
   const now: (NowMark & { page: number }) | null = useMemo(() => {
     if (cursor) {
@@ -404,7 +438,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       };
     }
     if (pressed) {
-      const r = all.find((x) => x.id === pressed.id);
+      const r = shown.find((x) => x.id === pressed.id);
       if (r)
         return {
           page: r.page,
@@ -416,7 +450,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         };
     }
     return null;
-  }, [cursor, pressed, all, byMode]);
+  }, [cursor, pressed, shown, byMode]);
 
   const caption = useMemo(() => {
     // one piece pressed on the page: its words are here in full, for when the paper has no clear room for them
@@ -436,29 +470,31 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     };
   }, [cursor, pressed, mode, byMode]);
 
-  // The page follows the voice until the person goes somewhere else. It follows again when they come back to the lit
-  // word or press play. Without this, a long file pulls them back on every word and they never reach the finish.
+  // The page follows the voice until the person scrolls or goes somewhere else. From then on it is theirs: it follows
+  // again only when they press Play, so nobody is ever pulled back.
   useEffect(() => {
     const leave = () => {
       following.current = false;
       landing.current.until = 0; // the glide to the first math ends here too
     };
-    // a wheel or a finger stops a glide by itself; the keys and the scroll bar do not
-    const leaveNow = () => {
+    const own = () => {
       leave();
-      getLenis()?.reset();
+      moved.current = true;
     };
-    const key = (ev: KeyboardEvent) => ["PageUp", "PageDown", "Home", "End"].includes(ev.key) && leaveNow();
-    const bar = (ev: PointerEvent) => ev.target === document.documentElement && leaveNow(); // the scroll bar
+    const key = (ev: KeyboardEvent) => {
+      const el = ev.target as Element;
+      if (!ev.defaultPrevented && SCROLL_KEYS.includes(ev.key) && (ev.key !== " " || !el.closest?.(TAKES_KEYS))) own();
+    };
+    const bar = (ev: PointerEvent) => ev.target === document.documentElement && own(); // the scroll bar
     const focus = (ev: FocusEvent) => !(ev.target as Element).closest?.('[role="radiogroup"], [data-testid^="play"]') && leave();
-    window.addEventListener("wheel", leave, { passive: true });
-    window.addEventListener("touchmove", leave, { passive: true });
+    window.addEventListener("wheel", own, { passive: true });
+    window.addEventListener("touchmove", own, { passive: true });
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", bar);
     window.addEventListener("focusin", focus);
     return () => {
-      window.removeEventListener("wheel", leave);
-      window.removeEventListener("touchmove", leave);
+      window.removeEventListener("wheel", own);
+      window.removeEventListener("touchmove", own);
       window.removeEventListener("keydown", key);
       window.removeEventListener("pointerdown", bar);
       window.removeEventListener("focusin", focus);
@@ -478,14 +514,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       r.top > SCROLL_MARGIN_PX &&
       r.bottom < window.innerHeight - SCROLL_MARGIN_PX - dock
     ) {
-      following.current = true;
       return;
     }
     if (!following.current) return;
     // a footer in the margin I cut away ("GO ON", "Page 8"): there is nothing to see there, so the page stays with the math
     const paper = el.closest<HTMLElement>(".pl-page[data-cropped]")?.getBoundingClientRect();
     if (paper && (r.top >= paper.bottom || r.bottom <= paper.top)) return;
-    const lenis = getLenis();
     const lift = window.innerHeight * 0.38;
     // near the top of its page: land the page at the top, so the end of the page before is out of sight
     const leafEl = el.closest<HTMLElement>(".pl-leaf");
@@ -496,11 +530,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     // going up the header comes back, so the page keeps room under it
     const move = atPage === null ? r.top - lift : atPage - (atPage < 0 ? SCROLL_MARGIN_PX : LAND_MARGIN_PX);
     if (Math.abs(move) < STILL_PX) return; // already landed there: a glide to the same spot on every word would fight a scroll
-    const target = window.scrollY + move;
-    lenis?.resize(); // the page may have just changed its height
-    if (lenis) lenis.scrollTo(target, { duration: 0.7 });
-    else
-      window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
+    window.scrollTo({ top: window.scrollY + move, behavior: reduced ? "auto" : "smooth" });
   }, [now, cursor, reduced]);
 
   // ---- open a file ----
@@ -510,11 +540,16 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     ticket.current++;
     playSoon.current = false;
     following.current = true;
+    setOpening(null);
+    setSeveral(false);
     stop();
     setCursor(null);
     setPressed(null);
     setExplore(null);
     setPicks({});
+    setAdded(NO_ADDED);
+    setUndo(null);
+    setAdding(null);
     setFixed(null);
     setFixError(null);
     setFailedKey("");
@@ -523,23 +558,31 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [stop]);
 
   const startFile = useCallback(
-    async (file: File) => {
+    async (file: File, more = false) => {
+      if (unsaved.current && !window.confirm(unsaved.current)) return;
       clean();
+      setSeveral(more);
+      setOpening("file");
       e.newer();
       const mine = ticket.current;
       setLive(`Opening ${file.name}.`);
       const tooBig = file.size > MAX_BYTES ? fileProblem(new Uint8Array(), file.size) : null;
-      if (tooBig) return e.fail(tooBig);
+      if (tooBig) {
+        setOpening(null);
+        return e.fail(tooBig);
+      }
       let bytes: Uint8Array;
       try {
         bytes = new Uint8Array(await file.arrayBuffer());
       } catch (err) {
         if (mine !== ticket.current) return;
+        setOpening(null);
         console.error("Could not read the dropped file", err); // a folder, or a file that moved
         return e.fail({ message: "I couldn't open that.", hint: "Drop one PDF file, not a folder.", offerSample: true });
       }
       if (mine !== ticket.current) return;
       await e.open(file.name, bytes);
+      if (mine === ticket.current) setOpening(null);
     },
     [e, clean],
   );
@@ -549,16 +592,27 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [takeRef, startFile]);
 
   const startSample = useCallback(async () => {
+    takeEarlySample(); // this press is the one that counts
+    if (unsaved.current && !window.confirm(unsaved.current)) return;
     clean();
+    const mine = ticket.current;
+    setOpening("sample");
     setMode("fixed");
     playSoon.current = true;
     setLive("Opening the New York page.");
     await e.openSample();
+    if (mine === ticket.current) setOpening(null);
   }, [e, clean]);
 
-  // came from "Hear a fixed worksheet" on the home page
+  // the sample was asked for before this page was here: on the home page, or by a press while its code was still loading
   const openWanted = useStable(() => {
-    if (takeSample()) void startSample();
+    const early = takeEarlySample();
+    const linked = window.location.hash === "#sample";
+    if (linked) window.history.replaceState(window.history.state, "", window.location.pathname); // a reload starts empty
+    if (!takeSample() && !early && !linked) return;
+    void startSample();
+    // nobody has pressed anything in this window yet, so the browser would keep the voice quiet: it waits for Play
+    if (navigator.userActivation?.hasBeenActive === false) playSoon.current = false;
   });
   useEffect(() => openWanted(), [openWanted]);
 
@@ -585,8 +639,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       ev.preventDefault();
       depth = 0;
       setDragging(false);
-      const f = ev.dataTransfer?.files?.[0];
-      if (f) void startFile(f);
+      const files = [...(ev.dataTransfer?.files ?? [])];
+      const f = files.find(isPdf) ?? files[0];
+      if (f) void startFile(f, files.length > 1);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
@@ -611,29 +666,24 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setPressed(null);
     setExplore(null);
     setPicks({});
+    setAdded(NO_ADDED);
+    setUndo(null);
+    setAdding(null);
     setFixed(null);
     setFixError(null);
     setFailedKey("");
     setTouched(false);
     setHeard(false);
-    if (docKey) setLive(""); // no file = the page just said why, so that stays
+    if (docKey) setLive(several ? ONE_AT_A_TIME : ""); // no file = the page just said why, so that stays
   }
   useLayoutEffect(() => {
     stopVoice.current?.();
     stopVoice.current = null;
     if (!docKey) return;
     headline.current?.focus({ preventScroll: true });
-    getLenis()?.scrollTo(0, { immediate: true, force: true }); // ends any glide left over from the file before
     window.scrollTo(0, 0);
     moved.current = false;
     landing.current = { page: 0, until: 0 };
-    const el = document.querySelector<HTMLElement>(".pl-page");
-    if (!el || prefersReducedMotion()) return;
-    // the page comes up at its real place and size: never small, tilted or over the words beside it
-    const tween = setupGsap().from(el, { y: PAGE_RISE_PX, duration: 0.55, ease: EASE.out, clearProps: "transform" });
-    return () => {
-      tween.kill();
-    };
   }, [docKey]);
 
   // The sample was asked for, so it plays without a second press. Runs after the page above is in place and its lines are known.
@@ -683,14 +733,19 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [doc, e.problem]);
 
   // ---- status ----
-  const unsure = useMemo(() => all.filter((r) => r.status !== "ok"), [all]);
+  const unsure = useMemo(() => {
+    const stoodIn = stoodInFor(added, all);
+    return all.filter((r) => r.status !== "ok" && (answers[r.id] || !stoodIn.has(r.id)));
+  }, [all, added, answers]);
   const many = count > 1;
   const reading = !!doc && ready < count;
   const working = !!doc && ready === 0;
-  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}`;
+  const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}|${JSON.stringify(added.map(forEngine))}`;
+  const workKey = `${docKey}|${JSON.stringify(picks)}|${JSON.stringify(added.map(forEngine))}`; // what a person put in, however fractions are said
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
-  const stands = useMemo(() => standing(pages, answers, report), [pages, answers, report]);
+  const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
+  const canAdd = pages.some((p) => p && !p.facts.blank);
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
@@ -703,6 +758,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         : reading
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
+  const missed = `${MISS}${canAdd ? " If you see math, press Add math it missed." : ""}`;
   // a long file says this with its buttons and its map; one page has neither
   const sub = many && !reading && all.length ? (stands.allTagged ? TAGGED_SHORT : "") : working
     ? e.progress && engine === "loading"
@@ -714,10 +770,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         ? `${left} ${left === 1 ? "needs" : "need"} you before the ${stands.read > 0 && stands.inPdf === 0 ? "file" : "PDF"} is done.`
         : all.length
           ? "Press play, then flip the switch while it reads."
-          : `There were no fractions, powers or roots ${many ? "in this file" : "on this page"}.`;
+          : missed;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
@@ -752,7 +808,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const t = setTimeout(() => {
       const skip = pages.flatMap((p, i) => (p?.failed ? [i + 1] : []));
       setFixing(true);
-      writeFixed(doc, all, answers, skip)
+      withOpen(doc, skip, () => fixOpen(doc.id, all, answers, skip, FIX_TIMEOUT_MS, added.map(forEngine)))
         .then((res) => {
           setFixed({ key: fixKey, bytes: res.bytes, report: res.report as FullReport });
           setFixError(null);
@@ -776,11 +832,15 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       "application/pdf",
       `${baseName(doc.name)} - read it over.pdf`,
     );
-    const n = fixed.report.formulas_written?.length ?? 0;
+    setSaved({ key: fixed.key, what: "pdf" });
+    // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
+    const wrote = new Set([...(fixed.report.formulas_written ?? []), ...(fixed.report.added_written ?? [])]);
+    if (fixed.key === fixKey && [...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
+    const n = (fixed.report.formulas_written?.length ?? 0) + (fixed.report.added_written?.length ?? 0);
     setLive(
       `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
     );
-  }, [doc, fixed]);
+  }, [doc, fixed, fixKey, workKey, picks, added]);
 
   const onWeb = useCallback(() => {
     if (!doc) return;
@@ -789,10 +849,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       if (p?.failed) notes[i + 1] = `${failedWords(i + 1)} Check it by hand.`;
       else if (p?.facts.picture) notes[i + 1] = `${pictureWords(i + 1)} Check it by hand.`;
     });
-    const html = buildWebCopy(baseName(doc.name), doc.texts, all, answers, notes);
+    const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
     download(html, "text/html", `${baseName(doc.name)} - web copy.html`);
+    setSaved({ key: fixKey, what: "web" });
+    setKept(workKey);
     setLive("Web copy saved. Check your downloads.");
-  }, [doc, pages, all, answers]);
+  }, [doc, pages, texts, shown, answers, fixKey, workKey]);
 
   const onStyle = useCallback(
     (s: FractionStyle) => {
@@ -858,13 +920,13 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     () =>
       wearing
         ? Object.fromEntries(
-            all.map((r) => [
+            shown.map((r) => [
               r.id,
               tagWords(r),
             ]),
           )
         : null,
-    [wearing, all, tagWords],
+    [wearing, shown, tagWords],
   );
 
   const onMathPress = useStable(
@@ -900,8 +962,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         });
         return;
       }
-      // the teacher typed these words because my shape of it was in doubt, so there is nothing sure to go inside of
-      if (picks[r.id] && !picks[r.id].guess && k === "Enter") {
+      // the teacher typed these words because my shape of it was in doubt or missing, so there is nothing sure to go inside of
+      if (k === "Enter" && (isAdded(r.id) || (picks[r.id] && !picks[r.id].guess))) {
         ev.preventDefault();
         return onMathPress(r);
       }
@@ -930,7 +992,174 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     [],
   );
 
+  // ---- "Add math it missed": point at a spot, say what it is, and it goes into the same PDF ----
+  const skipPages = useMemo(() => pages.flatMap((p, i) => (p?.failed ? [i + 1] : [])), [pages]);
+  const held = useRef<{ page: number; top: number; height: number } | null>(null); // where the page was before its margins came or went
+  const holdPage = (page: number) => {
+    const r = document.querySelector(`.pl-leaf[data-leaf="${page}"] .pl-page`)?.getBoundingClientRect();
+    held.current = r ? { page, top: r.top, height: r.height } : null;
+  };
+  const back = useRef(""); // the button the keyboard goes back to
+  const openAdd = useStable((page: number, from: string, edit: Added | null) => {
+    if (!doc) return;
+    stop();
+    setCursor(null);
+    setPressed(null);
+    setExplore(null);
+    setTouched(true);
+    holdPage(page);
+    setAdding({ page, spot: edit ? fromPdf(doc.infos[page - 1], edit.box) : null, edit, lastId: null, from });
+  });
+  const closeAdd = useStable(() => {
+    if (!adding) return;
+    holdPage(adding.page);
+    back.current = adding.from;
+    setAdding(null);
+  });
+  const onAddHere = useStable((page: number) => openAdd(page, `pl-add-page-${page}`, null));
+  const onSpot = useStable((page: number, spot: AddSpot | null) => setAdding((a) => a && { ...a, page, spot, edit: a.edit && { ...a.edit, page } }));
+  const toWords = useCallback(() => (document.getElementById("pl-add-words") ?? document.getElementById("pl-add-title"))?.focus({ preventScroll: true }), []);
+  const isAdding = !!adding;
+  useLayoutEffect(() => {
+    // while a page is being pointed at it shows whole: it grows under the teacher, so it is put back where it was
+    const was = held.current;
+    held.current = null;
+    const el = was && document.querySelector<HTMLElement>(`.pl-leaf[data-leaf="${was.page}"] .pl-page`);
+    if (was && el) {
+      const r = el.getBoundingClientRect();
+      const top = was.top >= 0 && was.top < window.innerHeight * 0.6 ? was.top : was.top < 0 && was.top > -was.height ? (was.top / was.height) * r.height : SCROLL_MARGIN_PX;
+      // on a phone the page rests on the panel, so as much of it shows as can
+      const panel = isAdding && window.innerWidth < WIDE_PX ? document.querySelector(".pl-add")?.getBoundingClientRect().top : undefined;
+      const to = window.scrollY + (panel ? Math.max(r.bottom - panel, r.top - SCROLL_MARGIN_PX) : r.top - top);
+      window.scrollTo(0, to);
+    }
+    if (isAdding || !back.current) return;
+    const opener = document.getElementById(back.current);
+    back.current = "";
+    if (!opener) return void headline.current?.focus({ preventScroll: true });
+    if (opener.closest(".pl-more")) scrollToEl(opener, true, window.innerHeight * 0.4);
+    opener.focus({ preventScroll: true });
+  }, [isAdding]);
+  // the box stays in sight: on a phone the panel lies over the lower part of the page, and it grows as it fills
+  const spotKey = adding?.spot ? `${adding.page}|${adding.spot.join(",")}` : "";
+  useEffect(() => {
+    const panel = document.querySelector<HTMLElement>(".pl-add");
+    if (!spotKey || !panel) return;
+    const show = () => {
+      const box = document.querySelector<HTMLElement>(".pl-add-box")?.getBoundingClientRect();
+      if (!box) return;
+      const floor = (window.innerWidth < WIDE_PX ? panel.getBoundingClientRect().top : window.innerHeight) - LAND_MARGIN_PX;
+      const roof = SCROLL_MARGIN_PX;
+      const by = box.bottom > floor ? Math.min(box.bottom - floor, box.top - roof) : box.top < roof ? box.top - roof : 0;
+      if (Math.abs(by) < STILL_PX) return;
+      window.scrollTo(0, window.scrollY + by);
+    };
+    const size = new ResizeObserver(show); // runs once at the start too
+    size.observe(panel);
+    return () => size.disconnect();
+  }, [spotKey]);
+
+  const lookUnder = useCallback(
+    (page: number, box: Rect) => {
+      const here = added.filter((a) => a.page === page && a.id !== adding?.edit?.id).map(forEngine);
+      return withOpen(doc!, skipPages, () => lookAt(doc!.id, page, box, all.filter((r) => r.page === page), answers, here, style, LOOK_TIMEOUT_MS));
+    },
+    [doc, skipPages, all, answers, added, adding?.edit?.id, style],
+  );
+  const around = adding
+    ? JSON.stringify([style, all.filter((r) => r.page === adding.page).map((r) => [r.id, answers[r.id]]), added.filter((a) => a.page === adding.page && a.id !== adding.edit?.id).map(forEngine)])
+    : "";
+  const phrase = useCallback(
+    (kind: PhraseKind, parts: string[]) => withOpen(doc!, skipPages, () => phraseFor(doc!.id, kind, parts, style, LOOK_TIMEOUT_MS)).then((r) => r.words),
+    [doc, skipPages, style],
+  );
+  const notWritten = failedKey === fixKey;
+  const awaited = useRef(""); // the piece whose place in the PDF has not been said yet
+  const onSavePiece = useStable((piece: Omit<Added, "id">) => {
+    const edit = adding?.edit;
+    const id = edit?.id ?? nextId(added, piece.page);
+    const next = { ...piece, id };
+    setUndo({ added, words: edit ? "Undo the change" : "Undo the last one" });
+    setAdded(edit ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
+    awaited.current = id;
+    setLive(`${edit ? "Changed" : "Added"}. It will say: ${piece.words}.`);
+    if (edit) closeAdd();
+    else setAdding((a) => a && { ...a, spot: null, lastId: id });
+  });
+  const onRemovePiece = useStable((id: string) => {
+    const gone = added.find((a) => a.id === id);
+    if (!gone) return;
+    stop();
+    setCursor(null);
+    setPressed(null);
+    setUndo({ added, words: "Put it back" });
+    awaited.current = "";
+    setAdded(added.filter((a) => a.id !== id));
+    setLive(`Removed: ${gone.words}.`);
+    document.getElementById("pl-added-title")?.focus({ preventScroll: true });
+  });
+  const onUndo = useStable(() => {
+    if (!undo) return;
+    stop();
+    setCursor(null);
+    setPressed(null);
+    awaited.current = "";
+    setAdded(undo.added);
+    setUndo(null);
+    setAdding((a) => a && { ...a, lastId: null });
+    setLive("Undone.");
+    document.getElementById(adding ? "pl-add-title" : "pl-added-title")?.focus({ preventScroll: true });
+  });
+  // a piece the PDF can't take is said out loud too, never only shown
+  useEffect(() => {
+    if (!(report || notWritten) || !awaited.current) return;
+    const no = notWritten ? NOT_WRITTEN : report!.added_skipped?.find((x) => x.id === awaited.current)?.why;
+    awaited.current = "";
+    setLive(no ? `It is in the web copy only. ${whyNot(no)}` : "It is in the PDF.");
+  }, [report, notWritten]);
+  const lastPiece = added.find((a) => a.id === adding?.lastId);
+  const lastNo = report?.added_skipped?.find((x) => x.id === lastPiece?.id);
+  const last = lastPiece
+    ? { words: lastPiece.words, status: lastNo || notWritten ? ("web" as const) : report ? ("in" as const) : ("writing" as const), why: notWritten ? NOT_WRITTEN : lastNo?.why }
+    : null;
+
+  // answers live in this page only: leaving, by any way out, asks once until they are in a saved file
+  const answered = Object.keys(picks).length + added.length > 0 && kept !== workKey;
+  const ask = !answered ? "" : saved?.key === fixKey ? LEAVE_SOME : LEAVE;
+  useEffect(() => {
+    unsaved.current = ask;
+    if (!ask) return;
+    const leave = (ev: BeforeUnloadEvent) => {
+      ev.preventDefault();
+      ev.returnValue = true; // Chrome before 119 asks only with this
+    };
+    // a link to another page of this site does not unload the window, so it asks here
+    const link = (ev: MouseEvent) => {
+      const a = (ev.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.origin !== location.origin || a.pathname === location.pathname) return;
+      if (window.confirm(ask)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+    // the browser's own Back to another page of this site: Chrome lets a page ask, other browsers may not
+    const back = (ev: Event) => {
+      const to = ev as Event & { navigationType: string; destination: { url: string; sameDocument: boolean } };
+      if (to.navigationType !== "traverse" || !to.cancelable || !to.destination.sameDocument || new URL(to.destination.url).pathname === location.pathname) return;
+      if (!window.confirm(ask)) to.preventDefault();
+    };
+    const history = (window as Window & { navigation?: EventTarget }).navigation;
+    history?.addEventListener("navigate", back);
+    window.addEventListener("beforeunload", leave);
+    window.addEventListener("click", link, true);
+    return () => {
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("click", link, true);
+      history?.removeEventListener("navigate", back);
+    };
+  }, [ask]);
+
   const again = useCallback(() => {
+    if (unsaved.current && !window.confirm(unsaved.current)) return;
     clean();
     toTile.current = true;
     e.reset();
@@ -949,9 +1178,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const example = useMemo(() => {
     const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
-    return reading ? null : pickExample(today, fixedLines, typed, stands.tagged);
-  }, [reading, today, fixedLines, picks, stands.tagged]);
-  const marks = useMemo(() => pageMarks(pages, count, answers), [pages, count, answers]);
+    const notInPdf = new Set((report?.added_skipped ?? []).map((x) => x.id));
+    const inPdf = notInPdf.size ? fixedLines.filter((l) => !l.pieces.some((x) => x.mathId && notInPdf.has(x.mathId))) : fixedLines;
+    return reading ? null : pickExample(today, inPdf, typed, stands.tagged);
+  }, [reading, today, fixedLines, picks, stands.tagged, report]);
+  const marks = useMemo(() => pageMarks(shownPages, count, answers), [shownPages, count, answers]);
   const toPage = useCallback(
     (page: number) => {
       jump(`pl-page-${page}`);
@@ -969,7 +1200,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     () => (!touched && !wearing && doc ? cueTarget(doc.texts, all) : null),
     [touched, wearing, doc, all],
   );
-  const dockAway = finishInView && !playing; // while the voice goes on, its pause button stays in reach
+  const dockAway = isAdding || (finishInView && !playing); // while the voice goes on, its pause button stays in reach
   const canPlay = today.length > 0 || fixedLines.length > 0;
 
   // ---- screens ----
@@ -1012,6 +1243,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         >
           <h1 className="pl-problem-title">{e.problem.message}</h1>
           {e.problem.hint && <p className="pl-sub">{e.problem.hint}</p>}
+          {several && <p className="pl-sub">{ONE_AT_A_TIME}</p>}
           <div className="pl-problem-actions">
             {e.problem.offerSample && (
               <button
@@ -1020,7 +1252,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 onClick={() => void startSample()}
                 data-testid="problem-sample"
               >
-                Use the New York page
+                {opening === "sample" ? "Opening the New York page…" : "Use the New York page"}
               </button>
             )}
             <button
@@ -1046,6 +1278,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           onSample={() => void startSample()}
           onIntent={e.warm}
           dragging={dragging}
+          opening={opening}
         />
       </div>
     );
@@ -1063,6 +1296,19 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   );
   const finish = (
     <Finish
+      added={
+        <AddedList
+          added={added}
+          skipped={report ? (report.added_skipped ?? []) : notWritten ? added.map((a) => ({ id: a.id, why: NOT_WRITTEN })) : null}
+          many={many}
+          onAdd={reading || !canAdd ? null : () => openAdd(Math.max(1, pageInView()), "pl-add-finish", null)}
+          onHear={say}
+          onEdit={(a) => openAdd(a.page, `pl-change-${a.id}`, a)}
+          onRemove={onRemovePiece}
+          onUndo={undo && !adding ? onUndo : null}
+          undoWords={undo?.words ?? ""}
+        />
+      }
       example={example}
       now={stands}
       count={count}
@@ -1073,6 +1319,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       fixError={failedKey === fixKey ? fixError : null}
       style={style}
       onStyle={onStyle}
+      saved={saved?.key === fixKey ? saved.what : null}
       onPdf={onPdf}
       onWeb={onWeb}
       onAgain={again}
@@ -1086,6 +1333,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       data-mode={mode}
       data-playing={playing || cursor ? true : undefined}
       data-voice={playing || undefined}
+      data-adding={adding ? true : undefined}
     >
       {liveRegion}
       {hint}
@@ -1101,14 +1349,45 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
             <h1
               ref={headline}
               tabIndex={-1}
-              className="pl-title"
+              className={adding ? "sr-only" : "pl-title"}
               data-testid="headline"
             >
               {title}
             </h1>
+            {adding && (
+              <AddMath
+                key={adding.edit?.id ?? "new"}
+                pdf={doc.pdf}
+                infos={doc.infos}
+                texts={doc.texts}
+                page={adding.page}
+                spot={adding.spot}
+                editing={adding.edit}
+                last={last}
+                phrase={phrase}
+                lookUnder={lookUnder}
+                around={around}
+                onSpot={onSpot}
+                onHear={say}
+                onSave={onSavePiece}
+                onUndo={undo ? onUndo : null}
+                onClose={closeAdd}
+                onLive={setLive}
+              />
+            )}
             {sub && (
               <p className="pl-sub" data-testid="sub">
                 {sub}
+              </p>
+            )}
+            {several && (
+              <p className="pl-sub" data-testid="one-at-a-time">
+                {ONE_AT_A_TIME}
+              </p>
+            )}
+            {added.length > 0 && (
+              <p className="pl-sub" data-testid="sub-added">
+                You added {added.length}.
               </p>
             )}
             {working && engine === "loading" && (
@@ -1147,6 +1426,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 </p>
               )}
             </div>
+            {canAdd && !adding && (
+              <button type="button" id="pl-add-side" className="pl-btn-quiet pl-add-side" onClick={() => openAdd(many ? Math.max(1, pageInView()) : 1, "pl-add-side", null)} data-testid="add-open">
+                Add math it missed
+              </button>
+            )}
             {many && (firstMath > 1 || !reading) && (
               <div className="pl-jumps">
                 {reading && firstMath > 1 && (
@@ -1171,7 +1455,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
           <div className="pl-pages" aria-label="Your worksheet">
             {doc.infos.map((info, i) => {
-              const page = pages[i];
+              const page = shownPages[i];
               const inside = explore ? page?.readings.find((r) => r.id === explore.id) : undefined;
               return (
                 <PageView
@@ -1180,7 +1464,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   info={info}
                   state={stateOf(page)}
                   numbered={many}
-                  focus={focus?.page === info.n ? focus.rect : null}
                   items={doc.texts[i].items}
                   readings={page?.readings ?? NO_READINGS}
                   answers={answers}
@@ -1190,7 +1473,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   cueId={cueId}
                   tags={tags}
                   tagMode={mode}
-                  reduced={reduced}
+                  adding={isAdding}
+                  spot={adding?.page === info.n ? adding.spot : null}
+                  onAdd={onAddHere}
+                  onSpot={onSpot}
+                  onSpotDone={toWords}
                   onMathKey={onMathKey}
                   onMathPress={onMathPress}
                   onMathBlur={onMathBlur}

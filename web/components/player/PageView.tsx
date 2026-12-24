@@ -1,10 +1,12 @@
 "use client";
-import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reading } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 import { kindOf, type MathNode } from "./explore";
-import { CAMERA_REST, type Camera, MIN_TAP_PX, boxOf, boxStyle, cameraOn, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
+import { MIN_TAP_PX, boxOf, boxStyle, clearest, cropBox, drawingTags, inkIn, nearestTap, spreadTaps, tapStyle, drawPage, type Box, type PageInfo, type PdfDoc } from "./pages";
 import { itemRect, type Mode, type Rect } from "./script";
+import { AddBox } from "./AddBox";
+import type { Spot } from "./add";
 import { besideMath, clearBeside, placeStyle, textPx, viewOf, wordsBox, type View } from "./beside";
 
 export interface Drawing {
@@ -33,8 +35,6 @@ export interface PageViewProps {
   numbered: boolean;
   pdf: PdfDoc;
   info: PageInfo;
-  /** the line being read on this page, while the voice plays: the page camera follows it */
-  focus: Rect | null;
   items: TextItem[];
   readings: Reading[];
   answers: Record<string, string>;
@@ -45,23 +45,20 @@ export interface PageViewProps {
   /** while playing: what each piece of math says in the current mode, by reading id */
   tags: Record<string, string> | null;
   tagMode: Mode;
-  reduced: boolean;
+  /** the teacher is pointing at math I missed, on any page; `spot` = the box, when it is on this one */
+  adding: boolean;
+  spot: Spot | null;
+  onAdd: (page: number) => void;
+  onSpot: (page: number, spot: Spot) => void;
+  onSpotDone: () => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onMathPress: (r: Reading) => void;
   onMathBlur: (r: Reading) => void;
 }
 
-const PHONE_QUERY = "(max-width: 699px)";
 const CROP_PAD_PT = 6;
 /** Crop only when the margins are worth taking away (the content uses less than this share of the page width). */
 const CROP_MIN_GAIN = 0.92;
-
-function subscribePhone(cb: () => void) {
-  const mq = window.matchMedia(PHONE_QUERY);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
 
 /** Running headers and footers ("GO ON", "Page 8", "Session 1") sit in these bands. Short words there do not get to set
  *  the crop; a real sentence in the band still does, so no content is ever cut away. */
@@ -92,33 +89,8 @@ export function contentBox(info: PageInfo, items: TextItem[], readings: Reading[
   return { left, top, width: right - left, height: bottom - top };
 }
 
-const CAMERA_STEP = 0.1;
 const FULL_FRAME: Box = { left: 0, top: 0, width: 100, height: 100 };
 
-/** The biggest zoom on the line being read that still shows every printed word in view whole: nothing is ever cut at
- *  the frame edge. Short lines (answer choices, a number pattern) get close; a long question line stays at full width. */
-function safeCamera(f: Box, words: Box[], crop: Box | null, maxScale: number): Camera {
-  const c = crop ?? FULL_FRAME;
-  const inFrame = words.map((b) => {
-    const left = ((b.left - c.left) / c.width) * 100;
-    const top = ((b.top - c.top) / c.height) * 100;
-    return { left, top, right: left + (b.width / c.width) * 100, bottom: top + (b.height / c.height) * 100 };
-  });
-  for (let s = maxScale; s > 1 + CAMERA_STEP / 2; s -= CAMERA_STEP) {
-    const cam = cameraOn(f, crop, s);
-    const [x0, x1] = [-cam.x / cam.s, (100 - cam.x) / cam.s];
-    const [y0, y1] = [-cam.y / cam.s, (100 - cam.y) / cam.s];
-    const whole = inFrame.every((w) => w.bottom <= y0 || w.top >= y1 || (w.left >= x0 - 0.5 && w.right <= x1 + 0.5));
-    if (whole) return cam;
-  }
-  return CAMERA_REST;
-}
-
-/** How far the camera may zoom in on the line being read. */
-const CAMERA_MAX_PHONE = 2.4;
-const CAMERA_MAX_WIDE = 1.6;
-
-const MARK_SWEEP_MS = 1500; // the whole stored-order sweep, however many marks the page has
 const MATH_PAD_PT = 2.5;
 
 function mathLabel(r: Reading, answer?: string): string {
@@ -150,13 +122,12 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   // bumps each time a draw of this page lands on the canvas, so math pictures are cut from real pixels
   const [drawnVersion, setDrawnVersion] = useState(0);
   const [near, setNear] = useState(false);
-  const { pdf, info, reduced } = p;
-  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const { pdf, info } = p;
   const itemCount = p.items.length;
   const readingIds = p.readings.map((r) => r.id).join(",");
   const drawingCount = p.drawings.length;
   // a page I can't read is shown whole, so nothing on it is cut away unseen
-  const whole = p.state === "picture" || p.state === "failed";
+  const whole = p.state === "picture" || p.state === "failed" || p.adding;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, p.drawings)), [whole, info, itemCount, readingIds, drawingCount]);
 
@@ -185,17 +156,15 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     return () => io.disconnect();
   }, []);
 
-  // extra pixels only where the camera may zoom: a one-page file, or the page being read
-  const zoomed = !reduced && (!p.numbered || !!p.focus);
   useEffect(() => {
     const c = canvas.current;
     if (!c || !drawnWidth || !near) return;
     const off = new AbortController();
-    drawPage(pdf, info.n, c, drawnWidth, zoomed ? (phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : 1, off.signal)
+    drawPage(pdf, info.n, c, drawnWidth, off.signal)
       .then((drawn) => drawn && setDrawnVersion((v) => v + 1))
       .catch((err) => !off.signal.aborted && console.error("Could not draw page", info.n, err));
     return () => off.abort();
-  }, [pdf, info.n, drawnWidth, zoomed, phone, near]);
+  }, [pdf, info.n, drawnWidth, near]);
 
   // far from the screen: give the pixels back
   useEffect(() => {
@@ -204,10 +173,16 @@ export const PageView = memo(function PageView(p: PageViewProps) {
     c.width = c.height = 0;
   }, [near]);
 
-  // pictures of each expression's marks, so they can lift off the page while they are read
+  const sheetH = (drawnWidth * info.h) / info.w;
+  const mathBoxes = useMemo(() => p.readings.map((r) => boxOf(info, r.bbox, MATH_PAD_PT)), [p.readings, info]);
+  const { nudges, crowded } = useMemo(
+    () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
+    [mathBoxes, drawnWidth, sheetH, crop],
+  );
+  // a crowded page: a picture of each piece of math, for the big buttons under it
   useEffect(() => {
     const c = canvas.current;
-    if (!c || !drawnVersion || !near) return;
+    if (!c || !crowded || !drawnVersion || !near) return;
     let live = true;
     const run = () => {
       if (!live || !c.width) return;
@@ -224,14 +199,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readingIds, drawnVersion, info, near]);
+  }, [crowded, readingIds, drawnVersion, info, near]);
 
-  const sheetH = (drawnWidth * info.h) / info.w;
-  const mathBoxes = useMemo(() => p.readings.map((r) => boxOf(info, r.bbox, MATH_PAD_PT)), [p.readings, info]);
-  const { nudges, crowded } = useMemo(
-    () => (drawnWidth ? spreadTaps(mathBoxes, drawnWidth, sheetH, crop ?? FULL_FRAME) : { nudges: [], crowded: false }),
-    [mathBoxes, drawnWidth, sheetH, crop],
-  );
   const drawn = useMemo(() => {
     const boxes = p.drawings.map((d) => boxOf(info, d.bbox, 6));
     const size = tagSize(drawnWidth);
@@ -252,8 +221,6 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   };
   // the buttons move from the page to under it (or back) when the page is resized: keep the keyboard on the same math
   const lastFocus = useRef("");
-  // the keyboard is on math of this page: the camera rests, so that math is never outside the zoomed view
-  const [keyboardHere, setKeyboardHere] = useState(false);
   useLayoutEffect(() => {
     if (!lastFocus.current || document.activeElement !== document.body) return;
     leaf.current?.querySelector<HTMLElement>(`button[data-id="${lastFocus.current}"]`)?.focus({ preventScroll: true });
@@ -272,12 +239,10 @@ export const PageView = memo(function PageView(p: PageViewProps) {
         data-id={r.id}
         onClick={() => p.onMathPress(r)}
         onKeyDown={(e) => p.onMathKey(r, e)}
-        onFocus={(e) => {
+        onFocus={() => {
           lastFocus.current = r.id;
-          setKeyboardHere(e.currentTarget.matches(":focus-visible"));
         }}
         onBlur={(e) => {
-          setKeyboardHere(false);
           if (e.relatedTarget) lastFocus.current = "";
           p.onMathBlur(r);
         }}
@@ -288,13 +253,10 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   };
 
   const marks = useMemo(() => p.items.filter((it) => it.str.trim()), [p.items]);
-  const step = marks.length ? Math.min(22, MARK_SWEEP_MS / marks.length) : 0;
   const nowHere = p.now;
-  const focused = !!p.focus && !reduced;
-  const wordBoxes = useMemo(() => (focused ? marks.map((it) => boxOf(info, itemRect(it), 1)) : []), [focused, marks, info]);
-  const cam = p.focus && focused && !keyboardHere ? safeCamera(boxOf(info, p.focus, 6), wordBoxes, crop, phone ? CAMERA_MAX_PHONE : CAMERA_MAX_WIDE) : CAMERA_REST;
-  // the words beside the math measure themselves against what the frame shows right now, so none is cut at its edge
-  const view = viewOf(crop, cam);
+  const canPoint = p.state !== "waiting" && p.state !== "blank";
+  // the words beside the math measure themselves against what the frame shows, so none is cut at its edge
+  const view = viewOf(crop);
   const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;
   /** everything printed here, so the words beside the math never lie over any of it */
   const print = useMemo(() => [...marks.map((it) => boxOf(info, itemRect(it), 0)), ...drawn.map((d) => d.box)], [marks, info, drawn]);
@@ -341,22 +303,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       data-cropped={crop ? true : undefined}
       data-testid="page"
     >
-      <div
-        className="pl-cam"
-        data-on={cam.s > 1 || undefined}
-        style={{ transform: cam.s > 1 ? `translate(${cam.x}%, ${cam.y}%) scale(${cam.s})` : undefined }}
-      >
       <div ref={sheet} className="pl-sheet" style={crop ? sheetStyle(crop) : undefined}>
       <canvas ref={canvas} className="pl-canvas" aria-hidden="true" />
       <div className="pl-overlay" onClick={crowded ? onPaperTap : undefined} data-crowded={crowded || undefined}>
-        {!reduced && info.n === 1 && (
-          <div className="pl-marks" aria-hidden="true">
-            {marks.map((it, k) => (
-              <span key={k} className="pl-mark" style={{ ...boxStyle(boxOf(info, itemRect(it), 1)), animationDelay: `${Math.round(k * step)}ms` }} />
-            ))}
-          </div>
-        )}
-
         {drawn.map(({ box }, k) => (
           <div key={k} className="pl-drawing" style={boxStyle(box)} data-testid="drawing" />
         ))}
@@ -387,12 +336,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
                 data-unsure={unsure || undefined}
                 data-now={isNow || undefined}
                 data-mode={isNow ? nowHere?.mode : undefined}
-                style={{ ...boxStyle(box), animationDelay: `${k * 90}ms` }}
+                style={boxStyle(box)}
                 aria-hidden="true"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {near && crops[r.id] && <img src={crops[r.id]} alt="" className="pl-math-img" draggable={false} />}
-              </span>
+              />
             </Fragment>
           );
         })}
@@ -446,10 +392,15 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             </span>
           );
         })()}
-      </div>
+        {p.adding && canPoint && <AddBox info={info} spot={p.spot} onSpot={p.onSpot} onDone={p.onSpotDone} />}
       </div>
       </div>
     </div>
+    {canPoint && !p.adding && (
+      <button type="button" id={`pl-add-page-${info.n}`} className="pl-btn-quiet pl-add-page" onClick={() => p.onAdd(info.n)} data-testid="add-open-page">
+        Add math it missed{p.numbered && <span className="sr-only"> on page {info.n}</span>}
+      </button>
+    )}
     {crowded && (
       <div className="pl-taps" data-testid="crowded-math">
         <p>The math on this page is printed close together. Tap it here.</p>

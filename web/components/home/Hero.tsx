@@ -12,7 +12,7 @@ export function Hero() {
           <span>Math you</span> <span>can hear.</span>
         </h1>
         <p className="mid">Helps teachers fix worksheet PDFs, so blind students can hear the math.</p>
-        <Link href="/fix/" onNavigate={leaveSample} className="go" data-testid="try-sample">
+        <Link href="/fix/#sample" onNavigate={leaveSample} className="go" data-testid="try-sample">
           Try a sample worksheet
         </Link>
       </div>

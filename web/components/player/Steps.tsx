@@ -6,7 +6,7 @@ export function Steps({ at }: { at: 1 | 2 | 3 }) {
     <ol className="pl-steps" aria-label="Steps" data-testid="steps">
       {STEPS.map((name, i) => (
         <li key={name} aria-current={at === i + 1 ? "step" : undefined} data-done={at > i + 1 || undefined}>
-          <span className="pl-step-n tnum" aria-hidden="true">
+          <span className="tnum" aria-hidden="true">
             {i + 1}
           </span>
           {name}

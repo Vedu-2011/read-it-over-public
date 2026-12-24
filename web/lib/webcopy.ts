@@ -1,4 +1,5 @@
 import { safeMathml } from "./mathml";
+import { ownText, type OwnedItem } from "./mathtext";
 import type { Reading } from "./types";
 
 export interface TextItem {
@@ -18,13 +19,7 @@ const LINE_TOLERANCE = 0.6; // share of the text height two items can differ by 
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function inside(item: TextItem, b: [number, number, number, number]): boolean {
-  const cx = item.x + item.w / 2;
-  const cy = item.y + item.h / 2;
-  return cx >= b[0] - 1 && cx <= b[2] + 1 && cy >= b[1] - 1 && cy <= b[3] + 1;
-}
-
-type Piece = { kind: "text"; item: TextItem } | { kind: "math"; r: Reading; x: number; y: number; h: number };
+type Piece = { kind: "text"; item: OwnedItem } | { kind: "math"; r: Reading; x: number; y: number; h: number };
 
 function lines(pieces: Piece[]): Piece[][] {
   const yOf = (p: Piece) => (p.kind === "text" ? p.item.y + p.item.h / 2 : p.y);
@@ -51,28 +46,24 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
     const rs = readings.filter((r) => r.page === pg.page);
     const own = new Map<string, string[]>();
     const pieces: Piece[] = [];
-    for (const item of pg.items) {
+    for (const item of ownText(pg.items, rs)) {
       if (!item.str.trim()) continue;
-      const math = rs.find((r) => inside(item, r.bbox));
-      if (math) {
-        own.set(math.id, [...(own.get(math.id) ?? []), item.str.trim()]);
-        continue;
-      }
-      pieces.push({ kind: "text", item });
+      if (item.math) own.set(item.math, [...(own.get(item.math) ?? []), item.str.trim()]);
+      else pieces.push({ kind: "text", item });
     }
     for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0], y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
     body.push(`<section aria-labelledby="p${pg.page}"><h2 id="p${pg.page}">Page ${pg.page}</h2>`);
     if (notes[pg.page]) body.push(`<p><strong>${esc(notes[pg.page])}</strong></p>`);
     for (const line of lines(pieces)) {
       const html = line
-        .map((p) => {
-          if (p.kind === "text") return esc(p.item.str);
+        .map((p, i) => {
+          if (p.kind === "text") return (p.item.glued && line[i - 1]?.kind === "math" ? "" : " ") + esc(p.item.str);
           const answer = answers[p.r.id];
-          if (p.r.status !== "ok" && !answer) return `<mark>${esc(notSure(own.get(p.r.id)))}</mark>`;
+          if (p.r.status !== "ok" && !answer) return ` <mark>${esc(notSure(own.get(p.r.id)))}</mark>`;
           const mml = answer ? null : safeMathml(p.r.mathml);
-          return mml ?? `<span role="math" aria-label="${esc(answer || p.r.speech)}">${esc(answer || p.r.speech)}</span>`;
+          return " " + (mml ?? `<span role="math" aria-label="${esc(answer || p.r.speech || "")}">${esc(answer || p.r.speech || "")}</span>`);
         })
-        .join(" ")
+        .join("")
         .replace(/\s+/g, " ")
         .trim();
       if (html) body.push(`<p>${html}</p>`);

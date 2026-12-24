@@ -76,8 +76,8 @@ and the block. Anything else is skipped with a plain reason.
 1. One marked piece holding words and math (97 + 7 in DEV-3): cut the tag around the math, Formula in the same parent.
 2. Math spread over several marked pieces of one parent (22 + 17), including InDesign's Span inside a P.
 3. A marked piece that holds only the math (19): no cut, the piece moves under a new Formula.
-4. Figure with no Alt that holds only the math (9, plus the 25 that run from a Figure into words): last, and only if
-   it can be proved safe.
+4. Figure with no Alt that holds only the math (9, plus the 25 that run from a Figure into words): last, and not
+   at all unless every safety check passes.
 5. Never: Artifact math (moving it into the tags would change what is decoration), math that already has spoken words
    (reported as already spoken), math under a tag whose Alt or ActualText covers more than the math.
 

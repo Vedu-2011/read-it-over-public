@@ -147,21 +147,6 @@ describe("explore by keyboard", () => {
   });
 });
 
-describe("page camera", () => {
-  it("rests at the whole page when the line already fills it", async () => {
-    const { cameraOn } = await import("../../components/player/pages");
-    expect(cameraOn({ left: 0, top: 10, width: 100, height: 5 }, null, 2)).toEqual({ x: 0, y: 0, s: 1 });
-  });
-  it("zooms on a short line but never shows past the page edge", async () => {
-    const { cameraOn } = await import("../../components/player/pages");
-    const c = cameraOn({ left: 5, top: 80, width: 20, height: 3 }, null, 2);
-    expect(c.s).toBe(2);
-    expect(c.x).toBe(0); // pinned to the left edge
-    expect(c.y).toBeGreaterThanOrEqual(100 - 100 * c.s);
-    expect(c.y).toBeLessThanOrEqual(0);
-  });
-});
-
 describe("the page map", () => {
   it("gives every page one mark, and a page stops needing you once it is answered", async () => {
     const { markLabel, pageMarks } = await import("../../components/player/PageMap");
@@ -173,7 +158,7 @@ describe("the page map", () => {
     expect(kinds({})).toEqual(["none", "picture", "needs", "math", "failed", "waiting"]);
     expect(kinds({ b: "one half" })[2]).toBe("math");
     expect(pageMarks(pages, 6, {}).map(markLabel)).toEqual([
-      "Page 1, no math",
+      "Page 1, no math found",
       "Page 2, a picture, check by hand",
       "Page 3, can't tell 1 piece of math",
       "Page 4, 1 piece of math read",

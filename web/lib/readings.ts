@@ -10,6 +10,15 @@ export function orderForReview(readings: Reading[]): Reading[] {
   });
 }
 
+// The character a file gives when it can't say what a mark is, and the private ones a font makes up for itself.
+const BROKEN = /[\uFFFD\uE000-\uF8FF]/;
+
+/** My guess at a "Can't tell". A guess that holds a broken character is no guess: nobody can say it or check it. */
+export function guessOf(r: Reading): string {
+  const words = r.speech ?? "";
+  return BROKEN.test(words) ? "" : words.trim();
+}
+
 // Plain-English reason for a "Can't tell", from the engine's `why` code.
 export function whyText(r: Reading): string {
   switch (r.why) {

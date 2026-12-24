@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { besideMath, clearBeside, placeStyle, viewOf } from "@/components/player/beside";
-import { CAMERA_REST, type Box } from "@/components/player/pages";
+import type { Box } from "@/components/player/pages";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
 const FULL_VIEW = { left: 0, right: 100 };
@@ -37,19 +37,11 @@ describe("words beside the math stay inside the frame", () => {
 
   it("measure against the cropped part of the page, not the whole sheet", () => {
     // the frame shows 10%..70% of the sheet: math ending at 60% has 10% of room on its right, not 40%
-    const view = viewOf(box(10, 0, 60, 100), CAMERA_REST);
+    const view = viewOf(box(10, 0, 60, 100));
     expect(view.right).toBeLessThan(70);
     expect(view.left).toBeGreaterThan(10);
     const at = besideMath(box(52, 40, 8, 4), 14, view, 2.4);
     expect(at.side).toBe("left");
-  });
-
-  it("shrink the view when the camera zooms in", () => {
-    // zoomed 2x onto the right half of the frame
-    const view = viewOf(null, { x: -100, y: 0, s: 2 });
-    expect(view.left).toBeGreaterThan(49);
-    expect(view.right).toBeLessThan(100);
-    expect(view.right).toBeGreaterThan(98);
   });
 
   it("write left placements from the right edge, so they end beside the math", () => {
@@ -72,10 +64,10 @@ describe("words beside the math stay inside the frame", () => {
     expect(placeStyle(at, box(30, 40, 10, 4))).toMatchObject({ whiteSpace: "normal", overflowWrap: "anywhere" });
   });
 
-  it("know the top and bottom of what a zoomed camera shows", () => {
-    const v = viewOf(null, { x: -50, y: -100, s: 2 });
+  it("know the top and bottom of what the frame shows", () => {
+    const v = viewOf(box(0, 50, 100, 40));
     expect(v.top).toBeGreaterThan(50);
-    expect(v.bottom).toBeLessThan(100);
+    expect(v.bottom).toBeLessThan(90);
   });
 });
 

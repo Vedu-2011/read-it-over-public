@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Crop } from "@/lib/pdf";
 import type { Reading } from "@/lib/types";
-import { whyText } from "@/lib/readings";
+import { guessOf, whyText } from "@/lib/readings";
 import { TAGGED_NEED } from "./copy";
 
 export interface NeedsProps {
@@ -26,7 +26,7 @@ export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: N
         {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you"}
       </h2>
       <p className="pl-sub">
-        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, so please check my guess.</> : "Said the way you chose."}
+        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, {items.some((r) => !answers[r.id] && guessOf(r)) ? "so please check my guess." : "so please type the words."}</> : "Said the way you chose."}
       </p>
       <ol className="pl-need-list">
         {items.map((r) => (
@@ -67,7 +67,8 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
   };
   const words = typed.replace(/\s+/g, " ").trim();
   // I am not sure of my guess, so nothing is pushed until you type: then your words are the main button
-  const useMine = !words && !!r.speech;
+  const guess = guessOf(r);
+  const useMine = !words && !!guess;
   return (
     <li ref={card} className="pl-need" data-done={answer ? true : undefined} id={`pl-need-${r.id}`} data-testid="need" tabIndex={-1}>
       <p className="pl-need-tag">{answer ? `Done, page ${r.page}` : `Can't tell, page ${r.page}`}</p>
@@ -100,7 +101,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
       ) : (
         <>
           <p className="pl-need-words">
-            <span>{r.speech ? "My guess:" : "I don't have a guess for this one."}</span> {r.speech && <strong>{r.speech}</strong>}
+            <span>{guess ? "My guess:" : "I don't have a guess for this one."}</span> {guess && <strong>{guess}</strong>}
           </p>
           <p className="pl-need-why">{whyText(r)}</p>
           <form
@@ -110,7 +111,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
               if (words) answerWith(words); // Enter in an empty box never takes my guess by accident
             }}
           >
-            <label htmlFor={inputId}>{r.speech ? "Not right? Type how it should be said" : "Type how it should be said"}</label>
+            <label htmlFor={inputId}>{guess ? "Not right? Type how it should be said" : "Type how it should be said"}</label>
             <div className="pl-need-row">
               <textarea
                 ref={box}
@@ -128,14 +129,14 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
                 enterKeyHint="done"
                 data-testid="type-answer"
               />
-              <button type="button" className="pl-btn-quiet" disabled={!words && !r.speech} onClick={() => onHear(words || r.speech)} data-testid={useMine ? "hear-guess" : "hear-typed"}>
+              <button type="button" className="pl-btn-quiet" disabled={!words && !guess} onClick={() => onHear(words || guess)} data-testid={useMine ? "hear-guess" : "hear-typed"}>
                 {useMine ? "Hear my guess" : "Hear your words"}
               </button>
               <button
                 type={useMine ? "button" : "submit"}
                 className={useMine ? "pl-btn-quiet" : "pl-btn"}
-                disabled={!words && !r.speech}
-                onClick={useMine ? () => answerWith(r.speech, true) : undefined}
+                disabled={!words && !guess}
+                onClick={useMine ? () => answerWith(guess, true) : undefined}
                 data-testid={useMine ? "use-guess" : "done-typed"}
               >
                 {useMine ? "Use my guess" : "Use your words"}

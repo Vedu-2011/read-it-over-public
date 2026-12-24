@@ -1,6 +1,6 @@
 // Where the words beside a piece of math go, so they stay whole inside the part of the page on show.
 // Everything here is in % of the drawn sheet (the full page), the same units as boxOf().
-import type { Box, Camera } from "./pages";
+import type { Box } from "./pages";
 
 /** The part of the sheet a person can see, in % of the sheet (left/right of its width, top/bottom of its height). */
 export interface View {
@@ -28,20 +28,11 @@ const EDGE_PCT = 1.2;
 /** Less room than this share of the words' own width on both sides: wrapping would make a thin tower, so they go under. */
 const MIN_SHARE = 0.55;
 
-/** What the frame shows of the sheet: the crop, and inside it what the page camera has zoomed to. */
-export function viewOf(crop: Box | null, cam: Camera): View {
+/** What the frame shows of the sheet, a little inside its edges. */
+export function viewOf(crop: Box | null): View {
   const c = crop ?? FULL;
-  const x0 = -cam.x / cam.s;
-  const x1 = (100 - cam.x) / cam.s;
-  const y0 = -cam.y / cam.s;
-  const y1 = (100 - cam.y) / cam.s;
-  const edge = EDGE_PCT / cam.s;
-  return {
-    left: c.left + ((x0 + edge) * c.width) / 100,
-    right: c.left + ((x1 - edge) * c.width) / 100,
-    top: c.top + ((y0 + edge) * c.height) / 100,
-    bottom: c.top + ((y1 - edge) * c.height) / 100,
-  };
+  const [x, y] = [(EDGE_PCT * c.width) / 100, (EDGE_PCT * c.height) / 100];
+  return { left: c.left + x, right: c.left + c.width - x, top: c.top + y, bottom: c.top + c.height - y };
 }
 
 /** Right of the math if the words fit there, else left of it, else whichever side has more room (wrapping), else under

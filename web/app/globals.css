@@ -154,18 +154,6 @@ main > h1:first-child {
   text-decoration-thickness: 2px;
 }
 
-/* The worksheet player shows its marks and words in place, with no motion of its own. */
-.pl-root,
-.pl-root *,
-.pl-root *::before,
-.pl-root *::after {
-  animation-duration: 0ms !important;
-  animation-delay: 0ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0ms !important;
-  transition-delay: 0ms !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

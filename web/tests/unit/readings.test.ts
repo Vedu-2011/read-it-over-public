@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { orderForReview, whyText } from "@/lib/readings";
+import { guessOf, orderForReview, whyText } from "@/lib/readings";
 import { sampleReading } from "./fixtures";
 
 describe("orderForReview", () => {
@@ -23,5 +23,15 @@ describe("whyText", () => {
   test("gives a plain sentence for each reason", () => {
     expect(whyText(sampleReading({ status: "cant_tell", why: "unknown_symbol" }))).toMatch(/symbol/);
     expect(whyText(sampleReading({ status: "cant_tell", why: null, problems: ["a mark was left over"] }))).toBe("a mark was left over");
+  });
+});
+
+describe("guessOf", () => {
+  test("a guess that holds a broken character is no guess", () => {
+    expect(guessOf(sampleReading({ speech: "seven \ufffd two" }))).toBe("");
+    expect(guessOf(sampleReading({ speech: "seven \uf0b4 two" }))).toBe("");
+    expect(guessOf(sampleReading({ speech: "" }))).toBe("");
+    expect(guessOf(sampleReading({ speech: null }))).toBe(""); // the engine has no words at all
+    expect(guessOf(sampleReading({ speech: "seven times two" }))).toBe("seven times two");
   });
 });

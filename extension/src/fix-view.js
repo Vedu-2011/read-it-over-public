@@ -1,6 +1,6 @@
 // Drawing the fix page's results: the finish band, the "Can't tell" cards, the page map and the page-by-page list.
 // The words and the look come from the website's player (web/components/player: Finish, Needs, PageMap).
-import { whyText } from "./site/readings.js";
+import { guessOf, whyText } from "./site/readings.js";
 import { pageList } from "./site/reading.js";
 import { drawingNote, markLabel, MAP_KEY, pageMarks, pagesToCheck, statement, them } from "./finish-words.js";
 import { spokenBefore, taggedPage, taggedWords, TAGGED_NEED } from "./tagged.js";
@@ -147,15 +147,16 @@ function needCard(r, answer, crop, webOnly, on) {
   const box = el("textarea", { id: inputId, rows: 1, placeholder: "Type the words here", autocomplete: "off", enterKeyHint: "done", dataset: { testid: "type-answer" } });
   const hear = el("button", { type: "button", className: "pl-btn-quiet" });
   const use = el("button", { type: "button", className: "pl-btn" });
+  const guess = guessOf(r);
   const words = () => box.value.replace(/\s+/g, " ").trim();
   // one main button: my guess while the box is empty, your words as soon as there are any
   const sync = () => {
-    const mine = !words() && !!r.speech;
+    const mine = !words() && !!guess;
     hear.textContent = mine ? "Hear my guess" : "Hear your words";
     hear.dataset.testid = mine ? "hear-guess" : "hear-typed";
     use.textContent = mine ? "Use my guess" : "Use your words";
     use.dataset.testid = mine ? "use-guess" : "done-typed";
-    hear.disabled = use.disabled = !words() && !r.speech;
+    hear.disabled = use.disabled = !words() && !guess;
     box.style.height = "auto";
     box.style.height = `${box.scrollHeight}px`;
   };
@@ -165,14 +166,14 @@ function needCard(r, answer, crop, webOnly, on) {
     e.preventDefault();
     if (words()) answerWith(words()); // Enter in an empty box never takes my guess by accident
   });
-  hear.addEventListener("click", () => on.hear(words() || r.speech));
-  use.addEventListener("click", () => (words() ? answerWith(words()) : answerWith(r.speech, true)));
+  hear.addEventListener("click", () => on.hear(words() || guess));
+  use.addEventListener("click", () => (words() ? answerWith(words()) : answerWith(guess, true)));
   sync();
   card.append(
-    el("p", { className: "pl-need-words" }, el("span", { textContent: r.speech ? "My guess:" : "I don't have a guess for this one." }), r.speech ? " " : null, r.speech ? el("strong", { textContent: r.speech }) : null),
+    el("p", { className: "pl-need-words" }, el("span", { textContent: guess ? "My guess:" : "I don't have a guess for this one." }), guess ? " " : null, guess ? el("strong", { textContent: guess }) : null),
     el("p", { className: "pl-need-why", textContent: whyText(r) }),
     el("div", { className: "pl-need-type" },
-      el("label", { htmlFor: inputId, textContent: r.speech ? "Not right? Type how it should be said" : "Type how it should be said" }),
+      el("label", { htmlFor: inputId, textContent: guess ? "Not right? Type how it should be said" : "Type how it should be said" }),
       el("div", { className: "pl-need-row" }, box, hear, use)),
   );
   return card;
@@ -219,7 +220,7 @@ export function renderPages(pages, answers, crops, onJump) {
 function pageGroup(n, p, answers, crops, onJump) {
   const ok = p.readings.filter((r) => r.status === "ok" || answers[r.id]);
   const open = p.readings.filter((r) => r.status !== "ok" && !answers[r.id]);
-  const sub = p.facts.picture ? "a picture. I could not read it." : p.readings.length === 0 ? "no math." : `${ok.length} of ${p.readings.length} in words.`;
+  const sub = p.facts.picture ? "a picture. I could not read it." : p.readings.length === 0 ? "no math found." : `${ok.length} of ${p.readings.length} in words.`;
   const rows = [
     ...open.map((r) => el("li", { className: "pg-row", dataset: { open: "" } },
       cropImg(r, crops), el("div", { className: "pg-words" },

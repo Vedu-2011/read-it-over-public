@@ -55,7 +55,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
   // One line of this file both ways, above the downloads.
   await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
   await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
@@ -115,7 +115,7 @@ test("explore a fraction by keyboard: Enter goes in, arrows move, Escape comes o
   expect((await spoken(page)).join(" | ")).toContain("bottom: four");
 });
 
-test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teacher, and a typed answer is used", async ({ page }) => {
+test("Can't tell (SAMPLE: first live reading forced) is marked, waits for the teacher, and a typed answer is used", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);
   await page.goto("/fix/");
@@ -124,9 +124,9 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 in words, 1 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 in words, 4 in the PDF, 1 can't tell.");
 
-  // Enter on the glowing mark takes the teacher to its card.
+  // Enter on the marked math takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
   await page.keyboard.press("Enter");
   await expect(need).toBeFocused();
@@ -137,7 +137,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
@@ -262,32 +262,28 @@ for (const [width, height] of [
   });
 }
 
-test("math the zoom has moved out of view comes back, and stays, when the keyboard lands on it (375px)", async ({ page }) => {
+test("while the voice reads, the page never zooms: all of its math stays inside its paper (375px)", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript(silentVoice, { pace: "calm" as const });
   await page.goto("/fix/");
   await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/mixed.pdf"));
   await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
-  await page.getByTestId("play-dock").focus();
-  await page.keyboard.press("Enter");
-
-  /** how far the math is outside the frame of its page, in px: the worst one, or the one with the keyboard on it */
-  const outside = (onlyFocused: boolean) =>
-    page.evaluate((focusedOnly) => {
-      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")].filter((m) => !focusedOnly || m === document.activeElement);
-      const far = marks.map((m) => {
-        const [b, f] = [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()];
-        return { m, px: Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom) };
-      });
-      const worst = far.sort((a, b) => b.px - a.px)[0];
-      if (!focusedOnly && worst.px > 60) worst.m.focus(); // the last key was Enter, so this counts as the keyboard's focus
-      return worst.px;
-    }, onlyFocused);
-  await expect.poll(() => outside(false), { message: "the zoom leaves some math out of view", timeout: 60_000, intervals: [100] }).toBeGreaterThan(60);
-  await page.waitForTimeout(1000); // the camera moves back
-  for (let k = 0; k < 30; k++) {
-    expect(await outside(true), "the math with the keyboard on it stays in view while the voice reads on").toBeLessThanOrEqual(4);
+  const measure = () =>
+    page.evaluate(() => {
+      const marks = [...document.querySelectorAll<HTMLElement>(".pl-page button[data-id]")];
+      const boxes = marks.map((m) => [m.getBoundingClientRect(), m.closest(".pl-page")!.getBoundingClientRect()]);
+      return {
+        outside: Math.max(...boxes.map(([b, f]) => Math.max(f.left - b.left, b.right - f.right, f.top - b.top, b.bottom - f.bottom))),
+        sizes: boxes.map(([b]) => `${Math.round(b.width)}x${Math.round(b.height)}`).join(" "),
+      };
+    });
+  const before = await measure();
+  await page.getByTestId("play-dock").click();
+  for (let k = 0; k < 40; k++) {
+    const now = await measure();
+    expect(now.outside, "no math leaves its paper").toBeLessThanOrEqual(12); // a finger's tap area may hang a little over the edge
+    expect(now.sizes, "and none of it changes size").toBe(before.sizes);
     await page.waitForTimeout(100);
   }
-  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // the voice reads on
+  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // it was reading all along
 });
