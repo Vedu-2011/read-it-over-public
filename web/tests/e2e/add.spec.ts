@@ -138,8 +138,9 @@ test("keyboard only: a line from the list, one part of it, the words, the shortc
   await page.getByTestId("add-part").selectOption({ label: "3k" });
   await expect(page.getByTestId("add-parts")).toHaveCount(0, { timeout: 60_000 });
   await looked(page);
-  await page.getByTestId("add-words").focus();
-  await page.keyboard.type("three k");
+  await expect(page.getByTestId("add-label")).toHaveText("My guess. Is this right?");
+  await expect(page.getByTestId("add-words")).toHaveValue("three k");
+  await tabTo(page, "add-words", 6);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("add-last")).toContainText("It is in the PDF: three k", { timeout: 60_000 });
   await expect(page.locator("#pl-add-title")).toBeFocused();
@@ -320,14 +321,9 @@ for (const [width, height] of [[375, 812], [1440, 900]] as const) {
 
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
-  test("a tap drops a box, a finger across draws one, up and down still scrolls", async ({ page }) => {
+  test("a finger across draws a box, a tap drops one, a corner sizes it, up and down still scrolls", async ({ page }) => {
     await open(page, 375, 812);
     await page.getByTestId("add-open-page").first().tap();
-    const s = await onScreen(page, PICTURE);
-    await page.touchscreen.tap((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2);
-    await expect(page.getByTestId("add-box")).toBeVisible();
-    await looked(page);
-
     const client = await page.context().newCDPSession(page);
     const swipe = async (from: [number, number], to: [number, number]) => {
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }] });
@@ -335,6 +331,8 @@ test.describe("with a finger", () => {
         await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from[0] + ((to[0] - from[0]) * i) / 8, y: from[1] + ((to[1] - from[1]) * i) / 8 }] });
       await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
+    await page.evaluate((by) => window.scrollBy(0, by), (await onScreen(page, PICTURE)).y0 - 260);
+    await page.waitForTimeout(300);
     const p = await onScreen(page, PICTURE);
     await swipe([p.x0 - 4, p.y0 - 14], [p.x1 + 4, p.y1 + 4]);
     await looked(page);
@@ -343,9 +341,17 @@ test.describe("with a finger", () => {
     await page.getByTestId("add-save").tap();
     await expect(page.getByTestId("add-last")).toContainText("It is in the PDF: x squared plus five", { timeout: 60_000 });
 
+    const f = await onScreen(page, SHAPES);
+    await page.touchscreen.tap((f.x0 + f.x1) / 2 + 60, (f.y0 + f.y1) / 2);
+    await expect(page.getByTestId("add-box")).toBeVisible();
+    const was = (await page.getByTestId("add-box").boundingBox())!;
+    const c = (await page.getByTestId("add-corner-se").boundingBox())!;
+    await swipe([c.x + 14, c.y + 14], [c.x + 54, c.y + 14]);
+    await expect.poll(async () => Math.round((await page.getByTestId("add-box").boundingBox())!.width - was.width)).toBe(40);
+
     const before = await page.evaluate(() => window.scrollY);
-    await swipe([340, 420], [340, 200]);
+    await swipe([340, 300], [340, 160]);
     await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
-    await expect(page.getByTestId("add-box")).toHaveCount(0); // scrolling never leaves a box behind
+    expect(Math.round((await page.getByTestId("add-box").boundingBox())!.width - was.width)).toBe(40); // scrolling draws nothing
   });
 });
