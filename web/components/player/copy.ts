@@ -6,7 +6,7 @@ export const CANT_YET = "I can’t read graphs, tables or scanned pages yet.";
     safe; whatever it leaves out is in the web copy. The extension uses these same sentences (extension/src/tagged.js). */
 export const TAGGED_KEEP = "If a PDF already has reading tags, I keep them and add math where it’s safe.";
 export const TAGGED_FILE = "This PDF came with its own reading tags, and I found no safe place in them for the math. So the math is not in this PDF.";
-export const TAGGED_SHORT = "This PDF came with its own reading tags and I found no safe place in them for the math, so it goes in a web copy.";
+export const TAGGED_SHORT = "This PDF came with its own reading tags, and I found no safe place in them for the math, so it goes in a web copy.";
 export const TAGGED_NEED = "I found no safe place for this in the page's own reading tags, so your words go in the web copy, not in the PDF.";
 export const taggedPage = (page: number, pieces: number) =>
   `Page ${page} came with its own reading tags. I found no safe place in them for ${pieces} ${pieces === 1 ? "piece" : "pieces"} of math, so ${pieces === 1 ? "it is" : "they are"} in the web copy only.`;

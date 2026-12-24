@@ -5,6 +5,7 @@
 #   bash scripts/refresh-engine.sh                 # all of it, from origin/next
 #   bash scripts/refresh-engine.sh all <git ref>   # all of it, from another branch or commit
 #   bash scripts/refresh-engine.sh pull|build|check [git ref]   # one part (to carry on after a stop)
+#   bash scripts/refresh-engine.sh code|browser                 # one half of the checks: tests and build, or the browser tests
 #
 # It stops at the first thing that fails and changes nothing on the internet: no push, no publish, no paid call.
 # It never opens a frozen file: every report below reads practice files only, and refuses the others.
@@ -19,6 +20,26 @@ export PYTHONDONTWRITEBYTECODE=1
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 say() { printf '\n== %s\n' "$*"; }
+
+# Parts that don't need each other run side by side. Before each one it looks at how busy the computer is, and waits for
+# the part it just started when there is no room for another (this Mac is shared).
+CORES="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+names=(); pids=()
+part() { # part <name> <load per core that is too much> <command...>
+  local name="$1" most="$2"; shift 2
+  "$@" > "$TMP/$name.log" 2>&1 & names+=("$name"); pids+=($!)
+  sleep 5
+  if uptime | sed 's/.*averages*: *//' | awk -v c="$CORES" -v m="$most" '{ exit !($1 + 0 > m * c) }'; then wait "${pids[${#pids[@]}-1]}" || true; fi
+}
+finish() {
+  local i bad=0
+  for i in "${!pids[@]}"; do
+    if wait "${pids[$i]}"; then echo "${names[$i]}: ok"; grep -E "passed|Tests " "$TMP/${names[$i]}.log" | tail -1 || true
+    else echo "${names[$i]}: FAILED"; tail -40 "$TMP/${names[$i]}.log"; bad=1; fi
+  done
+  names=(); pids=()
+  [ "$bad" = 0 ] || exit 1
+}
 
 pull() {
   say "1. merge $REF"
@@ -44,22 +65,12 @@ build() {
 
   say "4. practice reports (offline, free)"
   mkdir -p "$TMP/before" && git archive "$BEFORE_TAGS" engine | tar -x -C "$TMP/before"
-  # Each one writes its own files, so they run side by side, unless the computer is already full.
-  local names=() pids=() bad=0 i full
-  full=$(uptime | sed 's/.*averages*: *//' | awk -v cores="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" '{ print ($1 + 0 > cores) }')
-  report() {
-    local n="$1"; shift
-    "$PY" -B -m "$@" > "$TMP/$n.log" 2>&1 & names+=("$n"); pids+=($!)
-    if [ "$full" = 1 ]; then wait $! || true; fi
-  }
-  report dev-table engine.dev.dev_table
-  report worksheets bench.worksheets_report
-  report plain-claude engine.dev.plain_ai score
-  report tagged engine.dev.tagged_practice --next "$TMP/before"
-  for i in "${!pids[@]}"; do
-    if wait "${pids[$i]}"; then echo "${names[$i]}: done"; else echo "${names[$i]}: FAILED"; tail -20 "$TMP/${names[$i]}.log"; bad=1; fi
-  done
-  [ "$bad" = 0 ] || exit 1
+  # Each one writes its own files.
+  part dev-table 1 "$PY" -B -m engine.dev.dev_table
+  part worksheets 1 "$PY" -B -m bench.worksheets_report
+  part plain-claude 1 "$PY" -B -m engine.dev.plain_ai score
+  part tagged 1 "$PY" -B -m engine.dev.tagged_practice --next "$TMP/before"
+  finish
 
   say "5. the site's numbers"
   node web/scripts/evidence-numbers.mjs | tee "$TMP/moved.txt"
@@ -73,30 +84,20 @@ build() {
   git status --short
 }
 
-check() {
-  # Parts that don't need each other run side by side, unless the computer is already full.
-  local names=() pids=() bad=0 i n=0 f full a=() b=()
-  full=$(uptime | sed 's/.*averages*: *//' | awk -v cores="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)" '{ print ($1 + 0 > 2 * cores) }')
-  part() { local name="$1"; shift; "$@" > "$TMP/$name.log" 2>&1 & names+=("$name"); pids+=($!); if [ "$full" = 1 ]; then wait $! || true; fi; }
-  finish() {
-    for i in "${!pids[@]}"; do
-      if wait "${pids[$i]}"; then echo "${names[$i]}: ok"; grep -E "passed|Tests " "$TMP/${names[$i]}.log" | tail -1 || true
-      else echo "${names[$i]}: FAILED"; tail -40 "$TMP/${names[$i]}.log"; bad=1; fi
-    done
-    names=(); pids=(); [ "$bad" = 0 ] || exit 1
-  }
-  web_static() { cd web && npx tsc --noEmit && npm run --silent lint && npx vitest run --maxWorkers=2; }
-  # two halves, each with its own server and its own results folder
-  web_browser() { cd web && PORT="$((3120 + $1))" npx playwright test --workers=1 --shard="$1/2" --output="test-results/half-$1"; }
-  extension_browser() { cd extension && npm test -- --workers=1; }
+web_static() { cd web && npx tsc --noEmit && npm run --silent lint && npx vitest run --maxWorkers=2; }
+# two halves, each with its own server and its own results folder
+web_browser() { cd web && PORT="$((3120 + $1))" npx playwright test --workers=1 --shard="$1/2" --output="test-results/half-$1"; }
+extension_browser() { cd extension && npm test -- --workers=1; }
 
+code() {
+  local n=0 f a=() b=()
   say "7. engine and scoring tests, types, lint, unit tests"
   node web/scripts/evidence-numbers.mjs --check
   for f in tests/engine/test_*.py; do if [ $((n++ % 2)) = 0 ]; then a+=("$f"); else b+=("$f"); fi; done
-  part engine-1 "$PY" -B -m pytest -q -p no:cacheprovider "${a[@]}"
+  part engine-1 2 "$PY" -B -m pytest -q -p no:cacheprovider "${a[@]}"
   # test_snap_boxes needs pymupdf, which is not in the environment.
-  part engine-2 "$PY" -B -m pytest -q -p no:cacheprovider "${b[@]}" bench --ignore=bench/test_snap_boxes.py
-  part web-static web_static
+  part engine-2 2 "$PY" -B -m pytest -q -p no:cacheprovider "${b[@]}" bench --ignore=bench/test_snap_boxes.py
+  part web-static 2 web_static
   finish
 
   say "8. the extension zip on the site is the one these files make, and the website builds"
@@ -104,12 +105,17 @@ check() {
   cmp extension/release/read-it-over-extension.zip web/public/downloads/read-it-over-extension.zip || { echo "The zip is old. Run: bash scripts/refresh-engine.sh build $REF"; exit 1; }
   (cd web && npm run --silent build)
 
-  say "9. in a browser: accessibility, keyboard, reduced motion, file privacy, layer memory, and the extension"
-  part web-browser-1 web_browser 1
-  part web-browser-2 web_browser 2
-  part extension-browser extension_browser
-  finish
+}
 
+browser() {
+  say "9. in a browser: accessibility, keyboard, reduced motion, file privacy, layer memory, and the extension"
+  part web-browser-1 2 web_browser 1
+  part web-browser-2 2 web_browser 2
+  part extension-browser 2 extension_browser
+  finish
+}
+
+next_steps() {
   say "All checks passed. Now:"
   cat <<'NEXT'
   1. If step 5 said a number moved, change the same number in README.md and submission/ (the site reads it by itself).
@@ -120,7 +126,8 @@ NEXT
 }
 
 case "$PART" in
-  all) pull; build; check ;;
-  pull|build|check) "$PART" ;;
-  *) echo "usage: bash scripts/refresh-engine.sh [all|pull|build|check] [git ref]"; exit 2 ;;
+  all) pull; build; code; browser; next_steps ;;
+  check) code; browser; next_steps ;;
+  pull|build|code|browser) "$PART" ;;
+  *) echo "usage: bash scripts/refresh-engine.sh [all|pull|build|check|code|browser] [git ref]"; exit 2 ;;
 esac

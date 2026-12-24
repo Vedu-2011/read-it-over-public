@@ -345,8 +345,15 @@
 }
 @media (max-width: 699px) {
   .pl-hero {
-    gap: 14px;
+    gap: 12px;
     padding-top: 4px;
+  }
+  /* the small print is four lines here, so the result card gives a little back and still ends on the first screen */
+  .pl-show-print {
+    padding-block: 12px;
+  }
+  .pl-show-foot {
+    padding-block: 9px;
   }
   .pl-steps {
     grid-template-columns: 1.3fr 1fr 1.12fr; /* each as wide as its own words need */
