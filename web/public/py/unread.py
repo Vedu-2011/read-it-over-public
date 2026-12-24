@@ -322,18 +322,27 @@ def _pictures(page, pdf_page, typed, inside) -> list[tuple]:
                 drawn.setdefault((im.op.stream, name), (int(xo["/Width"]) * int(xo["/Height"]), xo, []))[2].append(im.bbox)
         except Exception:                                # a picture this check cannot open is left alone
             continue
-    out, work = [], [PIC_WORK]
+    out, work, opened = [], [PIC_WORK], []
     for _, xo, boxes in sorted(drawn.values(), key=lambda d: d[0]):                       # the small ones are quick
         try:
             try:
                 grey = _pixels(xo, work)
                 writing = grey is not None and _is_writing(grey)
+                opened.append((*_size(boxes[0]), writing))
             except _TooMuch:                             # to leave it out would make the count wrong, and nothing would say so
-                writing = _seems_writing(xo) or "/SMask" in xo and _seems_writing(xo["/SMask"].get_object())
+                like = {yes for w, h, yes in opened if _alike(_size(boxes[0]), (w, h))}
+                writing = like.pop() if len(like) == 1 else \
+                    _seems_writing(xo) or "/SMask" in xo and _seems_writing(xo["/SMask"].get_object())
         except Exception:
             continue
         out += boxes if writing else []
     return out
+
+
+def _alike(one, two) -> bool:
+    """About the same shape and size on the page, as the fractions on one worksheet are."""
+    (w, h), (w2, h2) = one, two
+    return max(h, h2) <= 1.5 * min(h, h2) and max(w * h2, w2 * h) <= 1.3 * min(w * h2, w2 * h)
 
 
 def _filters(xo) -> list:

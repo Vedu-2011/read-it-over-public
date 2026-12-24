@@ -241,6 +241,14 @@ def test_the_rough_look_tells_math_from_a_logo(packed, monkeypatch):
     assert len(spots(with_pictures(4, 6, packed, logos=[(72 + 60 * k, 200) for k in range(3)]), 1)) == 4
 
 
+@pytest.mark.parametrize("writing", [True, False])
+def test_a_picture_i_had_no_time_for_goes_by_the_ones_of_its_shape(writing, monkeypatch):
+    """A sheet of upright fractions: the rough look can miss the bar. Or a sheet of number lines: it can take the ticks for letters."""
+    monkeypatch.setattr(unread, "_seems_writing", lambda xo: not writing)
+    monkeypatch.setattr(unread, "_is_writing", lambda grey: writing)
+    assert len(spots(with_pictures(24, 24, 1, logos=[]), 1)) == 24 * writing
+
+
 def test_a_see_through_picture_that_was_begun_is_finished(monkeypatch):
     """Its own mask is a second picture. The first one used up the work, the mask was refused, and the page said nothing."""
     monkeypatch.setattr(unread, "PIC_WORK", 1)
