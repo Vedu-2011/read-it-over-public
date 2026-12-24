@@ -65,6 +65,7 @@
   cursor: pointer;
 }
 .home .hear {
+  align-self: stretch;
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
@@ -76,6 +77,9 @@
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
+}
+.hear svg {
+  width: 1.2em;
 }
 @media (hover: hover) and (pointer: fine) {
   .home .go:hover {
@@ -281,6 +285,9 @@
   }
   .qp-seen math {
     margin-block: -1em; /* the row is already tall enough: the words stay level with the words beside them */
+  }
+  .qp-seen li math {
+    font-size: 0.94em;
   }
   .qp-source {
     margin-top: 0.8em;

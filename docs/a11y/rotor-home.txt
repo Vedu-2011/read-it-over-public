@@ -24,6 +24,7 @@ region: Try your own worksheet.
 heading 2: Try your own worksheet.
 button: Choose a PDF
 link: Source
+status: 
 contentinfo: 
 link: How it works
 link: What it can’t do

@@ -44,7 +44,7 @@ export function QuestionScene() {
           {fixed ? "Show it broken" : "Show the fix"}
         </button>
         <button type="button" className="hear" data-testid="hear-it" onClick={hear}>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             {playing ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M7 4.6v14.8L19.4 12z" fill="currentColor" />}
           </svg>
           {playing ? "Stop" : "Hear it"}
