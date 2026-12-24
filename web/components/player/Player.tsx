@@ -93,7 +93,9 @@ type Played = Cursor & { mode: Mode };
 /** What the teacher chose for a "Can't tell". My own guess, taken as it is, still follows the fraction setting. */
 type Pick = { text: string; guess: boolean };
 /** The teacher is pointing at math I missed. `edit` = a piece being changed; `from` = the button that opened this. */
-type Adding = { page: number; spot: AddSpot | null; edit: Added | null; lastId: string | null; from: string };
+/** `asked`: the spot I can't read that the box was put on. */
+type Adding = { page: number; spot: AddSpot | null; edit: Added | null; lastId: string | null; from: string; asked: string | null };
+const unreadKey = (page: number, spot: AddSpot) => `${page}:${spot.join()}`;
 /** One step back: the added pieces as they were, and what the button says. */
 type Undo = { added: Added[]; words: string };
 const NO_ADDED: Added[] = [];
@@ -242,6 +244,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [added, setAdded] = useState<Added[]>(NO_ADDED);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [adding, setAdding] = useState<Adding | null>(null);
+  const [passed, setPassed] = useState<string[]>([]); // spots I can't read that the teacher looked at and left, oldest first
   const [playing, setPlaying] = useState(false);
   const following = useRef(true); // the page scrolls along with the voice
   const moved = useRef(false); // the page has been scrolled since this file opened
@@ -552,6 +555,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setAdded(NO_ADDED);
     setUndo(null);
     setAdding(null);
+    setPassed([]);
     setFixed(null);
     setFixError(null);
     setFailedKey("");
@@ -671,6 +675,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setAdded(NO_ADDED);
     setUndo(null);
     setAdding(null);
+    setPassed([]);
     setFixed(null);
     setFixError(null);
     setFailedKey("");
@@ -1015,24 +1020,32 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setExplore(null);
     setTouched(true);
     holdPage(page);
-    setAdding({ page, spot: edit ? fromPdf(doc.infos[page - 1], edit.box) : first, edit, lastId: null, from });
+    setAdding({ page, spot: edit ? fromPdf(doc.infos[page - 1], edit.box) : first, edit, lastId: null, from, asked: first && unreadKey(page, first) });
   });
   const closeAdd = useStable(() => {
     if (!adding) return;
     holdPage(adding.page);
     back.current = adding.from;
+    const left = adding.asked;
+    if (left) setPassed((was) => [...was.filter((k) => k !== left), left]);
     setAdding(null);
   });
   const onAddHere = useStable((page: number) => openAdd(page, `pl-add-page-${page}`, null));
   const onShow = useStable((page: number, first: AddSpot) => openAdd(page, `pl-show-${page}`, null, first));
-  // the next spot I can't read: on the page the teacher is on, then on the pages after it, then from the start
+  // the next spot I can't read: on the page the teacher is on, then on the pages after it, then from the start. One that
+  // was left as it is comes back only after all the others.
   const nextUnread = useMemo(() => {
     if (!doc || !adding || adding.spot) return null;
-    const pagesLeft = shownPages.flatMap((p, i) => (p?.facts.unread.length ? [i + 1] : []));
-    const page = pagesLeft.find((n) => n >= adding.page) ?? pagesLeft[0];
-    return page ? { page, spot: inOrder(doc.infos[page - 1], shownPages[page - 1]!.facts.unread)[0] } : null;
-  }, [doc, adding, shownPages]);
-  const onSpot = useStable((page: number, spot: AddSpot | null) => setAdding((a) => a && { ...a, page, spot, edit: a.edit && { ...a.edit, page } }));
+    const all = shownPages.flatMap((p, i) => (p?.facts.unread.length ? inOrder(doc.infos[i], p.facts.unread).map((spot) => ({ page: i + 1, spot, passed: passed.indexOf(unreadKey(i + 1, spot)) })) : []));
+    const fresh = all.filter((s) => s.passed < 0);
+    return fresh.find((s) => s.page >= adding.page) ?? fresh[0] ?? all.sort((a, b) => a.passed - b.passed)[0] ?? null;
+  }, [doc, adding, passed, shownPages]);
+  const onSpot = useStable((page: number, spot: AddSpot | null) => setAdding((a) => {
+    if (!a) return a;
+    const isUnread = spot && doc && inOrder(doc.infos[page - 1], shownPages[page - 1]?.facts.unread ?? []).some((s) => unreadKey(page, s) === unreadKey(page, spot));
+    // while a box is only being moved it is still about the same spot
+    return { ...a, asked: isUnread ? unreadKey(page, spot) : a.spot && a.asked, page, spot, edit: a.edit && { ...a.edit, page } };
+  }));
   const toWords = useCallback(() => (document.getElementById("pl-add-words") ?? document.getElementById("pl-add-title"))?.focus({ preventScroll: true }), []);
   const isAdding = !!adding;
   useLayoutEffect(() => {
@@ -1103,7 +1116,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     awaited.current = id;
     setLive(`${there ? "Changed" : "Added"}. It will say: ${piece.words}.`);
     if (edit) closeAdd();
-    else setAdding((a) => a && { ...a, spot: null, lastId: id });
+    else setAdding((a) => a && { ...a, spot: null, lastId: id, asked: null });
   });
   const onRemovePiece = useStable((id: string) => {
     const gone = added.find((a) => a.id === id);
@@ -1386,6 +1399,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 editing={adding.edit}
                 last={last}
                 next={nextUnread}
+                begun={passed.length > 0}
                 phrase={phrase}
                 lookUnder={lookUnder}
                 around={around}

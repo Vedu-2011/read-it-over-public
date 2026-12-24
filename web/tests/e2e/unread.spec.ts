@@ -113,6 +113,24 @@ test("Show me opens the first spot, Next goes on through every page, and the typ
   expect(await formulas(bytes, 4)).toEqual(["three fourths of a cup"]);
 });
 
+test("a spot the teacher leaves as it is does not come back until the others were shown", async ({ page }) => {
+  await open(page);
+  await line(page, 1).getByTestId("unread-show").click();
+  await looked(page);
+  const at = async () => (await page.getByTestId("add-box").boundingBox())!;
+  const first = await at();
+  await page.getByTestId("add-close").click(); // Cancel: say a logo, not math
+  await expect(line(page, 1).locator("p")).toHaveText(ONE); // nothing was added, so the line stays
+  await page.getByTestId("add-open").click();
+  await expect(page.getByTestId("add-next")).toHaveText("Next spot I can’t read");
+  await page.getByTestId("add-next").click();
+  await looked(page);
+  const second = await at();
+  expect(Math.abs(second.x - first.x) + Math.abs(second.width - first.width) + Math.abs(second.height - first.height)).toBeGreaterThan(8);
+  await type(page, "three fourths");
+  await expect(page.getByTestId("add-next")).toHaveText("Next spot I can’t read");
+});
+
 test("a tap on an outlined spot takes all of it, and Undo brings the line back", async ({ page }) => {
   await open(page);
   await page.getByTestId("add-open").click();

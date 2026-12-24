@@ -1,7 +1,10 @@
 """The check beside the engine that says where a page has math with no letters in it (web/public/py/unread.py).
 drawn.pdf is made up: web/tests/fixtures/make_drawn.py."""
+import dataclasses
 import io
 import sys
+import tracemalloc
+import zlib
 from pathlib import Path
 
 import pytest
@@ -114,3 +117,51 @@ def test_a_drawn_fraction_inside_a_bigger_drawing_is_found_and_only_the_web_copy
     reader = PdfReader(io.BytesIO(data))
     page = reader.pages[0]
     assert look(read_page(reader, page, 1), page, reader, [x0 - 3, y0 - 3, x1 + 3, y1 + 3])["why"]
+
+
+def moved(n: int, dx: float, dy: float) -> bytes:
+    """A page of drawn.pdf with everything on it moved."""
+    w = PdfWriter(clone_from=io.BytesIO(DRAWN))
+    w.pages[n - 1].add_transformation((1, 0, 0, 1, dx, dy))
+    out = io.BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+def test_a_turned_page_has_its_top_and_bottom_at_the_sides():
+    x0, y0, x1, y1 = spots(DRAWN, 4)[0]["bbox"]
+    _, _, right, top = PdfReader(io.BytesIO(DRAWN)).pages[3].mediabox
+    assert len(spots(moved(4, 0, 30 - y0), 4)) == 1, "near its left or right side: a margin, not a page number"
+    assert len(spots(moved(4, 0, float(top) - 30 - y1), 4)) == 1
+    assert spots(moved(4, 20 - x0, 0), 4) == [], "at its top or bottom: a page number or a logo"
+    assert spots(moved(4, float(right) - 20 - x1, 0), 4) == []
+
+
+def test_a_small_picture_that_unpacks_to_far_more_than_it_says_is_never_unpacked():
+    reader = PdfReader(io.BytesIO(DRAWN))
+    page = reader.pages[1]
+    read = read_page(reader, page, 2)
+    pictures = [x.get_object() for x in page["/Resources"]["/XObject"].values()]
+    for x in pictures:
+        x._data = zlib.compress(bytes(20_000_000))
+    assert unread_spots(read, page) == []
+    assert all(x.decoded_self is None for x in pictures), "pypdf keeps what it unpacks"
+
+
+def test_thousands_of_signs_take_little_time_and_memory():
+    reader = PdfReader(io.BytesIO(DRAWN))
+    page = reader.pages[0]
+    read = read_page(reader, page, 1)
+    sign = max((ln for ln in read.lines + read.drawn if ln.kind == "shape"), key=lambda ln: len(ln.points))
+    x0, y0, x1, y1 = sign.bbox
+    many = []
+    for k in range(9000):
+        dx, dy = 40 + (k % 100) * 5.3 - x0, 60 + (k // 100) * 7.3 - y0
+        many.append(dataclasses.replace(sign, bbox=(x0 + dx, y0 + dy, x1 + dx, y1 + dy)))
+    read.lines[:], read.drawn[:] = [], many
+    tracemalloc.start()
+    found = unread_spots(read, page)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert found
+    assert peak < 60_000_000

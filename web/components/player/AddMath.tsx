@@ -34,6 +34,8 @@ export interface AddMathProps {
   last: { words: string; status: "writing" | "in" | "web"; why?: string } | null;
   /** the next spot I can't read: on this page first, then on the others */
   next: { page: number; spot: Spot } | null;
+  /** some of them were already opened and left */
+  begun: boolean;
   phrase: (kind: PhraseKind, parts: string[]) => Promise<string>;
   lookUnder: (page: number, box: Rect) => Promise<Look>;
   /** changes when anything else on the page got or lost words: the spot is then looked at again */
@@ -224,7 +226,7 @@ export function AddMath(p: AddMathProps) {
               }}
               data-testid="add-next"
             >
-              {p.last ? "Next" : "First"} spot I can’t read{p.next.page !== page && `, on page ${p.next.page}`}
+              {p.last || p.begun ? "Next" : "First"} spot I can’t read{p.next.page !== page && `, on page ${p.next.page}`}
             </button>
           )}
           <p className="pl-add-how">Drag a box around {p.last ? "the next one" : "the math"} on the page, or tap it.</p>

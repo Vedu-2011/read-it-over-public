@@ -9,6 +9,7 @@ Pure Python and numpy, so it runs in the browser. Coordinates are PDF points, or
 from __future__ import annotations
 
 import re
+import zlib
 
 import numpy as np
 
@@ -41,6 +42,7 @@ PIC_H = (7.0, 64.0)
 PIC_W = (8.0, 330.0)
 PIC_PIXELS = 300_000       # a small picture with more pixels than this is a photo, and slow to open
 PIC_MANY = 40              # more small pictures than this: tiles or icons
+BLOCK = 256                # this many boxes are compared with their neighbours at a time
 COLOR = 40                 # red, green and blue this far apart: a colored pixel
 
 
@@ -64,9 +66,12 @@ def unread_spots(page, pdf_page=None, readings=(), drawings=None) -> list[dict]:
     spots = [(b, "drawn") for b in _whole_tables(drawn, marks, points, typed)]
     spots += [(b, "picture") for b in _pictures(page, pdf_page, typed)]
     left, y0, right, y1 = _shown(page, pdf_page)
-    low, high = y0 + EDGE * (y1 - y0), y1 - EDGE * (y1 - y0)
+    across = _on_its_side(pdf_page)                      # a turned page has its top and bottom at the sides
+    low, high = (left, right) if across else (y0, y1)
+    low, high = low + EDGE * (high - low), high - EDGE * (high - low)
+    edge = (left, right) if not across else (y0, y1)
     read = [r["bbox"] for r in readings]
-    keep = [(b, k) for b, k in spots if b[1] > low and b[3] < high and b[0] >= left - 1 and b[2] <= right + 1
+    keep = [(b, k) for b, k in spots if b[1 - across] > low and b[3 - across] < high and b[across] >= edge[0] - 1 and b[2 + across] <= edge[1] + 1
             and not any(_covers(q, b) for q in figures + read)]
     if keep:
         said = _in_words(pdf_page)
@@ -150,9 +155,9 @@ def _drawn(marks, points, typed) -> list[tuple]:
         return []
     groups = _join_lines(_fractions(signs, bars))
     real = [g for g in groups if g.strong >= 2]
-    sizes = [g.letter for g in real]
+    sizes = np.array([g.letter for g in real])
     real += [g for g in groups if g.strong == 1 and g.points >= ALONE_POINTS and
-             any(abs(g.letter - s) <= LIKE * s for s in sizes)]
+             (np.abs(g.letter - sizes) <= LIKE * sizes).any()]
     return [(g.box, g.letter) for g in real]
 
 
@@ -164,12 +169,15 @@ def _whole_tables(spots, marks, points, typed) -> list[tuple]:
         return spots
     lines = [Group([(b, 0, 0)]) for b in ruled]
     box = _boxes([_wider(b, 1.0) for b in ruled])
-    touch = (box[:, None, 0] < box[None, :, 2]) & (box[None, :, 0] < box[:, None, 2]) & \
-        (box[:, None, 1] < box[None, :, 3]) & (box[None, :, 1] < box[:, None, 3])
-    for frame in _merge(lines, list(zip(*np.nonzero(np.triu(touch, 1))))):
+
+    def touch(a, b):
+        return (box[a, 0] < box[b, 2]) & (box[b, 0] < box[a, 2]) & (box[a, 1] < box[b, 3]) & (box[b, 1] < box[a, 3])
+    for frame in _merge(lines, _pairs(box, touch)):
+        if len(frame.signs) < 3:
+            continue
         around = _wider(frame.box, LABELS)
         within = [b for b in spots if _covers(around, b)]
-        if len(frame.signs) < 3 or len(within) < 3:
+        if len(within) < 3:
             continue
         whole = _around([frame.box, *within])
         if not _printed_on(whole, typed):
@@ -227,13 +235,15 @@ def _join_lines(groups) -> list:
         box = _boxes([g.box for g in groups])
         letter = np.array([g.letter for g in groups])
         strong = np.where([g.strong > 0 for g in groups], letter, 0.0)
-        tall = np.maximum(strong[:, None], strong[None])
-        apart = np.maximum(box[:, None, 0], box[None, :, 0]) - np.minimum(box[:, None, 2], box[None, :, 2])
-        share = np.minimum(box[:, None, 3], box[None, :, 3]) - np.maximum(box[:, None, 1], box[None, :, 1])
         high = box[:, 3] - box[:, 1]
-        near = (apart <= APART * tall) & (share >= SAME_LINE * np.minimum(high[:, None], high[None])) & \
-            (np.maximum(letter[:, None], letter[None]) <= 1.6 * tall)        # a tall box is no letter of this line
-        joined = _merge(groups, list(zip(*np.nonzero(np.triu(near, 1)))))
+
+        def near(a, b):
+            tall = np.maximum(strong[a], strong[b])
+            apart = np.maximum(box[a, 0], box[b, 0]) - np.minimum(box[a, 2], box[b, 2])
+            share = np.minimum(box[a, 3], box[b, 3]) - np.maximum(box[a, 1], box[b, 1])
+            return (apart <= APART * tall) & (share >= SAME_LINE * np.minimum(high[a], high[b])) & \
+                (np.maximum(letter[a], letter[b]) <= 1.6 * tall)             # a tall box is no letter of this line
+        joined = _merge(groups, _pairs(box, near))
         if len(joined) == len(groups):
             break
         groups = joined
@@ -257,6 +267,21 @@ def _fractions(signs, bars) -> list:
             groups.append(Group([(bar, 0, bar[3] - bar[1])]))
             pairs += [(k, len(groups) - 1) for k in (*top, *low)]
     return _merge(groups, pairs)
+
+
+def _pairs(box, near) -> list[tuple[int, int]]:
+    """Every two boxes `near` says belong together. They must share some height, so each box is only compared with the
+    ones at its own height: a page with thousands of signs stays quick and takes little memory."""
+    order = np.argsort(box[:, 1], kind="stable")
+    bottom, top = box[order, 1], box[order, 3]
+    pairs = []
+    for at in range(0, len(order), BLOCK):
+        to = min(at + BLOCK, len(order))
+        end = int(np.searchsorted(bottom, top[at:to].max(), side="right"))
+        a, b = order[at:to], order[at:end]
+        i, j = np.nonzero(np.triu(near(a[:, None], b[None]), 1))
+        pairs += zip(a[i].tolist(), b[j].tolist())
+    return pairs
 
 
 def _merge(groups, pairs) -> list:
@@ -338,7 +363,7 @@ def _grid(xo):
     w, h = int(xo["/Width"]), int(xo["/Height"])
     filters = xo.get("/Filter", [])
     filters = [filters] if isinstance(filters, str) else list(filters)
-    if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters):
+    if w * h > PIC_PIXELS or any(f != "/FlateDecode" for f in filters) or not _opens_small(xo, filters, 4 * (w + 1) * h):
         return None
     bits = 1 if xo.get("/ImageMask") else int(xo["/BitsPerComponent"])
     if bits not in (1, 2, 4, 8):
@@ -349,6 +374,8 @@ def _grid(xo):
     table = None
     if isinstance(space, list) and space[0] == "/Indexed":
         table = space[3].get_object()
+        if hasattr(table, "get_data") and not _opens_small(table, None, 1024):
+            return None
         table = np.frombuffer(table.get_data() if hasattr(table, "get_data") else _raw(table), dtype=np.uint8)
         space = space[1].get_object() if hasattr(space[1], "get_object") else space[1]
     if isinstance(space, list):
@@ -374,6 +401,20 @@ def _grid(xo):
     if (px.max(axis=2) - px.min(axis=2) > COLOR).sum() > 0.2 * (grey < 200).sum():
         return None
     return grey
+
+
+def _opens_small(xo, filters, size) -> bool:
+    """Unpacked it is about as big as it says. A few bytes can unpack to gigabytes, and that would take the tab down."""
+    if filters is None:
+        filters = xo.get("/Filter", [])
+        filters = [filters] if isinstance(filters, str) else list(filters)
+    if not filters:
+        return True
+    if filters != ["/FlateDecode"]:
+        return False
+    packed = zlib.decompressobj()
+    packed.decompress(xo._data, size + 1024)            # what pypdf holds before it unpacks anything
+    return not packed.unconsumed_tail
 
 
 def _raw(text) -> bytes:
@@ -443,6 +484,13 @@ def _covers(big, b) -> bool:
 
 def _wider(b, by) -> tuple:
     return b[0] - by, b[1] - by, b[2] + by, b[3] + by
+
+
+def _on_its_side(pdf_page) -> bool:
+    try:
+        return pdf_page is not None and pdf_page.rotation % 180 == 90
+    except Exception:  # noqa: BLE001 - a broken /Rotate: as if it had none
+        return False
 
 
 def _shown(page, pdf_page) -> tuple:
