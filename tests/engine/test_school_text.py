@@ -22,6 +22,12 @@ NOT_MATH = [
     # score sheet and grading scale
     "A = 90 - 100%", "90-100 A", "Tests 50% + HW 20%", "21 - 14 Lions", "25 - 20, 23 - 25, 15 - 12", "8/10 FT",
     "Season 2025-26", "1 = Yes", "2 = No", "2 = In", "2 = At",
+    # second reviewer: a range set equal to a price, a count or a name; grading lines and scores that go down; a word
+    # or capitals in brackets after a score; a header before it; a date with the year first
+    "Ages 6-8 = $5", "Grades 3-5 = 12", "Gr 6-8 = Gym", "6-8 = 45 min", "100 - 90 A", "89 - 80 B", "89 - 80 = B",
+    "A+ 97 - 100", "A+ (97 - 100)", "9 - 5 (Mon)", "21 - 14 (home)", "12 - 7 (Lions)", "3 - 2 (OT)", "4 - 2 (2OT)",
+    "9 - 5 (M-F)", "21 - 14 W", "12 - 10 L", "21 - 14: Lions", "9 - 5, daily", "21 - 14 - W", "W-L 8-4", "W/L 8 - 4",
+    "2026 - 12 - 23",
 ]
 
 
@@ -31,7 +37,7 @@ def test_school_text_is_never_sure_math(line):
 
 
 REAL = [("1/4 - 1/8", "one fourth minus one eighth"), ("12 - 7", "twelve minus seven"), ("x = 4", "x equals four"),
-        ("V = Bh", "v equals b h"), ("9 - 5M", "nine minus five m"), ("3/4 = 75%", "three fourths equals seventy five percent"),
+        ("V = Bh", "v equals b h"), ("9 - 5m", "nine minus five m"), ("3/4 = 75%", "three fourths equals seventy five percent"),
         ("Total: $5 + $3 + $2 = $10", "five dollars plus three dollars plus two dollars equals ten dollars"),
         ("1. 12 - 15", "twelve minus fifteen"), ("a. 6 - 8", "six minus eight"), ("Find 21 - 14", "twenty one minus fourteen"),
         ("$10 - 5", "ten dollars minus five"), ("3 - 8", "three minus eight")]
@@ -44,7 +50,10 @@ WORKSHEET = [("Practice 12 - 7", "twelve minus seven"), ("Bonus: 12 - 7", "twelv
              ("Practice: 3/4 - 1/2", "three fourths minus one half"), ("1/4 - 2/8", "one fourth minus two eighths"),
              ("3/4 - 6/8", "three fourths minus six eighths"), ("1/2 - 3/6", "one half minus three sixths"),
              ("1/3 - 1/15", "one third minus one fifteenth"), ("3/10 - 4/15", "three tenths minus four fifteenths"),
-             ("1/6 - 1/18", "one sixth minus one eighteenth"), ("7/9 - 7/18", "seven ninths minus seven eighteenths")]
+             ("1/6 - 1/18", "one sixth minus one eighteenth"), ("7/9 - 7/18", "seven ninths minus seven eighteenths"),
+             ("12 - 7 = 5", "twelve minus seven equals five"), ("6 - 8 = -2", "six minus eight equals minus two"),
+             ("A = 12 - 7", "a equals twelve minus seven"), ("5x = 2 - 17", "five x equals two minus seventeen"),
+             ("x + 97 - 100", "x plus ninety seven minus one hundred"), ("12 - 7 = x", "twelve minus seven equals x")]
 
 
 @pytest.mark.parametrize("line,speech", REAL + WORKSHEET)

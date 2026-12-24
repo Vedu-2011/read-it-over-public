@@ -57,7 +57,9 @@ def school_row(row: dict, whole: bool = True) -> list[str]:
         if _op(node, TYPED):
             out += _dash(kids, k)
     out += _bracket_area_code(kids) + _label_before_percent(kids) + _price_after(kids) + _answer_word(kids)
-    out += (_only_a_range(kids) if whole else []) + _dates(kids) + _slash_then_word(kids) + _some_numbers_named(kids)
+    if whole:
+        out += _only_a_range(kids) + _range_equals(kids) + _year_month_day(kids)
+    out += _dates(kids) + _slash_then_word(kids) + _some_numbers_named(kids)
     return out[:1]
 
 
@@ -93,16 +95,81 @@ def _dash(kids: list, k: int) -> list[str]:
 
 
 def _only_a_range(kids: list) -> list[str]:
-    """The whole math is "(6 - 8)", "60 - 70 F", "90-100 A", "9 - 5 M-F" or "95123-4567": two plain numbers and a dash,
-    alone in brackets, or followed only by capital letters (going up, or the letters joined by a dash too)."""
-    if len(kids) == 5 and _op(kids[0], {"("}) and _op(kids[4], {")"}) and _num(kids[1]) and _op(kids[2], TYPED) and _num(kids[3]):
+    """The whole math is "(6 - 8)", "100 - 90 A", "9 - 5 M-F", "3 - 2 (OT)", "W-L 8-4", "A+ 97 - 100" or "95123-4567":
+    two plain numbers and a dash, alone in brackets, or with only capital letters (and dashes or brackets) after or
+    before them. A score, a line of a grading scale or hours, not a subtraction."""
+    if len(kids) == 5 and _op(kids[0], {"("}) and _op(kids[4], {")"}) and _pair(kids[1:4]):
         return ["two plain numbers and a dash alone in brackets, like (6 - 8): a range of ages or grades"]
-    if len(kids) > 3 and _num(kids[0]) and _op(kids[1], TYPED) and _num(kids[2]) and kids[3]["t"] == "id" and \
-            all(n["t"] == "id" and len(n["v"]) == 1 and n["v"].isupper() or _op(n, TYPED) for n in kids[3:]) and \
-            (int(kids[0]["v"]) <= int(kids[2]["v"]) or any(_op(n, TYPED) for n in kids[3:])):
-        return ["two numbers that go up with a dash, then only capital letters: a range with a label, like 90-100 A or 9 - 5 M-F"]
+    if len(kids) > 3 and _pair(kids[:3]) and _labels(kids[3:]):
+        return ["two numbers with a dash, then only capital letters: a score or a range with a label, like 90-100 A or 3 - 2 (OT)"]
+    if len(kids) > 4 and _pair(kids[-3:]) and _capitals_joined(kids[:-3]):
+        return ["capital letters joined by a dash or a slash, then two numbers with a dash: a header and a score, like W-L 8-4"]
+    rest = kids[2:]
+    if len(kids) > 4 and _capital(kids[0]) and _op(kids[1], {"+"}) and (_pair(rest[:3]) and len(rest) == 3 or len(rest) == 5 and
+                                                                     _op(rest[0], {"("}) and _pair(rest[1:4]) and _op(rest[4], {")"})):
+        return ["a letter grade with a plus, then two numbers with a dash: a line of a grading scale, like A+ 97 - 100"]
     if len(kids) == 3 and _num(kids[0], {ZIP}) and _op(kids[1], TYPED) and _num(kids[2], {ZIP4}):
         return ["five digits, a dash and four digits: a ZIP code like 95123-4567"]
+    return []
+
+
+def _pair(nodes: list) -> bool:
+    return len(nodes) == 3 and _num(nodes[0]) and _op(nodes[1], TYPED) and _num(nodes[2])
+
+
+def _capital(node: dict) -> bool:
+    return node["t"] == "id" and len(node["v"]) == 1 and node["v"].isupper()
+
+
+def _labels(nodes: list) -> bool:
+    """Only capital letters, typed dashes and brackets around capitals or digits, with a capital first or in brackets:
+    "A", "M-F", "W", "(OT)", "(2OT)", "- W"."""
+    depth, capitals = 0, 0
+    for n in nodes:
+        if _op(n, {"("}):
+            depth += 1
+        elif _op(n, {")"}):
+            depth -= 1
+        elif _capital(n):
+            capitals += 1
+        elif not (_op(n, TYPED) or _num(n) and depth > 0):
+            return False
+        if depth < 0:
+            return False
+    return depth == 0 and capitals > 0 and not _num(nodes[0]) and not (_op(nodes[0], TYPED) and len(nodes) == 1)
+
+
+def _capitals_joined(nodes: list) -> bool:
+    """"W-L", "W/L", "W-L-T": capital letters with a dash or a slash between each."""
+    return len(nodes) >= 3 and len(nodes) % 2 == 1 and all(_capital(n) if j % 2 == 0 else _op(n, TYPED | {"/"})
+                                                            for j, n in enumerate(nodes))
+
+
+def _range_equals(kids: list) -> list[str]:
+    """"Ages 6-8 = $5", "Grades 3-5 = 12", "Gr 6-8 = Gym", "6-8 = 45 min", "89 - 80 = B": two numbers and a dash set
+    equal to something their difference can never be: a price, a count, a name, a letter grade."""
+    eq = [j for j, n in enumerate(kids) if _op(n, {"="})]
+    if len(eq) != 1:
+        return []
+    sides = kids[:eq[0]], kids[eq[0] + 1:]
+    for pair, other in (sides, sides[::-1]):
+        if not _pair(pair) or not other:
+            continue
+        up = int(pair[0]["v"]) < int(pair[2]["v"])
+        amount = other[1:] if _op(other[0], {"$"}) else other                     # "$5", "12", never "5x"
+        count = len(amount) == 1 and _num(amount[0])
+        named = any(n["t"] == "text" for n in other) or _capital(other[0]) and len(other) > 1 or \
+            len(other) == 1 and _capital(other[0]) and pair is sides[0]
+        if up and count or named:
+            return ["two numbers with a dash set equal to something their difference can never be: a range, like Ages 6-8 = $5"]
+    return []
+
+
+def _year_month_day(kids: list) -> list[str]:
+    """"2026 - 12 - 23", "2026-12-23": a year, a month and a day joined by dashes."""
+    if len(kids) == 5 and _num(kids[0], {4}) and int(kids[0]["v"]) in YEARS and _op(kids[1], TYPED) and _op(kids[3], TYPED) and \
+            _num(kids[2]) and int(kids[2]["v"]) in MONTHS and _num(kids[4]) and int(kids[4]["v"]) in DAYS:
+        return ["a year, a month and a day joined by dashes: a date like 2026-12-23"]
     return []
 
 
@@ -233,13 +300,18 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
         return ["two numbers with a dash that go up, with nothing setting a problem: a range, like 45 - 52"]
     if plain and not _told(before) and not (before and before[0].kind == "num") and after and (after[0].kind == "word" and len(after[0].text) > 1 or
                                                   len(after) > 2 and after[0].text == "," and after[1].kind == "num" and
-                                                  after[2].text in TYPED):
+                                                  after[2].text in TYPED or _then_word(after)):
         return ["two numbers with a dash and a word or another pair after them: a score or hours, like 21 - 14 Lions"]
     if plain and len(before) > 2 and before[0].text == "," and before[1].kind == "num" and before[2].text in TYPED:
         return ["two numbers with a dash after another pair and a comma: a list of scores, like 25 - 20, 23 - 25"]
     if _near_word(before) and not _lead(before):
         return ["numbers joined only by dashes, after words that set no problem: a range, a score or dates"]
     return []
+
+
+def _then_word(after: list) -> bool:
+    """"9 - 5 (Mon)", "21 - 14: Lions", "9 - 5, daily": a bracket or a stop, then a word."""
+    return len(after) > 1 and after[0].text in ("(", "[", ":", ";", ",") and after[1].kind == "word" and len(after[1].text) > 1
 
 
 def _near_word(before: list) -> bool:
