@@ -1,214 +1,301 @@
 import type { Metadata } from "next";
-import results from "@/data/results.json";
-import experts from "@/data/experts.json";
+import type { ReactNode } from "react";
 import { MathFrac } from "@/components/MathFrac";
 import { ResultsTable, type ResultsData } from "@/components/ResultsTable";
-import { ExpertNotes, type ExpertData } from "@/components/ExpertNotes";
-import { HowStory } from "@/components/how/HowStory";
-import { PlainClaude } from "@/components/how/PlainClaude";
-import { MissingLetters } from "@/components/how/MissingLetters";
-import { More } from "@/components/how/More";
-import { Band } from "@/components/how/Band";
-import { Note, Notes } from "@/components/how/Notes";
-import { FixedSheet } from "@/components/home/FixedSheet";
-import { HowEnd } from "@/components/how/HowEnd";
-import { EXTENSION_ZIP, REPO_URL } from "@/lib/links";
+import { COPIED, CUT, PrintedLine, SPEECH, StoredRow, WORD_X_SCORE } from "@/components/how/LinePicture";
 import numbers from "@/data/evidence-numbers.json";
+import experts from "@/data/experts.json";
+import story from "@/data/how-story.json";
+import results from "@/data/results.json";
+import { EXTENSION_ZIP, REPO_URL } from "@/lib/links";
 import "./how.css";
 
 export const metadata: Metadata = { title: "How it works" };
 
-const CHECKS = [
-  { short: "Every mark is used exactly once.", rest: "Nothing left over, nothing counted twice, and every fraction bar belongs to a fraction." },
-  {
-    short: "The math lands where the page put it.",
-    rest: "The checker works out where each piece should sit (top number above the bar, a power raised and smaller) and compares that with where the marks really are.",
-  },
-  { short: "The words read back to the same math.", rest: "“four fourths” is turned back into a tree, and it has to match the tree it came from." },
-];
-
-const { common: COMMON, rulesOrModel: RM } = numbers;
-const { practice: PRACTICE, firstLook: FIRST, tagged: TAGGED } = numbers;
+const { common: COMMON, rulesOrModel: RM, plainClaude: PC, practice: PRACTICE, firstLook: FIRST, tagged: TAGGED } = numbers;
+const L = story.letters;
+const EXPERTS = experts.items.filter((i) => i.who.trim() && i.said.trim());
+const FINAL_RUN = results.columns.length > 0 && results.rows.length > 0;
 const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
+const grade = (doc: string) => doc.replace(/^ny2023g/, "");
 
-const LIMITS = [
-  { short: "Scanned pages.", rest: "If a page is a picture, there are no marks to read, and it says so." },
-  { short: "Some math on tagged pages.", rest: `If a page already has reading tags, it keeps them and adds the math where it can show that’s safe. On my practice worksheets that was ${TAGGED.written} of ${TAGGED.of} pieces. Whatever else it could read goes in a web copy.` },
-  { short: "Graphs, pictures and charts.", rest: "It reads math expressions, not images." },
-  {
-    short: "No screen reader tried yet.",
-    rest: "The sound on the home page is your own browser’s computer voice reading the file’s text. I have not tried a screen reader on these files yet.",
-  },
-  {
-    short: "Only the public practice PDFs.",
-    rest: "States also make separate accessible editions of their live tests. This is about the public practice PDFs teachers download and hand out.",
-  },
+const SCORE = [
+  { what: "Found", practice: PRACTICE.found, fresh: FIRST.found },
+  { what: "Read right", practice: PRACTICE.right, fresh: FIRST.right },
+  { what: "Said “Can’t tell”", practice: PRACTICE.cantTell, fresh: FIRST.cantTell },
 ];
+
+/** One part of the page: its name on the left, a few plain lines on the right. */
+function Part({ id, title, testId, children }: { id: string; title: ReactNode; testId?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="part" aria-labelledby={`${id}-h`} data-testid={testId}>
+      <h2 id={`${id}-h`}>{title}</h2>
+      <div className="part-say">{children}</div>
+    </section>
+  );
+}
+
+/** The longer story behind a few short lines. Never one inside another. */
+function More({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="more">
+      <summary>{title}</summary>
+      <div className="more-say">{children}</div>
+    </details>
+  );
+}
+
+function Step({ id, title, picture, says, children }: { id?: string; title: string; picture: ReactNode; says: string; children: ReactNode }) {
+  return (
+    <li id={id} className="step">
+      <div className="step-pic" role="img" aria-label={says}>{picture}</div>
+      <div className="step-say">
+        <h3>{title}</h3>
+        {children}
+      </div>
+    </li>
+  );
+}
 
 export default function HowPage() {
   return (
     <main id="main" className="how">
       <header className="how-top">
-        <h1 className="how-h1">How one line of math gets read.</h1>
+        <h1>How it works</h1>
+        <p>
+          A PDF can store a fraction as loose marks. Read It Over finds the marks, puts them back together, checks the result, and writes it
+          into the same PDF as words.
+        </p>
+        <p id="private"><b>Your PDF is never uploaded.</b> It all runs in Python inside your browser tab.</p>
       </header>
 
       <section id="story" aria-labelledby="story-h">
-        <h2 id="story-h" className="sr-only">One line from a real test</h2>
-        <HowStory />
+        <h2 id="story-h">Four steps, on one real line</h2>
+        <ol className="steps" role="list">
+          <Step title="1. The file holds loose marks." picture={<StoredRow />} says={`The marks in the order the file stores them: ${story.story.expr.stored.split("").join(" ")}. The 9 and the 5 of the fraction come last.`}>
+            <p>
+              The 9 and the 5 of the fraction are stored last. Copied out by Chrome&rsquo;s PDF engine, the y and the x are not there at
+              all: <span className="is-broken copied">{COPIED}</span>
+            </p>
+          </Step>
+          <Step title="2. It finds the math." picture={<StoredRow scores />} says="Every mark on the line with its score. All of them are 0.98 or higher.">
+            <p>
+              A small finder I trained scores each mark from 0 to 1, using its character, place and size. {CUT} or more counts as math. The x in
+              &ldquo;x-intercept&rdquo; got {WORD_X_SCORE}, so it stays a word. It does miss some: on this page, the bracket that closes (9, 0).
+            </p>
+          </Step>
+          <Step id="reader" title="3. It puts the marks back." picture={<PrintedLine />} says="The line as the page prints it, with nine over a bar over five in blue.">
+            <p>The 9 sits above a bar and the 5 sits below it, so they are one fraction. Simple rules about position decide this.</p>
+          </Step>
+          <Step
+            id="checker"
+            title="4. It checks, then writes the words."
+            picture={
+              <>
+                <span className="check"><PrintedLine /><b className="is-fixed">{SPEECH}</b></span>
+                <span className="check"><PrintedLine swapped /><b className="is-broken">Can&rsquo;t tell</b></span>
+              </>
+            }
+            says={`The right line gets the words ${SPEECH}. The same line with the 9 and the 5 swapped gets Can’t tell.`}
+          >
+            <p>
+              Three checks: every mark is used exactly once, the math lands where the page put it, and the words read back to the same math. Swap the 9 and the 5
+              and it fails. The words go into the PDF as a Formula tag, and the page looks the same.
+            </p>
+          </Step>
+        </ol>
+        <p className="small">{story.story.source}.</p>
       </section>
 
-      <Band id="private" title="Your PDF is never uploaded." look="peach" giant>
-        <p className="how-big">The whole thing runs in Python inside your browser tab.</p>
-        <div className="tab" aria-hidden="true"><div className="tab-in"><FixedSheet /></div></div>
-      </Band>
-
-      <Band id="claude" title={<><span>Claude finds more math from a picture.</span> <span className="vs-mine">This app puts the words into the file.</span></>} testId="vs-claude" look="paper">
-        <PlainClaude />
-      </Band>
-
-      <Band id="letters" title="New York’s missing letters" testId="missing-letters" look="night">
-        <MissingLetters />
-      </Band>
-
-      <Band id="say" title={<>Why it says<span className="sr-only"> “four fourths”</span></>} testId="why-fourths" look="peach">
-        <p className="say-swap" aria-hidden="true"><s>four over four</s> <b>four fourths</b></p>
-        <div className="how-foot">
-          <p className="how-big">A researcher who studies STEM education for blind students told me to say fractions the way a teacher does, so I changed it.</p>
-          <More about="why it says four fourths">
-            <p>
-              Massachusetts writes its test fractions with &ldquo;over&rdquo;, so I first had it say &ldquo;four over four&rdquo;. Then the researcher
-              told me to read fractions the way a teacher says them, so now it says &ldquo;four fourths&rdquo;.
-            </p>
-            <p>
-              Teachers who want the Massachusetts wording can pick &ldquo;four over four&rdquo; on the Fix page. Fractions like 2/1 or x/4
-              still use &ldquo;over&rdquo;.
-            </p>
-          </More>
-        </div>
-      </Band>
-
-      <Band id="cant" title="“Can’t tell”" look="cobalt" giant>
-        <div className="how-foot">
-          <p className="how-big">A wrong answer read out loud is worse than no answer. So it shows you the spot and asks.</p>
-          <More about="can’t tell">
-            <p>
-              A wrong answer read out loud is worse than no answer. So when a check fails, Read It Over doesn&rsquo;t guess. It shows the
-              teacher a picture of that spot and asks: type what it says, or leave it out. Nothing it isn&rsquo;t sure of goes into the file
-              unless a person confirms it.
-            </p>
-            <p>
-              For example, <MathFrac n="4" d="4" /> passes every check and is written as &ldquo;four fourths&rdquo;. A smudge, a symbol it
-              doesn&rsquo;t know yet (like &pi; on a reference sheet), or a mark left over sends it to &ldquo;Can&rsquo;t tell&rdquo; instead.
-            </p>
-          </More>
-        </div>
-      </Band>
-
-      <Notes>
-        <Note id="extension" title="Use it in Chrome" short="Three steps">
-          <p>
-            The same tool as a Chrome extension. Right-click a link to a worksheet PDF and pick &ldquo;Fix and hear this PDF&rdquo;, or press its button and choose
-            a file. It works in Chrome on a computer. I haven&rsquo;t tried Edge or Brave. It is not in the Chrome Web Store, so you add it by hand:
-          </p>
-          <ol className="how-install">
-            <li><a href={EXTENSION_ZIP} download data-testid="extension-zip">Download the extension</a> (a 10 MB zip file) and unzip it. You get one folder, &ldquo;read-it-over&rdquo;. Keep it where it is.</li>
-            <li>Type <b>chrome://extensions</b> in the address bar and turn on <b>Developer mode</b>, at the top right.</li>
-            <li>Press <b>Load unpacked</b> and pick the &ldquo;read-it-over&rdquo; folder.</li>
-          </ol>
-          <p>Everything runs on your computer. Your PDF is never uploaded.</p>
-          {REPO_URL && <p><a href={REPO_URL} data-testid="repo-link">See all the code</a></p>}
-        </Note>
-
-        <Note id="limits" title="What it can’t do yet" short="Five things">
-          <ul className="how-lines">
-            {LIMITS.map((l) => <li key={l.short}>{l.short} <span>{l.rest}</span></li>)}
-          </ul>
-        </Note>
-
-        <Note id="counted" title="How common is this?" short={`${COMMON.nyFlagged} of ${COMMON.nyFound}`}>
-          <p>
-            My detector found {COMMON.nyFound} math expressions in New York&rsquo;s six released 2023 tests (grades 3 to 8), and {COMMON.nyFlagged === COMMON.nyFound ? "all " : ""}{COMMON.nyFlagged} were stored out
-            of order with no spoken label. In {COMMON.maFiles} Massachusetts test PDFs from 2021 to 2024 it flagged {COMMON.maFlagged} of {COMMON.maFound}.
-          </p>
-          <p>
-            These are the detector&rsquo;s own counts. An AI agent also looked at 10 page crops from each file, to check that each one
-            really shows that kind of math. That is not a measure of everything it might miss, and it is not a test with a screen reader.
-          </p>
-        </Note>
-
-        <Note id="first-look" title="How does it do on new worksheets?" short={`${FIRST.found} of ${FIRST.of} found`}>
-          <p>
-            Worse than on the ones I practiced on. I ran it once on {FIRST.files} free worksheets it had never seen ({FIRST.pages} pages, {FIRST.of} pieces
-            of math). It found {FIRST.found} ({percent(FIRST.found, FIRST.of)}), read {FIRST.right} of them right ({percent(FIRST.right, FIRST.of)}), and said &ldquo;Can&rsquo;t tell&rdquo; on {FIRST.cantTell}. Most of what it missed was in worksheets made in Word.
-          </p>
-          <p>
-            On my {PRACTICE.files} practice worksheets it found {PRACTICE.found} of {PRACTICE.of} ({percent(PRACTICE.found, PRACTICE.of)}) and read {PRACTICE.right} right ({percent(PRACTICE.right, PRACTICE.of)}). I fixed its mistakes on those pages, so that
-            number is too kind. The new-worksheet number is the safer guess for yours.
-          </p>
-          <p>
-            AI wrote the answers for both sets by looking at pictures of the pages. Other wording for the same math counts as right. I have since used the new
-            worksheets to fix mistakes too, so I can&rsquo;t run this first look again.
-          </p>
-        </Note>
-
-        <Note id="reader" title="Rules or a model?" short={`${RM.rulesRight} to ${RM.modelRight}`}>
-          <p>
-            Step three can be done two ways. By default it uses position rules: is one mark above another with a bar between them,
-            is a mark raised and smaller, and so on. I also trained a small model to make the same calls from the marks&rsquo; position,
-            size and the lines between them.
-          </p>
-          <p>
-            On {RM.total} practice expressions from two files I kept for development (Massachusetts 2024 grade 10 and New York 2023 grade 3),
-            the rules got {RM.rulesRight} right word for word and the model {RM.modelRight}. The model answers fewer ({RM.modelAnswered} against {RM.rulesAnswered}) but is right more often when it does
-            answer ({percent(RM.modelRight, RM.modelAnswered)} against {percent(RM.rulesRight, RM.rulesAnswered)}). That is too close to call, so the rules stay the default.
-          </p>
-        </Note>
-
-        <Note id="checker" title="What does the checker ask?" short="Three things">
-          <ul>
-            {CHECKS.map((c) => <li key={c.short}><b>{c.short}</b> {c.rest}</li>)}
-          </ul>
-        </Note>
-
-        <ExpertNotes data={experts as ExpertData} />
-
-        <Note id="results" title="The final test" short="Not run yet">
+      <Part id="first-look" title="How well it does">
+        <table className="score tnum">
+          <caption className="sr-only">Practice worksheets next to brand new worksheets</caption>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">Practice<span>{PRACTICE.files} files</span></th>
+              <th scope="col">Brand new<span>{FIRST.files} files</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {SCORE.map((r) => (
+              <tr key={r.what}>
+                <th scope="row">{r.what}</th>
+                <td>{percent(r.practice, PRACTICE.of)}<span>{r.practice} of {PRACTICE.of}</span></td>
+                <td>{percent(r.fresh, FIRST.of)}<span>{r.fresh} of {FIRST.of}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p><b>Go by the brand new column.</b> I fixed my app&rsquo;s mistakes on the practice files, so that side is too kind.</p>
+        <div id="results" data-testid={FINAL_RUN ? undefined : "final-slot"}>
           <ResultsTable data={results as ResultsData} />
-        </Note>
+        </div>
+        <More title="How I counted">
+          <p>
+            AI wrote the answers for both sets by looking at pictures of the pages. Other wording for the same math counts as right. I ran the {FIRST.pages} brand
+            new pages once. Most of the misses were in worksheets made in Word. I have used those pages to fix mistakes since, so I can&rsquo;t run that first look again.
+          </p>
+          <p>
+            Step 3 can also use a small model I trained. On {RM.total} practice pieces from two files (Massachusetts 2024 grade 10 and New York 2023 grade 3) the
+            rules got {RM.rulesRight} right word for word and the model {RM.modelRight}. The model answered fewer ({RM.modelAnswered} against {RM.rulesAnswered}) but was right more often
+            when it did ({percent(RM.modelRight, RM.modelAnswered)} against {percent(RM.rulesRight, RM.rulesAnswered)}). Too close to call, so the rules stay.
+          </p>
+        </More>
+      </Part>
 
-        <Note id="sources" title="Sources">
-          <ul className="how-sources">
-            <li>
-              New York State&rsquo;s released 2023 Grade 3 math test, Question 16, the worksheet on the home page. The file has no alt
-              text for its math. From the New York State Education Department. <i>2023 NYS Testing Program Grade 3 Mathematics Test
-              Released Questions.</i> Internet. Available from{" "}
-              <a href="https://www.nysedregents.org/ei/ei-math.html">nysedregents.org/ei/ei-math.html</a>; accessed 22 December 2026.
-            </li>
-            <li>
-              Massachusetts&rsquo; <a href="https://www.doe.mass.edu/mcas/2022/release/gr3-math.pdf">released 2022 Grade 3 MCAS math test</a>, whose math carries the state&rsquo;s own spoken labels, such as
-              &ldquo;seven over four&rdquo; and &ldquo;48 divided by 6 equals n&rdquo;.
-            </li>
-            <li>
-              Bell, E. &amp; Silverman, A. (2019).{" "}
-              <a href="https://nfb.org/images/nfb/publications/jbir/jbir19/jbir090101.html">Access to Math and Science Content for Youth Who Are Blind or Visually Impaired</a>,{" "}
-              <i>Journal of Blindness Innovation and Research</i>, 9(1). About 85% of the 49 students said they got materials late, or couldn&rsquo;t use what was on the board, at
-              least some of the time.
-            </li>
-            <li>
-              Diane Brauner, Perkins School for the Blind,{" "}
-              <a href="https://www.perkins.org/resource/accessibility-of-common-math-worksheet-formats/">Accessibility of common math worksheet formats</a>: the
-              screen reader JAWS read five twelfths as &ldquo;512&rdquo; in a PDF.
-            </li>
-            <li>
-              U.S. Department of Justice,{" "}
-              <a href="https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web">web accessibility rule for state and local governments</a>,
-              91 FR 20902 (Federal Register document 2026-07663): public schools must meet WCAG 2.1 AA by April 2027 or April 2028, depending on size.
-            </li>
+      <Part id="limits" title="What it can’t do yet">
+        <ul className="lines">
+          <li><b>Scanned pages.</b> A picture of a page has no marks to read, and it says so.</li>
+          <li><b>Graphs, pictures and charts.</b> It reads math, not images.</li>
+          <li>
+            <b>Some math on tagged pages.</b> It keeps the page&rsquo;s own reading tags and adds math only where it can show that&rsquo;s safe: {TAGGED.written} of {TAGGED.of} pieces on
+            my practice worksheets. The rest of what it read goes in a web copy.
+          </li>
+          <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
+          <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
+        </ul>
+        <p id="cant">
+          <b>&ldquo;Can&rsquo;t tell.&rdquo;</b> A wrong answer read out loud is worse than no answer. So when a check fails, like on a smudge or a symbol it
+          doesn&rsquo;t know, it shows you the spot and asks. Nothing it isn&rsquo;t sure of goes into the file unless a person confirms it.
+        </p>
+      </Part>
+
+      {EXPERTS.length > 0 && (
+        <Part id="experts" title="What experts told me, and what I changed" testId="experts">
+          <ul className="lines">
+            {EXPERTS.map((e) => (
+              <li key={e.said}>
+                <p>{e.who} {e.said.charAt(0).toLowerCase() + e.said.slice(1)}</p>
+                <p className="small">One person&rsquo;s advice, shared without their name. It is not an endorsement.</p>
+              </li>
+            ))}
           </ul>
-        </Note>
-      </Notes>
+          <p id="say" data-testid="why-fourths">
+            Massachusetts writes its fractions with &ldquo;over&rdquo;, so at first <MathFrac n="4" d="4" /> came out as &ldquo;four over four&rdquo;. Now it says{" "}
+            <b className="is-fixed">&ldquo;four fourths&rdquo;</b>. You can still pick &ldquo;over&rdquo; on the Fix page, and 2/1 or x/4 always use it.
+          </p>
+        </Part>
+      )}
 
-      <HowEnd />
+      <Part id="claude" title="Claude finds more math from a picture. This app puts the words into the file." testId="vs-claude">
+        <p>
+          On practice pages with an answer key, Claude (an AI model) read <b className="tnum">{PC.picture} of {PC.total}</b> right from a picture of the page. Mine
+          read <b className="tnum">{PC.mine} of {PC.total}</b>.
+        </p>
+        <p>Mine is free, keeps the PDF on your computer, writes the words into it, and says &ldquo;Can&rsquo;t tell&rdquo; when a check fails.</p>
+        <More title="How I compared them">
+          <p>
+            I gave Claude Opus 5.6 the same pages two ways, one request per page, and told it how to word the math. Asking cost ${PC.dollars}. I had used these pages
+            to fix my app&rsquo;s mistakes, so the numbers favor mine. An answer counts when its words appear inside a longer one, for all three, so this is looser
+            than the word for word count above.
+          </p>
+          <ul className="lines">
+            <li><b>From a picture: {PC.picture} of {PC.total}.</b> Both misses are labels the publisher worded oddly (&ldquo;A equals I w&rdquo;), so it really got them all.</li>
+            <li><b>From the stored text: {PC.text} of {PC.total}.</b> Three real misses are on New York Grade 3, Question 16. It read 2/1 as &ldquo;one half&rdquo; and did not say it was unsure.</li>
+            <li><b>Read It Over: {PC.mine} of {PC.total}.</b> All 18 misses are on one formula sheet whose text is hidden.</li>
+          </ul>
+          <p>
+            New York 2023, grades 4 to 8, has no answer key. Of my {PC.agreeTotal} confident readings, Claude agreed on {PC.agreePicture} of {PC.agreeTotal} from the picture
+            (the other is an answer line: &ldquo;x equals blank&rdquo;) and {PC.agreeText} of {PC.agreeTotal} from the stored text. Two readers agreeing is good evidence, not proof.
+          </p>
+          <p>
+            Claude also listed {PC.onlyPicture} of its {PC.pictureItems} items there that have no match in mine. Many are single letters or point names, which I leave out on purpose, and three are
+            square roots we word differently. The real misses are mostly fractions and inequalities, on pages that are one big picture (19 of the 198 pages in the six tests) and inside
+            drawn tables and diagrams.
+          </p>
+        </More>
+      </Part>
+
+      <div id="notes">
+        <Part id="survey" title="How common is this?">
+          <p>
+            I measured 74 math test PDFs posted for 22 states and DC. <b>24 of 74</b> store words for even one piece of math. 47 store none, and 3 are sealed, so I can&rsquo;t tell.
+          </p>
+          <p id="counted">
+            In New York&rsquo;s six released 2023 tests (grades 3 to 8), {COMMON.nyFlagged} of the {COMMON.nyFound} math expressions my detector found were stored out of order with no spoken
+            label. In {COMMON.maFiles} Massachusetts test PDFs from 2021 to 2024, it was {COMMON.maFlagged} of {COMMON.maFound}.
+          </p>
+          <More title="How I counted these">
+            <p>
+              The 74 were checked on December 23, 2026: one PDF each for grades 3, 5, 8 and high school, where I could reach one. 28 of 51 places have no PDF in it, so it is not a random
+              sample. 4 of the 24 are close calls. States offer other versions too, like braille and large print. This says nothing about any state following any law.
+            </p>
+            <p>
+              The New York and Massachusetts counts are my detector&rsquo;s own. An AI agent also looked at 10 page crops from each file to check that each really shows that kind of math. That does
+              not measure what it might miss. None of this is a test with a screen reader.
+            </p>
+          </More>
+        </Part>
+
+        <Part id="letters" title="New York’s missing letters" testId="missing-letters">
+          <p>
+            In New York&rsquo;s released 2023 tests, {L.total} math letters on {L.pages} pages ({L.total - L.pi} algebra letters like x and y, plus {L.pi} &pi; signs) come out of the file as
+            nothing at all.
+          </p>
+          <dl className="pair">
+            <div className="is-before">
+              <dt>Copied out by Chrome&rsquo;s PDF engine</dt>
+              <dd className="is-broken">{L.line.before}</dd>
+            </div>
+            <div className="is-after">
+              <dt>Read by Read It Over</dt>
+              <dd className="is-fixed">{L.line.afterParts.map((p, k) => (p.sup ? <sup key={k}>{p.t}</sup> : <span key={k}>{p.t}</span>))}</dd>
+            </div>
+          </dl>
+          <More title="Why, and where">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={L.line.image.src} width={L.line.image.w} height={L.line.image.h} loading="lazy" decoding="async" alt={`The printed line: ${L.line.after}, with the 3 written as a power of c.`} />
+            <p className="small">{L.line.source}.</p>
+            <p>
+              The file stores the two halves of each of these characters the wrong way round. The halves say which one goes first, so Read It Over puts each letter back. By grade:{" "}
+              {L.files.map((f) => (f.letters ? `grade ${grade(f.doc)}, ${f.letters} on ${f.pages} ${f.pages === 1 ? "page" : "pages"}` : `grade ${grade(f.doc)}, none`)).join("; ")}.
+            </p>
+            <p>&ldquo;Copied out&rdquo; is {L.line.beforeTool}. I counted the letters that read differently when my fix is turned off.</p>
+          </More>
+        </Part>
+
+        <Part id="extension" title="Use it in Chrome">
+          <p>The same tool as a Chrome extension. Right-click a link to a PDF and pick &ldquo;Fix and hear this PDF&rdquo;, or press its button and choose a file.</p>
+          <ol className="lines numbered">
+            <li><a href={EXTENSION_ZIP} download data-testid="extension-zip">Download the extension</a> (a 10 MB zip file) and unzip it. Keep the &ldquo;read-it-over&rdquo; folder where it is.</li>
+            <li>Type <b>chrome://extensions</b> in the address bar and turn on <b>Developer mode</b>, at the top right.</li>
+            <li>Press <b>Load unpacked</b> and pick the folder.</li>
+          </ol>
+          <p className="small">For Chrome on a computer. I haven&rsquo;t tried Edge or Brave. It is not in the Chrome Web Store. Your PDF is never uploaded.</p>
+          {REPO_URL && <p><a href={REPO_URL} data-testid="repo-link">See all the code</a></p>}
+        </Part>
+      </div>
+
+      <Part id="sources" title="Sources">
+        <ul className="lines sources">
+          <li>
+            The worksheet on the home page is Question 16 of New York&rsquo;s 2023 Grade 3 math test. From the New York State Education Department.{" "}
+            <i>2023 NYS Testing Program Grade 3 Mathematics Test Released Questions.</i> Internet. Available from{" "}
+            <a href="https://www.nysedregents.org/ei/ei-math.html">nysedregents.org/ei/ei-math.html</a>; accessed 22 December 2026.
+          </li>
+          <li>
+            Massachusetts&rsquo; <a href="https://www.doe.mass.edu/mcas/2022/release/gr3-math.pdf">released 2022 Grade 3 MCAS math test</a>, whose math carries the state&rsquo;s own spoken
+            labels, such as &ldquo;seven over four&rdquo; and &ldquo;48 divided by 6 equals n&rdquo;.
+          </li>
+          <li>
+            Bell, E. &amp; Silverman, A. (2019).{" "}
+            <a href="https://nfb.org/images/nfb/publications/jbir/jbir19/jbir090101.html">Access to Math and Science Content for Youth Who Are Blind or Visually Impaired</a>,{" "}
+            <i>Journal of Blindness Innovation and Research</i>, 9(1). About 85% of the 49 students said they got materials late, or couldn&rsquo;t use what was on the board, at least some of the
+            time.
+          </li>
+          <li>
+            Diane Brauner, Perkins School for the Blind,{" "}
+            <a href="https://www.perkins.org/resource/accessibility-of-common-math-worksheet-formats/">Accessibility of common math worksheet formats</a>: the screen reader JAWS read five
+            twelfths as &ldquo;512&rdquo; in a PDF.
+          </li>
+          <li>
+            U.S. Department of Justice,{" "}
+            <a href="https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web">web accessibility rule for state and local governments</a>,
+            91 FR 20902 (Federal Register document 2026-07663): public schools must meet WCAG 2.1 AA by April 2027 or April 2028, depending on size.
+          </li>
+        </ul>
+      </Part>
     </main>
   );
 }
