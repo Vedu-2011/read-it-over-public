@@ -90,7 +90,7 @@ async function axe(page: Page) {
 
 test("a worksheet the app half reads is finished by hand, and every added piece is in the PDF in reading order", async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 can't tell");
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell");
   await page.getByTestId("add-open").click();
   await add(page, SHAPES, "three eighths"); // out of order on purpose
   await add(page, THREE_K, "three k");
@@ -100,7 +100,7 @@ test("a worksheet the app half reads is finished by hand, and every added piece 
   await expect(page.getByTestId("add-open")).toBeFocused();
 
   await expect(page.getByTestId("count-added")).toHaveText("4 more added by you");
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 can't tell"); // the app's own count stays
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell"); // the app's own count stays
   await expect(page.getByTestId("added-item")).toHaveCount(4);
   for (const item of await page.getByTestId("added-item").all()) await expect(item).toContainText("In the PDF.");
 
@@ -200,9 +200,9 @@ test("the app's own guess is offered as a question, and Hear it says it", async 
   await expect(page.getByTestId("add-label")).toHaveText("What does it say?");
   await page.getByTestId("add-save").click();
   await page.getByTestId("add-close").click();
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 0 can't tell"); // not counted as read by the app
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 0 can't tell"); // not counted as read by the app
   await page.getByTestId("added-remove").click();
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 can't tell"); // it waits again
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell"); // it waits again
 });
 
 test("marks that already have words are never taken twice, and the panel says so", async ({ page }) => {
@@ -262,7 +262,7 @@ test("a box over one mark of a sum it was not sure of leaves the sum waiting", a
   await add(page, [78, 114, 90, 136], "two"); // the top of the first fraction only
   await page.getByTestId("add-close").click();
   await expect(page.getByTestId("added-item")).toContainText("In the PDF.");
-  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 can't tell");
+  await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell");
 });
 
 test("Add with no words says what is missing, and an undo is never followed by 'It is in the PDF'", async ({ page }) => {
@@ -409,6 +409,7 @@ test("a new file starts with nothing added", async ({ page }) => {
   await page.getByTestId("add-open").click();
   await add(page, SHAPES, "three eighths");
   await page.getByTestId("add-close").click();
+  page.once("dialog", (d) => d.accept()); // what I added is in no saved file yet, so it asks
   await page.getByTestId("again").click();
   await page.locator('input[type="file"]').first().setInputFiles(FILE);
   await expect(page.getByTestId("page-counter").first()).toContainText("Read 2 of 2 pages", { timeout: 90_000 });

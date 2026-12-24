@@ -269,7 +269,7 @@ test("a thumb does all of it at 390: land on the math, answer, both sentences, t
   await page.getByTestId("map-dock").getByRole("button", { name: /can't tell/ }).first().tap();
   // landed on the math, the top of the page is out of sight: what I found, and the way to the open ones, sit over the play button
   await expect(page.getByTestId("dock-found")).toHaveText("10 found. Answer the 2 I can't tell");
-  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 8 in words, 2 can't tell/); // the same numbers as the finish
+  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 8 in words, 8 in the PDF, 2 can't tell/); // the same numbers as the finish
   await page.getByTestId("dock-needs").tap();
   const need = page.getByTestId("need").first();
   await expect(need).toBeInViewport();
@@ -522,7 +522,7 @@ test("a file whose own reading tags have no room for the math: I never claim wha
   await written; // the finish must stay the same once the writer has reported
   await page.waitForTimeout(500);
   await expect(page.locator("main")).toContainText("This PDF came with its own reading tags, and I found no safe place in them for the math, so it goes in a web copy."); // said at Check, not only at the end
-  await expect(page.getByTestId("note-tagged")).toBeVisible();
+  await expect(page.getByTestId("finish").getByTestId("note-tagged").first()).toBeVisible();
   await expect(page.getByTestId("pair")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
   await expect(page.getByTestId("download-web")).toBeEnabled();
@@ -601,7 +601,8 @@ for (const [file, says, todo] of BAD) {
     await expect(problem).not.toContainText(/Error:|Traceback|undefined|null/);
     await expect(problem).toBeFocused();
     expect(await axe(page)).toEqual([]);
-    // nobody is stuck: another file still works
+    // nobody is stuck: the New York page is one press away, and another file still works
+    await expect(page.getByTestId("problem-sample")).toHaveText("Use the New York page");
     await page.getByTestId("problem-again").click();
     await expect(page.getByTestId("sample")).toBeVisible();
   });

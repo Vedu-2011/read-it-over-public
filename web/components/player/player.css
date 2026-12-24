@@ -16,7 +16,7 @@
 /* ---------- first screen: the tool ---------- */
 .pl-hero {
   min-height: calc(100svh - var(--pl-head));
-  /* above the warm edge glow, so it never washes over the words */
+  /* a layer of its own, over the page's background */
   position: relative;
   z-index: 61;
   display: flex;
@@ -317,7 +317,9 @@
     padding-block: 12px;
   }
   .pl-show-foot {
-    padding-block: 9px;
+    padding-block: 7px;
+    font-size: 0.9rem; /* where it is from: two lines, not three */
+    line-height: 1.3;
   }
   /* fingers don't drop files: the two buttons are the whole area */
   .pl-well {
@@ -353,7 +355,7 @@
 
 /* ---------- open: the page and the player ---------- */
 .pl-open {
-  /* above the warm edge glow, like the first screen: it tints the paper around the work, never the words or the page */
+  /* a layer of its own, like the first screen */
   position: relative;
   z-index: 61;
 }
@@ -477,7 +479,7 @@
     margin-inline: 16px;
   }
 }
-/* the cards and the finish stand above the warm edge glow, so it never washes over their words */
+/* the cards and the finish: a layer of their own */
 .pl-more {
   position: relative;
   z-index: 61;
@@ -1804,15 +1806,16 @@ body:has(.pl-open) .site-head {
 .pl-side > .pl-jumps {
   margin-top: 4px;
 }
-.pl-open[data-playing] .pl-side .pl-sub,
-.pl-open[data-playing] .pl-side .pl-check {
-  display: none;
-}
-/* while the voice reads, the jumps step aside; a pause brings them back */
-.pl-open[data-voice] .pl-side .pl-jumps {
-  display: none;
-}
+/* only beside the page: on a phone these lines are above it, and taking them away would push the page around */
 @media (min-width: 1024px) {
+  .pl-open[data-playing] .pl-side .pl-sub,
+  .pl-open[data-playing] .pl-side .pl-check {
+    display: none;
+  }
+  /* while the voice reads, the jumps step aside; a pause brings them back */
+  .pl-open[data-voice] .pl-side .pl-jumps {
+    display: none;
+  }
   .pl-open[data-playing] .pl-side .pl-caption {
     max-width: 16ch;
     font-size: clamp(1.9rem, 2.9vw, 4.8rem);

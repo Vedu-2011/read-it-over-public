@@ -1128,11 +1128,20 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       ev.preventDefault();
       ev.stopPropagation();
     };
+    // the browser's own Back to another page of this site: Chrome lets a page ask, other browsers may not
+    const back = (ev: Event) => {
+      const to = ev as Event & { navigationType: string; destination: { url: string; sameDocument: boolean } };
+      if (to.navigationType !== "traverse" || !to.cancelable || !to.destination.sameDocument || new URL(to.destination.url).pathname === location.pathname) return;
+      if (!window.confirm(LEAVE)) to.preventDefault();
+    };
+    const history = (window as Window & { navigation?: EventTarget }).navigation;
+    history?.addEventListener("navigate", back);
     window.addEventListener("beforeunload", leave);
     window.addEventListener("click", link, true);
     return () => {
       window.removeEventListener("beforeunload", leave);
       window.removeEventListener("click", link, true);
+      history?.removeEventListener("navigate", back);
     };
   }, [answered]);
 

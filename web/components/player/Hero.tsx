@@ -29,7 +29,7 @@ export function Hero({ onChoose, onSample, onIntent, dragging, opening }: HeroPr
       <Steps at={1} />
       <div className="pl-tool">
         <div className="pl-well" data-over={dragging || undefined} data-testid="drop-area">
-          <p className="pl-well-say">{dragging ? "Let go to read it" : opening === "file" ? "Opening your PDF…" : "Drop a worksheet PDF here"} <span className="pl-well-size">up to 25 MB</span></p>
+          <p className="pl-well-say">{dragging ? "Let go to read it" : opening === "file" ? "Opening your PDF…" : "Drop a worksheet PDF here"} <span className="pl-well-size" data-testid="drop-size">up to 25 MB</span></p>
           <div className="pl-well-actions">
             <button
               type="button"

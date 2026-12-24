@@ -1,7 +1,7 @@
 // What the compositor really holds for each layer, read from a cc trace: the GPU memory of its tiles and the scale they
 // are drawn at. Used by tests/e2e/paint.spec.ts and scripts/paint-lib.mjs.
 // A layer drawn at a high scale can hold far more memory than its size on the page suggests: in Dec 2026 the Question 16
-// page sheet kept the 8.5x scale of its close-up after the camera pulled back and held about 490 MB of tiles, so Chrome
+// page sheet kept the 8.5x scale of its close-up (that close-up is gone now) and held about 490 MB of tiles, so Chrome
 // (512 MB for tiles) dropped tiles all over the screen.
 
 /** One screen of tiles in bytes: width x height x devicePixelRatio^2 x 4 bytes. */

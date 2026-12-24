@@ -55,7 +55,7 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
   // One line of this file both ways, above the downloads.
   await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
   await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
@@ -115,7 +115,7 @@ test("explore a fraction by keyboard: Enter goes in, arrows move, Escape comes o
   expect((await spoken(page)).join(" | ")).toContain("bottom: four");
 });
 
-test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teacher, and a typed answer is used", async ({ page }) => {
+test("Can't tell (SAMPLE: first live reading forced) is marked, waits for the teacher, and a typed answer is used", async ({ page }) => {
   await forceFirstCantTell(page);
   await stubSpeech(page);
   await page.goto("/fix/");
@@ -124,9 +124,9 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 in words, 1 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 in words, 4 in the PDF, 1 can't tell.");
 
-  // Enter on the glowing mark takes the teacher to its card.
+  // Enter on the marked math takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
   await page.keyboard.press("Enter");
   await expect(need).toBeFocused();
@@ -137,7 +137,7 @@ test("Can't tell (SAMPLE: first live reading forced) glows, waits for the teache
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
