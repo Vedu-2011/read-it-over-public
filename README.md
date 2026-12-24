@@ -3,7 +3,10 @@
 Read It Over finds the math in a worksheet PDF and writes it into the same file as words, for students who use screen readers.
 It runs on your computer or in your browser. The PDF is never uploaded.
 
-**Live site:** LIVE_URL_HERE
+It does not read everything. In one final test on files it never practiced on, it read 68% of the math right on Massachusetts state tests, 41% on
+real worksheets and lessons, and only 6% on New York and Oklahoma test questions and Core Knowledge lessons. A teacher checks the page and adds what it missed.
+
+**Live site:** {{LIVE_URL}}
 
 ![Question 16 of the New York 2023 grade 3 test on the Read It Over home page: the printed fractions on the left, and on the right the words after the fix, like "four fourths" and "two halves"](docs/evidence/readme-question16.jpg)
 
@@ -93,6 +96,7 @@ Both run this same engine inside the browser. The PDF is never uploaded.
 
 I locked the engine (commit 2b29e7a), then ran it once on three sets of files it never practiced on, on December 24, 2026. The run was logged
 before it started and is never repeated (`bench/RUNS.md`, `docs/evidence/frozen/`). Math it missed counts against it.
+The test scores the reading, not how much was written into the PDF.
 
 | | A: Massachusetts 2025 state tests | B: New York and Oklahoma test questions, Core Knowledge lessons | C: real worksheets and lessons, openly licensed |
 |---|---:|---:|---:|
@@ -106,10 +110,14 @@ before it started and is never repeated (`bench/RUNS.md`, `docs/evidence/frozen/
 | Missed | 73 | 67 | 61 |
 | Wrong but sure | 8 | 0 | 2 |
 
+Set A is home ground: the finder learned from older Massachusetts tests. In set C the engine read 60 of 100 pieces right in the AMSI teacher modules
+and the ORCCA algebra book, but only 26 of 108 in the NASA and Utah worksheets. I practiced on other files from the same four publishers.
+
 **Set B is a bad result.** The app found 5 of 72 pieces. At least 42 of the 72 have no letters or numbers stored in the PDF at that spot, so there
 is nothing for the app to read there. The other 30 do, and it still missed most of them.
+On the New York tests in set B, the same series as my demo page, it read only 2 of 21 right.
 
-When the app does answer, it is rarely wrong: 313 of 323 answers were right (97%). That leaves out all it missed or couldn't tell. Counting
+When the app does answer, it is rarely wrong, except on powers: 313 of 323 answers were right (97%), but 8 of its 20 answers on powers were wrong. That leaves out all it missed or couldn't tell. Counting
 everything, it is 68% (A), 6% (B) and 41% (C). So it is a helper that saves typing. The teacher checks the page and adds what it missed.
 
 For set C, 72 of the 208 AI answers were corrected before any run (`docs/evidence/ANSWER-KEYS.md`). I chose the main score, and the rule that
@@ -117,9 +125,9 @@ matches readings to answers, on December 23, before any scored run. By the older
 
 ## Practice checks (on files I used to find and fix mistakes, so not test results)
 
-DEV files are the ones I used to find and fix mistakes. The final test used other files, which I kept closed until the engine was locked.
+DEV files are the ones I used to find and fix mistakes. The final test used other files. The engine never ran on them before that one run.
 
-On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
+On `ny2023g3.pdf`, an earlier build found 31 expressions and all 31 passed the checker (the final engine gives 32, `docs/evidence/ENGINE-FREEZE-080.md`). Only Question 16's 5 expressions there have
 labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
 An earlier build, with 22 of those expressions, was checked in five ways:
 - PDFium (Chrome's PDF renderer) shows the same pixels at 150 dpi on all 29 pages.
@@ -130,11 +138,11 @@ An earlier build, with 22 of those expressions, was checked in five ways:
   and an identical Quick Look thumbnail. Acrobat Reader is not installed here, so I did not check it.
 
 A build from December 23 was checked with a different renderer (poppler at 60 dpi, `python -m engine.dev.poppler_check`): all six
-NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The build here makes the
-same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
+NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/poppler-check.json`). The final
+engine also reads 58 question numbers on those tests before their questions instead of after them. The pages still look the same (`docs/evidence/ENGINE-FREEZE-080.md`).
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -162,7 +170,7 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
 The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were kept closed for the final test (set C).
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were set aside for the final test (set C).
 
 **First looks at worksheets it had never seen.** I ran the app once on each set on December 23, before fixing anything it showed. Both have AI labels.
 
@@ -205,8 +213,8 @@ I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evide
   are single letters or point names, which I leave out on purpose; the real misses are mostly fractions and inequalities.
 - **158 of my app's 159 confident readings on those five tests match what Claude read from the pictures.** The other one is
   "x equals blank" for a printed "x = ______". Claude wrote only "x equals". The page prints a blank there, so my app's reading is right.
-- Both numbers are counted on the readings my app gives. An earlier build gave 150, so the bottom number moved because the
-  app reads more now.
+- Both numbers are counted on the readings my app gives. An earlier build gave 150, this one 159, and the final engine gives 168:
+  158 match the pictures, and the other 10 were looked at on the page and are right (`docs/evidence/ENGINE-FREEZE-080.md`).
 
 So my app is not a better reader than a big AI model. It writes the words into the same PDF, on the right marks, in the
 browser, with nothing uploaded and no cost per page, and it says "can't tell" when its checks fail.
