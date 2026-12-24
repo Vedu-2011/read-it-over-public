@@ -271,7 +271,7 @@ test("Add with no words says what is missing, and an undo is never followed by '
   const said = await heard(page);
   await drag(page, PICTURE);
   await looked(page);
-  await page.getByTestId("add-save").click();
+  await page.getByTestId("add-save").click({ force: true }); // it is marked as not ready, but a mouse can still press it
   await expect(page.getByTestId("add-words")).toBeFocused();
   expect((await said()).at(-1)).toBe("Type the words first.");
   await page.getByTestId("add-words").fill("x squared");
