@@ -616,7 +616,7 @@ def _check_codes(page: PageContent, tree: dict) -> list[tuple[str, str]]:
     """"2-A", with a plain hyphen set tight, is the name of a section or a page, not "two minus A", as long as nothing in
     the math says otherwise (an equals sign or the like). "1-A 2-B" and "2-A 3/4" are names too."""
     kids = tree["c"] if tree["t"] == "row" else []
-    if any(c["t"] == "op" and c["v"] in RELATIONS for c in kids):
+    if any(c["t"] == "op" and c["v"] in RELATIONS for c in kids[:-1]):      # an "=" at the end waits for an answer: it says nothing
         return []
     for a, dash, b in zip(kids, kids[1:], kids[2:]):
         if a["t"] == "num" and dash["t"] == "op" and b["t"] in ("id", "text") and len(b["v"]) == 1 and b["v"].isupper() and \

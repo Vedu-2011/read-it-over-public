@@ -508,8 +508,11 @@ def _text_before(page: PageContent, owners: dict, box) -> int | None:
     if len({round(g.bbox[0]) for g in line}) < len({round(g.bbox[1]) for g in line}):
         return None                                                   # the text runs up the page: up is not "before"
     end = near
-    for g in sorted(line, key=lambda g: g.bbox[0]):
-        if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < 3 * near.size:
+    row = sorted(line, key=lambda g: g.bbox[0])
+    for g in row:
+        so_far = sum(1 for h in row if h.bbox[0] <= end.bbox[0] and end.bbox[0] - h.bbox[0] < 3 * near.size)
+        room = 3 if g.op == end.op or so_far <= 2 else 1.2             # after a choice letter there is more room; else it is the next column
+        if 0 <= g.bbox[0] - end.bbox[0] and g.bbox[0] - end.bbox[2] < room * near.size:
             end = g
     return end.i
 

@@ -2,7 +2,8 @@
 would be read after answer D. Such a number is read just before its question instead (fh7 job 050, strict read 13).
 
 Only the tags change place; nothing the page draws does. It is done only where the place is plain to see: a number of
-one to three digits drawn by itself, with nothing to its left and no other number right above or under it, and one line
+one to three digits drawn by itself in a small box of its own (a bare number may be a side, a tick or a cell of a table: two reviewer
+rounds found such numbers moved), with nothing to its left and no other number right above or under it, and one line
 of words close on its right that starts with a capital letter and a text block of its own. Everything else keeps the order of the file."""
 from __future__ import annotations
 
@@ -14,10 +15,12 @@ CLEAR = 3.0        # em: this much paper left of the number must be empty
 SAME_LINE = 0.35   # share of the lower of the two heights that the number and the words have in common
 TOUCHES = 0.1      # ... or only this much (a number set a little lower than its question), when every other line is
 FARTHER = 1.5      # at least this many times as far away
+GUTTER = 1.2       # em: more room than this after a mark is the way to the other column
 STACK = 2.5        # em: numbers this near above each other are a column of a table or an axis
 ONE_LINE = 0.15    # em: marks whose feet are this near stand on one line
 BAR = 6.0          # em: a drawn line no longer than this right above or under the number is the bar of a sum or a fraction
 BAR_NEAR = 0.8     # em: ... when it is this near
+BOX = 2.5          # em: the box behind a question number is no wider and no taller than this
 FLAT = 0.2         # em: ... and no thicker than this; a box behind the number is no bar
 DIGITS = set("0123456789")
 MOST_DIGITS = 3
@@ -43,6 +46,8 @@ def numbers_before_questions(page: PageContent, owners: dict[int, int], drawn_in
         if not _is_number(number, owners, drawn_in):
             continue
         alone.append(number)
+        if not _in_its_box(page, marks, number):
+            continue
         first = _question(marks, number)
         if first is not None and first.i in drawn_in and first.i not in owners and starts[drawn_in[first.i]] == first.i \
                 and after.get(number[-1].i) != first.i:
@@ -60,6 +65,18 @@ def _is_number(glyphs: list, owners: dict, drawn_in: dict) -> bool:
     digits = text[:-1] if text.endswith(AFTER_NUMBER) else text
     return digits.isascii() and digits.isdigit() and len(digits) <= MOST_DIGITS and digits[0] != "0" \
         and all(abs(g.origin[1] - glyphs[0].origin[1]) <= ONE_LINE * g.size for g in glyphs)
+
+
+def _in_its_box(page: PageContent, marks: list, number: list) -> bool:
+    """Is there a small painted box behind the number that holds nothing else?"""
+    em, mine = number[0].size, {g.i for g in number}
+    x0, y0, x1, y1 = vbox(number[0]).x0, vbox(number[0]).y0, vbox(number[-1]).x1, vbox(number[0]).y1
+    for ln in page.lines:
+        a, b, c, d = ln.bbox
+        if ln.kind == "shape" and ln.visible and a <= x0 and b <= y0 and c >= x1 and d >= y1 and c - a <= BOX * em and d - b <= BOX * em \
+                and not any(g.i not in mine and a <= vbox(g).cx <= c and b <= vbox(g).cy <= d for g in marks):
+            return True
+    return False
 
 
 def _in_a_stack(page: PageContent, marks: list, number: list) -> bool:
@@ -89,6 +106,7 @@ def after_the_question(page: PageContent, plan) -> None:
             g = page.glyphs[first]
             line = [h for h in page.glyphs[first:] if h.op.stream == () and h.i not in plan.owners and h.i not in plan.before
                     and h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) <= ONE_LINE * g.size]
+            line = line[:next((k for k, (a, b) in enumerate(zip(line, line[1:]), 1) if not -a.size <= b.bbox[0] - a.bbox[2] <= GUTTER * a.size), None)]
             plan.after.setdefault(line[-1].i, []).extend(waiting)
 
 

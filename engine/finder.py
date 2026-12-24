@@ -455,6 +455,10 @@ def percent_runs(pt: PageTokens) -> list[set[int]]:
             continue                                # "30% off $20 = $14", "$20 less 30%": part of a bigger sum
         if not after and _goes_on_below(pt, toks[run[-1]]):
             continue                                # "The tax is 25%" with "of 80" starting the next line
+        if after and _range_word(pt, after[0]) and _ends_its_line(pt, after[0]):
+            continue                                # "60% to" at the end of a line, "70%" on the next one
+        if _dash_column(pt, j, k):
+            continue                                # "90%   -   100%" in three columns of a table
         if len(run) == 2 and after and _of_something(pt, after[0]) or _range_above(pt, j):
             continue                                # "20% of x is 12", "20% of" at the end of a line, "15 to" above "20%"
         out.append({i for q in run for i in toks[q].glyphs})
@@ -503,7 +507,7 @@ def _goes_on_below(pt: PageTokens, t: Token, letters: bool = False) -> bool:
     f = pt.tokens[first]
     if letters and (f.type == TYPE["money"] or f.type not in WORD_IDS and f.text not in "aAI" and f.text.isalpha()):
         return True
-    return f.text.lower() == "of" or f.type in OPERATOR_IDS | NUMBERS | {TYPE["percent"], TYPE["open"], TYPE["slash"]}
+    return f.text.lower() in GOES_ON_WORDS or f.type in CARRIES | NUMBERS | {TYPE["percent"], TYPE["open"], TYPE["slash"]}
 
 
 def _of_something(pt: PageTokens, w: int) -> bool:
@@ -532,12 +536,45 @@ def _range_above(pt: PageTokens, j: int) -> bool:
     if not above:
         return False
     low = min(pt.tokens[k].box.cy for k in above)
-    return any(_range_word(pt, k) and not any(pt.tokens[m].box.x0 - pt.tokens[k].box.x1 <= LINE_START * n.size
-                                              for m in pt.right[k][:1])
-               for k in above if pt.tokens[k].box.cy - low <= 0.3 * n.size)
+    line = [k for k in above if pt.tokens[k].box.cy - low <= 0.3 * n.size]
+    if low - n.box.cy <= 2.0 * n.size:
+        line = [k for k in line if pt.tokens[k].text != "="]     # check.py sees that one, and says why it can't tell
+    return any((_range_word(pt, k) or _sum_word(pt, k)) and _ends_its_line(pt, k) for k in line)
+
+
+def _ends_its_line(pt: PageTokens, k: int) -> bool:
+    t = pt.tokens[k]
+    return not any(pt.tokens[m].box.x0 - t.box.x1 <= LINE_START * t.size for m in pt.right[k][:1])
+
+
+def _sum_word(pt: PageTokens, k: int) -> bool:
+    """A sign or a word that takes the next line into its sum: "$60 plus", "3 times", "5 less than", "half of"."""
+    t = pt.tokens[k]
+    word = t.text.lower()
+    if t.type in CARRIES or word in SIGN_WORDS | {"than", "x"}:
+        return True
+    prev = pt.tokens[pt.left[k][0]] if word == "of" and pt.left[k] else None
+    return prev is not None and (prev.type not in WORD_IDS or prev.text.lower() in PARTS)
+
+
+def _dash_column(pt: PageTokens, j: int, sign: int) -> bool:
+    """A percent that is one end of a range whose dash stands in a column of its own."""
+    t = pt.tokens[j]
+    row = [q for q in pt._window(t.box.cy - 0.62 * t.size, t.box.cy + 0.62 * t.size) if q not in (j, sign)]
+    before = sorted((q for q in row if pt.tokens[q].box.x1 <= t.box.x0), key=lambda q: -pt.tokens[q].box.x1)[:2]
+    after = sorted((q for q in row if pt.tokens[q].box.x0 >= pt.tokens[sign].box.x1), key=lambda q: pt.tokens[q].box.x0)[:2]
+    for near, edge in ((before, t.box.x0), (after, pt.tokens[sign].box.x1)):
+        if len(near) == 2 and pt.tokens[near[0]].type == TYPE["hyphen"] and pt.tokens[near[1]].type in NUMBERS | {TYPE["percent"]} and \
+                all(min(abs(pt.tokens[a].box.x0 - e), abs(e - pt.tokens[a].box.x1)) <= DASH_AWAY * t.size
+                    for a, e in ((near[0], edge), (near[1], pt.tokens[near[0]].box.x0 if near is before else pt.tokens[near[0]].box.x1))):
+            return True
+    return False
 
 
 LINE_START = 2.0     # with this much paper before it a mark starts its line, and with this much after it a word ends it (em)
+DASH_AWAY = 6.0      # the dash of a range in a table stands at most this far from its numbers (em)
+GOES_ON_WORDS = {"of", "to", "through", "plus", "minus", "times", "over", "divided", "hundred", "thousand", "million", "billion", "trillion"}
+PARTS = {"half", "third", "thirds", "fourth", "fourths", "quarter", "quarters", "fifth", "fifths", "tenth", "tenths", "double", "twice", "triple"}
 QUOTES = set("\"'\u201c\u201d\u2018\u2019")
 
 

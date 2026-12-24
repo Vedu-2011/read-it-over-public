@@ -22,6 +22,11 @@ def at(x: int, y: int, words: str) -> bytes:
     return b"BT /F1 12 Tf %d %d Td (%s) Tj ET\n" % (x, y, words.encode())
 
 
+def boxed(x: int, y: int, number: str) -> bytes:
+    """A question number in a small shaded box, as the New York tests draw them."""
+    return b"0.8 g %d %d %d 22 re f 0 g\n" % (x - 4, y - 6, 7 * len(number) + 8) + at(x, y, number)
+
+
 FIRST, SECOND = at(74, 700, "What is the next number?"), at(74, 500, "Which shape has four sides?")
 ANSWERS = at(74, 680, "A square") + at(74, 660, "B circle")
 
@@ -38,28 +43,29 @@ def read_as(content: bytes, tmp_path) -> list[str]:
 
 
 def test_numbers_drawn_last_are_read_before_their_questions(tmp_path):
-    late = b"BT /F1 12 Tf 42 700 Td (15) Tj 0 -200 Td (16) Tj 6 -430 Td (Page 8) Tj ET\n"
+    boxes = b"0.8 g 36 694 24 22 re f 36 494 24 22 re f\n"
+    late = boxes + b"0 g BT /F1 12 Tf 42 700 Td (15) Tj 0 -200 Td (16) Tj 6 -430 Td (Page 8) Tj ET\n"
     assert read_as(FIRST + ANSWERS + SECOND + late, tmp_path) == [
         "15", "What is the next number?", "A square", "B circle", "16", "Which shape has four sides?", "Page 8"]
 
 
 def test_a_number_set_a_little_lower_than_its_question(tmp_path):
-    low = at(42, 693, "15.")
+    low = boxed(40, 693, "15.")
     assert read_as(FIRST + at(74, 670, "A square") + low, tmp_path)[0] == "15."
     assert read_as(FIRST + at(74, 684, "A square") + low, tmp_path)[-1] == "15."     # as near to the line under it
 
 
 @pytest.mark.parametrize("content", [
-    at(42, 700, "15") + FIRST + ANSWERS,                                             # already in its place
-    FIRST + ANSWERS + at(42, 600, "15"),                                             # beside no line at all
-    FIRST + ANSWERS + at(300, 700, "15"),                                            # right of the words
-    FIRST + ANSWERS + at(12, 700, "7") + at(42, 700, "15"),                          # something on its left
-    FIRST + ANSWERS + at(42, 700, "15") + at(42, 680, "16"),                         # a column of numbers
-    FIRST + SECOND + at(42, 700, "16") + at(42, 500, "15"),                          # numbers going up the page
-    FIRST + ANSWERS + at(42, 700, "2023"),                                           # a year
-    at(74, 700, "savings in dollars") + ANSWERS + at(42, 700, "300"),                # beside an axis
-    at(74, 700, "Total") + ANSWERS + at(42, 700, "15"),                              # one word: a table
-    b"BT /F1 12 Tf 74 720 Td (Read this.) Tj 0 -20 Td (What is the next number?) Tj ET\n" + at(42, 700, "15"),
+    boxed(42, 700, "15") + FIRST + ANSWERS,                                             # already in its place
+    FIRST + ANSWERS + boxed(42, 600, "15"),                                             # beside no line at all
+    FIRST + ANSWERS + boxed(300, 700, "15"),                                            # right of the words
+    FIRST + ANSWERS + at(12, 700, "7") + boxed(42, 700, "15"),                          # something on its left
+    FIRST + ANSWERS + boxed(42, 700, "15") + at(42, 680, "16"),                         # a column of numbers
+    FIRST + SECOND + boxed(42, 700, "16") + boxed(42, 500, "15"),                          # numbers going up the page
+    FIRST + ANSWERS + boxed(42, 700, "2023"),                                           # a year
+    at(74, 700, "savings in dollars") + ANSWERS + boxed(42, 700, "300"),                # beside an axis
+    at(74, 700, "Total") + ANSWERS + boxed(42, 700, "15"),                              # one word: a table
+    b"BT /F1 12 Tf 74 720 Td (Read this.) Tj 0 -20 Td (What is the next number?) Tj ET\n" + boxed(42, 700, "15"),
 ])                                                                                   # the question starts no block
 def test_the_order_of_the_file_stays_when_the_place_is_not_plain(content, tmp_path):
     import re
@@ -81,7 +87,7 @@ def test_the_new_york_sample_reads_its_question_numbers_first(tmp_path):
 def test_a_blank_before_the_question_keeps_the_number_first(tmp_path):
     """Reviewer round 1: the blank opened the question's paragraph early, and the number went to the end of the page."""
     question = b"BT /F1 12 Tf 70 700 Td ( ) Tj /Span <</Lang (en)>> BDC (What is the next number?) Tj EMC ET\n"
-    assert read_as(at(42, 700, "15") + at(300, 760, "Name") + question + ANSWERS, tmp_path) == [
+    assert read_as(boxed(42, 700, "15") + at(300, 760, "Name") + question + ANSWERS, tmp_path) == [
         "Name", "15", "What is the next number?", "A square", "B circle"]
 
 
@@ -93,12 +99,42 @@ def test_an_axis_with_wide_steps_stays_whole(step, tmp_path):
 
 @pytest.mark.parametrize("under", ["+ 7", "- 17", "w?"])
 def test_the_top_of_a_sum_in_columns_stays_with_the_rest(under, tmp_path):
-    assert read_as(at(110, 600, "Find the sum") + at(72, 600, "15") + at(66, 585, under), tmp_path) == ["Find the sum", "15", under]
+    assert read_as(at(110, 600, "Find the sum") + boxed(72, 600, "15") + at(66, 585, under), tmp_path) == ["Find the sum", "15", under]
 
 
 def test_a_drawing_after_a_number_that_moves_is_read_after_the_question(tmp_path):
     pdf = make_pdf(b"42 600 40 80 re S\n" + at(300, 760, "Name") + at(74, 700, "What is the area?") + at(74, 540, "A nine") +
-                   at(42, 693, "15."), FONTS)
+                   boxed(42, 693, "15."), FONTS)
     added = [{"id": "p1-a1", "page": 1, "box": [40, 598, 84, 682], "words": "a box"}]
     out, _ = fix(pdf, engine.read(pdf, "t"), added=added)
     assert order(out, "a box") == ["Name", "15.", "What is the area?", "a box", "A nine"]
+
+
+@pytest.mark.parametrize("content", [
+    FIRST + ANSWERS + at(42, 700, "15"),                                             # a bare number: it could be anything
+    b"92 600 100 100 re S\n" + at(222, 650, "What is the area?") + at(136, 586, "10") + at(196, 650, "14"),       # a side of a figure
+    at(80, 600, "Monday") + at(200, 600, "12") + at(80, 566, "Tuesday") + at(200, 566, "18") +                    # the values of a table
+    at(240, 600, "How many books on Monday?") + at(240, 566, "Which day had the most?"),
+    at(310, 600, "Inches") + b"".join(at(72 + 72 * k, 600, str(k)) for k in range(4)),                           # a ruler
+    at(110, 600, "Chance of rain") + at(84, 600, "1") + at(74, 550, "0.5") + at(84, 500, "0"),                    # an axis
+])
+def test_a_bare_number_never_moves(content, tmp_path):
+    """Reviewer round 2: sides, ticks and cells were read as question numbers."""
+    test_the_order_of_the_file_stays_when_the_place_is_not_plain(content, tmp_path)
+
+
+def test_a_drawing_is_read_in_its_own_column(tmp_path):
+    """Reviewer round 2: across a narrow gutter the drawing was read after the question of the other column."""
+    pdf = make_pdf(at(72, 700, "What fraction of the shape below") + b"80 640 60 40 re f\n" + at(72, 620, "A one half") +
+                   at(308, 700, "Which number sentence is right?") + at(308, 680, "A sum"), FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [78, 638, 142, 682], "words": "a box"}])
+    said = order(out, "a box")
+    assert said.index("a box") == said.index("What fraction of the shape below") + 1
+
+
+def test_a_drawing_waits_only_for_its_own_question(tmp_path):
+    pdf = make_pdf(at(76, 700, "Which number sentence is right?") + at(330, 700, "What fraction of the shape below") +
+                   b"60 696 10 10 re f\n" + boxed(40, 695, "15") + at(76, 650, "A one"), FONTS)
+    out, _ = fix(pdf, engine.read(pdf, "t"), added=[{"id": "p1-a1", "page": 1, "box": [59, 695, 71, 707], "words": "a box"}])
+    said = order(out, "a box")
+    assert said.index("a box") < said.index("What fraction of the shape below")

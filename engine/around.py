@@ -91,6 +91,8 @@ def around(page: PageContent, tree: dict) -> list[str]:
         elif node["t"] == "sup" and (reason := _no_power(node)):
             out.append(reason)
         elif node["t"] == "row":
+            if any(a.get("v") == "$" and b["t"] == "frac" for a, b in zip(node["c"], node["c"][1:])):
+                out.append("an amount of money that is divided, like $20 / 5")
             out += _hyphen_fraction(page, node) + _arrow_or_slash(node) + _phone_number(node) + school_row(node, node is tree)
     if printed:
         out += _column_of_sums(page, printed[-1], used)
@@ -585,8 +587,25 @@ def number_then_dash(page: PageContent, items: list[dict], before: list, size: f
     word = before[1] if len(before) > 1 and before[0].text in (":", "#") else before[0] if before else None
     if word is not None and word.kind == "word" and word.text.lower() not in safe:
         return [f"{word.text!r} stands before a number and a hyphen, so the number may be its name"]
-    if first["t"] == "num" and len(items) > 4 and _counts_on(page, first, size):
-        return ["the lines above or below start with the next number and a hyphen, so these number the problems"]
+    third = items[2]
+    spaced = third["t"] == "frac" and not third["bar"] and _apart(page, third["n"], third["d"]) > SPACED_SLASH * size      # "1 - 24 / 3 ="
+    if len(items) > 4 or spaced or third["t"] not in ("num", "frac", "mixed"):
+        return ["a number or a letter and a hyphen before a sum with no answer may be the name of the problem"]
+    return []
+
+
+def open_sum(page: PageContent, items: list[dict], size: float) -> list[str]:
+    """"1b 9 - 4 =", "1.8 + 11 =" above "2.9 - 4 =": the number of a problem typed close to its sum. There is no answer
+    on the page to compare with, so a start that can be a name is never sure."""
+    if len(items) < 3 or items[-1]["t"] != "op" or items[-1]["v"] != "=":
+        return []
+    first = items[0]
+    head = first["c"] if first["t"] == "row" else items
+    if len(head) > 1 and head[0]["t"] == "num" and head[0]["v"].isdigit() and len(head[0]["v"]) <= 2 and head[1]["t"] == "id" \
+            and len(items) > 3 and items[2]["t"] != "op" and _apart(page, items[1], items[2]) > TIGHT * size:
+        return ["a number and a letter, then room, before a sum with no answer may be the name of the problem"]
+    if first["t"] == "num" and re.fullmatch(r"\d{1,2}\.\d+", first["v"]) and _counts_on(page, first, size):
+        return ["the sums beside, above or below start with the next number and a point, so these may number the problems"]
     return []
 
 
@@ -597,25 +616,30 @@ def _apart(page: PageContent, a: dict, b: dict) -> float:
 
 
 def _counts_on(page: PageContent, first: dict, size: float) -> bool:
-    """Is there a line close above or below, starting at the same place, with the number before or after this one and a hyphen?"""
+    """Does a sum on the same line, or one starting at the same place above or below, start with the next whole number and a point?"""
     from .rules import vbox
     g = page.glyphs[glyph_ids(first)[0]]
-    x0, x1, value = vbox(g).x0, max(vbox(page.glyphs[i]).x1 for i in glyph_ids(first)), int(first["v"])
+    x0, whole = vbox(g).x0, int(first["v"].split(".")[0])
+    point = x0 + (vbox(page.glyphs[glyph_ids(first)[-1]]).x1 - x0) * len(str(whole)) / len(first["v"])
     rows: dict[float, list] = {}
     for h in page.marks_near(g.origin[1] - COUNT_FAR * size, g.origin[1] + COUNT_FAR * size):
-        if -size <= vbox(h).x0 - x0 <= 3 * size and abs(h.origin[1] - g.origin[1]) > 0.8 * size:
+        if (h.ch or "").strip():
             rows.setdefault(round(h.origin[1], 1), []).append(h)
-    for row in rows.values():
+    for level, row in rows.items():
         row.sort(key=lambda h: vbox(h).x0)
-        text = "".join(h.ch or "?" for h in row)
-        m = re.match(r"(\d{1,2})[-\u2010\u2011\u2013]", text)
-        if m and int(m[1]) in (value - 1, value + 1) and \
-                (abs(vbox(row[0]).x0 - x0) <= 0.3 * size or abs(vbox(row[len(m[1]) - 1]).x1 - x1) <= 0.3 * size):
-            return True
+        beside = abs(level - g.origin[1]) <= 0.3 * size
+        for k, h in enumerate(row):
+            if k and vbox(h).x0 - vbox(row[k - 1]).x1 < WORD_ROOM * size:
+                continue                                                # not the start of a number
+            m = re.match(r"(\d{1,2})\.\d", "".join(x.ch[:1] for x in row[k:k + 4]))
+            if m and abs(int(m[1]) - whole) == 1 and (beside or abs(vbox(h).x0 - x0) <= 0.5 * size
+                                                      or abs(vbox(row[k + len(m[1]) - 1]).x1 - point) <= 0.5 * size):
+                return True
     return False
 
 
-COUNT_FAR = 6.0       # the next problem of a list starts at most this far down, em
+SPACED_SLASH = 0.55   # the two numbers of "24 / 3" stand further apart than this, those of "24/3" closer, em
+COUNT_FAR = 6.0       # the next problem of a list starts at most this far away up or down, em
 
 
 def _word_and_letter(before: list, safe) -> bool:

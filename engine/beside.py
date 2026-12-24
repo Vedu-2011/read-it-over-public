@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass
 
 from .answers import blank_lines
-from .around import does_something, leftmost, not_a_subtraction, number_then_dash, signs_beside, times_dot
+from .around import does_something, leftmost, not_a_subtraction, number_then_dash, open_sum, signs_beside, times_dot
 from .glyphs import PageContent
 from .school_text import range_in_words
 from .units import KNOWN
@@ -134,6 +134,7 @@ def beside(page: PageContent, tree: dict) -> list[str]:
             out += _before(page, words[:first][::-1], words[first:last + 1], part, size)
             out += not_a_subtraction(page, _items(part), words[:first][::-1], words[last + 1:], size, SAFE_BEFORE - NUMBERED)
             out += number_then_dash(page, _items(part), words[:first][::-1], size, SAFE_BEFORE - NUMBERED)
+            out += open_sum(page, _items(part), size)
             out += range_in_words(_items(part), words[:first][::-1], words[last + 1:])
         if k == len(printed) - 1:
             out += _after(words[last + 1:], words[last], part, size)
