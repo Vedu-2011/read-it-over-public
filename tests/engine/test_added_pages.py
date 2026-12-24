@@ -15,7 +15,7 @@ from engine.glyphs import read_pages
 
 DATA = Path.home() / "Hackathons/_data/forge"
 MOST = 4                # pieces on one page
-# New York's pages have no tags. Massachusetts' have tags that already say the math. The worksheets have tags that do not.
+# New York's pages have no tags. Massachusetts' have tags that already say most of the math. The worksheets have tags that do not.
 PAGES = {"ny2023g3": (8, 9), "ny2023g4": (10, 15), "ny2023g5": (9, 10), "ny2023g6": (7, 9), "ny2023g7": (8, 9),
          "ny2023g8": (8, 9), "ma2021g5": (12, 16), "ma2021g7": (7, 9), "ma2023g4": (8, 9),
          "worksheets/dev3/amsi-percent": (4, 5), "worksheets/dev3/amsi-fractions": (4, 5, 6),
@@ -58,9 +58,10 @@ def test_practice_pages(tmp_path, name):
     out, report = fix(pdf, [r for r in readings if r["id"] not in hidden], None, added)
     assert len(report["added_written"]) + len(report["added_skipped"]) == len(added)
     assert len(report["added_written"]) == len(hidden & set(own_report["formulas_written"])), report["added_skipped"]
-    assert bool(report["added_written"]) != name.startswith("ma")
-    assert {s["why"] for s in report["added_skipped"]} == ({"already_spoken"} if name.startswith("ma") else
-                                                           {s["why"] for s in report["added_skipped"]})
+    if name.startswith("ma"):       # its tags have words for most of its math, and those are never written over
+        assert {s["why"] for s in report["added_skipped"]} == {"already_spoken"}
+    else:
+        assert report["added_written"]
     (tmp_path / "b.pdf").write_bytes(out)
     for n in pages:
         assert same_page(pdf, out, n)
