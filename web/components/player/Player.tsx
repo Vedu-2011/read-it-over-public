@@ -731,6 +731,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
+  const canAdd = pages.some((p) => p && !p.facts.blank);
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
     ? ""
@@ -754,7 +755,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         ? `${left} ${left === 1 ? "needs" : "need"} you before the ${stands.read > 0 && stands.inPdf === 0 ? "file" : "PDF"} is done.`
         : all.length
           ? "Press play, then flip the switch while it reads."
-          : `There were no fractions, powers or roots ${many ? "in this file" : "on this page"}.`;
+          : `I can miss some. Please look before you hand this out.${canAdd ? " If you see math, press Add math it missed." : ""}`;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
   const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`].filter(Boolean).join(" ");
@@ -1106,7 +1107,6 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const last = lastPiece
     ? { words: lastPiece.words, status: lastNo || notWritten ? ("web" as const) : report ? ("in" as const) : ("writing" as const), why: notWritten ? NOT_WRITTEN : lastNo?.why }
     : null;
-  const canAdd = pages.some((p) => p && !p.facts.blank);
 
   const again = useCallback(() => {
     clean();

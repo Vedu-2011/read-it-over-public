@@ -545,6 +545,11 @@ test("no math in the file: the next worksheet is the one thing to do (SAMPLE: no
   await page.goto("/fix/");
   await drop(page, "mixed.pdf");
   await expect(page.getByTestId("headline")).toHaveText("I didn't find any math here.", { timeout: 90_000 });
+  // never "there were none": it can miss some, and the way to add one is named and on the screen
+  await expect(page.locator("main")).toContainText("I can miss some. Please look before you hand this out. If you see math, press Add math it missed.");
+  await expect(page.locator("main")).not.toContainText("There were no");
+  await expect(page.getByTestId("add-open")).toHaveText("Add math it missed");
+  await expect(page.getByTestId("add-open")).toBeVisible();
   await expect(page.getByTestId("style-teacher")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
   await page.getByTestId("again").click();
