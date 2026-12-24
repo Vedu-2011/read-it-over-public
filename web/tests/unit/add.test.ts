@@ -100,6 +100,15 @@ describe("the big line on the finish", () => {
     expect(finishSay(standing(both, {}, kept as unknown as Report, [mine]), on)).toBe("Every piece of math I found is in words in the fixed PDF.");
     expect(finishSay(standing(both, {}, refused as unknown as Report, [mine]), on)).toBe("Every piece of math I found is in words in the web copy.");
   });
+  it("says the web copy when none of what I read fit the PDF and only the added piece did", () => {
+    const s = standing(file([sampleReading()]), {}, { formulas_written: [], formulas_skipped: [], added_skipped: [] } as unknown as Report, [added()]);
+    expect([s.inPdf, s.addedInPdf, s.read]).toEqual([0, 1, 1]);
+    expect(finishSay(s, on)).toBe("The one piece of math I found is in words in the web copy.");
+  });
+  it("waits for the PDF before it says where a piece that stands in for a can't tell one went", () => {
+    const both = standing(file([sampleReading(), maybe]), {}, null, [mine]);
+    expect(finishSay(both, { ...on, fixReady: false })).toBe("I'm writing the math into your PDF.");
+  });
   it("never claims for the app what only a person put into words", () => {
     const one = standing(file([maybe]), {}, { formulas_written: [], formulas_skipped: [] } as unknown as Report, [mine]);
     expect(finishSay(one, on)).toBe("The math you added is in the fixed PDF.");

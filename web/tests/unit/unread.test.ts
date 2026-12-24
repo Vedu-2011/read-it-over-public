@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Added } from "@/components/player/add";
+import { taggedWords } from "@/components/player/copy";
 import { finishSay, statement } from "@/components/player/Finish";
 import { markLabel, pageMarks } from "@/components/player/PageMap";
 import type { PageInfo } from "@/components/player/pages";
@@ -79,4 +80,11 @@ it("a spot is never cut away with the empty margins", () => {
   const crop = contentBox(upright, items, [], [A])!;
   expect(crop.left).toBeLessThanOrEqual((100 / 612) * 100);
   expect(crop.top).toBeLessThanOrEqual(((792 - 620) / 792) * 100);
+});
+
+it("a tagged file with spots I can't read never says the web copy has all of it", () => {
+  expect(taggedWords(3, 0)).toContain("The web copy has all of it.");
+  expect(taggedWords(3, 0, 0, 2)).toContain("The web copy has the 3 pieces I could read.");
+  expect(taggedWords(1, 0, 0, 2)).toContain("The web copy has the one piece I could read.");
+  expect(taggedWords(3, 0, 0, 2)).not.toContain("all of it");
 });
