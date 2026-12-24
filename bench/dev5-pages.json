@@ -1,0 +1,352 @@
+[
+{
+"doc": "im-squirrel",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "empty page, title and footer only"
+},
+{
+"doc": "sta-2025p2",
+"page": 12,
+"labels": 0,
+"more": false,
+"note": "no expressions; 860 kilometres is a bare number with unit; 331km 295km are diagram labels"
+},
+{
+"doc": "im-firstrate",
+"page": 2,
+"labels": 0,
+"more": false,
+"note": "empty page, title and footer only"
+},
+{
+"doc": "ospi-choice24",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "whole page is a table (choice board): 3 x 4 = ?, 3/4, 4 x pinecone = 20 etc sit in table cells, not labeled"
+},
+{
+"doc": "sta-2024mlp3",
+"page": 16,
+"labels": 0,
+"more": false,
+"note": "geometry figure only"
+},
+{
+"doc": "siy-gr7a",
+"page": 253,
+"labels": 10,
+"more": false,
+"note": "decimal comma read as point (5,104 = five point one zero four); square and cubic units"
+},
+{
+"doc": "osbc-m8mod3",
+"page": 29,
+"labels": 0,
+"more": false,
+"note": "no math; graph axis numbers only"
+},
+{
+"doc": "alfm3",
+"page": 89,
+"labels": 2,
+"more": false,
+"note": "two division equations"
+},
+{
+"doc": "sta-2024p2",
+"page": 24,
+"labels": 0,
+"more": false,
+"note": "colophon page, no math"
+},
+{
+"doc": "siy-gr9a",
+"page": 46,
+"labels": 0,
+"more": false,
+"note": "fraction picture only, no printed math"
+},
+{
+"doc": "alfm4",
+"page": 35,
+"labels": 4,
+"more": false,
+"note": "percents inside pictures (pie chart, sign, 40% icon) left out as figure content"
+},
+{
+"doc": "im-partwhole",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "logo + x = \u00f7 is a header; shapes only"
+},
+{
+"doc": "siy-gr8a",
+"page": 137,
+"labels": 12,
+"more": false,
+"note": "comparison boxes read as blank; number sequences of bare numbers skipped; -15 labeled"
+},
+{
+"doc": "osbc-m8mod4",
+"page": 194,
+"labels": 0,
+"more": false,
+"note": "no math"
+},
+{
+"doc": "alfm5",
+"page": 227,
+"labels": 0,
+"more": false,
+"note": "all fractions and equations are inside table cells, not labeled"
+},
+{
+"doc": "im-pollygone",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "grid paper only"
+},
+{
+"doc": "im-squirrel",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "bare whole numbers only"
+},
+{
+"doc": "sta-2025p2",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "angle figures only"
+},
+{
+"doc": "im-firstrate",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "empty page, title and footer only"
+},
+{
+"doc": "sta-2024mlp3",
+"page": 42,
+"labels": 0,
+"more": false,
+"note": "blank page"
+},
+{
+"doc": "siy-gr7a",
+"page": 235,
+"labels": 0,
+"more": false,
+"note": "chapter opener; section numbers only"
+},
+{
+"doc": "osbc-m8mod3",
+"page": 50,
+"labels": 0,
+"more": false,
+"note": "bare decimals with units only"
+},
+{
+"doc": "alfm3",
+"page": 110,
+"labels": 7,
+"more": false,
+"note": "each long division layout labeled as one block, read as the division"
+},
+{
+"doc": "sta-2024p2",
+"page": 14,
+"labels": 0,
+"more": false,
+"note": "money amounts are bare numbers; none"
+},
+{
+"doc": "siy-gr9a",
+"page": 27,
+"labels": 14,
+"more": false,
+"note": "R read as rand"
+},
+{
+"doc": "alfm4",
+"page": 22,
+"labels": 0,
+"more": false,
+"note": "study skills text, no math"
+},
+{
+"doc": "im-partwhole",
+"page": 9,
+"labels": 3,
+"more": false,
+"note": "identity with fractions; 1/(a+1) read with parentheses"
+},
+{
+"doc": "siy-gr8a",
+"page": 89,
+"labels": 3,
+"more": false,
+"note": "three addition equations; number sequences skipped"
+},
+{
+"doc": "osbc-m8mod4",
+"page": 21,
+"labels": 10,
+"more": false,
+"note": "warm-up equations; ? placeholder read as blank"
+},
+{
+"doc": "alfm5",
+"page": 120,
+"labels": 15,
+"more": true,
+"note": "many recipe and word-problem fractions; more than 15, units not included"
+},
+{
+"doc": "im-pollygone",
+"page": 4,
+"labels": 0,
+"more": false,
+"note": "blank page, only header and license footer"
+},
+{
+"doc": "im-squirrel",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "blank page, only header and license footer"
+},
+{
+"doc": "sta-2025p2",
+"page": 18,
+"labels": 6,
+"more": false,
+"note": "six fractions; money and grams bare"
+},
+{
+"doc": "im-firstrate",
+"page": 5,
+"labels": 0,
+"more": false,
+"note": "fractions written as words only; logo symbols not math"
+},
+{
+"doc": "sta-2024mlp3",
+"page": 6,
+"labels": 0,
+"more": false,
+"note": "negative temperature labeled; 10 degrees bare"
+},
+{
+"doc": "siy-gr7a",
+"page": 5,
+"labels": 0,
+"more": false,
+"note": "table of contents, no math"
+},
+{
+"doc": "osbc-m8mod3",
+"page": 224,
+"labels": 0,
+"more": false,
+"note": "blank template page"
+},
+{
+"doc": "alfm3",
+"page": 166,
+"labels": 0,
+"more": false,
+"note": "skip counting tables and bare numbers only"
+},
+{
+"doc": "sta-2024p2",
+"page": 5,
+"labels": 0,
+"more": false,
+"note": "prices in table and bare money amounts only"
+},
+{
+"doc": "siy-gr9a",
+"page": 42,
+"labels": 15,
+"more": true,
+"note": "integer calculations; more than 15, first 15 by exercise order"
+},
+{
+"doc": "alfm4",
+"page": 228,
+"labels": 3,
+"more": false,
+"note": "three unit word equations; figure measures and prices bare"
+},
+{
+"doc": "im-partwhole",
+"page": 13,
+"labels": 0,
+"more": false,
+"note": "shapes only, no text math"
+},
+{
+"doc": "siy-gr8a",
+"page": 28,
+"labels": 15,
+"more": false,
+"note": "fractions, prime factorisations and powers; exactly 15"
+},
+{
+"doc": "osbc-m8mod4",
+"page": 225,
+"labels": 15,
+"more": true,
+"note": "answer key percents and money equations; more than 15"
+},
+{
+"doc": "alfm5",
+"page": 56,
+"labels": 15,
+"more": true,
+"note": "improper fraction exercise and answers; more than 15; long division as one label"
+},
+{
+"doc": "im-pollygone",
+"page": 7,
+"labels": 0,
+"more": false,
+"note": "diagram letters and bare numbers with units only"
+},
+{
+"doc": "im-squirrel",
+"page": 7,
+"labels": 0,
+"more": false,
+"note": "word problem with bare numbers only"
+},
+{
+"doc": "sta-2025p2",
+"page": 15,
+"labels": 0,
+"more": false,
+"note": "distances only in table headers, no expressions"
+},
+{
+"doc": "im-firstrate",
+"page": 1,
+"labels": 0,
+"more": false,
+"note": "word problem with picture, no math notation"
+},
+{
+"doc": "sta-2024mlp3",
+"page": 3,
+"labels": 0,
+"more": false,
+"note": "instructions page, no math"
+}
+]

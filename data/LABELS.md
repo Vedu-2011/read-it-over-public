@@ -229,3 +229,22 @@ grid, then tightened by `bench/snap_boxes.py` (`python3 -m bench.dev5_labels sna
 (`python3 -m bench.dev5_labels agree`) and settles them. The settled file is bench/dev5.jsonl; its sha256 goes in
 bench/dev5-labels.sha256 and is committed BEFORE the engine runs on any DEV-5 page. Raw passes stay in
 ~/Hackathons/_data/forge/worksheets5/labels/.
+
+Result (written after labeling, before any engine run): pass 1 gave 151 expressions and pass 2 gave 153. Tightened to the glyphs:
+121 and 116 boxes (the rest sit on pictures or text with no usable glyph and keep the drawn box); 0 were moved by a CropBox
+corner, because no sampled page has one. Every tightened box overlaps its drawn box by at least half, except one small fraction on
+alfm5 p120, which moved about 10 pt onto its glyphs. Paired by box (`python3 -m bench.dev5_labels agree`, overlap at least 0.5):
+134 pairs; 131 have the same kind, and all 134 have the same words. 39 cases went to the third session: 3 kind differences, plus
+17 items only in pass 1 and 19 only in pass 2. It kept pass 1 for 10 and pass 2 for 8, and dropped 21. Of the drops, 15 were the
+same expression labeled by both with boxes overlapping less than half (mostly the long-division layouts on alfm3 p110 and alfm5
+p56, where pass 1's box took in the working rows), and 6 should not be labeled under the rules: 4 percents printed inside pictures
+on alfm4 p35 (pass 2), and the bare signed numbers −15 (siy-gr8a p137) and −40 °C (sta-2024mlp3 p6) (pass 1). The page notes in
+bench/dev5-pages.json are pass 1's, so two of them still say a negative number was labeled; the label counts beside them are the
+settled ones. Locked file: 149 expressions on 16 of the 50 pages (equation 76, other 37, fraction 25, mixed number 8, exponent 3),
+from 9 of the 16 documents. The other 34 pages have only bare numbers, numbers inside table cells, figures, word problems written
+in words, or blank space, so the rules give them no labels. Readings on those pages still count when looking for wrong but ok.
+4 pages hit the 15-label cap (alfm5 p56 and p120, siy-gr9a p42, osbc-m8mod4 p225). Of the 5 Word files, only im-partwhole has
+labeled math (3 expressions), so DEV-5 says little about Word's math font. As in DEV-4, the high agreement shows the labels are
+consistent, not that they are right: both labelers are the same model reading the same rules. All three sessions' tool calls
+were checked afterwards. None opened the other pass's file, a PDF, engine or bench code, or a frozen path. The labelers wrote
+crops only to their own /tmp folders.
