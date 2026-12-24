@@ -66,3 +66,25 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     }
   });
 }
+
+for (const [width, height] of [[1024, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`the tablet stands beside "Your PDF is never uploaded", never on it, and shows all of Question 16 (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/how/");
+    const tab = page.locator("#private .tab");
+    await tab.scrollIntoViewIfNeeded();
+    // the letters themselves, not the empty box around them
+    const words = await page.locator("#private .how-h2").evaluate((h) => { const r = document.createRange(); r.selectNodeContents(h); return Math.max(...[...r.getClientRects()].map((c) => c.right)); });
+    expect(words).toBeLessThanOrEqual((await tab.boundingBox())!.x + 4); // the tablet is turned, so its box is a little wider than it looks
+    const glass = (await page.locator("#private .tab-in").boundingBox())!;
+    const spans = await page.locator("#private .fs span").all();
+    expect(spans).toHaveLength(5);
+    for (const s of spans) {
+      const b = (await s.boundingBox())!;
+      expect(b.x).toBeGreaterThan(glass.x);
+      expect(b.y).toBeGreaterThan(glass.y);
+      expect(b.x + b.width).toBeLessThan(glass.x + glass.width);
+      expect(b.y + b.height).toBeLessThan(glass.y + glass.height);
+    }
+  });
+}
