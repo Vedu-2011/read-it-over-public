@@ -89,9 +89,35 @@ Both run this same engine inside the browser. The PDF is never uploaded.
 5. `engine/fix.py` wraps the drawing operators in marked content and adds Formula elements with Alt text to
    the tag tree. The page should look the same (one rare pixel case is under Limits).
 
-## What I checked (on the DEV file, so these are dev checks, not test results)
+## The final test
 
-DEV files are the ones I used to find and fix mistakes. The frozen files are held back for the final test: one logged run for each engine version.
+I locked the engine (commit 2b29e7a), then ran it once on three sets of files it never practiced on, on December 24, 2026. The run was logged
+before it started and is never repeated (`bench/RUNS.md`, `docs/evidence/frozen/`). Math it missed counts against it.
+
+| | A: Massachusetts 2025 state tests | B: New York and Oklahoma test questions, Core Knowledge lessons | C: real worksheets and lessons, openly licensed |
+|---|---:|---:|---:|
+| Pieces of math | 328 in 7 files | 72 in 12 files | 208 in 12 files |
+| Answers from | the state's own spoken text | AI | AI |
+| Found | 255 (77.7%) | 5 (6.9%) | 147 (70.7%) |
+| **Right, other wording allowed** | **223 (68.0%)** | **4 (5.6%)** | **86 (41.3%)** |
+| 95% range, by file | 60% to 78% | 0% to 18% | 26% to 53% |
+| Right, exact words | 170 (51.8%) | 4 (5.6%) | 63 (30.3%) |
+| Can't tell | 24 | 1 | 59 |
+| Missed | 73 | 67 | 61 |
+| Wrong but sure | 8 | 0 | 2 |
+
+**Set B is a bad result.** The app found 5 of 72 pieces. At least 42 of the 72 have no letters or numbers stored in the PDF at that spot, so there
+is nothing for the app to read there. The other 30 do, and it still missed most of them.
+
+When the app does answer, it is rarely wrong: 313 of 323 answers were right (97%). That leaves out all it missed or couldn't tell. Counting
+everything, it is 68% (A), 6% (B) and 41% (C). So it is a helper that saves typing. The teacher checks the page and adds what it missed.
+
+For set C, 72 of the 208 AI answers were corrected before any run (`docs/evidence/ANSWER-KEYS.md`). I chose the main score, and the rule that
+matches readings to answers, on December 23, before any scored run. By the older matching rule, 222, 4 and 79 are right.
+
+## Practice checks (on files I used to find and fix mistakes, so not test results)
+
+DEV files are the ones I used to find and fix mistakes. The final test used other files, which I kept closed until the engine was locked.
 
 On `ny2023g3.pdf`, the engine finds 31 expressions and all 31 pass the checker. Only Question 16's 5 expressions there have
 labels (`bench/ny2023g3-dev.jsonl`); they are part of the 108 below.
@@ -108,7 +134,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 same fixed files, byte for byte, for grades 3 to 7. For grade 8 it writes one more formula, and in PDFium all 36 pages still look the same.
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest` (1,359 pass with the PDFs below, `docs/evidence/RELEASE-CHECK.md`; 1 known edge case is marked xfail). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest` (2,021 pass with the PDFs below, and 4 known failures are marked xfail, `docs/evidence/ENGINE-FREEZE-080.md`). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).
@@ -118,7 +144,7 @@ On 108 labelled expressions (MA 2024 grade 10 + NY Q16) the engine finds 90 (the
 and all 90 readings match the label's meaning (59 match its exact words; the rest differ only in wording, compared
 with the rules in `engine/dev/wording.py`). It also marked 60 regions that have no label, which are not scored. The other 18 are on one reference sheet
 whose letters are drawn as shapes. I used these pages to find and fix mistakes, so this is practice, not a test
-result. The test files stay closed until the final test. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
+result. The file's stored text gets 36 of 108 (32 with exact words), and 0 of the 37
 with a fraction, power or root.
 
 **Practice score on real worksheets (`python -m bench.worksheets_report`; `docs/evidence/WORKSHEETS.md`).** 201 labelled
@@ -136,7 +162,7 @@ expressions from 17 free worksheets and lessons, not state tests. The labels are
 "Other wording allowed" uses `engine/dev/wording.py` plus two rules I added after seeing these results ("negative two" =
 "minus two", and "three times open parenthesis" = "three open parenthesis"); `docs/evidence/WORKSHEETS.md` lists every case.
 The last row is 4 readings. A Claude session checked all 4 against the page: my app says where the root ends and the label does not, so the
-readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets are kept closed for one test run.
+readings are right. I tuned on these pages, so this is practice too. Sixteen other worksheets were kept closed for the final test (set C).
 
 **First looks at worksheets it had never seen.** I ran the app once on each set on December 23, before fixing anything it showed. Both have AI labels.
 
@@ -153,7 +179,7 @@ readings are right. I tuned on these pages, so this is practice too. Sixteen oth
 DEV-5 uses a newer rule to match readings to labels (`docs/CONTRACTS.md`). By the old rule, the one DEV-4 uses, it found 65 (44%), said
 "can't tell" on 26 and missed 84. The 39 right and 0 wrong stay the same.
 
-On brand new worksheets the app misses about half of the math. That is much worse than the practice score, and closer to what your worksheet will get.
+In these two early looks the app missed about half of the math. The final test above is the newer result.
 The teacher can add what it missed by hand, with **Add math it missed**. I have since used both sets to fix mistakes, so they are practice now too
 (`docs/evidence/DEV4-FIRST-LOOK.md`, `docs/evidence/DEV5-FIRST-LOOK.md`).
 
@@ -210,7 +236,8 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
-- The NY 2023 grade 3 file is the DEV file. The engine has not run on the frozen test files; one logged run counted the Frozen A labels.
+- The NY 2023 grade 3 file is a practice file. The final test ran once, on December 24, and is never repeated.
+- In the final test the engine read 12 of 32 powers and 0 of 3 roots right, and 8 of its 10 sure mistakes were powers.
 
 ## License and other people's work
 
