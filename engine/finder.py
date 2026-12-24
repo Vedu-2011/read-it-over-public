@@ -155,12 +155,18 @@ def _same_run(a: str | None, b: str | None) -> bool:
     return a in number and b in number and (a in DIGITS or b in DIGITS)
 
 
+LETTER_WIDTH = 612.0                                   # the finder learned positions on letter pages (612 wide)
+
+
 class PageTokens:
     """Tokens of one page with their row neighbours and the marks above and below them."""
 
     def __init__(self, pm: PageMath):
         self.pm = pm
         self.tokens = tokens_of(pm)
+        x0, _, x1, _ = pm.page.mediabox
+        self.left_edge = min(x0, x1)
+        self.width = abs(x1 - x0) or LETTER_WIDTH    # a page with no width: read positions as on a letter page
         self.median = statistics.median([t.size for t in self.tokens]) if self.tokens else 12.0
         if self.median <= 0:
             self.median = 12.0                        # every glyph drawn at size 0: no size to compare against
@@ -238,7 +244,7 @@ class PageTokens:
         beside = [self.tokens[j].type for j in self.left[k] + self.right[k]]
         return [t.size / self.median - 1, over, under, float(not self.left[k]), float(not self.right[k]),
                 min(len(t.text), 10) / 10, sum(x in OPERATOR_IDS for x in beside) / 4,
-                sum(x in WORD_IDS for x in beside) / 4, min(t.box.x0 / 612, 1.5)]
+                sum(x in WORD_IDS for x in beside) / 4, min((t.box.x0 - self.left_edge) / self.width, 1.5)]
 
 
 class FinderModel:
