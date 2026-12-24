@@ -23,16 +23,20 @@ AREA_CODE = range(1, 5)      # digits inside the brackets of "+49 (30) 1234-5678
 LEADS = {"subtract", "subtracting", "solve", "find", "compute", "calculate", "evaluate", "simplify", "estimate", "write",
          "rewrite", "show", "check", "model", "use", "try", "add", "work", "answer", "expression", "difference", "problem",
          "what", "whats", "equals", "practice", "bonus", "challenge", "draw", "then", "review", "part", "example", "exercise",
-         "question", "step", "q", "ex", "mental", "warm", "hint", "turn", "this", "directions", "equation", "sentence",
-         "circle", "complete", "determine", "fill", "explain", "why", "regroup", "doubles", "ten", "operations", "value"}
+         "question", "step", "ex", "mental", "warm", "hint", "turn", "this", "directions", "equation", "sentence",
+         "circle", "complete", "determine", "fill", "explain", "why", "regroup", "ten", "operations"}
+# Words that set every sum of a list after them: "Solve: 15 - 8, 12 - 7". Not labels like Practice or Bonus, which
+# also head a list of times or scores ("Practice: 3 - 5, 6 - 8").
+SETS_A_LIST = {"subtract", "solve", "find", "compute", "calculate", "evaluate", "simplify", "estimate", "complete"}
 OF_A_SUM = {"value", "difference", "sum", "result", "answer"}
-# Words after the math that keep it a sum: "12 - 7 equals", "15 - 8 is 7".
+# Words after the math that keep it a sum when a number, a sign or the end of the line follows: "12 - 7 equals",
+# "15 - 8 is 7", but not "21 - 14 is the final score".
 AFTER_SUM = {"equals", "is", "makes", "means", "gives", "plus", "minus", "times"}
 # Words after a number that name its place or coin: "2 tens + 3" is place value, not a count of things.
-PLACE_WORDS = {"ones", "tens", "hundreds", "thousands", "tenths", "hundredths", "dimes", "nickels", "pennies", "quarters",
+PLACE_WORDS = {"ones", "tens", "hundreds", "thousands", "tenths", "hundredths", "dimes", "nickels", "pennies",
                "cents", "dollars"}
-GRADE_LETTERS = set("ABCDF")
-GRADE_SCALE = range(50, 101)  # "89 - 80 = B": both numbers on a grading scale
+GRADE_LETTERS = set("ABCDEF")
+GRADE_SCALE = range(50, 101)  # "89 - 80 = B": both numbers on a grading scale ("59 - 0 = F" too)
 ASKING = {"what", "how"}     # "What is 9 - 5?"
 IS = {"is", "are", "was", "were"}
 ANSWERS = {"yes", "no", "ok", "go", "up", "on", "off", "maybe", "true", "false", "none", "other", "never", "always", "in", "at",
@@ -87,7 +91,8 @@ def _dash(kids: list, k: int) -> list[str]:
     if up and (len(left) > 1 and _op(left[-2], {"$"}) or _op(right[0], {"$"}) and _num(a)):
         return ["two amounts of money with a dash, like $5 - $10 or 5 - $10: a price range, not a subtraction"]
     after = right[1:] if right[0] is b else right[2:]
-    alone = all(n is a or n is b or _op(n, TYPED | {"%", "\u00b0", "$", "="}) or _capital(n) for n in kids)   # not "x = 1 - 30%"
+    alone = all(n is a or n is b or _op(n, TYPED | OPEN | CLOSE | {"%", "\u00b0", "$", "="}) or _capital(n) or
+                _op(n, {"+"}) and j > 0 and _capital(kids[j - 1]) for j, n in enumerate(kids))   # not "x = 1 - 30%"
     if up and alone and va != 1 and (_op(left[-1], {"%", "\u00b0"}) or after and _op(after[0], {"%", "\u00b0"})):
         return ["a dash between two numbers that go up, with a percent or degree sign: a range like 90 - 100%"]
     if up and _grade_letter(kids, left, right):
@@ -172,7 +177,7 @@ def _range_equals(kids: list) -> list[str]:
         count = len(amount) == 1 and _value(amount[0]) is not None
         named = any(n["t"] == "text" for n in other) or _capital(other[0]) and len(other) > 1 or \
             len(other) == 1 and other[0]["t"] == "id" and other[0]["v"] in GRADE_LETTERS and pair is sides[0] and \
-            all(int(n["v"]) in GRADE_SCALE for n in pair[::2])     # "89 - 80 = B", not a code-breaker's "12 - 7 = N"
+            int(pair[0]["v"]) in GRADE_SCALE and (int(pair[2]["v"]) in GRADE_SCALE or pair[2]["v"] == "0")     # "89 - 80 = B", not a code-breaker's "12 - 7 = N"
         if up and count or named:
             return ["two numbers with a dash set equal to something their difference can never be: a range, like Ages 6-8 = $5"]
     return []
@@ -208,7 +213,7 @@ def _dates(kids: list) -> list[str]:
     a, b = _day(kids[0]), _day(kids[2])
     if a is None or b is None:
         return []
-    if a[1] == b[1] and a[0] != b[0]:
+    if a[1] == b[1] and a[0] > b[0] and a[1] != 1:
         return []                                                       # "11/13 - 2/13": fractions over one number
     later = a < b or a[0] >= 11 and b[0] <= 2
     if later and (_odd_fraction(*a) or _odd_fraction(*b)):
@@ -328,7 +333,10 @@ def range_in_words(items: list[dict], before: list, after: list) -> list[str]:
 
 def _word_after(after: list) -> bool:
     """"21 - 14 Lions", "9 - 5 daily", but not "12 - 7 equals"."""
-    return after[0].kind == "word" and len(after[0].text) > 1 and after[0].text.lower() not in AFTER_SUM
+    if after[0].kind != "word" or len(after[0].text) == 1:
+        return False
+    word = after[0].text.lower()
+    return word not in AFTER_SUM or len(after) > 1 and after[1].kind == "word" and after[1].text.lower() not in ASKING
 
 
 def _then_word(after: list) -> bool:
@@ -345,7 +353,7 @@ def _set_on_line(before: list) -> bool:
     for w in before:
         if w.kind == "num" or w.text in TYPED or w.text in (",", ";", ":", "/", "$", "%"):
             continue
-        return w.kind == "word" and w.text.lower() in LEADS
+        return w.kind == "word" and w.text.lower() in SETS_A_LIST
     return False
 
 

@@ -66,7 +66,6 @@ def test_real_math_on_school_pages_stays_sure(line, speech):
 # A third fresh reviewer: item labels and directions before a difference, a word after it, percent work (1 - 15%),
 # subtracting across zeros (2000 - 1), code-breaker letters (12 - 7 = N), fractions over one number and place value.
 REVIEW3 = [
-           ('Q4. 12 - 7', 'twelve minus seven'),
            ('Step 1: 12 - 7', 'twelve minus seven'),
            ('Ex. 1: 12 - 7', 'twelve minus seven'),
            ('Find the value of 20 - 4 - 3', 'twenty minus four minus three'),
@@ -80,7 +79,6 @@ REVIEW3 = [
            ('Complete 12 - 7', 'twelve minus seven'),
            ('Explain 12 - 7', 'twelve minus seven'),
            ('Regroup 52 - 18', 'fifty two minus eighteen'),
-           ('Doubles 12 - 6', 'twelve minus six'),
            ('Make ten 13 - 5', 'thirteen minus five'),
            ('Order of operations: 20 - 4 - 3', 'twenty minus four minus three'),
            ('12 - 7 equals', 'twelve minus seven'),
@@ -110,3 +108,33 @@ def test_a_list_after_solve_stays_sure():
     line = "Solve: 15 - 8, 12 - 7, 9 - 4"
     want = ["fifteen minus eight", "twelve minus seven", "nine minus four"]
     assert sorted(sure(line)) == sorted(want * len(LAYOUTS)), readings(line)
+
+
+# A fourth fresh reviewer (on 2d5a005): dates on the same day of the month, a grading line down to 0, a percent range
+# with a plus or in brackets, raffle values, tennis doubles, a list of times after a label, a score at the start of
+# a sentence and a quarter score. Each was sure and wrong on 2d5a005.
+REVIEW4_NOT_MATH = ["9/1 - 10/1", "12/1 - 1/1", "3/23 - 4/23", "11/13 - 12/13", "10/15 - 11/15", "59 - 0 = F", "59 - 0 = E",
+                    "B+ 87 - 89%", "A+ 97 - 100%", "(90 - 100%)", "(60 - 70\u00b0F)", "Value 10 - 20", "Value: 10 - 20",
+                    "Estimated value 10 - 20", "Retail value 25 - 50", "Doubles 6 - 3", "Doubles: 6 - 3, 6 - 4",
+                    "No. 1 Doubles 6 - 3, 6 - 4", "Practice: 3 - 5, 6 - 8", "Soccer practice: 3 - 5, 6 - 8",
+                    "Practice 3 - 5, 6 - 8", "Then 9 - 10, 10 - 11", "21 - 14 is the final score", "9 - 5 means office hours",
+                    "21 - 14 gives us first place", "Q1: 7 - 3", "2 quarters + 1 adult"]
+
+
+@pytest.mark.parametrize("line", REVIEW4_NOT_MATH)
+def test_school_lines_found_by_the_fourth_reviewer_are_never_sure(line):
+    assert sure(line) == [], readings(line)
+
+
+# Worksheet lines I let go to "can't tell" because a school line looks the same to the rules: "Q4. 12 - 7" reads
+# like the quarter score "Q1: 7 - 3", and "Doubles 12 - 6" like the tennis score "Doubles 6 - 3".
+@pytest.mark.parametrize("line", ["Q4. 12 - 7", "Doubles 12 - 6"])
+def test_worksheet_lines_that_look_like_scores_are_cant_tell(line):
+    assert sure(line) == [], readings(line)
+
+
+@pytest.mark.parametrize("line,speech", [("15 - 8 is 7", "fifteen minus eight"),
+                                         ("15 - 8 is what", "fifteen minus eight"), ("Solve: 15 - 8, 12 - 7", None)])
+def test_sums_after_the_fourth_reviewers_fixes_stay_sure(line, speech):
+    got = sure(line)
+    assert got and (speech is None or got == [speech] * len(LAYOUTS)), readings(line)

@@ -55,3 +55,35 @@ def test_a_text_bracket_on_the_line_above_is_not_the_host(line_y):
     readings = engine.read(pdf, "test")
     out, _ = fix(pdf, readings, {})
     assert reading_order(out, 1)["reading_order"] == ["See", "(note)", "1.", "[math] three eighths", "Next line."]
+
+
+def _fixed_order(ops: bytes) -> list[str]:
+    pdf = make_pdf(ops, FONTS)
+    readings = engine.read(pdf, "test")
+    out, _ = fix(pdf, readings, {})
+    return reading_order(out, 1)["reading_order"]
+
+
+@pytest.mark.parametrize("line_y", [617.0, 616.0, 615.5])
+def test_a_text_bracket_followed_by_another_formula_is_not_the_host(line_y):
+    # a fourth reviewer's page: "See (" ends its run and the next glyph drawn is a fraction far away, not the 3/8
+    order = _fixed_order(f"BT /F1 12 Tf 60 {line_y} Td (See \\() Tj ET\n".encode()
+                         + frac(300, 450, "1", "2")
+                         + b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8")
+                         + b"BT /F1 12 Tf 72 570 Td (Next line.) Tj ET\n")
+    assert order.index("1.") < order.index("[math] three eighths")
+    assert order.index("[math] three eighths") == order.index("1.") + 1
+
+
+def test_a_bracket_with_a_space_after_it_in_its_run_is_still_the_host():
+    assert _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + b"BT /F1 30 Tf 92 616 Td (\\( ) Tj ET\n"
+                        + frac(110, 603, "3", "8") + b"BT /F1 30 Tf 120 616 Td (\\)) Tj ET\n"
+                        + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n") == \
+        ["1.", "(", "[math] three eighths", ")", "Next line."]
+
+
+def test_a_bracket_drawn_after_its_formula_is_still_the_host():
+    assert _fixed_order(b"BT /F1 12 Tf 72 600 Td (1.) Tj ET\n" + frac(110, 603, "3", "8")
+                        + b"BT /F1 30 Tf 92 616 Td (\\() Tj ET\n" + b"BT /F1 30 Tf 120 616 Td (\\)) Tj ET\n"
+                        + b"BT /F1 12 Tf 72 560 Td (Next line.) Tj ET\n") == \
+        ["1.", "(", "[math] three eighths", ")", "Next line."]
