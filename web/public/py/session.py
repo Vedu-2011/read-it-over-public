@@ -9,6 +9,7 @@ import engine.reader
 from engine.drawings import unread_drawings
 from engine.glyphs import PageContent, read_page, read_pages as _fresh_read_pages
 from pypdf import PdfReader
+from unread import unread_spots
 
 
 class Session:
@@ -48,7 +49,16 @@ class Session:
         painted = bool(page.images or page.drawn or page.lines)
         drawings = [] if tagged or page.broken else unread_drawings(page, readings)
         return {"picture": not visible and painted, "blank": not visible and not painted, "tagged": tagged,
-                "broken": bool(page.broken), "drawings": drawings}
+                "broken": bool(page.broken), "drawings": drawings,
+                "unread": self.unread(n, readings, None if tagged else drawings)}
+
+    def unread(self, n: int, readings: list, drawings) -> list:
+        """Spots with no letters in them (unread.py). It is a second look: if it stops, the page is read all the same."""
+        try:
+            return unread_spots(self.content(n), self.reader.pages[n - 1], readings, drawings)
+        except Exception as err:  # noqa: BLE001
+            print("Could not look for drawn math on page", n, repr(err))
+            return []
 
     def look(self, n: int, box, readings: list, answers: dict, added: list, style: str = "teacher") -> dict:
         """What is under a box the teacher put on page n (engine/added.py)."""

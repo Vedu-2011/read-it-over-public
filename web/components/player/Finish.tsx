@@ -4,6 +4,7 @@ import type { FractionStyle } from "@/lib/types";
 import { spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
+import { unreadNote } from "./unread";
 import type { Example, Part } from "./script";
 
 export interface FinishProps {
@@ -33,13 +34,17 @@ export interface FinishProps {
 
 const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawing", picture: "a picture" };
 
-/** The pages a person still has to look at: pictures, pages I could not read, and drawings nobody has described. */
-export function pagesToCheck(s: Pick<Standing, "picture" | "failed" | "drawings">): number[] {
-  return [...new Set([...s.picture, ...s.failed, ...s.drawings.map((d) => d.page)])].sort((a, b) => a - b);
+/** The pages a person still has to look at: pictures, pages I could not read, drawings nobody has described, and spots with no letters. */
+export function pagesToCheck(s: Pick<Standing, "picture" | "failed" | "drawings" | "unread">): number[] {
+  return [...new Set([...s.picture, ...s.failed, ...s.drawings.map((d) => d.page), ...s.unread.map((u) => u.page)])].sort((a, b) => a - b);
 }
 
-/** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at. */
-export function statement(found: number, left: number, pages = 1, check = 0, where = "in the fixed PDF"): string {
+/** How many spots I can't read, in the whole file. */
+export const unreadSpots = (s: Pick<Standing, "unread">) => s.unread.reduce((n, u) => n + u.spots, 0);
+
+/** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at,
+ *  `unread` = spots I can't read: with those left, never a word that sounds like all of it is done. */
+export function statement(found: number, left: number, pages = 1, check = 0, where = "in the fixed PDF", unread = 0): string {
   const people = `Check ${check === 1 ? "one page" : `${check} pages`} by hand.`;
   if (found === 0) {
     if (check > 0) return `I found no math I could read. ${people}`;
@@ -50,6 +55,8 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
     return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
   const done = `is in words ${where}`; // not "now": the page may be playing what the file says today
+  const more = `I can’t read ${unread} more ${unread === 1 ? "spot" : "spots"}.`;
+  if (unread > 0) return `The ${found === 1 ? "one piece" : `${found} pieces`} of math I could read ${found === 1 ? done : done.replace("is", "are")}. ${more}`;
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
   if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
@@ -71,7 +78,7 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
   if (allYours) return addedStatement(s.added, on.check, on.noPdf || someAddedWebOnly);
   // a piece I could not tell is only in the PDF if the added one that stands in for it is
   const web = on.noPdf || (s.inPdf > 0 && s.inPdf < s.read) || (s.replaced > 0 && someAddedWebOnly);
-  return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined);
+  return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined, unreadSpots(s));
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -161,7 +168,7 @@ export function Finish(p: FinishProps) {
   const showInPdf = !p.reading && !s.pending && s.read > 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
-  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
+  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.unread.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band">
@@ -298,6 +305,7 @@ export function Finish(p: FinishProps) {
             </li>
           )}
           {s.drawings.length > 0 && <li data-testid="note-drawing">{drawingNote(s.drawings)}</li>}
+          {s.unread.length > 0 && <li data-testid="note-unread">{unreadNote(s.unread)}</li>}
         </ul>
       )}
 

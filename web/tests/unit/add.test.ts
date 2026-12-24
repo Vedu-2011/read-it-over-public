@@ -64,7 +64,7 @@ describe("the page's text around an added piece", () => {
 });
 
 describe("what is counted", () => {
-  const page = { readings: [sampleReading(), sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence", glyphs: [{ i: 7 }, { i: 8 }] as never })], facts: { picture: false, blank: false, tagged: false, broken: false, drawings: [] } };
+  const page = { readings: [sampleReading(), sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence", glyphs: [{ i: 7 }, { i: 8 }] as never })], facts: { picture: false, blank: false, tagged: false, broken: false, drawings: [], unread: [] } };
   const pages = [page] as unknown as Parameters<typeof standing>[0];
   it("keeps added pieces apart from what the app found", () => {
     const before = standing(pages, {}, null);
@@ -88,7 +88,7 @@ describe("what is counted", () => {
 
 describe("the big line on the finish", () => {
   const maybe = sampleReading({ id: "p1-e2", status: "cant_tell", why: "low_confidence", glyphs: [{ i: 7 }] as never });
-  const facts = { picture: false, blank: false, tagged: false, broken: false, drawings: [] };
+  const facts = { picture: false, blank: false, tagged: false, broken: false, drawings: [], unread: [] };
   const file = (readings: unknown[]) => [{ readings, facts }] as unknown as Parameters<typeof standing>[0];
   const mine = added({ holds: { glyphs: [7], lines: [], groups: [] } });
   const kept = { formulas_written: ["p1-e1"], formulas_skipped: [] };

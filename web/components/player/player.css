@@ -475,6 +475,7 @@
     border-radius: 0;
   }
   .pl-leaf-label,
+  .pl-leaf .pl-unread,
   .pl-leaf .pl-picture {
     margin-inline: 16px;
   }
@@ -784,6 +785,33 @@
   letter-spacing: -0.03em;
 }
 
+/* one line over a page with spots I can't read, and the button that points at them */
+.pl-unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 12px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: color-mix(in oklab, var(--persimmon-soft) 88%, var(--pl-white));
+  font-size: calc(1.05 * var(--unit));
+}
+.pl-unread p {
+  flex: 1 1 16em;
+  text-wrap: pretty;
+}
+.pl-unread .pl-btn-quiet {
+  background: var(--paper);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-unread .pl-btn-quiet:hover {
+    background: var(--paper-3);
+  }
+}
+
 /* ---------- play and the switch ---------- */
 .pl-controls {
   display: flex;
@@ -1064,7 +1092,8 @@
   background: var(--persimmon);
 }
 .pl-map [data-kind="picture"],
-.pl-map [data-kind="failed"] {
+.pl-map [data-kind="failed"],
+.pl-map [data-kind="unread"] {
   color: var(--night);
   background: repeating-linear-gradient(135deg, var(--persimmon-soft) 0 5px, color-mix(in oklab, var(--persimmon) 34%, var(--paper)) 5px 8px);
 }

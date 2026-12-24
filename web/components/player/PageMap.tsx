@@ -2,24 +2,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PageRead } from "./reading";
 
-/** math = every piece on the page is read; needs = I can't tell at least one; picture and failed = check by hand */
-export type MarkKind = "waiting" | "math" | "needs" | "picture" | "failed" | "none";
+/** math = every piece I found on the page is read; needs = I can't tell at least one; the rest = check by hand.
+    unread = spots with no letters in them */
+export type MarkKind = "waiting" | "math" | "needs" | "picture" | "failed" | "unread" | "none";
 export interface PageMark {
   page: number;
   kind: MarkKind;
   /** how many pieces of math the kind is about */
   n: number;
+  /** spots I can't read there */
+  unread?: number;
 }
 
 /** One mark for each page of the file: what I did there, and whether a person is needed. */
 export function pageMarks(pages: (PageRead | null)[], count: number, answers: Record<string, string>): PageMark[] {
   return Array.from({ length: count }, (_, i) => {
     const p = pages[i];
-    const at = (kind: MarkKind, n = 0): PageMark => ({ page: i + 1, kind, n });
+    const unread = p?.facts.unread.length;
+    const at = (kind: MarkKind, n = 0): PageMark => ({ page: i + 1, kind, n, ...(unread ? { unread } : {}) });
     if (!p) return at("waiting");
     if (p.failed) return at("failed");
     const open = p.readings.filter((r) => r.status !== "ok" && !answers[r.id]).length;
     if (open) return at("needs", open);
+    if (unread) return at("unread", p.readings.length);
     if (p.readings.length) return at("math", p.readings.length);
     return at(p.facts.picture ? "picture" : "none");
   });
@@ -33,9 +38,10 @@ export function markLabel(m: PageMark): string {
     needs: `can't tell ${pieces(m.n)}`,
     picture: "a picture, check by hand",
     failed: "I could not read it, check by hand",
+    unread: m.n ? `${pieces(m.n)} read` : "no math I could read",
     none: "no math found",
   };
-  return `Page ${m.page}, ${say[m.kind]}`;
+  return `Page ${m.page}, ${say[m.kind]}${m.unread ? `, ${m.unread} ${m.unread === 1 ? "spot" : "spots"} I can't read` : ""}`;
 }
 
 const JUMP_STOPS_PX = 140; // a jump stops a page 120 px down, so on a very short screen the line must be lower than that
@@ -118,7 +124,7 @@ export function PageMap({ marks, onPick, testId, focusOnOpen }: PageMapProps) {
     if (to >= 1 && to <= last) go(to);
   };
 
-  const key = KEY.filter(([kind]) => marks.some((m) => m.kind === kind || (kind === "picture" && m.kind === "failed")));
+  const key = KEY.filter(([kind]) => marks.some((m) => m.kind === kind || (kind === "picture" && (m.kind === "failed" || m.kind === "unread"))));
   return (
     <div className="pl-map" data-testid={testId}>
       <div ref={list} className="pl-map-marks" role="toolbar" aria-label="Pages in this file" onKeyDown={onKey} onBlur={(ev) => !ev.currentTarget.contains(ev.relatedTarget) && setAt(null)}>

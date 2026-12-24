@@ -7,6 +7,7 @@ import { MIN_TAP_PX, boxOf, boxStyle, clearest, cropBox, drawingTags, inkIn, nea
 import { itemRect, type Mode, type Rect } from "./script";
 import { AddBox } from "./AddBox";
 import type { Spot } from "./add";
+import { inOrder, unreadLine, type Unread } from "./unread";
 import { besideMath, clearBeside, placeStyle, textPx, viewOf, wordsBox, type View } from "./beside";
 
 export interface Drawing {
@@ -39,6 +40,8 @@ export interface PageViewProps {
   readings: Reading[];
   answers: Record<string, string>;
   drawings: Drawing[];
+  /** spots with no letters in them that nobody has put into words yet */
+  unread: Unread[];
   now: NowMark | null;
   explore: { id: string; rect: Rect; say: string } | null;
   cueId: string | null;
@@ -49,12 +52,16 @@ export interface PageViewProps {
   adding: boolean;
   spot: Spot | null;
   onAdd: (page: number) => void;
+  /** points at the spots I can't read, starting with this one */
+  onShow: (page: number, first: Spot) => void;
   onSpot: (page: number, spot: Spot) => void;
   onSpotDone: () => void;
   onMathKey: (r: Reading, e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onMathPress: (r: Reading) => void;
   onMathBlur: (r: Reading) => void;
 }
+
+const spotBox = (info: PageInfo, s: Spot): Box => ({ left: (s[0] / info.w) * 100, top: (s[1] / info.h) * 100, width: ((s[2] - s[0]) / info.w) * 100, height: ((s[3] - s[1]) / info.h) * 100 });
 
 const CROP_PAD_PT = 6;
 /** Crop only when the margins are worth taking away (the content uses less than this share of the page width). */
@@ -129,7 +136,7 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   // a page I can't read is shown whole, so nothing on it is cut away unseen
   const whole = p.state === "picture" || p.state === "failed" || p.adding;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, p.drawings)), [whole, info, itemCount, readingIds, drawingCount]);
+  const crop = useMemo(() => (whole ? null : contentBox(info, p.items, p.readings, [...p.drawings, ...p.unread])), [whole, info, itemCount, readingIds, drawingCount, p.unread.length]);
 
   // draw the page at the width it is shown, and again when that width changes
   useLayoutEffect(() => {
@@ -258,8 +265,9 @@ export const PageView = memo(function PageView(p: PageViewProps) {
   // the words beside the math measure themselves against what the frame shows, so none is cut at its edge
   const view = viewOf(crop);
   const pageW = (drawnWidth * (crop ?? FULL_FRAME).width) / 100;
+  const known = useMemo(() => inOrder(info, p.unread), [info, p.unread]);
   /** everything printed here, so the words beside the math never lie over any of it */
-  const print = useMemo(() => [...marks.map((it) => boxOf(info, itemRect(it), 0)), ...drawn.map((d) => d.box)], [marks, info, drawn]);
+  const print = useMemo(() => [...marks.map((it) => boxOf(info, itemRect(it), 0)), ...drawn.map((d) => d.box), ...p.unread.map((u) => boxOf(info, u.bbox, 0))], [marks, info, drawn, p.unread]);
 
   /** where each piece's words go; each keeps off the print and off the words already placed */
   const tagSpotsHere: Record<string, ReturnType<typeof clearBeside>> = {};
@@ -293,6 +301,16 @@ export const PageView = memo(function PageView(p: PageViewProps) {
       <div className="pl-picture" data-testid="page-failed">
         <p className="pl-picture-title">I could not read this page.</p>
         <p>Nothing on it was changed. Check this page by hand.</p>
+      </div>
+    )}
+    {p.unread.length > 0 && (
+      <div className="pl-unread" data-testid="unread">
+        <p id={`pl-unread-${info.n}`}>{unreadLine(p.unread)}</p>
+        {!p.adding && (
+          <button type="button" id={`pl-show-${info.n}`} className="pl-btn-quiet" onClick={() => p.onShow(info.n, known[0])} aria-describedby={`pl-unread-${info.n}`} data-testid="unread-show">
+            Show me
+          </button>
+        )}
       </div>
     )}
     <div
@@ -392,7 +410,8 @@ export const PageView = memo(function PageView(p: PageViewProps) {
             </span>
           );
         })()}
-        {p.adding && canPoint && <AddBox info={info} spot={p.spot} onSpot={p.onSpot} onDone={p.onSpotDone} />}
+        {p.adding && known.map((s) => <div key={s.join()} className="pl-drawing" style={boxStyle(spotBox(info, s))} data-testid="unread-spot" />)}
+        {p.adding && canPoint && <AddBox info={info} spot={p.spot} known={known} onSpot={p.onSpot} onDone={p.onSpotDone} />}
       </div>
       </div>
     </div>

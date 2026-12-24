@@ -24,12 +24,13 @@ import { Controls } from "./Controls";
 import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
-import { Finish } from "./Finish";
+import { Finish, unreadSpots } from "./Finish";
 import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
 import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { standing, type FullReport } from "./report";
+import { inOrder, stillUnread, unreadNote } from "./unread";
 import {
   cueTarget,
   firstInView,
@@ -100,6 +101,7 @@ const WIDE_PX = 1024;
 
 const NO_READINGS: Reading[] = [];
 const NO_DRAWINGS: PageRead["facts"]["drawings"] = [];
+const NO_UNREAD: PageRead["facts"]["unread"] = [];
 
 /** The same function for the whole life of the player, always running the newest version, so 60 pages don't redraw. */
 function useStable<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void {
@@ -307,7 +309,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       return {
         ...p,
         readings: [...p.readings.filter((r) => r.status === "ok" || answers[r.id] || !stoodIn.has(r.id)), ...mine.map(asReading)],
-        facts: { ...p.facts, drawings: p.facts.drawings.filter((d) => !mine.some((a) => overDrawing(a, d.bbox))) },
+        facts: { ...p.facts, drawings: p.facts.drawings.filter((d) => !mine.some((a) => overDrawing(a, d.bbox))), unread: stillUnread(p.facts.unread, mine) },
       };
     });
   }, [pages, added, answers]);
@@ -382,7 +384,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       const first = Math.max(0, script.findIndex((l) => l.page >= at));
       const n = (script[first]?.page ?? 1) - 1;
       const [info, page] = [doc?.infos[n], pages[n]];
-      const crop = info && page ? contentBox(info, doc!.texts[n].items, page.readings, page.facts.drawings) : null;
+      const crop = info && page ? contentBox(info, doc!.texts[n].items, page.readings, [...page.facts.drawings, ...page.facts.unread]) : null;
       return info && crop ? firstInView(script, first, (r) => inside(boxOf(info, r), crop)) : first;
     };
     const spot =
@@ -745,6 +747,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
+  const blind = unreadSpots(stands);
   const canAdd = pages.some((p) => p && !p.facts.blank);
   const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
   const title = !doc
@@ -754,7 +757,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         ? "Reading your worksheet…"
         : "Reading your page…"
       : !all.length
-        ? "I didn't find any math here."
+        ? blind
+          ? "I didn't find any math I can read."
+          : "I didn't find any math here."
         : reading
           ? `I found ${pieces(all.length)} so far.`
           : `I found ${pieces(all.length)}.`;
@@ -773,7 +778,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
           : missed;
 
   // said twice at most: when the first page can be heard, and when the whole file is read
-  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`, all.length > 0 && MISS].filter(Boolean).join(" ");
+  const resultNote = !doc || working ? "" : reading ? "The first page is ready to hear." : [title, !all.length && missed, firstMath > 1 && `The first is on page ${firstMath}.`, left > 0 && `${left} ${left === 1 ? "needs" : "need"} your choice.`, blind > 0 && unreadNote(stands.unread), all.length > 0 && MISS].filter(Boolean).join(" ");
 
   // pictures of the "Can't tell" marks for their cards, cut as each page comes in
   const unsureKey = unsure.map((r) => r.id).join(",");
@@ -1000,7 +1005,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     held.current = r ? { page, top: r.top, height: r.height } : null;
   };
   const back = useRef(""); // the button the keyboard goes back to
-  const openAdd = useStable((page: number, from: string, edit: Added | null) => {
+  const openAdd = useStable((page: number, from: string, edit: Added | null, first: AddSpot | null = null) => {
     if (!doc) return;
     stop();
     setCursor(null);
@@ -1008,7 +1013,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setExplore(null);
     setTouched(true);
     holdPage(page);
-    setAdding({ page, spot: edit ? fromPdf(doc.infos[page - 1], edit.box) : null, edit, lastId: null, from });
+    setAdding({ page, spot: edit ? fromPdf(doc.infos[page - 1], edit.box) : first, edit, lastId: null, from });
   });
   const closeAdd = useStable(() => {
     if (!adding) return;
@@ -1017,6 +1022,14 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setAdding(null);
   });
   const onAddHere = useStable((page: number) => openAdd(page, `pl-add-page-${page}`, null));
+  const onShow = useStable((page: number, first: AddSpot) => openAdd(page, `pl-show-${page}`, null, first));
+  // the next spot I can't read: on the page the teacher is on, then on the pages after it, then from the start
+  const nextUnread = useMemo(() => {
+    if (!doc || !adding || adding.spot) return null;
+    const pagesLeft = shownPages.flatMap((p, i) => (p?.facts.unread.length ? [i + 1] : []));
+    const page = pagesLeft.find((n) => n >= adding.page) ?? pagesLeft[0];
+    return page ? { page, spot: inOrder(doc.infos[page - 1], shownPages[page - 1]!.facts.unread)[0] } : null;
+  }, [doc, adding, shownPages]);
   const onSpot = useStable((page: number, spot: AddSpot | null) => setAdding((a) => a && { ...a, page, spot, edit: a.edit && { ...a.edit, page } }));
   const toWords = useCallback(() => (document.getElementById("pl-add-words") ?? document.getElementById("pl-add-title"))?.focus({ preventScroll: true }), []);
   const isAdding = !!adding;
@@ -1034,7 +1047,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       window.scrollTo(0, to);
     }
     if (isAdding || !back.current) return;
-    const opener = document.getElementById(back.current);
+    // "Show me" goes away with the last spot on its page: then on to the button that adds more there
+    const page = back.current.startsWith("pl-show-") ? back.current.slice("pl-show-".length) : "";
+    const opener = [back.current, ...(page ? [`pl-add-page-${page}`, "pl-add-side"] : [])].map((id) => document.getElementById(id)).find((el) => el?.offsetParent);
     back.current = "";
     if (!opener) return void headline.current?.focus({ preventScroll: true });
     if (opener.closest(".pl-more")) scrollToEl(opener, true, window.innerHeight * 0.4);
@@ -1365,6 +1380,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 spot={adding.spot}
                 editing={adding.edit}
                 last={last}
+                next={nextUnread}
                 phrase={phrase}
                 lookUnder={lookUnder}
                 around={around}
@@ -1469,6 +1485,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   readings={page?.readings ?? NO_READINGS}
                   answers={answers}
                   drawings={page?.facts.drawings ?? NO_DRAWINGS}
+                  unread={page?.facts.unread ?? NO_UNREAD}
                   now={now?.page === info.n ? now : null}
                   explore={explore && inside ? { id: explore.id, rect: partRect(inside, explore.path), say: explore.say } : null}
                   cueId={cueId}
@@ -1477,6 +1494,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                   adding={isAdding}
                   spot={adding?.page === info.n ? adding.spot : null}
                   onAdd={onAddHere}
+                  onShow={onShow}
                   onSpot={onSpot}
                   onSpotDone={toWords}
                   onMathKey={onMathKey}

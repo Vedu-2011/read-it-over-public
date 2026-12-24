@@ -29,9 +29,13 @@ async function boot(id) {
       pyodide.FS.writeFile("/home/pyodide/engine/" + f, await res.text());
     }),
   );
-  const session = await fetch("/py/session.py");
-  if (!session.ok) throw new Error("Could not load the file /py/session.py");
-  pyodide.FS.writeFile("/home/pyodide/session.py", await session.text());
+  await Promise.all(
+    ["session.py", "unread.py"].map(async (f) => {
+      const res = await fetch("/py/" + f);
+      if (!res.ok) throw new Error("Could not load the file /py/" + f);
+      pyodide.FS.writeFile("/home/pyodide/" + f, await res.text());
+    }),
+  );
   await pyodide.runPythonAsync(`
 import sys, json
 sys.path.insert(0, "/home/pyodide")
