@@ -26,6 +26,21 @@ function longPdf(pages: number): Buffer {
 
 const give = (page: Page, file: Parameters<ReturnType<Page["getByTestId"]>["setInputFiles"]>[0]) => page.getByTestId("file-input").setInputFiles(file);
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** Words cut in two by the end of a line, which fit the page and still can't be read. Web addresses and file names may be cut. */
+const cutWords = (page: Page) => page.evaluate(() => {
+  const cut: string[] = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement!;
+    if (!el.checkVisibility() || el.closest(".sr-only, math, script, style")) continue;
+    for (const { 0: word, index } of (node as Text).data.matchAll(/[^\s\-–—]+/g)) {
+      if (word.length > 20 || /\w[./]\w|:\/\//.test(word)) continue;
+      const range = document.createRange();
+      range.setStart(node, index); range.setEnd(node, index + word.length);
+      if (new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1) cut.push(word);
+    }
+  }
+  return cut;
+});
 const readAll = (page: Page, n: number) => expect(page.getByTestId("page-counter").first()).toContainText(`Read ${n} of ${n} pages`, { timeout: 90_000 });
 
 test("refresh in the middle of reading: the fixer starts clean and the same file reads again", async ({ page }) => {
@@ -154,6 +169,7 @@ for (const [what, size, dark, big] of [["zoom 200 percent", [720, 450], false, f
     if (big) await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = "200%"; }));
     const shot = async (name: string) => {
       expect(await sideways(page), name).toBeLessThanOrEqual(0);
+      expect.soft(await cutWords(page), `${name}: no word is cut in two`).toEqual([]);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `odd-${browserName}-${what.replaceAll(" ", "-")}-${name}.png`) });
     };
     await page.goto("/");
