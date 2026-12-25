@@ -44,7 +44,7 @@ for (const file of files) {
   const row = { file: name, cpu, width, load: os.loadavg()[0].toFixed(0), errors: [], sent: [] };
   context.on("request", (r) => {
     const host = r.url().startsWith("http") ? new URL(r.url()).host : "";
-    const known = !host || host === new URL(base).host || host === "cdn.jsdelivr.net";
+    const known = !host || host === new URL(base).host;
     if (!["GET", "HEAD"].includes(r.method()) || r.postDataBuffer()?.length || !known) row.sent.push(`${r.method()} ${r.url()}`);
   });
   page.on("console", (m) => m.type() === "error" && row.errors.push(m.text().slice(0, 160)));

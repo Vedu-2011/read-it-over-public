@@ -34,10 +34,13 @@ const routes: Record<string, (res: http.ServerResponse) => void> = {
   "/big.pdf": (res) => send(res, 200, "application/pdf", Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(BIG)])),
   // a site that sends no CORS header: Chrome needs the teacher's OK before the extension may download it
   "/nocors.pdf": (res) => { res.writeHead(200, { "content-type": "application/pdf" }); res.end(fs.readFileSync(NY_PDF)); },
+  // says no the first time, like a site Chrome needs an OK for, then yes
+  "/after-ok.pdf": (res) => (seen.filter((r) => r.url === "/after-ok.pdf").length > 1 ? routes["/good.pdf"] : routes["/nocors.pdf"])(res),
 };
+const seen: { url?: string; cookie?: string; referer?: string }[] = [];
 
 test.beforeAll(async () => {
-  server = http.createServer((req, res) => (routes[new URL(req.url || "/", "http://x").pathname] ?? ((r) => send(r, 404, "text/plain", "no")))(res));
+  server = http.createServer((req, res) => (seen.push({ url: req.url, cookie: req.headers.cookie, referer: req.headers.referer }), routes[new URL(req.url || "/", "http://x").pathname] ?? ((r) => send(r, 404, "text/plain", "no")))(res));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   port = (server.address() as AddressInfo).port;
   base = `http://127.0.0.1:${port}`;
@@ -112,6 +115,54 @@ test("a site that blocks extensions: one click to allow, or choose a saved file"
   expect(await axe(page)).toEqual([]);
   await page.close();
 });
+
+test("after the OK: the file is downloaded once, and Chrome is told to forget that site (SAMPLE: Chrome's own box is stood in for)", async () => {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { __perm: string[] }).__perm = []);
+    const held = new Set<string>();
+    const p = chrome.permissions as unknown as Record<string, unknown>;
+    p.request = async ({ origins }: { origins: string[] }) => { origins.forEach((o) => held.add(o)); log.push(`ask ${origins}`); return true; };
+    p.getAll = async () => ({ origins: [...held], permissions: [] });
+    p.remove = async ({ origins }: { origins: string[] }) => { origins.forEach((o) => held.delete(o)); log.push(`forget ${origins}`); return true; };
+  });
+  await page.goto(`${ext}/fix.html?src=${encodeURIComponent(`${base}/after-ok.pdf`)}`);
+  await page.getByRole("button", { name: "Allow and fix this PDF" }).click({ timeout: 30_000 });
+  await expect(page.locator("#results")).toBeVisible({ timeout: 150_000 });
+  expect(await page.evaluate(() => (window as unknown as { __perm: string[] }).__perm)).toEqual([`ask ${base}/*`, `forget ${base}/*`]);
+  await page.close();
+});
+
+test("the download carries nothing about the person: no cookie, no page it came from", async () => {
+  await context.addCookies([{ name: "session", value: "teacher-7391", url: base }]);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (input, init) => {
+      if (/^http/.test(String(input))) (window as unknown as { __init: unknown }).__init = { ...init, signal: undefined };
+      return real(input, init);
+    };
+  });
+  seen.length = 0;
+  await page.goto(`${ext}/fix.html?src=${encodeURIComponent(base + "/good.pdf")}`);
+  await expect(page.locator("#results")).toBeVisible({ timeout: 150_000 });
+  expect(await page.evaluate(() => (window as unknown as { __init: unknown }).__init)).toEqual({ credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+  const asked = seen.filter((r) => r.url === "/good.pdf");
+  expect(asked).toHaveLength(1);
+  expect(asked[0].cookie).toBeUndefined();
+  expect(asked[0].referer).toBeUndefined();
+  await context.clearCookies();
+  await page.close();
+});
+
+for (const bad of ["not a web address", "javascript:alert(1)", "file:///etc/passwd", "http://", "chrome://settings"]) {
+  test(`a link that is no web address (${bad}): says so instead of loading forever`, async () => {
+    const page = await context.newPage();
+    await page.goto(`${ext}/fix.html?src=${encodeURIComponent(bad)}`);
+    await problem(page, "I can only open web addresses.", /Choose the file from this computer/);
+    await page.close();
+  });
+}
 
 const FILES: [string, string, RegExp][] = [
   ["scanned.pdf", "I can't find any text in this file, so I can't read it.", /most likely a scan/],

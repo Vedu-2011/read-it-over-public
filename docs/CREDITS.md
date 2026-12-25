@@ -55,7 +55,7 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 | `web/public/py/pypdf-7.4.2-py3-none-any.whl` | pypdf, BSD-3-Clause (license file inside the wheel) |
 | `web/public/py/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl` | NumPy, BSD-3-Clause and the bundled licenses it lists (0BSD, MIT, Zlib, CC0-1.0); license files inside the wheel |
 | `web/public/engine/*.py` | Copies of `engine/` made by `npm run sync-engine` (mine, MIT) |
-| Pyodide: the site loads it from cdn.jsdelivr.net (`web/public/engine-worker.js`); the extension copies it into `extension/dist` at build time. Not checked in. | MPL-2.0 |
+| Pyodide 314.0.8: the site and the extension both ship an unchanged copy, taken from its npm package at build time (`web/scripts/get-pyodide.mjs`, `extension/scripts/build.mjs`). Not checked in. Its source is at github.com/pyodide/pyodide. | MPL-2.0 |
 
 ## Data files
 

@@ -66,11 +66,11 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   });
   expect(below).toBe(true);
 
-  // Network proof for "Your file stays on this computer": only GET/HEAD with no body, only this site or jsDelivr.
+  // Network proof for "Your file stays on this computer": only GET/HEAD with no body, only this site.
   const origin = new URL(baseURL!).host;
   expect(requests.filter((r) => !["GET", "HEAD"].includes(r.method) || r.body > 0)).toEqual([]);
   const hosts = new Set(requests.filter((r) => r.url.startsWith("http")).map((r) => new URL(r.url).host));
-  for (const h of hosts) expect([origin, "cdn.jsdelivr.net"]).toContain(h);
+  expect([...hosts]).toEqual([origin]);
 });
 
 test("the New York page plays at once; the Today / Fixed switch flips the same spot mid-play", async ({ page }) => {

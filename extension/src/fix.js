@@ -7,7 +7,7 @@ import { fixedScript, pickExample, todayScript } from "./site/script.js";
 import { buildWebCopy } from "./site/webcopy.js";
 import { orderForReview } from "./site/readings.js";
 import { standing } from "./site/report.js";
-import { download as downloadUrl, NO_DOWNLOAD } from "./get-pdf.js";
+import { download as downloadUrl, NO_DOWNLOAD, NOT_WEB, webAddress } from "./get-pdf.js";
 import { el, finishModel, notes, renderCount, renderDownloads, renderMap, renderNeeds, renderNotes, renderPages, renderPair, renderSay } from "./fix-view.js";
 import { baseName, fileNameFromUrl, networkSummary } from "./util.js";
 
@@ -116,16 +116,30 @@ function startOver() {
 }
 
 // ---------- getting the PDF ----------
-async function fromUrl(url) {
+async function fromUrl(url, allowed = false) {
   const id = ++state.runId;
+  const address = webAddress(url);
+  if (!address) return fail(NOT_WEB);
   const name = fileNameFromUrl(url);
-  showLoading(name, `Downloading ${name} from ${new URL(url).host}.`);
+  showLoading(name, `Downloading ${name} from ${address.host}.`);
   const got = await downloadUrl(url);
+  if (allowed) await forgetSites();
   if (id !== state.runId) return;
   if (got.problem) return fail(got.problem);
-  if (got.blocked) return askPermission(url);
+  if (got.blocked) return allowed ? fail(NO_DOWNLOAD) : askPermission(url);
   return readFile(id, name, got.bytes);
 }
+
+/** An OK is for one download. Every site Chrome still remembers is given back, also one left over from a tab closed too early. */
+async function forgetSites() {
+  try {
+    const { origins } = await chrome.permissions.getAll();
+    if (origins?.length) await chrome.permissions.remove({ origins });
+  } catch (err) {
+    console.error("could not give the permission back", err);
+  }
+}
+void forgetSites();
 
 async function askPermission(url) {
   const origin = new URL(url).origin;
@@ -137,7 +151,7 @@ async function askPermission(url) {
   say("Chrome needs your OK to download this file.");
   $("allow").onclick = async () => {
     const ok = await chrome.permissions.request({ origins: [origin + "/*"] });
-    if (ok) return fromUrl(url);
+    if (ok) return fromUrl(url, true);
     fail({ message: "No problem. I didn't download anything.", hint: "You can save the PDF yourself and choose the file instead." });
   };
 }

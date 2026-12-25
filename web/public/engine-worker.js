@@ -1,7 +1,7 @@
 /* Runs the Read It Over engine (Python) inside this browser with Pyodide. The PDF never leaves the computer:
-   the only network requests are for code (Pyodide from jsDelivr, the engine and pypdf from this site). */
+   the only network requests are for code, and all of it comes from this site. */
 const PYODIDE_VERSION = "314.0.8"; // the version fh1's browser check passed with (engine/browser_check)
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const PYODIDE_URL = `${self.location.origin}/pyodide/v${PYODIDE_VERSION}/`; // put there by scripts/get-pyodide.mjs
 const PYPDF_WHEEL = "/py/pypdf-7.4.2-py3-none-any.whl";
 const NUMPY_WHEEL = "/py/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl"; // same file and sha256 as Pyodide 314.0.8's lock; the finder and model need numpy
 

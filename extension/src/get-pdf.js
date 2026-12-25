@@ -33,17 +33,26 @@ export function looksLikeHtml(bytes) {
   return head.startsWith("<!doctype html") || head.startsWith("<html") || (head.startsWith("<") && head.includes("<body"));
 }
 
+/** The address as a URL, or null when it isn't a web address I can open. */
+export function webAddress(text) {
+  const url = URL.canParse(text) ? new URL(text) : null;
+  return url && /^https?:$/.test(url.protocol) ? url : null;
+}
+
+/** The download carries nothing about the person: no cookies, no sign-in, not where it was asked from, and no copy is kept. */
+const PLAIN = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
+
 /**
  * Downloads `url`. Resolves { bytes, name } or { problem } or { blocked: true } (the browser stopped the request:
  * either the site doesn't allow it, or Chrome wants the visitor's OK for this site first).
  */
 export async function download(url, { onLine = navigator.onLine, fetchImpl = fetch } = {}) {
-  if (!/^https?:/i.test(url)) return { problem: NOT_WEB };
+  if (!webAddress(url)) return { problem: NOT_WEB };
   if (!onLine) return { problem: OFFLINE };
   const stop = new AbortController();
   let res;
   try {
-    res = await fetchImpl(url, { signal: stop.signal });
+    res = await fetchImpl(url, { ...PLAIN, signal: stop.signal });
   } catch {
     return navigator.onLine === false ? { problem: OFFLINE } : { blocked: true };
   }

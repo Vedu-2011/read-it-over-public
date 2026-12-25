@@ -65,7 +65,11 @@ test("manifest asks for the smallest permissions and loads no remote code", asyn
   expect(m.manifest_version).toBe(3);
   expect(m.permissions.sort()).toEqual(["activeTab", "contextMenus"]);
   expect(m.host_permissions).toBeUndefined();
-  expect(m.content_security_policy.extension_pages).toBe("script-src 'self' 'wasm-unsafe-eval'; object-src 'self'");
+  expect(m.content_security_policy.extension_pages).toBe(
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; " +
+      "connect-src 'self' https: http:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  );
+  expect(m.web_accessible_resources).toBeUndefined(); // no website can open or frame the extension's pages
   for (const f of ["vendor/pyodide/pyodide.mjs", "vendor/pyodide/pyodide.asm.wasm", "vendor/pyodide/python_stdlib.zip", "py/pypdf-7.4.2-py3-none-any.whl", "engine/reader.py", "engine/speech.py"]) {
     expect(fs.existsSync(path.join(DIST, f)), f).toBe(true);
   }
