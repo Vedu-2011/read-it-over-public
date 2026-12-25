@@ -562,12 +562,13 @@ async function showNetwork() {
   const pageEntries = performance.getEntriesByType("resource").map((e) => e.name);
   const workerEntries = await call({ cmd: "net" }).catch(() => []);
   const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src, trail.movedTo);
-  const parts = [`Requests that left this computer: ${total}.`];
+  const hidden = trail.unseen || trail.movedTo.length > 0; // stops in between that Chrome never tells about
+  const parts = [`Requests that left this computer: ${hidden && total ? "at least " : ""}${total}.`];
   if (trail.movedTo.length) parts.push("The website passed the download on to another address. I can only see the last one.");
   if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of ${state.fromLink ? "this" : "a"} PDF from ${new URL(src).host}.`);
   if (trail.unseen) parts.push("When a download fails, Chrome doesn't tell me if the website passed it on.");
-  parts.push(other.length ? `${other.length} went somewhere else:`
-    : `Nothing else ${trail.unseen || trail.movedTo.length ? "that I can see " : ""}went out. Your file was not uploaded. The reader itself is packed inside the extension.`);
+  parts.push(other.length ? `${other.length} went to another address:`
+    : `Nothing else ${hidden ? "that I can see " : ""}went out. Your file was not uploaded. The reader itself is packed inside the extension.`);
   parts.push("The Hear buttons use a voice on this computer when Chrome has one.");
   $("net-summary").textContent = parts.join(" ");
   $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));

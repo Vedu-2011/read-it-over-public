@@ -42,6 +42,7 @@ export default function PrivacyPage() {
         <p>
           Vercel is the company that hosts this site. Like any host, it gets your IP address, your browser&rsquo;s name, the page you came from, the time, and
           which pages and files of this site you open. It may show me some recent visits. It does not get your PDF, its name or your words.
+          Which files load can hint at whether I could read your PDF, but not at what it says.
         </p>
         <p>How long Vercel keeps that is up to Vercel. See <a href="https://vercel.com/legal/privacy-notice">its privacy notice</a>.</p>
         <p>There are no ads and no visitor counters. No AI company gets anything when you use this site.</p>

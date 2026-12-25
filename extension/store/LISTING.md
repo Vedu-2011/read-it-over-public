@@ -61,8 +61,9 @@ What it can't do yet:
 
 Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
 uploaded. Once the file is read, the page counts the requests it made to websites (normally only the PDF download, or
-none for a file you chose) and lists any that went somewhere else, so you can check. If a website passes the download on
-to another address, the page shows the last one, not the ones in between. If that download fails, it can't show either.
+none for a file you chose) and lists any that went to another address, so you can check. If a website passes the download
+on to another address, the page shows the last one, not the ones in between. If that download fails, it can't show either.
+In both cases it says "at least" in front of the count.
 
 ## Single purpose
 
@@ -114,6 +115,7 @@ Read It Over works on your computer. It has no account, no server of its own, no
   extension work in Incognito and picked the link there.
 - Once a file is read, the page counts the requests it made to websites and lists any that wasn't the PDF download. If a
   website passes the download on, the page shows the last address, not the ones in between. If that download fails, it can't show either.
+  In both cases it says "at least" in front of the count.
 
 Questions: [contact address to be added by the owner before submitting]
 

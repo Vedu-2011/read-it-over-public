@@ -21,6 +21,7 @@ const waiting: (() => void)[] = [];
 
 // No site here lets an extension in by itself. /slow answers the second time only when the test says so,
 // /never sends nothing at all, and /moved and /move-open pass the download on to the second site (which opens /open to all).
+// /trip goes to the second site and back, all open to extensions, so the extension sees only where it ended.
 // /round passes it on to the second site, which passes it back to the first one's /open.
 async function site() {
   const server = http.createServer((req, res) => {
@@ -29,6 +30,8 @@ async function site() {
     const open = { "access-control-allow-origin": "*" };
     if (req.url === "/moved.pdf") return res.writeHead(302, { location: `${sites[1].base}/landed.pdf`, ...open }).end();
     if (req.url === "/move-open.pdf") return res.writeHead(302, { location: `${sites[1].base}/open.pdf`, ...open }).end();
+    if (req.url === "/trip.pdf") return res.writeHead(302, { location: `${sites[1].base}/between.pdf`, ...open }).end();
+    if (req.url === "/between.pdf") return res.writeHead(302, { location: `${sites[0].base}/open.pdf`, ...open }).end();
     if (req.url === "/round.pdf") return res.writeHead(302, { location: `${sites[1].base}/back.pdf` }).end();
     if (req.url === "/back.pdf") return res.writeHead(302, { location: `${sites[0].base}/open.pdf` }).end();
     if (req.url === "/open.pdf") return res.writeHead(200, { "content-type": "application/pdf", ...open }).end(NY);
@@ -94,7 +97,7 @@ test("the yes works, is asked for each file, and is given back each time", async
     await page.locator("#allow").click();
     await results(page);
     expect(await allowed()).toEqual([]);
-    await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 2."); // the try, and the download
+    await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2."); // the try, and the download
     await page.close();
   }
 });
@@ -236,7 +239,7 @@ test("a yes that is gone before the download starts is asked for again (SAMPLE: 
 test("the network check names the address a download was passed on to", async () => {
   const page = await tab(`${sites[0].base}/move-open.pdf`);
   await results(page);
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 2.");
+  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
   await expect(page.locator("#net-list li")).toHaveText([`${sites[1].base}/open.pdf`]);
   await expect(page.locator("#net-summary")).toContainText("the download of this PDF from");
   // it still counts after another file is chosen, and that file is not called the downloaded one
@@ -244,8 +247,19 @@ test("the network check names the address a download was passed on to", async ()
   await page.locator("#file").setInputFiles({ name: "mine.pdf", mimeType: "application/pdf", buffer: NY });
   await expect(page.locator("#results-name")).toHaveText("mine.pdf", { timeout: 120_000 });
   await expect(page.locator("#net-summary")).toContainText("the download of a PDF from");
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 2.");
+  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
   await expect(page.locator("#net-list li")).toHaveText([`${sites[1].base}/open.pdf`]);
+});
+
+test("a download that went through a second website and came back: the count never claims to be the whole count", async () => {
+  const from = seen.length;
+  const page = await tab(`${sites[0].base}/trip.pdf`);
+  await results(page);
+  expect(seen.slice(from)).toEqual([`${sites[0].base}/trip.pdf`, `${sites[1].base}/between.pdf`, `${sites[0].base}/open.pdf`]); // three really left
+  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
+  await expect(page.locator("#net-summary")).toContainText("I can only see the last one.");
+  await expect(page.locator("#net-summary")).toContainText("1 went to another address:");
+  await expect(page.locator("#net-list li")).toHaveText([`${sites[0].base}/open.pdf`]);
 });
 
 test("a failed download that was passed on: the network check says what it can't see", async () => {
