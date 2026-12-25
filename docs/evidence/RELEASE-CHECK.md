@@ -9,12 +9,12 @@ hold the same engine. One command runs all of it: `bash scripts/refresh-engine.s
 | Types and lint | pass |
 | Unit tests of the site | 156 pass |
 | Website build | pass |
-| Browser tests of the site | 230, all pass (see the note on one of them) |
+| Browser tests of the site | 237, all pass |
 | Browser tests of the extension | 27 pass |
 
 - `bench/test_snap_boxes.py` was left out. It needs pymupdf, which is not installed here.
 - The final test is not part of this check. It ran once on this engine and is never repeated (`bench/RUNS.md`, `docs/evidence/frozen/`).
 - The site's numbers come from the reports by script (`node web/scripts/evidence-numbers.mjs --check`): no drift.
-- In the full run 229 of the 230 browser tests passed. The other one measured the page before a busy computer had scrolled it. I made the test
-  wait for the scroll, and it passes. After that run one small change came in (a lost download is called a lost connection), and the tests that
-  touch it ran again on the final build, in Chromium and in the engines of Safari and Firefox.
+- After the one command ran, a small change came in: when the math reader can't be downloaded, the page says so, never blames the teacher's file,
+  and trying again works. All 237 browser tests then ran again on the final build in Chromium. The tests of the Fix page's main flow also ran in
+  the engines of Safari and Firefox.
