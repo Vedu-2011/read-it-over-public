@@ -1,0 +1,88 @@
+"""python -m pytest bench/adaption -q     (needs the practice PDFs for two tests; no model and no network)"""
+import json
+
+import pytest
+
+from bench.adaption import pieces as P
+from bench.adaption import report as R
+from bench.adaption import run_model as M
+from bench.adaption.marks import ASK
+from engine.glyphs import read_pages
+
+
+@pytest.fixture(scope="module")
+def dev5():
+    if not P.SETS["dev5"][2].is_dir():
+        pytest.skip("practice PDFs are not on this machine")
+    return P.load_pieces("dev5")
+
+
+def test_right_uses_the_whole_reply_and_the_project_rule():
+    assert P.right("3/4 + 1", "three fourths plus one")
+    assert not P.right("The answer is three fourths plus one", "three fourths plus one")
+    assert not P.right("", "one") and not P.right(None, "one")
+    assert not P.right("minus two", "negative two") and P.right("minus two", "negative two", wide=True)
+
+
+def test_every_label_becomes_one_piece(dev5):
+    assert len(dev5) == len({p["key"] for p in dev5}) == 149
+    assert sum(p["prompt"] is None for p in dev5) == 30
+    assert {p["app_did"] for p in dev5} <= {"missed", "can't tell", "answered"}
+
+
+def test_the_rules_get_the_marks_that_are_in_the_prompt(dev5):
+    folder = P.SETS["dev5"][2]
+    for label in P.load_labels("dev5")[:40]:
+        page = read_pages((folder / f"{label['doc']}.pdf").read_bytes(), [label["page"]])[0]
+        letters, bars = P.marks_inside(page, label["bbox"])
+        prompt = P.from_page(page, label["bbox"])
+        lines = prompt[len(ASK):].split("\n") if prompt else []
+        assert len(letters) == sum(not line.startswith("BAR ") for line in lines)
+        assert not letters or len(bars) == sum(line.startswith("BAR ") for line in lines)
+
+
+def test_a_label_of_another_document_is_refused(tmp_path, monkeypatch):
+    fake = tmp_path / "labels.jsonl"
+    fake.write_text(json.dumps({"doc": "not-a-practice-file", "split": "dev5", "page": 1, "id": "p1-e1", "bbox": [0, 0, 1, 1],
+                                "speech": "one", "kind": "other"}) + "\n")
+    monkeypatch.setitem(P.SETS, "dev5", ("DEV-5", fake, *P.SETS["dev5"][2:]))
+    with pytest.raises(SystemExit):
+        P.load_labels("dev5")
+
+
+def test_replies_survive_a_cut_line_and_never_mix_setups(tmp_path):
+    (tmp_path / "answers.jsonl").write_text('{"key": "a", "said": "one"}\n{"key": "b", "sa')
+    assert list(M.saved(tmp_path)) == ["a"]
+    M.check_setup(tmp_path, {"model": "x"})
+    M.check_setup(tmp_path, {"model": "x"})
+    with pytest.raises(SystemExit):
+        M.check_setup(tmp_path, {"model": "y"})
+
+
+def piece(doc, app, did, **said):
+    return {"key": f"{doc}{app}{did}", "set": "DEV-3", "doc": doc, "label": "one", "prompt": "p", "app": app, "app_did": did, "rules": None, **said}
+
+
+def test_the_table_counts_each_group_and_leaves_the_trained_row_empty():
+    rows = [piece("a", "one", "answered", untrained="two"), piece("a", None, "can't tell", untrained="one"),
+            piece("b", None, "missed", untrained=None), piece("b", "two", "answered", untrained="1")]
+    held = [{"label": "one", "hard": [], "untrained": "one"}, {"label": "one", "hard": ["gaps"], "untrained": "two"}]
+    text = R.render(rows, held, ["untrained"])
+    main = next(line for line in text.splitlines() if line.startswith("| " + R.NOT_RIGHT))
+    assert ", 3 pieces" in main and "2 of 3 = 67%" in main and main.endswith("|  |")
+    assert "| Qwen 3.5 4B as it comes | 1 of 1 = 100%" in text       # it would break the one the app reads
+    assert "Empty until the trained model has run." in text
+
+
+def test_training_is_only_called_a_help_when_the_range_stays_above_zero():
+    held = [{"label": "one", "hard": [], "untrained": "one", "trained": "one"}, {"label": "one", "hard": ["gaps"], "untrained": "one", "trained": "one"}]
+    better = [piece(d, None, "can't tell", untrained="two", trained="one") for d in "abc"]
+    mixed = [*better[:1], piece("d", None, "can't tell", untrained="one", trained="two"), piece("e", None, "missed", untrained="one", trained="one")]
+    assert "so training helped here" in R.render(better, held, ["untrained", "trained"])
+    assert "I can't say training helped" in R.render(mixed, held, ["untrained", "trained"])
+
+
+def test_a_missing_reply_stops_the_report():
+    with pytest.raises(SystemExit):
+        R.with_answers([{"key": "a", "prompt": "p"}], "untrained", {})
+    assert R.with_answers([{"key": "a", "prompt": None}], "untrained", {}) == [{"key": "a", "prompt": None, "untrained": None}]
