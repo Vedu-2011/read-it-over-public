@@ -9,6 +9,7 @@ import { orderForReview } from "./site/readings.js";
 import { standing } from "./site/report.js";
 import { download as downloadUrl, NO_DOWNLOAD, NOT_WEB, webAddress } from "./get-pdf.js";
 import { el, finishModel, notes, renderCount, renderDownloads, renderMap, renderNeeds, renderNotes, renderPages, renderPair, renderSay } from "./fix-view.js";
+import { askChrome, forgetSites, watchSites } from "./site-ok.js";
 import { baseName, fileNameFromUrl, networkSummary } from "./util.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
@@ -27,7 +28,18 @@ const VIEWS = ["start", "permission", "loading", "error", "results"];
 const state = {
   name: "", bytes: null, texts: [], picture: [], readings: [], crops: {}, picks: {}, style: "teacher",
   runId: 0, reading: false, report: null, fixed: null, fixing: null, fixError: null, sample: false,
+  stop: null, fromLink: false,
 };
+// What Chrome's own list of requests leaves out, kept as long as this page is open (the network check at the end).
+const trail = { movedTo: [], unseen: false };
+
+/** Another file is on its way: a download nobody waits for anymore ends here. */
+function newRun() {
+  state.stop?.abort();
+  state.stop = null;
+  state.fromLink = false;
+  return ++state.runId;
+}
 
 // ---------- the engine worker: started now, so Python loads while the visitor finds a file ----------
 const worker = new Worker("engine-worker.js", { type: "module" });
@@ -107,7 +119,7 @@ function failFor(id, problem) {
 }
 
 function startOver() {
-  state.runId++;
+  newRun();
   Object.assign(state, { reading: false, bytes: null, readings: [], picks: {}, report: null, fixed: null, fixing: null, fixError: null });
   history.replaceState(null, "", "fix.html");
   view("start");
@@ -116,69 +128,58 @@ function startOver() {
 }
 
 // ---------- getting the PDF ----------
-/** `giveBack` is set when the teacher just said yes to this site: it ends that OK as soon as the download is over. */
-async function fromUrl(url, giveBack = null) {
-  const id = ++state.runId;
+// A download only uses an OK this tab was given for it (site-ok.js). `ok` is that OK, and ends with the download.
+const tidy = forgetSites(); // sites left over from a tab closed too early
+async function fromUrl(url, ok = null) {
+  const id = newRun();
   const address = webAddress(url);
   if (!address) return fail(NOT_WEB);
   const name = fileNameFromUrl(url);
   showLoading(name, `Downloading ${name} from ${address.host}.`);
-  const got = await downloadUrl(url);
-  await giveBack?.();
+  const stop = state.stop = new AbortController();
+  await tidy;
+  let got, askAgain, sites;
+  try {
+    sites = await watchSites(ok?.site);
+    got = await downloadUrl(url, { signal: stop.signal, mayRead: async (...from) => !(await sites.borrowed(...from)) });
+    // the OK can be gone before the download began, when another tab gave the same site back: then ask again
+    askAgain = got.blocked && !(await ok?.stillHeld());
+  } catch (err) {
+    console.error("download failed", err);
+    got = { problem: NO_DOWNLOAD, unseen: true };
+  } finally {
+    sites?.stop();
+    await ok?.done();
+  }
+  if (got.movedTo) trail.movedTo.push(got.movedTo);
+  if (got.unseen) trail.unseen = true;
   if (id !== state.runId) return;
   if (got.problem) return fail(got.problem);
-  if (got.blocked) return giveBack ? fail(NO_DOWNLOAD) : askPermission(url);
+  if (got.blocked) return askAgain ? askPermission(url) : fail(NO_DOWNLOAD);
+  state.fromLink = true;
   return readFile(id, name, got.bytes);
 }
 
-// An OK is for one download, but Chrome keeps it for the whole extension. So a tab holds this lock (shared) from its
-// question to the end of its download, and sites are only given back when no tab holds it: the last one out does it.
-const OK_LOCK = "site-ok";
-
-function holdOk() {
-  let letGo;
-  const over = new Promise((resolve) => { letGo = resolve; });
-  const held = navigator.locks.request(OK_LOCK, { mode: "shared" }, () => over);
-  return async () => {
-    letGo();
-    await held;
-    await forgetSites();
-  };
-}
-
-/** Gives back every site Chrome still remembers, also one left over from a tab closed too early. */
-async function forgetSites() {
-  try {
-    await navigator.locks.request(OK_LOCK, { ifAvailable: true }, async (lock) => {
-      if (!lock) return; // another tab is still using its OK, and gives everything back when it is done
-      const { origins } = await chrome.permissions.getAll();
-      if (origins?.length) await chrome.permissions.remove({ origins });
-    });
-  } catch (err) {
-    console.error("could not give the permission back", err);
-  }
-}
-void forgetSites();
-
 /** My own question, every time. Chrome's box comes after it, but Chrome may skip its box for a site it was told yes for before. */
 function askPermission(url) {
-  const origin = new URL(url).origin;
+  const id = state.runId;
   view("permission");
   $("perm-host").textContent = new URL(url).host;
   $("perm-h").focus();
   say("Chrome needs your OK to download this file.");
   $("allow").onclick = async () => {
-    const giveBack = holdOk();
-    const ok = await chrome.permissions.request({ origins: [origin + "/*"] }).catch(() => false);
-    if (ok) return fromUrl(url, giveBack);
-    await giveBack();
-    fail({ message: "No problem. I didn't download anything.", hint: "You can save the PDF yourself and choose the file instead." });
+    $("allow").onclick = null; // one press, one question
+    const ok = await askChrome(url);
+    if (id === state.runId && ok.yes) return fromUrl(url, ok);
+    await ok.done();
+    if (id !== state.runId) return; // another file was chosen while Chrome was asking
+    fail({ message: "No problem. I didn't open that file.", hint: "You can save the PDF yourself and choose the file instead." });
   };
 }
 
 async function fromFile(file) {
   if (!file) return;
-  const id = ++state.runId;
+  const id = newRun();
   state.sample = false;
   showLoading(file.name, "Opening the PDF.");
   // a file over the limit is turned away before it is read into memory
@@ -189,7 +190,7 @@ async function fromFile(file) {
 }
 
 async function fromSample() {
-  const id = ++state.runId;
+  const id = newRun();
   showLoading("ny2023-grade3-page9.pdf", "Opening the New York page.");
   let bytes;
   try { bytes = new Uint8Array(await (await fetch(SAMPLE)).arrayBuffer()); } catch { return failFor(id, READER_FAILED); }
@@ -560,10 +561,13 @@ async function restyle(style) {
 async function showNetwork() {
   const pageEntries = performance.getEntriesByType("resource").map((e) => e.name);
   const workerEntries = await call({ cmd: "net" }).catch(() => []);
-  const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src);
+  const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src, trail.movedTo);
   const parts = [`Requests that left this computer: ${total}.`];
-  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of this PDF from ${new URL(src).host}.`);
-  parts.push(other.length ? `${other.length} went somewhere else:` : "Nothing else went out. Your file was not uploaded. The reader itself is packed inside the extension.");
+  if (trail.movedTo.length) parts.push("The website passed the download on to another address. I can only see the last one.");
+  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of ${state.fromLink ? "this" : "a"} PDF from ${new URL(src).host}.`);
+  if (trail.unseen) parts.push("When a download fails, Chrome doesn't tell me if the website passed it on.");
+  parts.push(other.length ? `${other.length} went somewhere else:`
+    : `Nothing else ${trail.unseen || trail.movedTo.length ? "that I can see " : ""}went out. Your file was not uploaded. The reader itself is packed inside the extension.`);
   parts.push("The Hear buttons use a voice on this computer when Chrome has one.");
   $("net-summary").textContent = parts.join(" ");
   $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));

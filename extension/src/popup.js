@@ -1,6 +1,9 @@
 // The toolbar popup. activeTab lets it see the current tab's address only after you click the toolbar button.
 import { setButton } from "./icons.js";
+import { forgetSites } from "./site-ok.js";
 import { looksLikePdfUrl } from "./util.js";
+
+void forgetSites(); // sites left over from a tab closed too early
 
 const where = document.getElementById("where");
 const fixTab = document.getElementById("fix-tab");

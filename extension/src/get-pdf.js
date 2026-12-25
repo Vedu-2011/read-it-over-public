@@ -42,19 +42,52 @@ export function webAddress(text) {
 /** The download carries nothing about the person: no cookies, no sign-in, not where it was asked from, and no copy is kept. */
 const PLAIN = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
 
+/** A website that sends nothing for this long has stopped. */
+export const QUIET_MS = 60_000;
+
 /**
- * Downloads `url`. Resolves { bytes, name } or { problem } or { blocked: true } (the browser stopped the request:
- * either the site doesn't allow it, or Chrome wants the visitor's OK for this site first).
+ * Downloads `url`. Resolves { bytes } or { problem } or { blocked: true } (the browser stopped the request: either the
+ * site doesn't allow it, or Chrome wants the visitor's OK for this site first). `mayRead(address, redirected)` gets the
+ * address the file really came from, and false means it is not this download's to read. `signal` ends a download nobody
+ * waits for. For the network check: `movedTo` is the last address a website passed the download on to, and `unseen` means
+ * the request failed, so nobody can tell if it was passed on.
  */
-export async function download(url, { onLine = navigator.onLine, fetchImpl = fetch } = {}) {
+export async function download(url, { onLine = navigator.onLine, fetchImpl = fetch, mayRead = async () => true, signal, quietMs = QUIET_MS } = {}) {
   if (!webAddress(url)) return { problem: NOT_WEB };
   if (!onLine) return { problem: OFFLINE };
+  if (signal?.aborted) return { blocked: true }; // ended before it began: nothing is asked for
   const stop = new AbortController();
+  signal?.addEventListener("abort", () => stop.abort(), { once: true });
+  let quiet;
+  let tooQuiet = false;
+  const heard = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { tooQuiet = true; stop.abort(); }, quietMs);
+  };
+  heard();
+  try {
+    return await get(url, fetchImpl, mayRead, stop, heard, () => tooQuiet);
+  } finally {
+    clearTimeout(quiet);
+  }
+}
+
+async function get(url, fetchImpl, mayRead, stop, heard, tooQuiet) {
   let res;
   try {
     res = await fetchImpl(url, { ...PLAIN, signal: stop.signal });
   } catch {
-    return navigator.onLine === false ? { problem: OFFLINE } : { blocked: true };
+    if (navigator.onLine === false) return { problem: OFFLINE, unseen: true };
+    return { ...(tooQuiet() ? { problem: STOPPED } : { blocked: true }), unseen: true };
+  }
+  heard();
+  return { ...(await read(res, res.url || url, mayRead, stop, heard)), movedTo: res.redirected ? res.url : null };
+}
+
+async function read(res, from, mayRead, stop, heard) {
+  if (!(await mayRead(from, res.redirected))) {
+    stop.abort();
+    return { blocked: true };
   }
   if (!res.ok) return { problem: statusProblem(res.status) };
   const type = (res.headers.get("content-type") || "").toLowerCase();
@@ -70,7 +103,7 @@ export async function download(url, { onLine = navigator.onLine, fetchImpl = fet
   }
   let bytes;
   try {
-    bytes = await readCapped(res, stop);
+    bytes = await readCapped(res, stop, heard);
   } catch {
     return { problem: navigator.onLine === false ? OFFLINE : STOPPED }; // the connection dropped part way
   }
@@ -80,7 +113,7 @@ export async function download(url, { onLine = navigator.onLine, fetchImpl = fet
 }
 
 /** Reads the body, stopping at 25 MB, so a file whose size wasn't announced is never downloaded whole. */
-async function readCapped(res, stop) {
+async function readCapped(res, stop, heard) {
   if (!res.body) {
     const all = new Uint8Array(await res.arrayBuffer());
     return all.length > MAX_BYTES ? null : all;
@@ -91,6 +124,7 @@ async function readCapped(res, stop) {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    heard();
     total += value.length;
     if (total > MAX_BYTES) {
       stop.abort();

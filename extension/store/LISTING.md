@@ -60,8 +60,9 @@ What it can't do yet:
 - The fixed files have not been tested with screen readers (VoiceOver, JAWS, NVDA) yet.
 
 Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
-uploaded. Once the file is read, the page counts every request that left your computer (normally only the PDF
-download, or none for a file you chose) and lists any other, so you can check.
+uploaded. Once the file is read, the page counts the requests it made to websites (normally only the PDF download, or
+none for a file you chose) and lists any that went somewhere else, so you can check. If a website passes the download on
+to another address, the page shows the last one, not the ones in between. If that download fails, it can't show either.
 
 ## Single purpose
 
@@ -71,9 +72,9 @@ Read It Over writes the math in a worksheet PDF into the file as words.
 
 | permission | why |
 | --- | --- |
-| `activeTab` | When you click the toolbar button, the popup reads the current tab's address once to see whether it is a PDF, so it can offer "Fix and hear this PDF" for that file. It reads nothing else on the page. |
+| `activeTab` | When you click the toolbar button, the popup reads the current tab's address once to see whether it is a PDF, so it can offer "Fix and hear this PDF" for that file. It doesn't read the page. After you use the button or the right-click item, Chrome also lets the extension download from the site in that tab without asking, until the tab leaves that site or closes. It still only downloads the PDF you picked. |
 | `contextMenus` | Adds "Fix and hear this PDF" to the right-click menu on links that end in .pdf. |
-| optional host access (`https://*/*`, `http://*/*`), asked one site at a time | Only when a site won't let the extension download a PDF you picked. The page then asks for that one site only, with its own button, and Chrome shows its own box after it. Chrome may skip its box for a site allowed before; the page's button always comes first. The access is given back after the download. If you say no, nothing is downloaded and you can choose the file yourself. Nothing is asked at install. |
+| optional host access (`https://*/*`, `http://*/*`), asked one site at a time | Only when a site won't let the extension download a PDF you picked, or only lets it because of another tab's OK. The page then asks for that one site only, with its own button, and Chrome shows its own box after it. Chrome may skip its box for a site allowed before; the page's button always comes first. The access is given back when the download is over (by the last tab, if two use the same site at once), or the next time the extension opens if its tab was closed too early. The page tries the download once before it asks. If it has to ask, it hasn't read the file, and if you say no it doesn't. You can still choose the file yourself. Nothing is asked at install. |
 | `'wasm-unsafe-eval'` in the content security policy | The reader is Python compiled to WebAssembly (Pyodide). Chrome needs this line to run any WebAssembly in an extension page. All of it is packed inside the extension. |
 
 **Remote code:** No. Every script, the WebAssembly reader, its Python packages (pypdf, numpy), the PDF library
@@ -98,15 +99,19 @@ Read It Over works on your computer. It has no account, no server of its own, no
 - Your PDF stays on your computer. The extension reads it and writes the fixed copy inside your browser. It never
   uploads the file or anything in it.
 - When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it. It sends no
-  cookies or sign-ins with that download. If the site blocks it, the extension asks for your OK for that one site,
-  and gives the OK back after the download. Chrome asks too, but it may skip that for a site you said yes to before.
+  cookies or sign-ins with that download. If Chrome won't let it see the file, or only lets it because of another tab's
+  OK, it asks for your OK for that one site, and gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back.
+  Chrome asks too, but it may skip that for a site you said yes to before. If you close the tab too early, the extension
+  gives the OK back the next time you open it. If that site passes the download on to another one, that one sees the request too.
+- After you use the toolbar button or the right-click item, Chrome also lets the extension
+  download from the site in that tab without asking, until the tab leaves that site or closes. It still only downloads the PDF you picked.
 - The fixed PDF and the web copy are saved only where you save them.
 - "Hear this line" uses a voice that runs on your computer. If Chrome has no such English voice, nothing is spoken
   and the words are shown instead.
 - It stores nothing between visits: no list of files, no settings, no cookies. The link you pick is part of the address of the
   tab it opens, so Chrome can keep it in your browser history.
-- Once a file is read, the page counts every request that left your computer and lists any that wasn't the PDF
-  download, so you can check that nothing went out.
+- Once a file is read, the page counts the requests it made to websites and lists any that wasn't the PDF download. If a
+  website passes the download on, the page shows the last address, not the ones in between. If that download fails, it can't show either.
 
 Questions: [contact address to be added by the owner before submitting]
 

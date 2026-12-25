@@ -21,10 +21,13 @@ export function fileNameFromUrl(url) {
 }
 
 // Network check: which requests left this computer (Resource Timing entries from the page and the reader's worker).
-// The extension's own files are packed inside it and never leave the computer, so they don't count.
-export function networkSummary(entries, extensionOrigin, pdfUrl) {
-  const out = [...new Set(entries)].filter((e) => /^https?:/i.test(e) && !e.startsWith(extensionOrigin));
-  const pdf = pdfUrl ? out.filter((e) => e === pdfUrl).length : 0;
-  const other = out.filter((e) => e !== pdfUrl);
+// The extension's own files are packed inside it and never leave the computer, so they don't count. An address asked two
+// times counts two times. `movedTo` is where websites passed downloads on to: Resource Timing never names those.
+export function networkSummary(entries, extensionOrigin, pdfUrl, movedTo = []) {
+  const plain = (u) => (URL.canParse(u) ? new URL(u).href.split("#")[0] : u); // the part after # is never sent
+  const out = [...entries, ...movedTo].filter((e) => /^https?:/i.test(e) && !e.startsWith(extensionOrigin));
+  const isPdf = (e) => !!pdfUrl && plain(e) === plain(pdfUrl);
+  const pdf = out.filter(isPdf).length;
+  const other = out.filter((e) => !isPdf(e));
   return { total: out.length, pdf, other };
 }
