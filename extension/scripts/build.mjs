@@ -22,9 +22,8 @@ mkdirSync(join(dist, "vendor", "pdfjs"), { recursive: true });
 for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) cpSync(join(nm, "pdfjs-dist", "build", f), join(dist, "vendor", "pdfjs", f));
 
 mkdirSync(join(dist, "fonts"), { recursive: true });
-for (const f of ["lexend/files/lexend-latin-400-normal.woff2", "lexend/files/lexend-latin-500-normal.woff2", "lexend/files/lexend-latin-600-normal.woff2"]) {
-  cpSync(join(nm, "@fontsource", f), join(dist, "fonts", f.split("/").pop()));
-}
+// one file for every weight, as on the site (its headlines are 650, between the fixed weights)
+cpSync(join(nm, "@fontsource-variable", "lexend", "files", "lexend-latin-wght-normal.woff2"), join(dist, "fonts", "lexend.woff2"));
 
 // Only the two wheels the worker loads (web/public/py also holds the site's own session.py, which the extension never runs).
 export const WHEELS = ["pypdf-7.4.2-py3-none-any.whl", "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl"];
@@ -40,7 +39,7 @@ const silent = stripTypeScriptTypes(readFileSync(join(web, "lib", "silent-voice.
 writeFileSync(join(dist, "silent-voice.js"), `${silent}\nif (navigator.webdriver === true && !window.__spoken) silentVoice();\n`);
 
 // The site's own words and logic, used as they are so the extension says exactly what the website says: what a bad file
-// is called, the reading order of a page ("This is what the file says" / "what it should say"), the web copy and the
+// is called, the reading order of a page ("The file said" / "It says now"), the web copy and the
 // "Can't tell" reasons. Read from web/ at build time (types stripped), never edited here.
 export const SITE_FILES = {
   "reading.js": "components/player/reading.ts",
@@ -63,11 +62,11 @@ for (const [out, from] of Object.entries(SITE_FILES)) {
   writeFileSync(join(dist, "site", out), code);
 }
 
-// The website's sample page, so "Try the New York page" works with no PDF at hand.
+// The website's sample page, so "Try New York's 2023 Grade 3 test page" works with no PDF at hand.
 mkdirSync(join(dist, "samples"), { recursive: true });
 cpSync(join(web, "public", "samples", "ny2023-grade3-page9.pdf"), join(dist, "samples", "ny2023-grade3-page9.pdf"));
 
-// Icons: a cobalt square with a white fraction bar, drawn here so no image tool is needed.
+// Icons: the site's mark, four white bars of sound on a cobalt tile, drawn here so no image tool is needed.
 mkdirSync(join(dist, "icons"), { recursive: true });
 for (const s of [16, 48, 128]) writeFileSync(join(dist, "icons", `${s}.png`), png(s));
 

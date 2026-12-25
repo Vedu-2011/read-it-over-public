@@ -1,4 +1,5 @@
 // The toolbar popup. activeTab lets it see the current tab's address only after you click the toolbar button.
+import { setButton } from "./icons.js";
 import { looksLikePdfUrl } from "./util.js";
 
 const where = document.getElementById("where");
@@ -20,7 +21,7 @@ if (/^https?:/i.test(url) && looksLikePdfUrl(url)) {
   fixTab.addEventListener("click", () => open("fix.html?src=" + encodeURIComponent(url)));
   fixTab.focus();
 } else {
-  choose.className = "pl-btn pl-btn-big"; // the only action, so it is the main one
+  setButton(choose, "btn", "Choose a PDF from this computer", "up"); // the only action, so it is the main one
   where.textContent = /^file:/i.test(url)
     ? "Chrome doesn't let extensions open files from this computer by their address. Choose the file instead."
     : "This tab isn't a PDF. Right-click a PDF link and pick “Fix and hear this PDF”, or choose a file.";

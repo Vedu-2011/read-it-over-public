@@ -1,5 +1,4 @@
-// The finish line's words, the same as the website's (web/components/player/Finish.tsx on branch fixpolish, where the
-// "pages to check" wording was added). Kept word for word so the extension and the site never say different things.
+// The finish line's words, the same as the website's (web/components/player/Finish.tsx). Kept word for word so the extension and the site never say different things.
 import { pageList } from "./site/reading.js";
 
 const KIND_WORD = { table: "a table", diagram: "a drawing", picture: "a picture" };
@@ -10,21 +9,26 @@ export function pagesToCheck(s) {
 }
 
 /** One plain line that says what is done and what still needs a person. `check` = pages a person still has to look at. */
-export function statement(found, left, pages = 1, check = 0, where = "now") {
-  const people = check === 1 ? "One page still needs a person." : `${check} pages still need a person.`;
+export function statement(found, left, pages = 1, check = 0, where = "in the fixed PDF") {
+  const people = `Check ${check === 1 ? "one page" : `${check} pages`} by hand.`;
   if (found === 0) {
     if (check > 0) return `I found no math I could read. ${people}`;
     return pages > 1 ? "I found no math to read in this file." : "I found no math to read on this page.";
   }
   if (left > 0) {
-    const math = left === 1 ? "One piece of math" : `${left} pieces of math`;
-    if (check > 0) return `${math} and ${check === 1 ? "one page" : `${check} pages`} still need you.`;
-    return left === 1 ? "One piece of math still needs you." : `${left} pieces of math still need you.`;
+    const math = left === 1 ? "one piece of math" : `${left} pieces of math`;
+    return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
-  const done = where === "now" ? "is in words now" : `is in words ${where}`;
+  const done = `is in words ${where}`;
   const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
   if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
   return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`;
+}
+
+/** The big line in two sizes: what is done, then (smaller, on its own line) what still needs a person. */
+export function splitSay(say) {
+  const at = say.indexOf(". ");
+  return at < 0 ? [say, ""] : [say.slice(0, at + 1), say.slice(at + 2)];
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -43,7 +47,7 @@ export const them = (n) => (n === 1 ? "it" : "them");
 /** Where the drawings nobody has described are, in one line however many pages have them. */
 export function drawingNote(ds) {
   const kinds = ds.flatMap((d) => d.kinds);
-  return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. A person needs to describe ${them(kinds.length)}.`;
+  return `${pageList(ds.map((d) => d.page))} ${ds.length === 1 ? "has" : "have"} ${drawingWords(kinds)} I did not read. Check ${them(kinds.length)} by hand.`;
 }
 
 const pieces = (n) => `${n} ${n === 1 ? "piece" : "pieces"} of math`;
@@ -63,18 +67,18 @@ export function pageMarks(pages, answers) {
 export function markLabel(m) {
   const say = {
     math: `${pieces(m.n)} read`,
-    needs: `${pieces(m.n)} ${m.n === 1 ? "needs" : "need"} you`,
-    picture: "a picture",
-    failed: "I could not read it",
+    needs: `can't tell ${pieces(m.n)}`,
+    picture: "a picture, check by hand",
+    failed: "I could not read it, check by hand",
     none: "no math found",
   };
   return `Page ${m.page}, ${say[m.kind]}`;
 }
 
+/** The key under the map: a picture and a page I could not read look the same and ask for the same thing. */
 export const MAP_KEY = [
-  ["math", "Math read"],
-  ["needs", "Needs you"],
-  ["picture", "Picture"],
-  ["failed", "Couldn't read"],
-  ["none", "No math found"],
+  [["math"], "Math read"],
+  [["needs"], "Can't tell"],
+  [["picture", "failed"], "Check by hand"],
+  [["none"], "None found"],
 ];

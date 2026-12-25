@@ -105,14 +105,14 @@ await page.close();
 await context.close();
 server.close();
 
-const font = (w) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(DIST, "fonts", `lexend-latin-${w}-normal.woff2`)).toString("base64")})`;
-const css = `@font-face{font-family:L;src:${font(400)};font-weight:400}@font-face{font-family:L;src:${font(600)};font-weight:600}
+const font = `url(data:font/woff2;base64,${fs.readFileSync(path.join(DIST, "fonts", "lexend.woff2")).toString("base64")})`;
+const css = `@font-face{font-family:L;src:${font};font-weight:100 900}
 html,body{margin:0;width:1280px;height:800px;overflow:hidden}
-body{background:radial-gradient(60% 70% at 85% 30%,#ffc7a8 0%,rgba(255,199,168,0) 70%),#faf6ef;font-family:L;color:#2b2522;
+body{background:radial-gradient(60% 70% at 85% 30%,#ffc7a3 0%,rgba(255,199,163,0) 70%),#fbf6ee;font-family:L;color:#1d1a2b;
 display:grid;grid-template-columns:1fr 440px;align-items:center;gap:72px;padding:0 96px;box-sizing:border-box}
-h1{margin:0 0 20px;font-size:56px;line-height:1.05;letter-spacing:-.035em;font-weight:600}h1 b{color:#2340e0;font-weight:600}
-p{margin:0;font-size:24px;line-height:1.5;color:#5f5650;max-width:28ch}
-img{width:440px;border-radius:18px;box-shadow:0 40px 80px -40px rgba(43,37,34,.55),0 10px 24px -16px rgba(43,37,34,.35)}`;
+h1{margin:0 0 20px;font-size:56px;line-height:1.05;letter-spacing:-.035em;font-weight:650}h1 b{color:#2743f0;font-weight:650}
+p{margin:0;font-size:24px;line-height:1.5;color:#5b5669;max-width:28ch}
+img{width:440px;border-radius:18px;box-shadow:0 40px 80px -40px rgba(90,42,16,.55),0 10px 24px -16px rgba(90,42,16,.35)}`;
 const b = await launchSilent(chromium, { channel: "chromium", headless: true });
 const p = await b.newPage({ viewport: SIZE, deviceScaleFactor: 1 });
 await p.setContent(`<!doctype html><style>${css}</style><div><h1>Open it from <b>any PDF tab.</b></h1>

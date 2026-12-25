@@ -35,16 +35,16 @@ await q.screenshot({ path: path.join(out, "raw-folder.png") });
 await c2.close();
 
 // The three stills for the doc: each raw shot framed on the house paper, with a persimmon ring on what to click.
-const font = (w) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(folder, "fonts", `lexend-latin-${w}-normal.woff2`)).toString("base64")})`;
+const font = `url(data:font/woff2;base64,${fs.readFileSync(path.join(folder, "fonts", "lexend.woff2")).toString("base64")})`;
 const img = (f) => `data:image/png;base64,${fs.readFileSync(path.join(out, f)).toString("base64")}`;
-const css = `@font-face{font-family:L;src:${font(400)};font-weight:400}@font-face{font-family:L;src:${font(600)};font-weight:600}
-body{margin:0;background:#faf6ef;font-family:L;color:#2b2522}.s{padding:36px 44px 44px;width:1200px;box-sizing:border-box}
-h1{margin:0 0 18px;font-size:34px;letter-spacing:-.03em;font-weight:600}h1 b{color:#2340e0}
-.f{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -30px rgba(43,37,34,.55)}.f img{display:block;width:100%}
-.r{position:absolute;border:5px solid #ff5b2e;border-radius:14px;box-shadow:0 0 0 6px rgba(255,91,46,.25)}
-.z{display:flex;gap:28px;align-items:center;background:#f3ece0;border-radius:14px;padding:34px}
-.k{background:#fff;border-radius:12px;padding:22px 26px;font-size:22px;box-shadow:0 14px 30px -22px rgba(43,37,34,.6)}
-.k small{display:block;color:#5f5650;font-size:16px;margin-top:8px;line-height:1.6}.a{font-size:40px;color:#2340e0}`;
+const css = `@font-face{font-family:L;src:${font};font-weight:100 900}
+body{margin:0;background:#fbf6ee;font-family:L;color:#1d1a2b}.s{padding:36px 44px 44px;width:1200px;box-sizing:border-box}
+h1{margin:0 0 18px;font-size:34px;letter-spacing:-.03em;font-weight:650}h1 b{color:#2743f0}
+.f{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -30px rgba(90,42,16,.55)}.f img{display:block;width:100%}
+.r{position:absolute;border:5px solid #ff6b4a;border-radius:14px;box-shadow:0 0 0 6px rgba(255,107,74,.25)}
+.z{display:flex;gap:28px;align-items:center;background:#ffe3cf;border-radius:14px;padding:34px}
+.k{background:#fff;border-radius:12px;padding:22px 26px;font-size:22px;box-shadow:0 14px 30px -22px rgba(90,42,16,.6)}
+.k small{display:block;color:#5b5669;font-size:16px;margin-top:8px;line-height:1.6}.a{font-size:40px;color:#2743f0}`;
 const scale = 1112 / viewport.width; // the frame is 1112 px wide inside the 44 px margins
 const ring = ([x, y, w, h]) => `<div class="r" style="left:${x * scale - 8}px;top:${y * scale - 8}px;width:${w * scale + 6}px;height:${h * scale + 6}px"></div>`;
 const names = fs.readdirSync(folder).filter((n) => !n.startsWith(".")).sort();

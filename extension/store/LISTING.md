@@ -13,7 +13,7 @@ built extension.
 | --- | --- | --- |
 | `icon-128.png` | store icon: the 96 px picture with 16 px clear space, as Google asks | 128 x 128 |
 | `icons/16.png`, `32.png`, `48.png`, `128.png` | the same picture edge to edge, drawn by `scripts/icon.mjs` (the extension's own icons come from the same code) | as named |
-| `1-finish-line.png` | the finish line and "This is what the file says" / "This is what it should say" for the New York sample page | 1280 x 800 |
+| `1-finish-line.png` | the finish line and "The file said" / "It says now" for the New York sample page | 1280 x 800 |
 | `2-every-page.png` | the page map and each piece with its picture, on a whole New York grade 3 test booklet | 1280 x 800 |
 | `3-while-reading.png` | the file's own first lines on screen while the math is read | 1280 x 800 |
 | `4-first-screen.png` | the first screen once the reader is ready | 1280 x 800 |
@@ -46,7 +46,7 @@ How to use it:
 
 What you see:
 - A finish line: how many pieces of math it found and how many now have their words.
-- One real line from your file: what the file says today next to what it should say, with a button to hear it
+- One real line from your file: what the file said next to what it says now, with a button to hear it
   in a voice on your computer.
 - Any piece it can't tell gets a card with a picture of that spot, its best guess, and a box to type the words.
 - A page map and every piece of math with its picture, page by page.

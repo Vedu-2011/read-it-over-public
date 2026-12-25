@@ -137,7 +137,7 @@ test("a worksheet with no math: says so, no fixed PDF to download, try another i
   await expect(page.getByTestId("download-pdf")).toBeHidden();
   await expect(page.getByTestId("download-web")).toBeHidden();
   await expect(page.locator("#style")).toBeHidden();
-  await expect(page.getByTestId("again")).toHaveClass(/pl-btn-big/);
+  await expect(page.getByTestId("again")).toHaveClass("btn");
   expect(await axe(page)).toEqual([]);
   await page.getByTestId("again").click();
   await expect(page.locator("#start")).toBeVisible();
@@ -164,7 +164,7 @@ test("a PDF whose own reading tags have no safe place for the math: the website'
 test("first screen: the reader starts loading as the page opens, axe 0, keyboard reaches Choose first", async () => {
   const page = await context.newPage();
   await page.goto(`${ext}/fix.html`);
-  await expect(page.getByRole("heading", { name: "Choose a worksheet PDF." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fix the math in a worksheet PDF" })).toBeVisible();
   await expect(page.locator("#warm-label")).toHaveText(/Getting the reader ready on this computer|The reader is ready/);
   expect(await axe(page)).toEqual([]);
   await page.keyboard.press("Tab");
@@ -175,7 +175,7 @@ test("first screen: the reader starts loading as the page opens, axe 0, keyboard
 
   // the New York page works with no file at all
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Every piece of math I found is in words now." })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Every piece of math I found is in words in the fixed PDF." })).toBeVisible({ timeout: 60_000 });
   await page.close();
 });
 
@@ -199,7 +199,7 @@ test("while the reader works: page 1 and what the file says today, before any re
   await page.locator("#file").setInputFiles(NY_PDF);
   await expect(page.getByRole("heading", { name: "I'm still reading this file." })).toBeVisible();
   await expect(page.locator("#preview")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator("#preview")).toContainText("This is what the file says.");
+  await expect(page.locator("#preview")).toContainText("The file says");
   await expect(page.locator("#preview-text")).toContainText("A rule was used to create the number pattern");
   await expect(page.locator("#preview-pages")).toHaveText("1 page");
   expect(await axe(page)).toEqual([]);

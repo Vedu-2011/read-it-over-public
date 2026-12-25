@@ -86,17 +86,17 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   // what the right-click menu item opens for a PDF link
   await page.goto(`chrome-extension://${extId}/fix.html?src=${encodeURIComponent(pdfUrl)}`);
 
-  const heading = page.getByRole("heading", { name: "Every piece of math I found is in words now." });
+  const heading = page.getByRole("heading", { name: "Every piece of math I found is in words in the fixed PDF." });
   await expect(heading).toBeVisible({ timeout: 150_000 });
   await expect(heading).toBeFocused();
   await expect(page.locator("#results")).toHaveAttribute("data-found", "5");
-  await expect(page.getByTestId("count")).toHaveText(/5 pieces found.*5 in words.*0 left for you/);
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 0 can't tell, 5 put into words, 5 in the fixed PDF.");
   // never sounds finished: the page and a screen reader both say it can miss some
   await expect(page.getByTestId("can-miss")).toHaveText("I can miss some. Please look before you hand this out.");
-  await expect(page.locator("#status")).toHaveText("Done. Every piece of math I found is in words now. I can miss some. Please look before you hand this out.");
+  await expect(page.locator("#status")).toHaveText("Done. Every piece of math I found is in words in the fixed PDF. I can miss some. Please look before you hand this out.");
   // one line of this file both ways, with the website's labels
-  await expect(page.getByTestId("said-before")).toContainText("This is what the file says.");
-  await expect(page.getByTestId("says-now")).toContainText("This is what it should say.");
+  await expect(page.getByTestId("said-before")).toContainText("The file said");
+  await expect(page.getByTestId("says-now")).toContainText("It says now");
   await expect(page.getByTestId("says-now").locator("mark")).toHaveText("four fourths");
   await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
   await expect(page.locator("#left")).toBeHidden();
@@ -113,7 +113,7 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   await tabTo(page, "#hear");
   await expect(page.locator("#hear")).toHaveAccessibleName("Hear this line");
   await page.keyboard.press("Enter");
-  await expect.poll(() => spoken(page)).toEqual([await page.getByTestId("says-now").locator("p").innerText()]);
+  await expect.poll(() => spoken(page)).toEqual([(await page.getByTestId("says-now").locator("p").innerText()).replaceAll("\u00a0", " ")]);
   expect((await spoken(page))![0]).toContain("four fourths");
 
   await page.locator("#results-h").focus();
@@ -179,12 +179,13 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });
   const card = page.getByTestId("need");
   await expect(card).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "1 piece needs you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 piece of math I can't tell" })).toBeVisible();
   await expect(card).toContainText("Can't tell, page 1");
   await expect(card.getByRole("img")).toBeVisible();
+  await expect(card.getByTestId("need-frame")).toBeVisible(); // the frame the picture's words speak of
   await expect(page.getByTestId("row-ok")).toHaveCount(4);
   await expect(page.getByTestId("row-ok").first()).toHaveText(/two over one/);
-  await expect(page.getByTestId("count")).toHaveText(/1 left for you/);
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 1 can't tell, 4 put into words, 4 in the fixed PDF.");
   expect(await axe(page)).toEqual([]);
   await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 0.");
   if (SHOTS) {

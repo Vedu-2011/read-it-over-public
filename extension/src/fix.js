@@ -8,7 +8,7 @@ import { buildWebCopy } from "./site/webcopy.js";
 import { orderForReview } from "./site/readings.js";
 import { standing } from "./site/report.js";
 import { download as downloadUrl, NO_DOWNLOAD } from "./get-pdf.js";
-import { el, finishModel, notes, renderCount, renderDownloads, renderMap, renderNeeds, renderNotes, renderPages, renderPair } from "./fix-view.js";
+import { el, finishModel, notes, renderCount, renderDownloads, renderMap, renderNeeds, renderNotes, renderPages, renderPair, renderSay } from "./fix-view.js";
 import { baseName, fileNameFromUrl, networkSummary } from "./util.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.mjs";
@@ -270,9 +270,18 @@ async function showPreview(pdf, texts) {
   await page.render({ canvas, canvasContext: canvas.getContext("2d"), viewport }).promise;
 }
 
+/** Where the marks stand in their crop, in percent of it, never past its edges. */
+function frameIn([ax, ay, bx, by], { left, top, w, h }) {
+  const across = (x) => (100 * Math.min(Math.max(x - left, 0), w)) / w;
+  const down = (y) => (100 * Math.min(Math.max(y - top, 0), h)) / h;
+  const [x0, x1, y0, y1] = [across(Math.min(ax, bx)), across(Math.max(ax, bx)), down(Math.min(ay, by)), down(Math.max(ay, by))];
+  return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+}
+
 const CROP_SCALE = 3;
 const SHOW_SCALE = 2; // shown at half size, so the crop stays sharp on a high-density screen
 const PAD_PT = 5;
+const FRAME_PT = 3; // the frame around the marks I can't tell stands this far off them
 const NEED_PAD_PT = { x: 36, y: 12 }; // a "Can't tell" crop shows what is printed next to the marks too
 async function cropReadings(pdf, readings) {
   const crops = {};
@@ -299,6 +308,10 @@ async function cropReadings(pdf, readings) {
       c.height = h;
       c.getContext("2d").drawImage(canvas, left, top, w, h, 0, 0, w, h);
       crops[r.id] = { src: c.toDataURL("image/png"), width: Math.round(w / SHOW_SCALE), height: Math.round(h / SHOW_SCALE) };
+      if (r.status !== "ok") {
+        const corners = [viewport.convertToViewportPoint(x0 - FRAME_PT, y0 - FRAME_PT), viewport.convertToViewportPoint(x1 + FRAME_PT, y1 + FRAME_PT)];
+        crops[r.id].frame = frameIn(corners.flat(), { left, top, w, h });
+      }
     }
     page.cleanup();
   }
@@ -371,7 +384,7 @@ function draw() {
   const m = finishModel(now, pages.length, x, state.fixError);
   $("results-name").textContent = state.name;
   $("results").dataset.found = String(now.found);
-  $("results-h").textContent = m.say;
+  renderSay(m.say);
   renderCount(now, m);
   renderPair(x, m.inWebOnly);
   renderDownloads(m, { fixReady: !!state.fixed && !state.fixing, writing: !!state.fixing, busy: state.reading });
@@ -478,7 +491,7 @@ $("download").addEventListener("click", async () => {
 $("webcopy").addEventListener("click", () => {
   const notesByPage = {};
   for (const p of pageReads()) if (p.facts.picture) notesByPage[p.readings[0]?.page ?? 0] = "";
-  for (const n of state.report?.pages_picture_only || state.picture) notesByPage[n] = `${pictureWords(n)} A person needs to check it.`;
+  for (const n of state.report?.pages_picture_only || state.picture) notesByPage[n] = `${pictureWords(n)} Check it by hand.`;
   delete notesByPage[0];
   save(buildWebCopy(baseName(state.name), state.texts, state.readings, answers(), notesByPage), "text/html", `${baseName(state.name)} - web copy.html`);
   say("Web copy saved. Check your downloads.");

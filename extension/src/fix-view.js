@@ -2,11 +2,14 @@
 // The words and the look come from the website's player (web/components/player: Finish, Needs, PageMap).
 import { guessOf, whyText } from "./site/readings.js";
 import { pageList } from "./site/reading.js";
-import { drawingNote, markLabel, MAP_KEY, pageMarks, pagesToCheck, statement, them } from "./finish-words.js";
+import { tileStray } from "./site/script.js";
+import { setButton } from "./icons.js";
+import { drawingNote, markLabel, MAP_KEY, pageMarks, pagesToCheck, splitSay, statement, them } from "./finish-words.js";
 import { spokenBefore, taggedPage, taggedWords, TAGGED_NEED } from "./tagged.js";
 
 const $ = (id) => document.getElementById(id);
 const MARK_WHOLE_CHARS = 18; // a piece of math this short never breaks across two lines
+const GLUED = /^[?.!,:;]/; // a "?" or "." right after the math stays on the math's line
 
 export function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -29,10 +32,12 @@ export function finishModel(s, count, example, fixError) {
   const none = s.found === 0;
   const noPdf = webOnly || !!fixError;
   const check = pagesToCheck(s);
-  const say = s.pending && !fixError ? "I'm writing the math into your PDF." : statement(s.found, s.left, count, check.length, noPdf && s.found > 0 && s.left === 0 ? "in the web copy" : "now");
+  const say = s.pending && !fixError ? "I'm writing the math into your PDF." : statement(s.found, s.left, count, check.length, noPdf || s.inPdf < s.read ? "in the web copy" : undefined);
   const showLeft = s.left > 0 || check.length === 0;
+  // once the PDF is written its own report says how many went in
+  const showInPdf = !s.pending && s.read > 0;
   const inWebOnly = !!example && (noPdf || s.tagLeft.some((n) => n.page === example.page) || s.notFixed.some((n) => n.page === example.page));
-  return { webOnly, none, noPdf, check, say, showLeft, inWebOnly };
+  return { webOnly, none, noPdf, check, say, showLeft, showInPdf, inWebOnly };
 }
 
 function stat(n, words, sep, left, testid) {
@@ -40,33 +45,43 @@ function stat(n, words, sep, left, testid) {
     el("span", { className: "pl-count-n tnum", textContent: String(n) }), ` ${words}`, el("span", { className: "pl-sep", textContent: sep }));
 }
 
+/** The big line: what is done, then what still needs a person, smaller and on its own line. */
+export function renderSay(say) {
+  const [lead, rest] = splitSay(say);
+  $("results-h").replaceChildren(lead, ...(rest ? [" ", el("span", { className: "pl-band-rest", textContent: rest })] : []));
+}
+
+/** What I read on the first row, what went into the PDF on the second: so equal numbers don't run together. */
 export function renderCount(s, m) {
-  const parts = [stat(s.found, s.found === 1 ? "piece found" : "pieces found", ","), " ", stat(s.read, "in words", ",")];
-  if (m.showLeft) parts.push(" ", stat(s.left, "left for you", m.check.length ? "," : ".", s.left > 0));
-  if (m.check.length) parts.push(" ", stat(m.check.length, m.check.length === 1 ? "page to check" : "pages to check", ".", true, "count-check"));
+  const check = m.check.length;
+  const parts = [stat(s.found, s.found === 1 ? "piece found" : "pieces found", ",")];
+  if (m.showLeft) parts.push(stat(s.left, "can't tell", ",", s.left > 0));
+  parts.push(stat(s.read, "put into words", m.showInPdf || check ? "," : "."));
+  if (m.showInPdf) parts.push(stat(m.noPdf ? 0 : s.inPdf, "in the fixed PDF", check ? "," : ".", false, "count-pdf"));
+  if (check) parts.push(stat(check, check === 1 ? "page to check by hand" : "pages to check by hand", ".", true, "count-check"));
   const count = $("count");
-  count.dataset.n = String(2 + Number(m.showLeft) + Number(m.check.length > 0));
-  count.replaceChildren(...parts);
+  count.dataset.n = String(parts.length);
+  count.replaceChildren(...parts.flatMap((p, i) => (i ? [" ", p] : [p])));
 }
 
 function sentence(label, parts, now) {
   const p = el("p");
   parts.forEach((part, i) => {
-    if (i > 0) p.append(" ");
+    if (i > 0) p.append(!part.math && GLUED.test(part.text) ? "\u00a0" : " ");
     p.append(part.math ? el("mark", { textContent: part.text, dataset: part.text.length <= MARK_WHOLE_CHARS ? { short: "" } : {} }) : part.text);
   });
   return el("div", { className: "pl-says", dataset: now ? { now: "", testid: "says-now" } : { testid: "said-before" } }, el("h2", { textContent: label }), p);
 }
 
-/** One line of this file both ways. The labels are the home page's, so the two lines are easy to compare. */
+/** One line of this file both ways, with the website's labels. */
 export function renderPair(example, inWebOnly) {
   const pair = $("pair");
   pair.hidden = !example;
   if (!example) return pair.replaceChildren();
   pair.setAttribute("aria-label", `One line from page ${example.page}, before and after`);
   pair.replaceChildren(
-    sentence("This is what the file says.", example.said, false),
-    sentence(inWebOnly ? "This is what the web copy says." : "This is what it should say.", example.says, true),
+    sentence("The file said", tileStray(example), false),
+    sentence(inWebOnly ? "The web copy says" : "It says now", example.says, true),
   );
 }
 
@@ -79,10 +94,10 @@ export function notes(s, m) {
   if (s.spoken) out.push(["note-spoken", spokenBefore(s.spoken, s.spoken === s.read)]);
   if (!s.allTagged) for (const t of s.tagLeft) out.push(["note-tagged", taggedPage(t.page, t.pieces)]);
   if (s.picture.length) {
-    out.push(["note-picture", `${pageList(s.picture)} ${s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read ${them(s.picture.length)}. A person needs to check ${s.picture.length === 1 ? "that page" : "those pages"}.`]);
+    out.push(["note-picture", `${pageList(s.picture)} ${s.picture.length === 1 ? "is a picture" : "are pictures"}. I could not read ${them(s.picture.length)}. Check ${them(s.picture.length)} by hand.`]);
   }
   if (s.failed.length) {
-    out.push(["note-failed", `I could not read ${pageList(s.failed).replace("Page", "page")}. Nothing on ${s.failed.length === 1 ? "it" : "them"} was changed. A person needs to check ${s.failed.length === 1 ? "that page" : "those pages"}.`]);
+    out.push(["note-failed", `I could not read ${pageList(s.failed).replace("Page", "page")}. Nothing on ${s.failed.length === 1 ? "it" : "them"} was changed. Check ${them(s.failed.length)} by hand.`]);
   }
   for (const n of s.notFixed) out.push(["note-not-fixed", `Page ${n.page}: I could not put ${n.pieces} ${n.pieces === 1 ? "piece" : "pieces"} of math into the PDF. The web copy still has ${them(n.pieces)}.`]);
   if (s.drawings.length) out.push(["note-drawing", drawingNote(s.drawings)]);
@@ -103,11 +118,11 @@ export function renderDownloads(m, { fixReady, writing, busy }) {
   pdf.hidden = m.none || m.noPdf;
   pdf.disabled = !fixReady || busy;
   web.hidden = m.none;
-  web.textContent = webMain ? "Download the web copy" : "Web copy";
-  web.className = webMain ? "pl-btn pl-btn-big" : "pl-btn-quiet pl-btn-big";
+  if (webMain) setButton(web, "btn light", "Download the web copy", "down");
+  else setButton(web, "pl-btn-quiet pl-btn-big", "Web copy");
   web.disabled = busy;
-  $("again").textContent = "Try another worksheet";
-  $("again").className = m.none ? "pl-btn pl-btn-big" : "pl-btn-quiet";
+  if (m.none) setButton($("again"), "btn", "Try another worksheet", "arrow");
+  else setButton($("again"), "pl-btn-quiet", "Try another worksheet");
   wait.hidden = m.none || m.noPdf || fixReady;
   wait.textContent = writing ? "Writing the fixed PDF…" : "The fixed PDF is ready soon after I finish reading.";
 }
@@ -119,14 +134,23 @@ export function renderNeeds(items, answers, crops, webOnlyIds, on) {
   wrap.hidden = items.length === 0;
   if (!items.length) return $("unsure").replaceChildren();
   const left = items.filter((r) => !answers[r.id]).length;
-  $("unsure-h").textContent = left ? `${left} ${left === 1 ? "piece needs" : "pieces need"} you` : "All checked by you";
-  $("unsure-sub").textContent = left ? `I couldn't be sure how ${items.length === 1 ? "this one is" : "these are"} said, so I won't guess on my own.` : "Said the way you chose.";
+  $("unsure-h").textContent = left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you";
+  const guessed = items.some((r) => !answers[r.id] && guessOf(r));
+  $("unsure-sub").textContent = left ? `I couldn't be sure how ${items.length === 1 ? "this one is" : "these are"} said, ${guessed ? "so please check my guess." : "so please type the words."}` : "Said the way you chose.";
   $("unsure").replaceChildren(...items.map((r) => needCard(r, answers[r.id], crops[r.id], webOnlyIds.includes(r.id), on)));
 }
 
 function cropBox(r, crop) {
-  return el("div", { className: "pl-need-crop" },
-    crop ? el("img", { src: crop.src, width: crop.width, height: crop.height, alt: `The marks on page ${r.page}, in a frame, with what is printed next to them` }) : el("span", { textContent: `Page ${r.page}` }));
+  if (!crop) return el("div", { className: "pl-need-crop" }, el("span", { textContent: `Page ${r.page}` }));
+  const marks = el("span", { className: "pl-need-marks" },
+    el("img", { src: crop.src, width: crop.width, height: crop.height, alt: `The marks on page ${r.page}, in a frame, with what is printed next to them` }));
+  marks.style.width = `${crop.width}px`;
+  if (crop.frame) {
+    const frame = el("span", { className: "pl-need-frame", "aria-hidden": "true", dataset: { testid: "need-frame" } });
+    for (const side of ["left", "top", "width", "height"]) frame.style[side] = `${crop.frame[side]}%`;
+    marks.append(frame);
+  }
+  return el("div", { className: "pl-need-crop" }, marks);
 }
 
 function needCard(r, answer, crop, webOnly, on) {
@@ -146,15 +170,16 @@ function needCard(r, answer, crop, webOnly, on) {
   const inputId = `type-${r.id}`;
   const box = el("textarea", { id: inputId, rows: 1, placeholder: "Type the words here", autocomplete: "off", enterKeyHint: "done", dataset: { testid: "type-answer" } });
   const hear = el("button", { type: "button", className: "pl-btn-quiet" });
-  const use = el("button", { type: "button", className: "pl-btn" });
+  const use = el("button", { type: "button" });
   const guess = guessOf(r);
   const words = () => box.value.replace(/\s+/g, " ").trim();
-  // one main button: my guess while the box is empty, your words as soon as there are any
+  // I am not sure of my guess, so nothing is pushed until you type: then your words are the main button
   const sync = () => {
     const mine = !words() && !!guess;
     hear.textContent = mine ? "Hear my guess" : "Hear your words";
     hear.dataset.testid = mine ? "hear-guess" : "hear-typed";
     use.textContent = mine ? "Use my guess" : "Use your words";
+    use.className = mine ? "pl-btn-quiet" : "pl-btn";
     use.dataset.testid = mine ? "use-guess" : "done-typed";
     hear.disabled = use.disabled = !words() && !guess;
     box.style.height = "auto";
@@ -207,8 +232,8 @@ export function renderMap(pages, answers, onPick) {
       dataset: { kind: m.kind, mark: String(m.page) }, onclick: () => { at = m.page; onPick(m.page); },
     }, el("span", { textContent: String(m.page) }), m.kind === "needs" ? el("span", { "aria-hidden": "true", textContent: "?" }) : null));
   }
-  const key = MAP_KEY.filter(([kind]) => marks.some((m) => m.kind === kind));
-  map.replaceChildren(row, el("p", { className: "pl-map-key", "aria-hidden": "true" }, ...key.map(([kind, words]) => el("span", {}, el("i", { dataset: { kind } }), words))));
+  const key = MAP_KEY.filter(([kinds]) => marks.some((m) => kinds.includes(m.kind)));
+  map.replaceChildren(row, el("p", { className: "pl-map-key", "aria-hidden": "true" }, ...key.map(([kinds, words]) => el("span", {}, el("i", { dataset: { kind: kinds[0] } }), words))));
 }
 
 // ---------- page by page ----------

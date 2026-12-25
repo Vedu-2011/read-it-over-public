@@ -1,16 +1,20 @@
 import { deflateSync } from "node:zlib";
 
-// The icon: a white division sign on the site's cobalt, in a rounded square. pad = clear space around it (the Chrome
-// Web Store wants 16 px around a 96 px picture in its 128 px icon). Drawn 4x4 per pixel so the edges are smooth.
+// The icon: the site's mark (web/components/Icon.tsx), four white bars of sound on cobalt in a rounded square. pad = clear
+// space around it (the Chrome Web Store wants 16 px around a 96 px picture in its 128 px icon). Drawn 4x4 per pixel so
+// the edges are smooth.
+const TILE = 34, CORNER = 10, INSET = 7; // px on the site: the tile, its corner, and the 20 px drawing inside it
+const BARS = [[3, 8, 12], [7.7, 4, 16], [12.4, 7, 13], [17, 5.5, 14.5]]; // x, top, bottom in the 20 px drawing
+const HALF = 1.3; // half a bar's width; the ends are round
 export function png(size, pad = 0) {
   const px = Buffer.alloc(size * (size * 4 + 1));
   const art = size - 2 * pad;
   const shape = (u, v) => { // u, v in 0..1 inside the art square → [r, g, b, a]
-    const r = 0.22, cx = Math.min(Math.max(u, r), 1 - r), cy = Math.min(Math.max(v, r), 1 - r);
+    const r = CORNER / TILE, cx = Math.min(Math.max(u, r), 1 - r), cy = Math.min(Math.max(v, r), 1 - r);
     if (u < 0 || v < 0 || u > 1 || v > 1 || Math.hypot(u - cx, v - cy) > r) return [0, 0, 0, 0];
-    const bar = Math.abs(v - 0.5) < 0.065 && u > 0.22 && u < 0.78;
-    const dot = Math.hypot(u - 0.5, v - 0.27) < 0.09 || Math.hypot(u - 0.5, v - 0.73) < 0.09;
-    return bar || dot ? [255, 255, 255, 255] : [0x23, 0x40, 0xe0, 255];
+    const x = u * TILE - INSET, y = v * TILE - INSET;
+    const bar = BARS.some(([bx, top, bottom]) => Math.hypot(x - bx, y - Math.min(Math.max(y, top), bottom)) <= HALF);
+    return bar ? [255, 255, 255, 255] : [0x27, 0x43, 0xf0, 255];
   };
   const N = 4;
   for (let y = 0; y < size; y++) {
