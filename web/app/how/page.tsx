@@ -110,7 +110,10 @@ export default function HowPage() {
             <b>Some math on tagged pages</b> (pages that already carry labels for screen readers). It keeps those labels and adds math where it finds a safe place: {TAGGED.written} of {TAGGED.of} pieces on
             my practice worksheets. The rest goes in a copy you can open as a web page.
           </li>
-          <li><b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice.</li>
+          <li>
+            <b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice. The words are in the fixed PDF, but whether a student gets
+            them depends on the program that opens it. In my check, Google&rsquo;s test build of Chrome passed on none of 41 pieces of math, Apple&rsquo;s PDFKit 30 and Firefox&rsquo;s page 11.
+          </li>
           <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
         </ul>
         <p id="cant">

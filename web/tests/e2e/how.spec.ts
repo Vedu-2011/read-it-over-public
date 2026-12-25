@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect } from "@playwright/test";
 import { test } from "./helpers";
 
@@ -74,6 +76,17 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   await expect(practice).toBeVisible();
   await expect(part).toContainText("72 of the 208 were corrected before any run");
   await expect(page.locator("main")).not.toContainText(/has not run|haven’t looked/);
+});
+
+test("the limits say that a program may not pass the words on, with the three counts from the evidence", async ({ page }) => {
+  await page.goto("/how/");
+  await expect(page.locator("#limits li").filter({ hasText: "No screen reader tried yet." })).toHaveText(
+    "No screen reader tried yet. The sound on this site is your browser’s own computer voice. The words are in the fixed PDF, but whether a student gets them depends on the program that opens it. " +
+      "In my check, Google’s test build of Chrome passed on none of 41 pieces of math, Apple’s PDFKit 30 and Firefox’s page 11.",
+  );
+  // the same counts as the evidence: words written, one piece, Chrome, Chrome with its switch, Firefox, PDFKit
+  const evidence = fs.readFileSync(path.resolve(__dirname, "../../../docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md"), "utf8");
+  expect(evidence).toContain("| **All 41** | **41** | **30** | **0** | **36** | **11** | **30** |");
 });
 
 test("the plain Claude part says practice, and shows Claude ahead", async ({ page }) => {
