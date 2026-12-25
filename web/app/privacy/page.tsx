@@ -32,7 +32,7 @@ export default function PrivacyPage() {
 
       <Part id="saved" title="What stays on your computer">
         <ul className="lines">
-          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added. It keeps everything else that was in it, like an author&rsquo;s name, or a button that runs something. I don&rsquo;t check for those, so only share a file you trust.</li>
+          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added. It keeps everything else that was in it, like an author&rsquo;s name, or a button that runs something. I don&rsquo;t check for those, so only share a file you trust. If the PDF has words hidden in it, the web copy can show them.</li>
           <li><b>Copies of this site&rsquo;s own files.</b> Your browser may keep them so the next visit is faster, as it does for any site. Your PDF is not one of them.</li>
         </ul>
         <p>The site sets no cookies and saves nothing else in your browser.</p>
