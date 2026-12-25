@@ -1,0 +1,127 @@
+// Dev only (fh1 job 180): what Chromium puts in its accessibility tree for a PDF, a saved web copy, or the site's own page.
+// That tree is the layer a screen reader reads from. This is NOT a screen reader test: nothing here speaks, and no screen
+// reader is turned on. Every browser is Playwright's own Chromium, headless, opened through the site's silent launcher.
+//
+//   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF twice: as Chromium ships, and with its own switch PdfTags on
+//   node engine/dev/ax_tree.mjs site http://localhost:3125/fix/ OUT_DIR   click the sample, save the web copy, read both trees
+//
+// Chrome DevTools (CDP) cannot see inside the PDF viewer, so the PDF trees come from Chromium's own chrome://accessibility
+// page. The CDP answer is written down too. Needs `npm ci` in web/.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web");
+const { chromium } = await import(pathToFileURL(path.join(WEB, "node_modules/playwright/index.mjs")).href);
+const { launchSilent } = await import(pathToFileURL(path.join(WEB, "tests/silent-browser.mjs")).href);
+const [mode, ...rest] = process.argv.slice(2);
+const open = (extra = []) => launchSilent(chromium, { channel: "chromium", headless: true, args: ["--force-renderer-accessibility=complete", ...extra] });
+
+/** Chromium's text dump -> [{ depth, role, name, description }], only the PDF's own part, without the per-line boxes. */
+export function pdfNodes(dump) {
+  const lines = dump.split("\n");
+  const from = lines.findIndex((l) => /id#=-?\d+ pdfRoot /.test(l));
+  if (from < 0) return [];
+  const depth = (l) => l.match(/^\+*/)[0].length;
+  const attr = (l, k) => (l.match(new RegExp(` ${k}='(.*?)'(?= [A-Za-z.]+=| [a-z]+ |$)`)) ?? [])[1]?.replaceAll("<newline>", "\n");
+  const out = [];
+  for (const [i, l] of lines.slice(from).entries()) {
+    if (i && depth(l) <= depth(lines[from])) break;
+    const role = (l.match(/id#=-?\d+ (\w+)/) ?? [])[1];
+    if (!role || role === "inlineTextBox" || / ignored /.test(l)) continue;
+    out.push({ depth: (depth(l) - depth(lines[from])) / 2, role, name: attr(l, "name"), description: attr(l, "description") });
+  }
+  return out;
+}
+
+const show = (nodes) => nodes.map((n) => " ".repeat(n.depth) + n.role + (n.name ? ` name=${JSON.stringify(n.name)}` : "") + (n.description ? ` description=${JSON.stringify(n.description)}` : "")).join("\n") + "\n";
+
+async function cdpNodes(page) {
+  const all = [];
+  for (const frame of page.frames()) {
+    const cdp = await page.context().newCDPSession(frame).catch(() => null); // a frame in its own process has its own session
+    if (cdp) all.push(...(await cdp.send("Accessibility.getFullAXTree")).nodes);
+  }
+  return all;
+}
+
+async function readPdf(file, tags) {
+  const browser = await open(tags ? ["--enable-features=PdfTags"] : []);
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.waitForTimeout(2000);
+    const cdp = (await cdpNodes(page)).map((n) => n.name?.value ?? "").filter(Boolean);
+    const inside = await context.newPage();
+    await inside.goto("chrome://accessibility");
+    let last = "", dump = "";
+    for (let i = 0; i < 12; i++) { // the PDF's tree is filled in page by page: read until two readings in a row agree
+      await inside.waitForTimeout(500);
+      await inside.evaluate(() => {
+        const row = [...document.querySelectorAll("#pages .row")].find((r) => r.querySelector(".url")?.innerText.trim().startsWith("file://"));
+        [...(row?.querySelectorAll("button") ?? [])].find((b) => /(show|refresh).*accessibility tree/i.test(b.textContent))?.click();
+      });
+      await inside.waitForTimeout(1200);
+      dump = await inside.evaluate(() => [...document.querySelectorAll("pre")].map((p) => p.innerText).sort((a, b) => b.length - a.length)[0] ?? "");
+      if (/pdfRoot/.test(dump) && dump === last) break;
+      last = dump;
+      await inside.reload();
+    }
+    return { version: browser.version(), cdp, nodes: pdfNodes(dump), settled: dump === last };
+  } finally { await browser.close(); }
+}
+
+async function pdfs(outDir, files) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const jobs = files.flatMap((file) => [false, true].map((tags) => ({ file, tags })));
+  await Promise.all([1, 2, 3, 4].map(async () => {
+    for (let job; (job = jobs.shift()); ) {
+      const r = await readPdf(job.file, job.tags);
+      const name = `${path.basename(job.file, ".pdf")}.chromium${job.tags ? "-pdftags" : ""}`;
+      fs.writeFileSync(path.join(outDir, `${name}.txt`), show(r.nodes));
+      fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(r, null, 1));
+      console.log(`${name}: Chromium ${r.version}, ${r.nodes.length} nodes, ${r.nodes.filter((n) => /^Page \d+$/.test(n.name ?? "") && n.role === "region").length} pages, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes`);
+    }
+  }));
+}
+
+/** A web page's tree through CDP, in reading order: role, name, and the depth. */
+async function webTree(page) {
+  const nodes = await cdpNodes(page);
+  const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+  const out = [];
+  (function walk(n, d) {
+    if (!n) return;
+    const role = n.role?.value ?? "", name = n.name?.value ?? "";
+    const keep = !n.ignored && role !== "InlineTextBox" && (name || /math/i.test(role));
+    if (keep) out.push({ depth: d, role, name, description: n.description?.value || undefined });
+    for (const c of n.childIds ?? []) walk(byId.get(c), d + (keep ? 1 : 0));
+  })(nodes[0], 0);
+  return out;
+}
+
+async function site(url, outDir) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const browser = await open();
+  try {
+    const context = await browser.newContext({ acceptDownloads: true });
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.getByTestId("sample").click();
+    await page.getByTestId("headline").filter({ hasText: "I found 5 pieces of math." }).waitFor({ timeout: 90_000 });
+    await page.getByTestId("download-web").waitFor({ timeout: 90_000 });
+    fs.writeFileSync(path.join(outDir, "site-player.txt"), show(await webTree(page)));
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+    const copy = path.join(outDir, "web-copy.html");
+    await saved.saveAs(copy);
+    const again = await context.newPage();
+    await again.goto(pathToFileURL(copy).href);
+    fs.writeFileSync(path.join(outDir, "web-copy.txt"), show(await webTree(again)));
+    console.log(`Chromium ${browser.version()}: site-player.txt, ${saved.suggestedFilename()} -> web-copy.html, web-copy.txt`);
+  } finally { await browser.close(); }
+}
+
+if (mode === "pdf" && rest.length > 1) await pdfs(rest[0], rest.slice(1));
+else if (mode === "site" && rest.length === 2) await site(rest[0], rest[1]);
+else { console.error("usage: ax_tree.mjs pdf OUT_DIR file.pdf ... | site URL OUT_DIR"); process.exitCode = 2; }
