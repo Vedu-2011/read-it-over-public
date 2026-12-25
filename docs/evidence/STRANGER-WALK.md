@@ -68,7 +68,7 @@ picked a worksheet with typed math for step 3, and ran those again. Only the sec
 - **One flick of the scroll wheel can be lost** in Chromium, at both widths, if it comes while the page is still gliding by itself. The page is not pulled back
   afterwards, so the next flick should work. A test catches this now and then: at phone width, 2 of 16 tries on the code before my fixes and 4 of 16 after them. My fixes do not touch scrolling.
 
-To run it again: `web/tests/stranger/walk.mjs` (the files) and `web/tests/stranger/steps.mjs` (the three steps).
+To run it again: `web/tests/stranger/walk.mjs` (the files), `web/tests/stranger/steps.mjs` (the first three steps) and `web/tests/stranger/typed.mjs` (typing an answer).
 
 ## The files
 
