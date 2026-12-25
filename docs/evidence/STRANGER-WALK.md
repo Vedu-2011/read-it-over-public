@@ -28,33 +28,38 @@ No run asked another site for anything, and no page scrolled sideways. All three
 2. `irs-w4`, `jpl-rocket-math` and `plos-paper`: every piece found was a "can't tell", so no math words went in. The site still said "Fixed PDF saved."
 
 Both are fixed on the `stranger-walk` branch and are **not live until that branch is deployed**. On a local build of the branch I reran the failed files, plus
-two more kinds of protected PDF, in the three engines: 24 runs, and every message was true. (One of the 24, in Firefox, left no result the first time and passed when run again. The Mac was very busy then, and I did not save the reason.) The site now says "This PDF is protected against changes, so I can't fix it",
+two more encrypted PDFs, in the three engines: 24 runs, and every message was true. (One of the 24, in Firefox, left no result the first time and passed when run again. The Mac was very busy then, and I did not save the reason.) The site now says "This PDF is encrypted, so I can't fix it",
 and "PDF saved, but I put no new math words in it." A review of those fixes found the second problem in one more place: a PDF the site had already fixed,
 dropped in again, was called fixed a second time. That is fixed too, with a test.
 
-**The saved PDFs.** 42 fixed PDFs came down. Each one opens in PDFium and in pypdf, has the same number of pages as the original, and every page looks the same, pixel for pixel.
+**The saved PDFs.** 42 PDFs came down, and 15 of them had no math words in them (the second untrue message). Each one opens in PDFium and in pypdf and has the same number of pages
+as the original. I drew every page before and after at 54 dots per inch, in gray, without what is typed in form boxes: no dot changed by more than 24 of 255 levels.
 
-**How long it took.** From dropping the file to having something to save (the fixed PDF, or for ks2-2026-arithmetic the web copy):
+**How long it took.** From dropping the file to having something to save (the PDF, or the web copy when the math can't go into the PDF):
 
 | File | Pages | Chromium | WebKit | Firefox |
 |---|---|---|---|---|
 | irs-1040-instructions | 126 | 147 s | 124 s | 231 s |
 | constitution | 85 | 22 s | 19 s | 32 s |
 | ks2-2026-arithmetic | 20 | 22 s | 20 s | 30 s |
-| every other file with a fixed PDF | 2 to 35 | under 13 s | under 11 s | under 13 s |
+| every other file with something to save | 2 to 35 | under 13 s | under 11 s | under 13 s |
 
 The Mac was busy with other work, so a quiet one may be faster. On the 126-page file the message kept changing; the longest wait between two changes was 21 seconds, in Firefox.
 
 **The three "Try it in 60 seconds" steps.** I pressed each button by its exact name, in the three engines, at both sizes. Every button is there and does what the step says.
 One thing is not as written: step 2 says to scroll to Question 16, but nothing on the home page is labelled Question 16. That part is headed "The page looks fine. The file doesn't."
 
+**First tries I threw out.** Four phone runs in Chromium broke because my script pressed the Play button that a phone hides. One run of the three steps used a worksheet where
+the box I drew was part of a bigger picture. The site said so and put the words in the web copy only, so my script waited for a PDF button that was not coming. I fixed the script,
+picked a worksheet with typed math for step 3, and ran those again. Only the second runs are counted above.
+
 ## Known and not fixed
 
 - **Text that is not math can be read as math.** In the Constitution, "Wm" with a raised m (short for William) becomes "w to the power of m", 3 times. In the Chinese W-4,
   "W-4 (2026)" becomes "w minus four open parenthesis two thousand twenty six close parenthesis", 4 times. The reader was already frozen after its final test, so I did not change it.
 - **Forms and tax booklets give a lot of "can't tell".** The 1040 instructions gave 1,262 of them out of 1,299 pieces.
-- A damaged PDF with an empty encryption entry gets the "protected against changes" message, though it is only damaged. A review of the code found this by trying the parts. I did not see it on the site.
-- **One flick of the scroll wheel can be lost** at phone width in Chromium, if it comes in the half second while the page is still gliding by itself. The page is not pulled back
+- A damaged PDF with an empty encryption entry gets the "encrypted" message, though it is only damaged. A review of the code found this by trying the parts. I did not see it on the site.
+- **One flick of the scroll wheel can be lost** at phone width in Chromium, if it comes while the page is still gliding by itself. The page is not pulled back
   afterwards, so the next flick should work. A test catches this on a busy Mac: 2 of 16 tries on the code before my fixes, 4 of 16 after them. My fixes do not touch scrolling.
 
 To run it again: `web/tests/stranger/walk.mjs` (the files) and `web/tests/stranger/steps.mjs` (the three steps).
@@ -82,7 +87,7 @@ The files are not in this repo. Each one came from the address below on Dec 25, 
 | constitution | long file with no math | 85 | https://www.govinfo.gov/content/pkg/CDOC-110hdoc50/pdf/CDOC-110hdoc50.pdf | US government |
 | error-page-renamed | not a PDF: a web page saved with a .pdf name | - | the "503" error page that https://www.nature.com/articles/s41586-021-03819-2.pdf sent back | - |
 | locked | needs a password to open | 9 | made from census-hm8 | - |
-| protected | opens, but changes are not allowed | 2 | made from perimeter-area-worksheet | - |
+| protected | encrypted, but opens without a password | 2 | made from perimeter-area-worksheet | - |
 | copier-scan | picture of a page, a little crooked, no text | 2 | made from perimeter-area-worksheet | - |
 | cut-off-download | the first half of a PDF | - | made from mit-python-slides | - |
 | empty | 0 bytes | - | made | - |
