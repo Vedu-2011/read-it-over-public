@@ -262,10 +262,17 @@ export function Finish(p: FinishProps) {
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
               </button>
-              {!p.fixReady && (
+              {/* one small line under the buttons: the wait, then what the words in the file can and can't do */}
+              {!p.fixReady ? (
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
                   {p.writing ? "Writing the fixed PDF…" : `The fixed PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
+              ) : (
+                s.inPdf + s.addedInPdf > 0 && (
+                  <p className="pl-wait" data-testid="not-every-program">
+                    The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
+                  </p>
+                )
               )}
             </>
           )}

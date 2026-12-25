@@ -526,6 +526,7 @@ test("a file whose own reading tags have no room for the math: I never claim wha
   await expect(page.getByTestId("finish").getByTestId("note-tagged").first()).toBeVisible();
   await expect(page.getByTestId("pair")).toHaveCount(0);
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.getByTestId("not-every-program")).toHaveCount(0); // no words in the PDF, so no line about them
   await expect(page.getByTestId("download-web")).toBeEnabled();
 });
 
@@ -537,6 +538,7 @@ test("the PDF could not be written: the finish says so and leads with the web co
   await expect(page.getByTestId("download-pdf")).toHaveCount(0);
   await expect(page.locator("#pl-finish-title")).not.toContainText("in the fixed PDF");
   await expect(page.getByTestId("finish")).not.toContainText("It says now");
+  await expect(page.getByTestId("finish")).not.toContainText("The words are in the PDF");
   const [web] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
   expect(web.suggestedFilename()).toContain("web copy");
 });
