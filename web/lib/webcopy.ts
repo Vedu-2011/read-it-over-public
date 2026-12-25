@@ -17,7 +17,7 @@ export interface PageText {
 
 const LINE_TOLERANCE = 0.6; // share of the text height two items can differ by and still be one line
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 type Piece = { kind: "text"; item: OwnedItem } | { kind: "math"; r: Reading; x: number; y: number; h: number };
 

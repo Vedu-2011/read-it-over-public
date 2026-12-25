@@ -25,6 +25,7 @@ describe("buildWebCopy", () => {
     const html = buildWebCopy(evil, [{ page: 1, items: [{ str: evil, x: 20, y: 505, w: 70, h: 10 }] }], [sampleReading({ mathml: evil, speech: evil })], {});
     expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">`);
     expect(html).not.toMatch(/<(img|script)/);
+    expect(buildWebCopy(`it's "so"`, [], [], {})).toContain("it&#39;s &quot;so&quot;");
   });
 
   test("keeps the page's own marks for an unconfirmed Can't tell, and says so", () => {

@@ -31,7 +31,7 @@ export default function PrivacyPage() {
 
       <Part id="saved" title="What stays on your computer">
         <ul className="lines">
-          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF keeps what was already in your file, like an author&rsquo;s name. Look before you share it.</li>
+          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added. It keeps everything else that was in it, like an author&rsquo;s name, or a button that runs something. I don&rsquo;t check for those, so only share a file you trust.</li>
           <li><b>Copies of this site&rsquo;s own files.</b> Your browser may keep them so the next visit is faster, as it does for any site. Your PDF is not one of them.</li>
         </ul>
         <p>The site sets no cookies and saves nothing else in your browser.</p>
@@ -56,8 +56,8 @@ export default function PrivacyPage() {
       <Part id="chrome" title="The Chrome extension">
         <p>The same rules hold: your PDF is read on your computer and not uploaded. Its reader is packed inside, so it doesn&rsquo;t need this site to work.</p>
         <ul className="lines">
-          <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. The extension sends it no cookies and no sign-in.</li>
-          <li><b>Asking first.</b> If the website blocks the download, Chrome asks for your OK for that one site. The extension gives the OK back after the download.</li>
+          <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. If it passes the download on to another website, that one sees the same. The extension sends no cookies and no sign-in.</li>
+          <li><b>Asking first.</b> If the website blocks the download, Chrome asks for your OK for that one site. The extension gives the OK back after the download. If you close its tab too early, it gives it back the next time it opens.</li>
           <li><b>The page you are on.</b> When you press its button, it looks at the address of your open tab to see if it is a PDF. It doesn&rsquo;t read the page or send the address anywhere.</li>
           <li><b>Your history.</b> The link you pick is part of the address of the tab it opens, so it can stay in your browser history.</li>
         </ul>
