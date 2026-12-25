@@ -8,3 +8,4 @@
 - Asked: only alternative text on each formula, or alternative text and MathML together?
 - (left out)
 - Changed: MathML is being added to every formula the app writes (branch fraction-tags). The words stay for now, because Preview on the Mac needs them. A MathML-only file is the next step.
+- (left out)
