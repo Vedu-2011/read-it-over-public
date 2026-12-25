@@ -6,6 +6,7 @@ where a formula starts or ends inside it (consecutive Tj/TJ operators draw exact
 from __future__ import annotations
 
 import math
+import struct
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
@@ -356,18 +357,24 @@ def _reach(ops: list, i: int, step: int, wanted: list, pairs: dict, cuts: dict) 
 def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
     """{operator: what to write just before it to end the text block there and start a new one in the same place}. The
     fonts and sizes last from one block to the next; only the place on the page does not (ISO 32000-2, 9.4.1), so it is
-    written again: the start of the line, then a step to where the last letter ended. Left out where that step is not
-    sure to be the same in every viewer, when the letters are used to clip, or when a mark opened in the block is open."""
+    written again: the same matrix, the steps since then added up, then a step to where the last letter ended. The steps
+    are added in single precision, as PDFium does: one matrix for all of it moved an edge pixel by one shade. Left out
+    where that step is not sure to be the same in every viewer, when the letters are used to clip, or when a mark opened
+    in the block is open."""
     out: dict[int, list] = {}
     state, saved = _TextState(), []
-    line = None                         # the start of the line, while in a text block
+    line = None                         # the matrix of the last Tm and the steps since, while in a text block
     step: float | None = 0.0            # how far the letters since then have moved; None when that is not known
     marks = 0
     waiting: list[int] = []             # cuts that need the place to be set before the next letter
     advance = _Advances(page)
     for i, (operands, op) in enumerate(ops):
         if line is not None and marks == 0 and not state.clips:
-            out[i] = [([], b"ET"), ([], b"BT"), ([FloatObject(v) for v in line], b"Tm")]
+            out[i] = [([], b"ET"), ([], b"BT")]
+            if line[0] is not None:
+                out[i].append((list(line[0]), b"Tm"))
+            if line[1] or line[2]:
+                out[i].append(([FloatObject(line[1]), FloatObject(line[2])], b"Td"))
             scale = state.size * state.wide if state.size is not None else 0.0
             if step and scale:
                 out[i].append(([ArrayObject([FloatObject(-1000.0 * step / scale)])], b"TJ"))
@@ -375,7 +382,7 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
                 waiting.append(i)
         try:
             if op == b"BT":
-                line, step, marks = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0.0, 0
+                line, step, marks = (None, 0.0, 0.0), 0.0, 0
             elif op == b"ET":
                 line, waiting = None, []
             elif op == b"q":
@@ -390,12 +397,11 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
                 pass
             elif line is not None and op in (b"Td", b"TD", b"Tm", b"T*", b"'", b'"'):
                 if op == b"Tm":
-                    a, b, c, d, e, f = (float(v) for v in operands)
-                    line = (a, b, c, d, e, f)
+                    a, b, c, d, e, f = (float(v) for v in operands)     # six numbers, or this page is left alone
+                    line = (operands, 0.0, 0.0)
                 else:
                     x, y = (float(operands[0]), float(operands[1])) if op in (b"Td", b"TD") else (0.0, -state.leading)
-                    a, b, c, d, e, f = line
-                    line = (a, b, c, d, x * a + y * c + e, x * b + y * d + f)
+                    line = (line[0], _single(line[1] + _single(x)), _single(line[2] + _single(y)))
                     if op == b"TD":
                         state.leading = -y
                     elif op == b'"':
@@ -407,9 +413,13 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
                 waiting = []
                 far = advance.over(operands[-1], state)
                 step = None if step is None or far is None else step + far
-        except (TypeError, ValueError, IndexError):     # an operator with the wrong numbers: cut nothing on this page
+        except (TypeError, ValueError, IndexError, OverflowError, struct.error):    # wrong numbers: no cut on this page
             return {}
     return out
+
+
+def _single(v: float) -> float:
+    return struct.unpack("f", struct.pack("f", v))[0]
 
 
 @dataclass
