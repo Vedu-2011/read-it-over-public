@@ -133,6 +133,10 @@ function stateOf(p: PageRead | null | undefined): PageState {
 const LAND_MARGIN_PX = 20;
 /** A move smaller than this is no move. */
 const STILL_PX = 8;
+/** Room kept around the phone bar at the bottom of the screen. */
+const DOCK_ROOM_PX = 20;
+/** The floating phone bar is gone this far before the finish headline or its numbers reach it, so a fast scroll never catches it on them. */
+const DOCK_LEAD_PX = 160;
 
 function scrollToEl(el: HTMLElement, reduced: boolean, margin?: number) {
   const at = window.scrollY + el.getBoundingClientRect().top;
@@ -233,12 +237,38 @@ interface FixerProps {
   onChoose: () => void;
 }
 
+/** The phone bar rests at the end of the pages, above the finish, so it never lies on the headline or its numbers.
+ *  While the voice goes on and that place has scrolled out at the top, the bar floats at the bottom of the screen, so
+ *  Pause stays in reach; it lets the headline and its numbers go by first. */
+function useDockFloats(slot: React.RefObject<HTMLDivElement | null>, on: boolean): boolean {
+  const [floats, setFloats] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const look = () => {
+      const bar = slot.current?.firstElementChild;
+      if (!slot.current || !bar) return;
+      const rest = slot.current.getBoundingClientRect();
+      const top = window.innerHeight - bar.getBoundingClientRect().height - DOCK_ROOM_PX;
+      const said = document.querySelector(".pl-band-top")?.getBoundingClientRect();
+      setFloats(rest.top < 0 && !(said && said.bottom > top - DOCK_LEAD_PX && said.top < window.innerHeight + DOCK_LEAD_PX));
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    return () => {
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
+      setFloats(false);
+    };
+  }, [slot, on]);
+  return floats;
+}
+
 function Fixer({ takeRef, onChoose }: FixerProps) {
   const e = useEngineDoc();
   const { doc, pages, engine } = e;
   const [style, setStyle] = useState<FractionStyle>("teacher");
   const [mode, setMode] = useState<Mode>("fixed");
-  // the phone dock steps aside once the finish is on screen, so it never covers the downloads
   const [moreEl, setMoreEl] = useState<HTMLDivElement | null>(null);
   const [finishInView, setFinishInView] = useState(false);
   useEffect(() => {
@@ -247,6 +277,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     io.observe(moreEl);
     return () => io.disconnect();
   }, [moreEl]);
+  const dockSlot = useRef<HTMLDivElement>(null);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [added, setAdded] = useState<Added[]>(NO_ADDED);
   const [undo, setUndo] = useState<Undo | null>(null);
@@ -1247,7 +1278,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     () => (!touched && !wearing && doc ? cueTarget(doc.texts, all) : null),
     [touched, wearing, doc, all],
   );
-  const dockAway = isAdding || (finishInView && !playing); // while the voice goes on, its pause button stays in reach
+  const dockFloats = useDockFloats(dockSlot, playing && !isAdding);
   const canPlay = today.length > 0 || fixedLines.length > 0;
 
   // ---- screens ----
@@ -1539,35 +1570,37 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
               );
             })}
           </div>
+
+          <div className="pl-dock-slot" ref={dockSlot}>
+            <div className="pl-dock" data-away={isAdding || undefined} data-floats={dockFloats || undefined} inert={isAdding || undefined}>
+              <Controls
+                playing={playing}
+                ready={canPlay}
+                mode={mode}
+                onPlay={onPlay}
+                onMode={onMode}
+                caption={caption}
+                dock
+                found={many && !reading && all.length ? (
+                  <>
+                    {all.length} found.{" "}
+                    {left > 0 && (
+                      <button type="button" onClick={() => jump("pl-needs-title")} data-testid="dock-needs">
+                        Answer the {left === 1 ? "one" : left} I can&apos;t tell
+                      </button>
+                    )}
+                  </>
+                ) : null}
+              />
+              {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
+            </div>
+          </div>
         </div>
 
         <div className="pl-more" ref={setMoreEl}>
           {needs}
           {finish}
         </div>
-      </div>
-
-      <div className="pl-dock" data-away={dockAway || undefined} inert={dockAway || undefined}>
-        <Controls
-          playing={playing}
-          ready={canPlay}
-          mode={mode}
-          onPlay={onPlay}
-          onMode={onMode}
-          caption={caption}
-          dock
-          found={many && !reading && all.length ? (
-            <>
-              {all.length} found.{" "}
-              {left > 0 && (
-                <button type="button" onClick={() => jump("pl-needs-title")} data-testid="dock-needs">
-                  Answer the {left === 1 ? "one" : left} I can&apos;t tell
-                </button>
-              )}
-            </>
-          ) : null}
-        />
-        {many && <PagesButton key={docKey} marks={marks} onPick={toPage} />}
       </div>
     </div>
   );

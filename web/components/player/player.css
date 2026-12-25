@@ -502,7 +502,7 @@
   .pl-pages {
     grid-area: pages;
   }
-  .pl-dock {
+  .pl-open .pl-dock-slot {
     display: none;
   }
 }
@@ -959,20 +959,35 @@
   font-weight: 500;
 }
 
-/* phone dock */
-.pl-dock {
-  position: fixed;
+/* phone dock: at the bottom of the screen while the pages are on it, then it rests under the last one, above the finish */
+.pl-dock-slot {
+  position: sticky;
   z-index: 65;
-  left: 10px;
-  right: 10px;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc(176px + env(safe-area-inset-bottom)); /* the bar with its two lines of words, so the finish never moves with them */
+  margin-inline: calc(10px - var(--side));
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.pl-dock {
+  position: relative;
+  pointer-events: auto;
   padding: 10px;
   border-radius: var(--r-card);
   background: var(--paper);
   box-shadow: 0 20px 50px -10px #5a2a1080, 0 2px 8px #5a2a1030;
 }
+.pl-dock[data-floats] {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
 .pl-dock[data-away] {
-  transform: translateY(calc(100% + 24px));
+  visibility: hidden;
 }
 .pl-controls-dock {
   flex-direction: row;
