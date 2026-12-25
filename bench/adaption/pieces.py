@@ -4,8 +4,11 @@ Practice sets only (DEV-3, DEV-4, DEV-5). Any other document stops the run. No m
 """
 from __future__ import annotations
 
+import io
 from collections import defaultdict
 from pathlib import Path
+
+from pypdf import PdfReader
 
 from bench.adaption.marks import from_page
 from bench.normalize import normalize_speech
@@ -13,6 +16,7 @@ from bench.same_height import with_same_height
 from bench.score import FROZEN_C_DOCS, frozen_path, read_jsonl
 from bench.worksheets_report import loose, outcomes
 from data import worksheets, worksheets4, worksheets5
+from engine.added import look
 from engine.check import check
 from engine.dev.dev_table import region_box
 from engine.dev.labelmap import roots_in
@@ -71,8 +75,14 @@ def rules_with_box(page, label: dict) -> str | None:
     return result.speech if result.status == "ok" else None
 
 
+def apps_guess(page, pdf_page, reader, label: dict) -> str | None:
+    """What the app suggests when a teacher draws this box (engine/added.py). It is a guess: the app never calls it sure.
+    The app's own readings are not handed over: marks it has already read would be "taken", and get no guess."""
+    return look(page, pdf_page, reader, label["bbox"], style=STYLE)["guess"]
+
+
 def load_pieces(name: str) -> list[dict]:
-    """One row per label: the prompt, the label, and what the app and its rules said."""
+    """One row per label: the prompt, the label, and what the app, its rules and its own guess said."""
     title, _, folder, _ = SETS[name]
     by_doc = defaultdict(list)
     for label in load_labels(name):
@@ -82,16 +92,19 @@ def load_pieces(name: str) -> list[dict]:
         pdf = (folder / f"{doc}.pdf").read_bytes()
         numbers = sorted({lb["page"] for lb in labels})
         pages = {p.page: p for p in read_pages(pdf, numbers)}
+        file = PdfReader(io.BytesIO(pdf))
         readings = [{**r, "glyphs": [], "tree": None} for r in read(pdf, doc=doc, pages=numbers, fraction_style=STYLE)]
         rows, _ = outcomes(with_same_height(labels, lambda _: pdf), with_same_height(readings, lambda _: pdf), rule="same")
         for row in rows:
             label, got = row["label"], row["reading"]
+            number = label["page"]
             pieces.append({
                 "key": f"{name}/{doc}/{label['id']}", "set": title, "doc": f"{name}/{doc}", "label": label["speech"],
-                "prompt": from_page(pages[label["page"]], label["bbox"]),
+                "prompt": from_page(pages[number], label["bbox"]),
                 "app": got["speech"] if got and got["status"] == "ok" else None,
                 "app_did": "missed" if got is None else "can't tell" if got["status"] != "ok" else "answered",
-                "rules": rules_with_box(pages[label["page"]], label),
+                "rules": rules_with_box(pages[number], label),
+                "guess": apps_guess(pages[number], file.pages[number - 1], file, label),
             })
     return pieces
 

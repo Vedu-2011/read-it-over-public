@@ -44,6 +44,10 @@ def test_the_rules_get_the_marks_that_are_in_the_prompt(dev5):
         assert not letters or len(bars) == sum(line.startswith("BAR ") for line in lines)
 
 
+def test_the_apps_guess_also_covers_pieces_the_app_already_reads(dev5):
+    assert sum(P.right(p["guess"], p["label"]) for p in dev5 if P.right(p["app"], p["label"])) > 40
+
+
 def test_a_label_of_another_document_is_refused(tmp_path, monkeypatch):
     fake = tmp_path / "labels.jsonl"
     fake.write_text(json.dumps({"doc": "not-a-practice-file", "split": "dev5", "page": 1, "id": "p1-e1", "bbox": [0, 0, 1, 1],
@@ -63,14 +67,14 @@ def test_replies_survive_a_cut_line_and_never_mix_setups(tmp_path):
 
 
 def piece(doc, app, did, **said):
-    return {"key": f"{doc}{app}{did}", "set": "DEV-3", "doc": doc, "label": "one", "prompt": "p", "app": app, "app_did": did, "rules": None, **said}
+    return {"key": f"{doc}{app}{did}", "set": "DEV-3", "doc": doc, "label": "one", "prompt": "p", "app": app, "app_did": did, "rules": None, "guess": None, **said}
 
 
 def test_the_table_counts_each_group_and_leaves_the_trained_row_empty():
     rows = [piece("a", "one", "answered", untrained="two"), piece("a", None, "can't tell", untrained="one"),
             piece("b", None, "missed", untrained=None), piece("b", "two", "answered", untrained="1")]
     held = [{"label": "one", "hard": [], "untrained": "one"}, {"label": "one", "hard": ["gaps"], "untrained": "two"}]
-    text = R.render(rows, held, ["untrained"])
+    text = R.render(rows, held)
     main = next(line for line in text.splitlines() if line.startswith("| " + R.NOT_RIGHT))
     assert ", 3 pieces" in main and "2 of 3 = 67%" in main and main.endswith("|  |")
     assert "| Qwen 3.5 4B as it comes | 1 of 1 = 100%" in text       # it would break the one the app reads
@@ -81,8 +85,8 @@ def test_training_is_only_called_a_help_when_the_range_stays_above_zero():
     held = [{"label": "one", "hard": [], "untrained": "one", "trained": "one"}, {"label": "one", "hard": ["gaps"], "untrained": "one", "trained": "one"}]
     better = [piece(d, None, "can't tell", untrained="two", trained="one") for d in "abc"]
     mixed = [*better[:1], piece("d", None, "can't tell", untrained="one", trained="two"), piece("e", None, "missed", untrained="one", trained="one")]
-    assert "so training helped here" in R.render(better, held, ["untrained", "trained"])
-    assert "I can't say training helped" in R.render(mixed, held, ["untrained", "trained"])
+    assert "so training helped here" in R.render(better, held)
+    assert "I can't say training helped" in R.render(mixed, held)
 
 
 def test_a_missing_reply_stops_the_report():
@@ -105,7 +109,7 @@ def test_the_adapter_is_found_wherever_the_archive_keeps_it(tmp_path):
     T.unpack(archive_of(tmp_path / "a.tgz", files), tmp_path / "out")
     folder = T.adapter_folder(tmp_path / "out")
     assert folder == tmp_path / "out" / "run" / "step-9"
-    assert T.base_named(folder) == "Qwen/Qwen3.5-4B"
+    assert T.check_config(folder) == "Qwen/Qwen3.5-4B"
 
 
 def test_a_file_that_points_outside_its_folder_is_refused(tmp_path):
@@ -123,7 +127,36 @@ def test_an_archive_without_exactly_one_adapter_stops_with_a_reason(tmp_path, na
         T.adapter_folder(tmp_path / "out")
 
 
-def test_another_base_model_is_pointed_out(tmp_path, capsys):
-    (tmp_path / T.CONFIG).write_text('{"base_model_name_or_path": "Qwen/Qwen3.5-4B-Base"}')
-    T.base_named(tmp_path)
-    assert "LOOK" in capsys.readouterr().out
+@pytest.mark.parametrize("config, words", [
+    ({"base_model_name_or_path": "Qwen/Qwen3.5-4B-Base"}, "trained on"), ({}, "not named"),
+    ({"base_model_name_or_path": "Qwen/Qwen3.5-4B", "use_rslora": True}, "wrong strength")])
+def test_an_adapter_that_would_measure_the_wrong_thing_stops(tmp_path, config, words):
+    (tmp_path / T.CONFIG).write_text(json.dumps(config))
+    with pytest.raises(SystemExit, match=words):
+        T.check_config(tmp_path)
+
+
+def test_a_base_with_another_name_needs_someone_to_say_it_is_the_same(tmp_path):
+    (tmp_path / T.CONFIG).write_text('{"base_model_name_or_path": "/data/weights"}')
+    assert T.check_config(tmp_path, same_base=True) == "/data/weights"
+
+
+def test_replies_count_only_for_the_questions_they_answered(tmp_path):
+    asked = [{"key": "a", "prompt": "one"}]
+    M.check_questions(tmp_path, asked)
+    (tmp_path / "answers.jsonl").write_text(json.dumps({"key": "a", "said": "x\u2028y\u0085z"}, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert M.saved(tmp_path)["a"]["said"] == "x\u2028y\u0085z"
+    M.check_questions(tmp_path, asked)
+    with pytest.raises(SystemExit, match="other questions"):
+        M.check_questions(tmp_path, [{"key": "a", "prompt": "two"}])
+
+
+def test_the_trained_run_needs_the_untrained_setup(tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "DATA", tmp_path)
+    with pytest.raises(SystemExit, match="untrained model first"):
+        M.check_same_as_untrained({"server": "1", "adapter_sha256": "x"})
+    (tmp_path / "run" / "untrained").mkdir(parents=True)
+    (tmp_path / "run" / "untrained" / "setup.json").write_text('{"server": "1", "adapter_sha256": null}')
+    M.check_same_as_untrained({"server": "1", "adapter_sha256": "x"})
+    with pytest.raises(SystemExit, match="server"):
+        M.check_same_as_untrained({"server": "2", "adapter_sha256": "x"})

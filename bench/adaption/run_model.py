@@ -92,11 +92,26 @@ def saved(folder: Path) -> dict[str, dict]:
     path = folder / "answers.jsonl"
     if not path.exists():
         return {}
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode("utf-8")
     if text and not text.endswith("\n"):                    # the run stopped in the middle of a line
         text = text[:text.rfind("\n") + 1]
         path.write_text(text, encoding="utf-8")
-    return {row["key"]: row for row in map(json.loads, text.splitlines())}
+    return {row["key"]: row for row in map(json.loads, filter(None, text.split("\n")))}
+
+
+def questions_mark(questions: list[dict]) -> str:
+    """One checksum of every question's key and exact prompt."""
+    return hashlib.sha256(json.dumps([[q["key"], q["prompt"]] for q in questions]).encode()).hexdigest()
+
+
+def check_questions(folder: Path, questions: list[dict]) -> None:
+    """Saved replies count only for the very questions they answered. A folder without replies gets the mark written."""
+    path, mark = folder / "questions.sha256", questions_mark(questions)
+    if not saved(folder) and not path.exists():
+        path.write_text(mark + "\n")
+    if not path.exists() or path.read_text().strip() != mark:
+        raise SystemExit(f"{folder} holds replies to other questions than the code makes now (engine, labels or prompt changed); "
+                         "move that folder away and run that model again")
 
 
 def setup_for(model: Path, adapter: Path | None) -> dict:
@@ -112,10 +127,25 @@ def check_setup(folder: Path, setup: dict) -> None:
     path.write_text(json.dumps(setup, indent=1) + "\n")
 
 
+def check_same_as_untrained(setup: dict) -> None:
+    """PLAN.md: only the adapter may differ between the two models."""
+    path = DATA / "run" / "untrained" / "setup.json"
+    if not path.exists():
+        raise SystemExit("run the untrained model first")
+    other = json.loads(path.read_text())
+    changed = [k for k in setup if k != "adapter_sha256" and setup[k] != other.get(k)]
+    if changed:
+        raise SystemExit(f"not the same as in the untrained run: {', '.join(changed)}. The untrained run had "
+                         f"{ {k: other.get(k) for k in changed} }. Run both models again with the same setup.")
+
+
 def run(reader: str, model: Path, adapter: Path | None, questions: list[dict]) -> Path:
-    folder = DATA / "run" / reader
+    folder, setup = DATA / "run" / reader, setup_for(model, adapter)
+    if adapter:
+        check_same_as_untrained(setup)
     folder.mkdir(parents=True, exist_ok=True)
-    check_setup(folder, setup_for(model, adapter))
+    check_setup(folder, setup)
+    check_questions(folder, questions)
     have = saved(folder)
     left = [q for q in questions if q["prompt"] and q["key"] not in have]
     print(f"{reader}: {len(left)} to ask, {len(have)} already saved", flush=True)

@@ -46,12 +46,17 @@ def adapter_folder(unpacked: Path) -> Path:
                      "A whole merged model needs convert_hf_to_gguf.py instead; this command does not do that.")
 
 
-def base_named(folder: Path) -> str:
-    """The model the adapter says it was trained on. The shapes are checked by llama-server when it loads."""
-    name = str(json.loads((folder / CONFIG).read_text(encoding="utf-8")).get("base_model_name_or_path") or "not named")
-    if "qwen3.5-4b" not in name.lower() or "base" in name.lower().rsplit("/", 1)[-1]:
-        print(f"LOOK: the adapter says it was trained on {name}, and the untrained row is Qwen/Qwen3.5-4B. "
-              "If those are different models the two rows can't be compared.", flush=True)
+def check_config(folder: Path, same_base: bool = False) -> str:
+    """Stops on an adapter that would load but measure the wrong thing. Gives the model it says it was trained on."""
+    config = json.loads((folder / CONFIG).read_text(encoding="utf-8"))
+    odd = [k for k in ("use_rslora", "alpha_pattern", "use_dora") if config.get(k)]
+    if odd:
+        raise SystemExit(f"the adapter uses {', '.join(odd)}; llama.cpp's converter ignores that and would run it at the wrong strength")
+    name = str(config.get("base_model_name_or_path") or "not named")
+    last = name.lower().rstrip("/").rsplit("/", 1)[-1]
+    if not same_base and ("qwen3.5-4b" not in last or "base" in last):
+        raise SystemExit(f"the adapter says it was trained on \"{name}\", and the untrained row is Qwen/Qwen3.5-4B. If the Adaption run "
+                         "page says it is that same model, run this again with --same-base. If not, the two rows can't be compared.")
     return name
 
 
@@ -64,7 +69,7 @@ def convert(folder: Path, out: Path) -> None:
     partial.rename(out)
 
 
-def prepare(archive: Path) -> Path:
+def prepare(archive: Path, same_base: bool = False) -> Path:
     if not archive.exists():
         raise SystemExit(f"{archive} is not here yet")
     mark = sha256(archive)
@@ -73,7 +78,7 @@ def prepare(archive: Path) -> Path:
     if not unpacked.exists():
         unpack(archive, unpacked)
     folder = adapter_folder(unpacked)
-    base = base_named(folder)
+    base = check_config(folder, same_base)
     if not ready.exists():
         convert(folder, ready)
     print(f"archive sha256 {mark}\nadapter trained on {base}\nadapter for llama.cpp: {ready}", flush=True)
@@ -85,8 +90,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=ARCHIVE)
     parser.add_argument("--only-convert", action="store_true", help="stop before asking the model anything")
+    parser.add_argument("--same-base", action="store_true", help="the adapter's base is Qwen/Qwen3.5-4B though its config names it otherwise")
     args = parser.parse_args()
-    ready = prepare(args.archive.expanduser())
+    ready = prepare(args.archive.expanduser(), args.same_base)
     if args.only_convert:
         return
     run("trained", MODEL, ready, all_questions())
