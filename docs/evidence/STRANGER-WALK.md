@@ -1,7 +1,61 @@
 # A stranger's walk through the live site
 
 I opened 21 PDFs that a judge might try on https://read-it-over.vercel.app/fix/, in three browser engines, on Dec 25, 2026.
-Results are below the list of files.
+Results are first, the list of files is after them. This checks that the site works and tells the truth. It does not measure how much math it finds.
+
+## Results on the live site
+
+81 runs: all 21 files at 1440 px wide, and 6 of them at 375 px (phone size), each in Chromium, WebKit (Safari's engine) and Firefox.
+These are Playwright's own headless browsers with a silent stand-in voice, on one Mac. I did not test on a real phone.
+
+A run fails if the site crashes, goes more than 60 seconds with no message, gives a download that won't open, or says something that is not true.
+Math it missed is not a fail here.
+
+| | Chromium | WebKit | Firefox |
+|---|---|---|---|
+| Runs | 27 | 27 | 27 |
+| Crashes | 0 | 0 | 0 |
+| More than 60 s with no message | 0 | 0 | 0 |
+| Downloads that won't open | 0 | 0 | 0 |
+| Said something not true, at 1440 | 4 | 4 | 4 |
+| Said something not true, at 375 | 2 | 2 | 2 |
+
+No run asked another site for anything, and no page scrolled sideways. All three engines gave the same counts and the same sentences for every file.
+
+**The two untrue messages**
+
+1. `protected` opens without a password, but the site said "This PDF is locked with a password."
+2. `irs-w4`, `jpl-rocket-math` and `plos-paper`: every piece found was a "can't tell", so no math words went in. The site still said "Fixed PDF saved."
+
+Both are fixed on the `stranger-walk` branch and are **not live until that branch is deployed**. On a local build of the branch I reran the failed files, plus
+two more kinds of protected PDF, in the three engines: 24 runs, and every message was true. The site now says "This PDF is protected against changes, so I can't fix it",
+and "PDF saved, but I put no new math words in it." A review of those fixes found the second problem in one more place: a PDF the site had already fixed,
+dropped in again, was called fixed a second time. That is fixed too, with a test.
+
+**The saved PDFs.** 42 fixed PDFs came down. Each one opens in PDFium and in pypdf, has the same number of pages as the original, and every page looks the same, pixel for pixel.
+
+**How long it took.** From dropping the file to having something to save (the fixed PDF, or for ks2-2026-arithmetic the web copy):
+
+| File | Pages | Chromium | WebKit | Firefox |
+|---|---|---|---|---|
+| irs-1040-instructions | 126 | 147 s | 124 s | 231 s |
+| constitution | 85 | 22 s | 19 s | 32 s |
+| ks2-2026-arithmetic | 20 | 22 s | 20 s | 30 s |
+| every other file with a fixed PDF | 2 to 35 | under 13 s | under 11 s | under 13 s |
+
+The Mac was busy with other work, so a quiet one may be faster. On the 126-page file the message kept changing; the longest wait between two changes was 21 seconds, in Firefox.
+
+**The three "Try it in 60 seconds" steps.** I pressed each button by its exact name, in the three engines, at both sizes. Every button is there and does what the step says.
+One thing is not as written: step 2 says to scroll to Question 16, but nothing on the home page is labelled Question 16. That part is headed "The page looks fine. The file doesn't."
+
+## Known and not fixed
+
+- **Text that is not math can be read as math.** In the Constitution, "Wm" with a raised m (short for William) becomes "w to the power of m", 3 times. In the Chinese W-4,
+  "W-4 (2026)" becomes "w minus four open parenthesis two thousand twenty six close parenthesis", 4 times. The reader was already frozen after its final test, so I did not change it.
+- **Forms and tax booklets give a lot of "can't tell".** The 1040 instructions gave 1,262 of them out of 1,299 pieces.
+- A damaged PDF with an empty encryption entry gets the "protected against changes" message, though it is only damaged. A review of the code found this by trying the parts. I did not see it on the site.
+
+To run it again: `web/tests/stranger/walk.mjs` (the files) and `web/tests/stranger/steps.mjs` (the three steps).
 
 ## The files
 
