@@ -205,7 +205,20 @@ processor seconds a page. On all six files I timed, the fixed file is byte-ident
 
 ## Compared with plain Claude
 
-I asked Claude Opus 5.6 to list the math on the same practice pages (`docs/evidence/PLAIN-AI.md`). My app never calls it.
+I asked Claude Opus 5.6 to list the math on the final test pages, once, after my own run (`docs/evidence/FAIR-TEST.md`). My app never calls it.
+Claude reads more. This table matches words on a page, so my numbers can differ a little from the ones above, which match boxes.
+
+| Right, other wording allowed | A (328) | B (72) | C (208) |
+|---|---:|---:|---:|
+| Claude, from a picture of the page | 305 | 61 | 155 |
+| Claude, from the stored text | 292 | 14 | 152 |
+| My app | 228 | 4 | 88 |
+| My app with its trained finder off | 127 | 2 | 26 |
+| The stored text in order, given the box around each piece | 71 | 5 | 82 |
+
+In set B, and in set C once you count the uncertainty, my app does not beat plain stored text. I also sorted 100 of my misses by cause (`docs/evidence/WHY-IT-MISSES.md`).
+
+On the practice pages (`docs/evidence/PLAIN-AI.md`):
 
 - **From a picture of each page, Claude finds more than my app does:** 106 of 108 labels, and my app finds 90. From the file's
   stored text Claude still finds 103 of them.

@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import random
+import re
 import threading
 import time
 from collections import Counter, defaultdict
@@ -291,7 +292,16 @@ def as_said(speech: str) -> str:
     return speech
 
 
+def found_later(speech: str) -> str:
+    """Two gaps in the rule that I saw only when I read the misses, AFTER the score: the app says the sign \u03c0 where the
+    key says "pi", and two keys say "to the power of begin ... end". Never used for the scores, only for the last table."""
+    speech = re.sub(r"\bpower of begin (.*?) end\b", r"power of \1", speech.replace("\u03c0", " pi "))
+    return loose(speech)
+
+
 RULES = {"the practice rule": as_said, "the final test's own wording list": loose}
+LATER = "found after the run"
+WORDINGS = {**RULES, LATER: found_later}
 
 
 def hits(labels: list[dict], answer: Callable[[str, int], list[str]], wording=as_said) -> list[bool]:
@@ -373,7 +383,7 @@ def row(found: dict[str, list[bool]], cant_tell: int) -> dict:
 
 
 def both(labels: list[dict], answer: Callable[[str, int], list[str]]) -> dict[str, list[bool]]:
-    return {rule: hits(labels, answer, wording) for rule, wording in RULES.items()}
+    return {rule: hits(labels, answer, wording) for rule, wording in WORDINGS.items()}
 
 
 def claude_row(labels: list[dict], name: str, way: str, answers: Answers) -> dict:
@@ -391,7 +401,7 @@ def app_row(labels: list[dict], readings: list[dict]) -> dict:
 def stored_row(labels: list[dict], pdf: Callable[[str], bytes]) -> dict:
     texts = stored_under(pdf, labels)
     return row({rule: [bool(t) and match([wording(lb["speech"])], [wording(t)])[0]
-                       for lb, t in zip(labels, texts, strict=True)] for rule, wording in RULES.items()},
+                       for lb, t in zip(labels, texts, strict=True)] for rule, wording in WORDINGS.items()},
                sum(not t for t in texts))
 
 
@@ -427,12 +437,27 @@ def table(title: str, labels: list[dict], rows: dict[str, dict]) -> list[str]:
     return lines
 
 
+def later_table(sets: dict[str, tuple[int, dict[str, dict]]]) -> list[str]:
+    """What the two gaps found after the run would change, for every row alike. The scores above stay as they are."""
+    lines = ["### Found after the run (not the score)", "",
+             "The same answers with two more wordings counted as equal: the sign \u03c0 as \"pi\", and a power that the key "
+             "spells \"begin ... end\". I saw both only when I read the misses. In brackets: the score with the final "
+             "test's own wording list.", "",
+             "| Who | " + " | ".join(f"Set {name} ({many})" for name, (many, _) in sets.items()) + " |",
+             "|---|" + "---|" * len(sets)]
+    for who in ORDER:
+        cells = [f"{sum(rows[who]['found'][LATER])} ({sum(rows[who]['found'][list(RULES)[-1]])})" if who in rows
+                 else "**NOT RUN YET**" for _, rows in sets.values()]
+        lines.append(f"| {who} | " + " | ".join(cells) + " |")
+    return [*lines, ""]
+
+
 def score(root: Path, claude: Path | None, accept_missing: bool = False) -> list[str]:
     frozen_sets.engine_commit(ENGINE)                       # the finder-off row must be the same engine
     if claude and not (claude.expanduser() / "answers.jsonl").is_file():
         raise SystemExit("no answers.jsonl in the --claude folder")
     answers = Answers(outside_git(claude)) if claude else None
-    out, failed, missing = [], 0, 0
+    out, sets, failed, missing = [], {}, 0, 0
     for name, group in frozen_sets.real_sets(root).items():
         labels = frozen_sets.load(group).labels
         rows = {APP: app_row(labels, saved_readings(root, name)), FINDER_OFF: app_row(labels, finder_off(group, labels)),
@@ -446,6 +471,8 @@ def score(root: Path, claude: Path | None, accept_missing: bool = False) -> list
             failed += sum(k not in answers.said for k in keys) - left
             rows |= {PICTURE: claude_row(labels, name, "picture", answers), TEXT: claude_row(labels, name, "text", answers)}
         out += table(f"Set {name}: {group.title}", labels, rows)
+        sets[name] = len(labels), rows
+    out += later_table(sets)
     if answers:
         out += [f"Claude: {MODEL}, effort {EFFORT}. Counted as nothing found: {failed} answers that "
                 f"were unusable three times, {missing} that never came. "
@@ -499,11 +526,38 @@ def without_text(root: Path, name: str) -> tuple[int, int]:
     return empty, len(labels)
 
 
+def drawn(leaf, label, readings, zoom: int = 3):
+    """The part of a page around a label: red = the label's box, blue = the app's boxes. Boxes count up from the bottom of
+    the page (docs/CONTRACTS.md) and a picture counts down from the top, so the PDF library turns one into the other."""
+    from ctypes import byref, c_int
+
+    import pypdfium2.raw
+    from PIL import ImageDraw
+    image = leaf.render(scale=zoom).to_pil().convert("RGB")
+
+    def dot(x, y):
+        across, down = c_int(), c_int()
+        pypdfium2.raw.FPDF_PageToDevice(leaf, 0, 0, *image.size, 0, x, y, byref(across), byref(down))
+        return across.value, down.value
+
+    def flipped(box, more=0):
+        (x0, y0), (x1, y1) = dot(box[0] - more, box[3] + more), dot(box[2] + more, box[1] - more)
+        return [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]
+    pen = ImageDraw.Draw(image)
+    for box in readings:
+        pen.rectangle(flipped(box), outline="blue", width=2)
+    pen.rectangle(flipped(label, 2), outline="red", width=2)
+    x0, y0, x1, y1 = flipped(label)
+    return image.crop((max(0, x0 - 120 * zoom), max(0, y0 - 50 * zoom),
+                       min(image.width, x1 + 120 * zoom), min(image.height, y1 + 50 * zoom)))
+
+
 def misses(root: Path, folder: Path) -> dict:
     """A seeded sample of the pieces the app did not read right in sets A and C, with a picture of each, for sorting."""
     import pypdfium2
-    from PIL import ImageDraw
-    folder, pool, groups = outside_git(folder), [], frozen_sets.real_sets(root)
+
+    from engine.glyphs import read_pages
+    folder, pool, groups, letters, inks = outside_git(folder), [], frozen_sets.real_sets(root), {}, {}
     for name in ("A", "C"):
         near = defaultdict(list)
         for r in saved_readings(root, name):
@@ -519,24 +573,23 @@ def misses(root: Path, folder: Path) -> dict:
             lb = row["label"]
             pdf = frozen_sets._pdf(groups[name], lb["doc"])
             x0, y0, x1, y1 = lb["bbox"]
+            leaf = lb["doc"], lb["page"]
+            if leaf not in inks:
+                inks[leaf] = read_pages(pdf, [lb["page"]])[0].glyphs
+            ink = [g for g in inks[leaf] if centre_inside(g.bbox, lb["bbox"]) and (g.ch or "?").strip()]
             around = [r for r in near[lb["doc"], lb["page"]] if r["bbox"][0] < x1 + 3 and r["bbox"][2] > x0 - 3
                       and r["bbox"][1] < y1 + 3 and r["bbox"][3] > y0 - 3]
-            glyphs = [g for g in read_glyphs(pdf).glyphs[lb["page"]] if centre_inside(g["bbox"], lb["bbox"])]
+            if lb["doc"] not in letters:
+                letters[lb["doc"]] = read_glyphs(pdf).glyphs
+            glyphs = [g for g in letters[lb["doc"]][lb["page"]] if centre_inside(g["bbox"], lb["bbox"])]
             stream.write(json.dumps({
                 "n": n, "set": name, "doc": lb["doc"], "page": lb["page"], "id": lb["id"], "kind": lb["kind"],
                 "result": what(row), "label": lb["speech"], "bbox": lb["bbox"],
                 "app": row["reading"] and {k: row["reading"][k] for k in ("speech", "status", "bbox")},
                 "app_near": [{k: r[k] for k in ("speech", "status", "bbox")} for r in around],
-                "stored": "".join(g["ch"] for g in glyphs)}) + "\n")
-            zoom, leaf = 3, pypdfium2.PdfDocument(pdf)[lb["page"] - 1]
-            image = leaf.render(scale=zoom).to_pil().convert("RGB")
-            pen = ImageDraw.Draw(image)
-            for r in around:
-                pen.rectangle([zoom * v for v in r["bbox"]], outline="blue", width=2)
-            pen.rectangle([zoom * (x0 - 2), zoom * (y0 - 2), zoom * (x1 + 2), zoom * (y1 + 2)], outline="red", width=2)
-            image.crop([max(0, int(zoom * (x0 - 120))), max(0, int(zoom * (y0 - 50))),
-                        min(image.width, int(zoom * (x1 + 120))), min(image.height, int(zoom * (y1 + 50)))]
-                       ).save(folder / f"{n:03}.png")
+                "stored": "".join(g["ch"] for g in glyphs), "characters": len(ink),
+                "visible": sum(bool(g.visible) for g in ink), "no name": sum(g.ch is None for g in ink)}) + "\n")
+            drawn(pypdfium2.PdfDocument(pdf)[lb["page"] - 1], lb["bbox"], [r["bbox"] for r in around]).save(folder / f"{n:03}.png")
     return {"pool": len(pool), "read": len(picked), "by result": dict(sorted(totals.items()))}
 
 

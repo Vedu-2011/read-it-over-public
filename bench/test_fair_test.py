@@ -263,7 +263,7 @@ def test_the_two_rules_differ_only_in_the_wording_list_and_treat_every_row_alike
               label("d", 1, 2, "three times open parenthesis x close parenthesis")]
     said = ["minus two over three", "three open parenthesis x close parenthesis"]
     assert f.both(labels, lambda d, p: said) == {"the practice rule": [False, False],
-                                                 "the final test's own wording list": [True, True]}
+                                                 "the final test's own wording list": [True, True], f.LATER: [True, True]}
     swapped = [label("d", 1, n, s) for n, s in enumerate(said)]
     assert all(f.hits(swapped, lambda d, p: [lb["speech"] for lb in labels], f.loose))
     assert not any(f.hits(labels, lambda d, p: ["plus two over three", "three x"], f.loose))
@@ -312,6 +312,28 @@ def test_estimate_uses_the_practice_prices():
 
 # ------------------------------------------------------------------ causes
 
+def test_the_picture_of_a_miss_has_its_box_on_the_math():
+    """Boxes count up from the bottom of the page, and a page need not start at 0, 0."""
+    import pypdfium2
+    paper = PdfWriter()
+    page = paper.add_blank_page(300, 400)
+    page.mediabox.lower_left, page.mediabox.upper_right = (-10, -20), (290, 380)
+    ink = DecodedStreamObject()
+    ink.set_data(b"0 g 100 300 40 10 re f")                    # one black block near the top
+    page[NameObject("/Contents")] = paper._add_object(ink)
+    out = io.BytesIO()
+    paper.write(out)
+    picture = f.drawn(pypdfium2.PdfDocument(out.getvalue())[0], [100, 300, 140, 310], [])
+    dots = [(x, y) for x in range(picture.width) for y in range(picture.height)]
+    black = [at for at in dots if max(picture.getpixel(at)) < 60]
+    red = [at for at in dots if picture.getpixel(at) == (255, 0, 0)]
+    assert black and red
+    for side in (0, 1):
+        assert min(r[side] for r in red) < min(b[side] for b in black)
+        assert max(b[side] for b in black) < max(r[side] for r in red)
+        assert (max(r[side] for r in red) - min(r[side] for r in red)) < (max(b[side] for b in black) - min(b[side] for b in black)) + 20
+
+
 def test_causes_must_cover_every_piece_and_add_up(tmp_path):
     pieces = ((1, "A"), (2, "C"), (3, "C"))
     (tmp_path / "sample.jsonl").write_text("".join(json.dumps({"n": n, "set": s}) + "\n" for n, s in pieces))
@@ -327,3 +349,20 @@ def test_causes_must_cover_every_piece_and_add_up(tmp_path):
 def test_the_request_has_not_changed_since_practice():
     known = hashlib.sha256((plain_ai.REQUEST + json.dumps(plain_ai.SCHEMA, sort_keys=True)).encode()).hexdigest()
     assert known == "9bc4caed9c5e5d7f2b820e75bc083b8e2c9e16b8c0dbe6eab0dfce278a190332"
+
+
+# ------------------------------------------------------------------ found after the run
+
+def test_wordings_found_after_the_run_never_touch_the_two_scores():
+    labels = [label("d", 1, 1, "88 q minus pi"), label("d", 1, 2, "71 to the power of begin w plus 46 end"),
+              label("d", 1, 3, "x to the power of 2 end power")]
+    said = ["eighty eight q minus \u03c0", "seventy one to the power of w plus forty six end power", "x cubed"]
+    found = f.both(labels, lambda d, p: said)
+    assert [found[rule] for rule in f.RULES] == [[False] * 3] * 2
+    assert found[f.LATER] == [True, True, False]
+
+
+def test_the_last_table_shows_both_numbers_for_every_row():
+    rows = {f.APP: f.row({**{rule: [True, False] for rule in f.RULES}, f.LATER: [True, True]}, 0)}
+    lines = f.later_table({"A": (2, rows)})
+    assert f"| {f.APP} | 2 (1) |" in lines and f"| {f.PICTURE} | **NOT RUN YET** |" in lines
