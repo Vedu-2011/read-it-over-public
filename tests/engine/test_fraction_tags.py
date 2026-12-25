@@ -19,7 +19,7 @@ from engine.structure import StructEditor
 from .pdfmaker import make_pdf
 from .test_added import FIRST, LINE, piece, put
 from .test_fix import FONTS_556, MIXED_RUN
-from .test_fix_tagged import WORD_STYLE, formulas, run, tagged_pdf
+from .test_fix_tagged import WORD_STYLE, crossings, formulas, run, tagged_pdf
 from .test_rules import FONTS, frac
 
 M = "{http://www.w3.org/1998/Math/MathML}"
@@ -52,13 +52,16 @@ def shape(path) -> str:
     return " ".join(out)
 
 
-def make(tmp_path, content, fonts=FONTS):
+def make(tmp_path, content, fonts=FONTS, answer=None):
+    """answer: what a person said for every piece the engine could not tell."""
     pdf = make_pdf(content, fonts)
-    out, report = fix(pdf, engine.read(pdf, "t"))
+    readings = engine.read(pdf, "t")
+    out, report = fix(pdf, readings, {r["id"]: answer for r in readings if r["status"] != "ok"} if answer else {})
     a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
     a.write_bytes(pdf)
     b.write_bytes(out)
     assert compare(str(a), str(b))["same"]
+    assert crossings(str(b)) == []
     return report, str(b)
 
 
@@ -97,6 +100,34 @@ def test_no_text_block_is_cut_while_its_letters_are_a_clip(tmp_path):
     assert all(len(f["mcids"]) > 1 and "/ActualText" not in shape(path) for f in formulas(path))
 
 
+def test_no_text_block_is_cut_after_letters_that_are_a_clip(tmp_path):
+    """The same when the letters after them are painted: Apple's own renderer lost the "12" of 12 1/4 then."""
+    run_ = MIXED_RUN.replace(b"BT /F1 12 Tf 72 640 Td (Ann ate 12) Tj ET",
+                             b"q BT /F1 12 Tf 7 Tr 72 640 Td (Ann) Tj 0 Tr ( ate 12) Tj ET Q")
+    _, path = make(tmp_path, run_, FONTS_556)
+    (f,) = formulas(path)
+    assert f["alt"] == "twelve and one fourth" and len(f["mcids"]) > 1
+
+
+def test_a_list_of_letters_with_something_else_in_it_is_never_cut(tmp_path):
+    """Viewers do not agree how far a name in it moves the next letter: the 12 moved when it was cut."""
+    _, path = make(tmp_path, MIXED_RUN.replace(b"(Ann ate 12) Tj", b"[(Ann ate) /x ( 12)] TJ"), FONTS_556,
+                   "twelve and one fourth")
+    (f,) = formulas(path)
+    assert f["alt"] == "twelve and one fourth" and len(f["mcids"]) > 1
+
+
+POWER = b"BT /F1 12 Tf 72 700 Td (Find ) Tj ET\nBT /F1 12 Tf 110 700 Td (5) Tj ET\nBT /F1 7 Tf 117 705 Td (2) Tj ET\n"
+
+
+def test_a_piece_with_no_line_in_it_holds_no_words_of_its_own(tmp_path):
+    """Preview drops a Formula made of letters alone when the words sit inside its piece as well."""
+    _, path = make(tmp_path, POWER)
+    (f,) = formulas(path)
+    assert f["alt"] == "five squared" and len(f["mcids"]) == 1
+    assert "/ActualText" not in shape(path) and "/Span" not in shape(path) and b"<msup>" in attached(path)[0][0]
+
+
 # top, then other words, then the bottom: one piece round all of it would hold the words too
 APART = (b"100 600 8 0.75 re f\nBT /F1 12 Tf 101 602.5 Td (3) Tj ET\n"
          b"BT /F1 12 Tf 72 500 Td (Shade the shape.) Tj ET\nBT /F1 12 Tf 101 590.1 Td (8) Tj ET\n")
@@ -113,13 +144,32 @@ def test_other_words_drawn_between_the_parts_keep_the_old_way(tmp_path):
 
 
 BAR, TOP, BOTTOM = (x + b"\n" for x in frac(100, 600, "3", "8").strip().split(b"\n"))
+BETWEEN = (b"/P <</MCID 0>> BDC\n" + TOP + b"EMC\n/Artifact <</O /Layout>> BDC\nq\n" + BAR
+           + b"Q\n%sEMC\n/P <</MCID 1>> BDC\n" + BOTTOM + b"EMC\n")
+
+
+def test_a_line_word_calls_decoration_joins_the_fraction_it_is_drawn_in(tmp_path):
+    _, _, _, path = run(tmp_path, BETWEEN % b"", [("P", [0, 1])], line_moves_in=True)
+    (f,) = formulas(path)
+    assert len(f["mcids"]) == 1 and "/Span(three eighths)" in shape(path) and "/Artifact" not in shape(path)
+
+
+def test_decoration_that_holds_more_than_the_line_stays_decoration(tmp_path):
+    _, _, _, path = run(tmp_path, BETWEEN % b"300 300 40 40 re f\n", [("P", [0, 1])])
+    (f,) = formulas(path)
+    assert f["alt"] == "three eighths" and len(f["mcids"]) == 2 and "/Artifact" in shape(path)
+
+
 IN_TAGS = b"/Span <</MCID 0>> BDC\n" + TOP + b"EMC\n%s/Span <</MCID 1>> BDC\n" + BOTTOM + b"EMC\n/Artifact BMC\n" + BAR + b"EMC\n"
 
 
 def test_the_files_own_tags_in_the_math_stay(tmp_path):
     _, _, _, path = run(tmp_path, IN_TAGS % b"", [("P", [("Span", [0]), ("Span", [1])])])   # run() checks every old tag
     (f,) = formulas(path)
-    assert f["under"] == ["/Span", "/Span"] and "/Span(three eighths)" in shape(path)
+    # the second tag is empty now. Preview hands over nothing for a Formula with an empty tag in it: it stands after it
+    assert f["under"] == ["/Span"] and len(f["mcids"]) == 0
+    with pikepdf.open(path) as pdf:
+        assert [str(k.S) for k in pdf.Root.StructTreeRoot.K[0].K[0].K] == ["/Formula", "/Span"]
 
 
 def test_an_empty_mark_between_the_parts_is_kept(tmp_path):

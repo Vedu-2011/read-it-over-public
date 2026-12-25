@@ -140,8 +140,10 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     if active:
         words = {f: r["alt"] for f, r in active.items()}
+        owners, lines, _ = _owners(page_content, active)
         new_ops, joined = join_pieces(new_ops, editor.pieces_to_join(plan), words, page_content,
-                                      on_two_lines(page_content, _owners(page_content, active)[0]))
+                                      on_two_lines(page_content, owners),
+                                      {id(ops[paint]): f for paint, f in lines.values()})
         if joined or any(len(segs) > 1 for segs in segments.values()):
             content.operations = exact_numbers(new_ops)
             page[NameObject("/Contents")] = writer._add_object(content)

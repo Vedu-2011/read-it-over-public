@@ -400,18 +400,31 @@ class StructEditor:
         gone = {m for how in (joined or {}).values() for m in how.gone}     # these pieces are inside another one now
         for idnum in lists:
             lists[idnum] = [e for e in lists[idnum] if e[0] not in ("f", "w") or _mcid(e) not in gone]
+        # A tag of the file that held only joined pieces is empty now. PDFKit hands over nothing for a Formula with an empty
+        # tag in it, so such a tag stands right after the Formula: every tag the file had is still there.
+        empty: set[int] = set()
+        while gone:
+            more = {idnum for idnum, entries in lists.items() if idnum not in empty
+                    and all(_tag_in(e) in empty for e in entries)}
+            if not more:
+                break
+            empty |= more
         for f, idnum in sorted(plan["holder"].items()):
             entries = lists[idnum]
             mine = [n for n, e in enumerate(entries) if _is(e, f)]
             formula = self._new_elem("/Formula", refs[idnum], page_ref, alt=alts[f], mathml=(mathml or {}).get(f))
             kids = formula.get_object()["/K"]
+            after = []
             for e in entries[mine[0]:mine[-1] + 1]:
+                if e[0] == "lift" and e[2].idnum in empty:
+                    after.append(("keep", e[2]))
+                    continue
                 kids.append(e[2])
                 if e[0] == "f":
                     mcid_parent[e[3]] = formula
                 else:                                   # a tag that holds only this math goes inside the Formula
                     e[2].get_object()[NameObject("/P")] = formula
-            lists[idnum] = entries[:mine[0]] + [("keep", formula)] + entries[mine[-1] + 1:]
+            lists[idnum] = entries[:mine[0]] + [("keep", formula)] + after + entries[mine[-1] + 1:]
         for idnum, entries in lists.items():
             k = ArrayObject()
             for e in entries:
@@ -499,6 +512,12 @@ class StructEditor:
 
 def _mcid(entry) -> int:
     return entry[3] if entry[0] == "f" else entry[2]
+
+
+def _tag_in(entry: tuple) -> int | None:
+    """The object number of the tag this entry of a kid list is, if it is one."""
+    ref = entry[2] if entry[0] == "lift" else entry[1] if entry[0] == "keep" else None
+    return ref.idnum if isinstance(ref, IndirectObject) else None
 
 
 def _is(entry, f: int) -> bool:

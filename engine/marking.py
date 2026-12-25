@@ -192,9 +192,12 @@ def _one_piece_each(out: list, units: list[Unit], words: dict[int, str], page: P
 # A stacked fraction is drawn as a top, a bottom and a line. Apple's PDFKit (Preview) hands over the words of a Formula
 # tag only when the tag holds exactly one marked piece, so the parts are put in one piece where that is safe:
 #     /Formula <</MCID 7>> BDC  /Span <</ActualText (three fourths)>> BDC  ...the same drawing...  EMC EMC
-# The Span stops PDFKit from listing the page text between the top and the bottom under the fraction, and it gives a
-# viewer that knows no tags the words (docs/evidence/FRACTION-TAGS.md). No drawing command is moved or changed. The
-# parts are joined only when nothing else is drawn or marked between them; otherwise they stay as they were.
+# The Span stops PDFKit from listing "3, 8" under the fraction as well, and it gives a viewer that knows no tags the
+# words. It is written only where a line is drawn in the piece: with letters alone (a power, a root made of letters)
+# PDFKit then drops the whole formula, words and all (docs/evidence/FRACTION-TAGS.md). No drawing command is moved or
+# changed. The parts are joined only when nothing else is drawn or marked between them; otherwise they stay as they were.
+# Word marks the line of a fraction as decoration (/Artifact) and draws it between the parts. That mark is taken off when
+# the reading says every line in it is this formula's own: decoration may not sit inside a tagged piece.
 
 @dataclass(frozen=True)
 class Joined:
@@ -220,9 +223,10 @@ def on_two_lines(page: PageContent, owners: dict[int, int]) -> set[int]:
 
 
 def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str], page: PageContent,
-                high: set[int] = frozenset()) -> tuple[list, dict[int, Joined]]:
-    """pieces: formula -> the MCIDs of its pieces; high: on_two_lines. A formula on one line that is one piece already is
-    left as it is. Returns (new operators, {formula: how it was joined})."""
+                high: set[int] = frozenset(), bars: dict[int, int] | None = None) -> tuple[list, dict[int, Joined]]:
+    """pieces: formula -> the MCIDs of its pieces; high: on_two_lines; bars: id() of the operator that paints a line of a
+    formula -> that formula. A formula on one line that is one piece already is left as it is. Returns (new operators,
+    {formula: how it was joined})."""
     pieces = {f: ids for f, ids in pieces.items() if len(ids) > 1 or (f in high and ids)}
     if not pieces:
         return ops, {}
@@ -247,23 +251,29 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str], 
         spans = sorted((*at[m][0], m) for m in ids)
         drawn = [s for s in spans if any(ops[k][1] in SHOW_OPS for k in range(s[0], s[1]))]
         lines = [s for s in spans if s not in drawn]
-        region = _around(ops, spans, cuts)
+        own = _own_lines(ops, spans, f, bars or {})
+        region = _around(ops, spans, cuts, own)
         if region is None and drawn and lines:      # the line of the fraction is drawn somewhere else on the page: it
-            spans, region = drawn, _around(ops, drawn, cuts)        # is decoration, the words say it
+            spans, own = drawn, _own_lines(ops, drawn, f, bars or {})       # is decoration, the words say it
+            region = _around(ops, drawn, cuts, own)
         else:
             lines = []
         props = _shared_props(ops, spans)
         if region is None or props is None:
             continue
+        line = any(op in PAINT and op != b"n" for _, op in ops[region[0]:region[1]])
+        if not line and len(ids) == 1:              # a power in one piece: Preview hands its words over as it is
+            continue
         kept = spans[0][2]
         props[NameObject("/MCID")] = NumberObject(kept)
         says = DictionaryObject({NameObject("/ActualText"): TextStringObject(words[f])})
-        for k, cut in zip(region[:2], region[2:]):
-            if cut is not None:
-                (before if k == region[0] else after).setdefault(k, []).extend(cut)
-        before.setdefault(region[0], []).extend([([NameObject("/Formula"), props], b"BDC"), ([NameObject("/Span"), says], b"BDC")])
-        after.setdefault(region[1], [])[:0] = [([], b"EMC"), ([], b"EMC")]
-        for start, end, _ in spans:
+        opened, closed = [([NameObject("/Formula"), props], b"BDC")], [([], b"EMC")]
+        if line:
+            opened, closed = [*opened, ([NameObject("/Span"), says], b"BDC")], closed * 2
+        for run, k, marks, cut in ((before, region[0], opened, region[2]), (after, region[1], closed, region[3])):
+            # a cut is ET BT ...: the mark goes between the two blocks, or it would open in one and close out of it
+            run[k] = marks if cut is None else [cut[0], *marks, *cut[1:]]
+        for start, end, *_ in (*spans, *own):
             drop.update((start, end))
         for start, _, _ in lines:
             ops = ops[:start] + [([NameObject("/Artifact")], b"BMC")] + ops[start + 1:]
@@ -287,18 +297,41 @@ def _shared_props(ops: list, spans: list) -> OurProps | None:
     return OurProps(found[0]) if all(f == found[0] for f in found) else None
 
 
-def _around(ops: list, spans: list, cuts: dict) -> tuple | None:
+def _own_lines(ops: list, spans: list, f: int, bars: dict[int, int]) -> list[tuple[int, int]]:
+    """The /Artifact marks between the pieces that hold lines of formula f and nothing else: (where each opens, closes)."""
+    out, start, lines = [], None, 0
+    held = {k for a, b, _ in spans for k in range(a, b + 1)}
+    for i in range(spans[0][0], spans[-1][1]):
+        operands, op = ops[i]
+        if start is None:
+            if i not in held and op in (b"BDC", b"BMC") and operands and operands[0] == "/Artifact":
+                start, lines = i, 0
+            elif i not in held and op in PAINT and op != b"n" or op in SHOW_OPS and i not in held:
+                break                                       # something else is drawn here: there will be no one piece
+        elif op == b"EMC":
+            if lines:
+                out.append((start, i))
+            start = None
+        elif bars.get(id(ops[i])) == f:
+            lines += 1
+        elif i in held or _draws_or_marks(op):              # the mark holds more than the lines
+            break
+    return out
+
+
+def _around(ops: list, spans: list, cuts: dict, own: list = ()) -> tuple | None:
     """(first operator, last operator, what to write before the first, what to write after the last) for the smallest run
     that holds every piece and opens and closes its text blocks and q ... Q pairs itself. A text block that also holds
     other words is closed and opened again at the edge of the run. None when anything else is drawn or marked in it."""
     inside = {k for start, end, _ in spans for k in range(start + 1, end)}
     edges = {k for start, end, _ in spans for k in (start, end)}
-    if not _nothing_in([ops[i] for i in range(spans[0][0], spans[-1][1]) if i not in inside and i not in edges]):
+    edges.update(k for start, end in own for k in range(start, end + 1))
+    if not _nothing_in(ops[i] for i in range(spans[0][0], spans[-1][1]) if i not in inside and i not in edges):
         return None
     return _balanced(ops, spans, cuts, TEXT_AND_STATE) or _balanced(ops, spans, cuts, TEXT)
 
 
-def _nothing_in(ops: list) -> bool:
+def _nothing_in(ops) -> bool:
     """These operators draw nothing and mark nothing but an empty piece with no tag (InDesign writes /PlacedGraphic BMC
     EMC before a line)."""
     open_ = 0
@@ -366,10 +399,11 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
     line = None                         # the matrix of the last Tm and the steps since, while in a text block
     step: float | None = 0.0            # how far the letters since then have moved; None when that is not known
     marks = 0
+    clipped = False                     # letters used to clip were drawn in this block: they do it at its ET, not before
     waiting: list[int] = []             # cuts that need the place to be set before the next letter
     advance = _Advances(page)
     for i, (operands, op) in enumerate(ops):
-        if line is not None and marks == 0 and not state.clips:
+        if line is not None and marks == 0 and not state.clips and not clipped:
             out[i] = [([], b"ET"), ([], b"BT")]
             if line[0] is not None:
                 out[i].append((list(line[0]), b"Tm"))
@@ -382,7 +416,7 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
                 waiting.append(i)
         try:
             if op == b"BT":
-                line, step, marks = (None, 0.0, 0.0), 0.0, 0
+                line, step, marks, clipped = (None, 0.0, 0.0), 0.0, 0, False
             elif op == b"ET":
                 line, waiting = None, []
             elif op == b"q":
@@ -408,6 +442,7 @@ def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
                         state.word, state.char = float(operands[0]), float(operands[1])
                 step, waiting = 0.0, []
             if op in SHOW_OPS:
+                clipped = clipped or state.clips
                 for k in waiting:
                     out.pop(k, None)
                 waiting = []
@@ -462,6 +497,9 @@ class _Advances:
     def over(self, shown, state: _TextState) -> float | None:
         total, sure = 0.0, state.size is not None
         for part in shown if isinstance(shown, ArrayObject) else [shown]:
+            if not isinstance(part, (int, float, str, bytes)) or isinstance(part, NameObject):
+                self.lost = True                    # not a number and not letters: viewers do not agree on it
+                break
             if isinstance(part, (int, float)):
                 total -= float(part) / 1000.0 * (state.size or 0.0) * state.wide
                 continue
