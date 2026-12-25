@@ -592,6 +592,7 @@ const BAD: [file: string, says: RegExp, todo: RegExp][] = [
   ["scan.pdf", /can't find any text/, /save that as a PDF and drop it here/],
   ["password.pdf", /locked with a password/, /save a copy without one/],
   ["protected.pdf", /protected against changes/, /print it to a new PDF/],
+  ["protected-new.pdf", /protected against changes/, /print it to a new PDF/],
   ["empty.pdf", /That file is empty/, /save the worksheet again/],
   ["word-renamed.pdf", /Word or Office file, not a PDF/, /choose Save as PDF/],
   ["cut-off.pdf", /couldn't open this PDF/, /Save it again/],
