@@ -7,7 +7,7 @@ It misses a lot of the math, so a teacher still has to check the page and add th
 68% of the math right on Massachusetts state tests and 41% on real worksheets and lessons, but only 6% on New York and Oklahoma test questions and
 Core Knowledge lessons.
 
-**Live site:** https://read-it-over.vercel.app · **Video:** {{VIDEO_URL}} · **Code:** {{REPO_URL}}
+**Live site:** https://read-it-over.vercel.app · **Video:** https://youtu.be/g0yurxSrsiw · **Code:** https://github.com/Vedu-2011/read-it-over-public
 
 ![Question 16 of the New York 2023 grade 3 test on the Read It Over home page: the printed fractions on the left, and on the right the words after the fix, like "four fourths" and "two halves"](docs/evidence/readme-question16.jpg)
 
