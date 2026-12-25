@@ -217,19 +217,19 @@ describe("finish statement", () => {
     expect(statement(0, 0)).toBe("I found no math to read on this page.");
   });
   it("splits the finish line into what is done and what still needs a person", () => {
-    expect(splitSay("All 20 pieces of math are in words in the fixed PDF. Check 3 pages by hand.")).toEqual(["All 20 pieces of math are in words in the fixed PDF.", "Check 3 pages by hand."]);
+    expect(splitSay("Every piece of math I found is in words in the fixed PDF. Check 3 pages by hand.")).toEqual(["Every piece of math I found is in words in the fixed PDF.", "Check 3 pages by hand."]);
     expect(splitSay("I can't tell one piece of math yet. Check 4 pages by hand.")).toEqual(["I can't tell one piece of math yet.", "Check 4 pages by hand."]);
   });
   it("never reads as all done while pages still need a person", async () => {
     const { pagesToCheck, statement } = await import("../../components/player/Finish");
-    expect(statement(20, 0, 32, 3)).toBe("All 20 pieces of math are in words in the fixed PDF. Check 3 pages by hand.");
-    expect(statement(2, 0, 2, 1)).toBe("Both pieces of math are in words in the fixed PDF. Check one page by hand.");
-    expect(statement(1, 0, 2, 1)).toBe("The one piece of math is in words in the fixed PDF. Check one page by hand.");
+    expect(statement(20, 0, 32, 3)).toBe("Every piece of math I found is in words in the fixed PDF. Check 3 pages by hand.");
+    expect(statement(2, 0, 2, 1)).toBe("Every piece of math I found is in words in the fixed PDF. Check one page by hand.");
+    expect(statement(1, 0, 2, 1)).toBe("The one piece of math I found is in words in the fixed PDF. Check one page by hand.");
     expect(statement(21, 1, 32, 4)).toBe("I can't tell one piece of math yet. Check 4 pages by hand.");
     expect(statement(21, 2, 32, 1)).toBe("I can't tell 2 pieces of math yet. Check one page by hand.");
     expect(statement(0, 0, 3, 2)).toBe("I found no math I could read. Check 2 pages by hand.");
     expect(statement(5, 0, 1, 0, "in the web copy")).toBe("Every piece of math I found is in words in the web copy.");
-    expect(statement(5, 0, 2, 1, "in the web copy")).toBe("All 5 pieces of math are in words in the web copy. Check one page by hand.");
+    expect(statement(5, 0, 2, 1, "in the web copy")).toBe("Every piece of math I found is in words in the web copy. Check one page by hand.");
     // a page with a picture and a drawing is one page to check, not two
     expect(pagesToCheck({ picture: [4, 9], failed: [], drawings: [{ page: 9, kinds: ["diagram"] }, { page: 2, kinds: ["table"] }], unread: [{ page: 4, spots: 3 }, { page: 7, spots: 1 }] })).toEqual([2, 4, 7, 9]);
   });

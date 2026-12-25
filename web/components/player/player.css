@@ -1512,7 +1512,8 @@
   background: var(--field-deep);
   color: #fff;
 }
-.pl-band-top {
+.pl-band-top,
+.pl-band-lead {
   display: grid;
   gap: clamp(20px, 3vw, 36px);
 }

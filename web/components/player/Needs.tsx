@@ -23,7 +23,8 @@ export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: N
   return (
     <section className="pl-needs" aria-labelledby="pl-needs-title" data-testid="needs">
       <h2 id="pl-needs-title" className="pl-h2" tabIndex={-1}>
-        {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you"}
+        {/* only the pieces I asked about, never "all": nobody checked the ones I read by myself */}
+        {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : `${items.length} ${items.length === 1 ? "piece" : "pieces"} of math checked by you`}
       </h2>
       <p className="pl-sub">
         {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, {items.some((r) => !answers[r.id] && guessOf(r)) ? "so please check my guess." : "so please type the words."}</> : "Said the way you chose."}

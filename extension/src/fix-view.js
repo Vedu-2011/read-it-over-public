@@ -134,7 +134,7 @@ export function renderNeeds(items, answers, crops, webOnlyIds, on) {
   wrap.hidden = items.length === 0;
   if (!items.length) return $("unsure").replaceChildren();
   const left = items.filter((r) => !answers[r.id]).length;
-  $("unsure-h").textContent = left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : "All checked by you";
+  $("unsure-h").textContent = left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : `${items.length} ${items.length === 1 ? "piece" : "pieces"} of math checked by you`;
   const guessed = items.some((r) => !answers[r.id] && guessOf(r));
   $("unsure-sub").textContent = left ? `I couldn't be sure how ${items.length === 1 ? "this one is" : "these are"} said, ${guessed ? "so please check my guess." : "so please type the words."}` : "Said the way you chose.";
   $("unsure").replaceChildren(...items.map((r) => needCard(r, answers[r.id], crops[r.id], webOnlyIds.includes(r.id), on)));

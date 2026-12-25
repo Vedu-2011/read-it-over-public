@@ -22,9 +22,8 @@ export function statement(found, left, pages = 1, check = 0, where = "in the fix
     return `I can't tell ${math} yet.${check > 0 ? ` ${people}` : ""}`;
   }
   const done = `is in words ${where}`;
-  const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
-  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
-  return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`;
+  const all = `${found === 1 ? "The one" : "Every"} piece of math I found ${done}.`;
+  return check > 0 ? `${all} ${people}` : all;
 }
 
 /** The big line in two sizes: what is done, then (smaller, on its own line) what still needs a person. */

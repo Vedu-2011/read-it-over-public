@@ -139,7 +139,7 @@ export function Controls({ playing, ready, mode, onPlay, onMode, caption, dock, 
             </>
           ) : quiet ? null : (
             <span className="pl-caption-idle">
-              {mode === "today" ? "Today: the words in the order the file stores them." : "Fixed: top to bottom, with every fraction said out loud."}
+              {mode === "today" ? "Today: the words in the order the file stores them." : "Fixed: top to bottom, with the math I found said in words."}
             </span>
           )}
         </p>

@@ -76,11 +76,13 @@
       <div class="pl-finish" data-testid="finish">
         <div class="pl-band on-deep">
           <div class="pl-band-top">
-            <h1 id="results-h" class="pl-band-say" tabindex="-1" data-measure="done"></h1>
+            <div class="pl-band-lead">
+              <h1 id="results-h" class="pl-band-say" tabindex="-1" data-measure="done"></h1>
+              <p id="can-miss" class="pl-band-note" data-testid="can-miss">I can miss some. Please look before you hand this out.</p>
+            </div>
             <p id="count" class="pl-count" data-testid="count"></p>
           </div>
           <div id="pair" class="pl-pair" role="group" data-testid="pair" hidden></div>
-          <p id="can-miss" class="pl-band-note" data-testid="can-miss">I can miss some. Please look before you hand this out.</p>
           <div class="pl-downloads">
             <button type="button" id="download" class="btn light" data-testid="download-pdf">Download the fixed PDF <i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v12M4 10l5 5 5-5"/></svg></i></button>
             <button type="button" id="webcopy" class="pl-btn-quiet pl-btn-big" data-testid="download-web">Web copy</button>
@@ -95,7 +97,7 @@
           <legend>Say fractions like</legend>
           <label class="pl-style-opt"><input type="radio" id="style-teacher" name="style" value="teacher" checked aria-describedby="style-note"> four fourths</label>
           <label class="pl-style-opt"><input type="radio" id="style-over" name="style" value="over" aria-describedby="style-note"> four over four</label>
-          <p id="style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
+          <p id="style-note">Pick the way you say it in class. Some are read as over either way: fractions over one, like 2/1, and fractions with letters, like x/4. Words you typed stay.</p>
         </fieldset>
 
         <section id="unsure-wrap" class="pl-needs" hidden aria-labelledby="unsure-h" data-testid="needs">

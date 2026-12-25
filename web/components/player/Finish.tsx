@@ -60,9 +60,8 @@ export function statement(found: number, left: number, pages = 1, check = 0, whe
   const done = `is in words ${where}`; // not "now": the page may be playing what the file says today
   const more = `I can’t read ${unread.toLocaleString("en-US")} more ${unread === 1 ? "spot" : "spots"}.`;
   if (unread > 0) return `The ${found === 1 ? "one piece" : `${found} pieces`} of math I could read ${found === 1 ? done : done.replace("is", "are")}. ${more}`;
-  const all = found === 2 ? "Both pieces of math" : `All ${found} pieces of math`;
-  if (check > 0) return found === 1 ? `The one piece of math ${done}. ${people}` : `${all} ${done.replace("is", "are")}. ${people}`;
-  return found === 1 ? `The one piece of math I found ${done}.` : `Every piece of math I found ${done}.`; // found, not "on this page"
+  const all = `${found === 1 ? "The one" : "Every"} piece of math I found ${done}.`; // found, never "all": I can miss some
+  return check > 0 ? `${all} ${people}` : all;
 }
 
 /** All the math in here was added by hand. */
@@ -178,15 +177,22 @@ export function Finish(p: FinishProps) {
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band on-deep">
         <div className="pl-band-top">
-          <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
-            {lead}
-            {rest && (
-              <>
-                {" "}
-                <span className="pl-band-rest">{rest}</span>
-              </>
+          <div className="pl-band-lead">
+            <h2 id="pl-finish-title" className="pl-band-say" tabIndex={-1}>
+              {lead}
+              {rest && (
+                <>
+                  {" "}
+                  <span className="pl-band-rest">{rest}</span>
+                </>
+              )}
+            </h2>
+            {!p.reading && (
+              <p className="pl-band-note" data-testid="can-miss">
+                I can miss some. Please look before you hand this out.
+              </p>
             )}
-          </h2>
+          </div>
           <p className="pl-count" data-testid="count" data-n={2 + Number(showInPdf) + Number(showLeft) + Number(check.length > 0)}>
             {/* what I read on the first row, what went into the PDF on the second: so equal numbers don't run together */}
             <span className="pl-stat">
@@ -235,11 +241,6 @@ export function Finish(p: FinishProps) {
             <Sentence label="The file said" parts={tileStray(x)} />
             <Sentence label={inWebOnly ? "The web copy says" : "It says now"} parts={x.says} now />
           </div>
-        )}
-        {!p.reading && (
-          <p className="pl-band-note" data-testid="can-miss">
-            I can miss some. Please look before you hand this out.
-          </p>
         )}
         <div className="pl-downloads">
           {none ? (
@@ -294,7 +295,7 @@ export function Finish(p: FinishProps) {
             {label}
           </label>
         ))}
-        <p id="pl-style-note">Pick the way you say it in class. Every fraction in the file follows it, and words you typed stay.</p>
+        <p id="pl-style-note">Pick the way you say it in class. Some are read as over either way: fractions over one, like 2/1, and fractions with letters, like x/4. Words you typed stay.</p>
       </fieldset>}
 
       {p.added}
