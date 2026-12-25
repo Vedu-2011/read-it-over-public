@@ -2,7 +2,8 @@
 // That tree is the layer a screen reader reads from. This is NOT a screen reader test: nothing here speaks, and no screen
 // reader is turned on. Every browser is Playwright's own Chromium, headless, opened through the site's silent launcher.
 //
-//   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF twice: as Chromium ships, and with its own switch PdfTags on
+//   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF three times: Chromium as it ships, Chromium with its own
+//                                                               switch PdfTags on, and Firefox
 //   node engine/dev/ax_tree.mjs site http://localhost:3125/fix/ OUT_DIR   click the sample, save the web copy, read both trees
 //
 // Chrome DevTools (CDP) cannot see inside the PDF viewer, so the PDF trees come from Chromium's own chrome://accessibility
@@ -12,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web");
-const { chromium } = await import(pathToFileURL(path.join(WEB, "node_modules/playwright/index.mjs")).href);
+const { chromium, firefox } = await import(pathToFileURL(path.join(WEB, "node_modules/playwright/index.mjs")).href);
 const { launchSilent } = await import(pathToFileURL(path.join(WEB, "tests/silent-browser.mjs")).href);
 const [mode, ...rest] = process.argv.slice(2);
 const open = (extra = []) => launchSilent(chromium, { channel: "chromium", headless: true, args: ["--force-renderer-accessibility=complete", ...extra] });
@@ -34,7 +35,7 @@ export function pdfNodes(dump) {
   return out;
 }
 
-const show = (nodes) => nodes.map((n) => " ".repeat(n.depth) + n.role + (n.name ? ` name=${JSON.stringify(n.name)}` : "") + (n.description ? ` description=${JSON.stringify(n.description)}` : "")).join("\n") + "\n";
+const show = (nodes) => nodes.map((n) => " ".repeat(n.depth) + n.role + (n.name ? ` name=${JSON.stringify(n.name)}` : "") + (n.description ? ` description=${JSON.stringify(n.description)}` : "") + (n.text ? ` text=${JSON.stringify(n.text)}` : "")).join("\n") + "\n";
 
 async function cdpNodes(page) {
   const all = [];
@@ -72,16 +73,45 @@ async function readPdf(file, tags) {
   } finally { await browser.close(); }
 }
 
+/** Firefox shows a PDF as a web page (pdf.js). This reads the roles and words in that page, NOT Firefox's own tree one layer further on. */
+async function readFirefox(file) {
+  const browser = await launchSilent(firefox, { headless: true, firefoxUserPrefs: { "pdfjs.disabled": false, "media.volume_scale": "0.0" } });
+  try {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.locator(".page").first().waitFor();
+    const count = await page.locator(".page").count();
+    const nodes = [];
+    for (let i = 0; i < count; i++) {
+      const one = page.locator(".page").nth(i);
+      nodes.push({ depth: 0, role: "region", name: `Page ${i + 1}` });
+      await one.evaluate((el) => el.scrollIntoView());
+      await one.locator(".endOfContent").waitFor({ state: "attached" }); // the text of this page is in
+      await page.waitForTimeout(500);
+      nodes.push(...(await one.evaluate((el) => {
+        const own = (e) => (e.getAttribute("aria-owns") ?? "").split(" ").filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? "").join("");
+        const out = [];
+        (function walk(e, d) {
+          out.push({ depth: d, role: e.getAttribute("role") ?? e.tagName.toLowerCase(), name: e.getAttribute("aria-label") ?? undefined, description: e.getAttribute("aria-description") ?? undefined, text: own(e) || undefined });
+          for (const c of e.children) walk(c, d + 1);
+        })(el.querySelector(".structTree") ?? el.querySelector(".textLayer"), 1);
+        return out;
+      })));
+    }
+    return { version: browser.version(), nodes };
+  } finally { await browser.close(); }
+}
+
 async function pdfs(outDir, files) {
   fs.mkdirSync(outDir, { recursive: true });
-  const jobs = files.flatMap((file) => [false, true].map((tags) => ({ file, tags })));
+  const jobs = files.flatMap((file) => ["chromium", "chromium-pdftags", "firefox"].map((kind) => ({ file, kind })));
   await Promise.all([1, 2, 3, 4].map(async () => {
     for (let job; (job = jobs.shift()); ) {
-      const r = await readPdf(job.file, job.tags);
-      const name = `${path.basename(job.file, ".pdf")}.chromium${job.tags ? "-pdftags" : ""}`;
+      const name = `${path.basename(job.file, ".pdf")}.${job.kind}`;
+      const r = job.kind === "firefox" ? await readFirefox(job.file) : await readPdf(job.file, job.kind === "chromium-pdftags");
       fs.writeFileSync(path.join(outDir, `${name}.txt`), show(r.nodes));
       fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(r, null, 1));
-      console.log(`${name}: Chromium ${r.version}, ${r.nodes.length} nodes, ${r.nodes.filter((n) => /^Page \d+$/.test(n.name ?? "") && n.role === "region").length} pages, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes`);
+      console.log(`${name}: ${r.version}, ${r.nodes.length} nodes` + (r.cdp ? `, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes` : ""));
     }
   }));
 }

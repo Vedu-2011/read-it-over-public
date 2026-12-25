@@ -170,10 +170,10 @@ def main() -> None:
         want = Counter(flat(str(f.Alt)) for f in fs)
         one = Counter(flat(str(f.Alt)) for f in fs if len(pieces_of(f)) == 1 and pieces_of(f) != [None])
         got = {}
-        for key, tail in (("chromium", "chromium"), ("chromium_pdftags", "chromium-pdftags")):
+        for key, tail in (("chromium", "chromium"), ("chromium_pdftags", "chromium-pdftags"), ("firefox", "firefox")):
             nodes = json.loads((out / f"{name}.{tail}.json").read_text())["nodes"]
             shown = sum(n["role"] == "region" and re.fullmatch(r"Page \d+", n.get("name") or "") is not None for n in nodes)
-            assert shown == len(pdf.pages), f"{name}: Chromium showed {shown} of {len(pdf.pages)} pages"
+            assert shown == len(pdf.pages), f"{name}: {key} showed {shown} of {len(pdf.pages)} pages"
             got[key] = Counter(t for n in nodes for t in {flat(n.get("name")), flat(n.get("description"))} if t)
         lines = (out / f"{name}.pdfkit.txt").read_text().splitlines()
         got["pdfkit"] = Counter(flat(m[1]) for x in lines if (m := re.search(r' label="([^"]*)"', x)))
