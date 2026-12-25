@@ -59,7 +59,7 @@ export default function PrivacyPage() {
         <p>The same rules hold: your PDF is read on your computer and not uploaded. Its reader is packed inside, so it doesn&rsquo;t need this site to work.</p>
         <ul className="lines">
           <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. If it passes the download on to another website, that one sees the same. A website can also see that this extension asked for the file. The extension sends no cookies and no sign-in.</li>
-          <li><b>Asking first.</b> It tries the download once. If Chrome won&rsquo;t let it see the file, or only lets it because of another tab&rsquo;s OK, the extension asks you, for that one site. Then Chrome asks too, but it may skip that for a site you said yes to before. The extension gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back. If you close its tab too early, it gives it back the next time you open the extension.</li>
+          <li><b>Asking first.</b> It asks Chrome for the file once. Chrome may try again by itself if the connection drops. If Chrome won&rsquo;t let it see the file, or only lets it because of another tab&rsquo;s OK, the extension asks you, for that one site. Then Chrome asks too, but it may skip that for a site you said yes to before. The extension gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back. If you close its tab too early, it gives it back the next time you open the extension.</li>
           <li><b>The page you are on.</b> When you press its button, it looks at the address of your open tab to see if it is a PDF. It doesn&rsquo;t read the page or send the address anywhere. After you use the button or the right-click item, Chrome also lets the extension download from the site in that tab without asking, until the tab leaves that site or closes. It still only downloads the PDF you picked.</li>
           <li><b>Your history.</b> The link you pick is part of the address of the tab it opens, so it can stay in your browser history. That tab opens in a normal window, even if you let the extension work in Incognito and picked the link there.</li>
         </ul>
@@ -92,7 +92,7 @@ export default function PrivacyPage() {
         ) : (
           <p>The code of this site will be on GitHub soon. A link for questions will be here then.</p>
         )}
-        <p>Last updated December 24, 2026. If the site changes what it does with your file, I will change this page too.</p>
+        <p>Last updated December 25, 2026. If the site changes what it does with your file, I will change this page too.</p>
       </Part>
     </main>
   );

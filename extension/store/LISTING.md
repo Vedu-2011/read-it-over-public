@@ -60,10 +60,10 @@ What it can't do yet:
 - The fixed files have not been tested with screen readers (VoiceOver, JAWS, NVDA) yet.
 
 Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
-uploaded. Once the file is read, the page counts the requests it made to websites (normally only the PDF download, or
+uploaded. Once the file is read, the page counts the requests it can see going to websites (normally only the PDF download, or
 none for a file you chose) and lists any that went to another address, so you can check. If a website passes the download
 on to another address, the page shows the last one, not the ones in between. If that download fails, it can't show either.
-In both cases it says "at least" in front of the count.
+Chrome keeps the count and it can be off, and the page says so.
 
 ## Single purpose
 
@@ -113,9 +113,9 @@ Read It Over works on your computer. It has no account, no server of its own, no
 - It stores nothing between visits: no list of files, no settings, no cookies. The link you pick is part of the address of the
   tab it opens, so Chrome can keep it in your browser history. That tab opens in a normal window, even if you let the
   extension work in Incognito and picked the link there.
-- Once a file is read, the page counts the requests it made to websites and lists any that wasn't the PDF download. If a
+- Once a file is read, the page counts the requests it can see going to websites and lists any that wasn't the PDF download. If a
   website passes the download on, the page shows the last address, not the ones in between. If that download fails, it can't show either.
-  In both cases it says "at least" in front of the count.
+  Chrome keeps the count and it can be off, and the page says so.
 
 Questions: [contact address to be added by the owner before submitting]
 

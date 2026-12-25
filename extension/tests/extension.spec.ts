@@ -104,9 +104,9 @@ test("PDF link → fix page by keyboard: the finish line, hear the line, downloa
   await expect(page.getByTestId("says-now").locator("mark")).toHaveText("four fourths");
   await expect(page.getByTestId("row-ok")).toHaveText([/four fourths/, /two over one/, /two halves/, /four over one/, /four halves/]);
   await expect(page.locator("#left")).toBeHidden();
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 1.");
-  await expect(page.locator("#net-summary")).toContainText("One was the download of this PDF from 127.0.0.1");
-  await expect(page.locator("#net-summary")).toContainText("Nothing else went out.");
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 1.");
+  await expect(page.locator("#net-summary")).toContainText("One was for this PDF, from 127.0.0.1");
+  await expect(page.locator("#net-summary")).toContainText("I see nothing else going out.");
   expect(await axe(page)).toEqual([]);
   if (SHOTS) for (const w of [375, 1440]) {
     await page.setViewportSize({ width: w, height: 900 });
@@ -192,7 +192,8 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   await expect(page.getByTestId("row-ok").first()).toHaveText(/two over one/);
   await expect(page.getByTestId("count")).toHaveText("5 pieces found, 1 can't tell, 4 put into words, 4 in the fixed PDF.");
   expect(await axe(page)).toEqual([]);
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: 0.");
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 0. Nothing went out.");
+  await expect(page.locator("#net-summary")).not.toContainText("can be off");
   if (SHOTS) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await card.screenshot({ path: path.join(SHOTS, "read-it-over-extension-cant-tell.jpg"), quality: 85 });

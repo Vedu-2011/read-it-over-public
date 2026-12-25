@@ -36,10 +36,13 @@ async function site() {
     if (req.url === "/back.pdf") return res.writeHead(302, { location: `${sites[0].base}/open.pdf` }).end();
     if (req.url === "/open.pdf") return res.writeHead(200, { "content-type": "application/pdf", ...open }).end(NY);
     if (req.url === "/never.pdf") return;
+    // hangs up on the first try; Chrome asks again by itself when the connection had been used before
+    if (req.url === "/drop.pdf") return seen.filter((u) => u === url).length === 1 ? void req.socket.destroy() : res.writeHead(200, { "content-type": "application/pdf", ...open }).end(NY);
     const send = () => res.writeHead(200, { "content-type": "application/pdf" }).end(NY);
     if (req.url!.startsWith("/slow") && seen.filter((u) => u === url).length > 1) waiting.push(send);
     else send();
   });
+  server.keepAliveTimeout = 60_000;
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   sites.push({ server, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` });
 }
@@ -97,7 +100,7 @@ test("the yes works, is asked for each file, and is given back each time", async
     await page.locator("#allow").click();
     await results(page);
     expect(await allowed()).toEqual([]);
-    await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2."); // the try, and the download
+    await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 2."); // the try, and the download
     await page.close();
   }
 });
@@ -191,8 +194,8 @@ test("choosing another file ends the download and gives the site back", async ()
   await expect.poll(allowed).toEqual([]);
   await results(page);
   await expect(page.locator("#results-name")).toHaveText("mine.pdf");
-  await expect(page.locator("#net-summary")).toContainText("2 were the download of a PDF from"); // the try, and the one that was ended
-  await expect(page.locator("#net-summary")).toContainText("Nothing else that I can see went out.");
+  await expect(page.locator("#net-summary")).toContainText("2 were for a PDF, from"); // the try, and the one that was ended
+  await expect(page.locator("#net-summary")).toContainText("I see nothing else going out.");
 });
 
 test("a file chosen while Chrome's box is open stays, and a late yes is given back", async () => {
@@ -239,15 +242,15 @@ test("a yes that is gone before the download starts is asked for again (SAMPLE: 
 test("the network check names the address a download was passed on to", async () => {
   const page = await tab(`${sites[0].base}/move-open.pdf`);
   await results(page);
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 2.");
   await expect(page.locator("#net-list li")).toHaveText([`${sites[1].base}/open.pdf`]);
-  await expect(page.locator("#net-summary")).toContainText("the download of this PDF from");
+  await expect(page.locator("#net-summary")).toContainText("for this PDF, from");
   // it still counts after another file is chosen, and that file is not called the downloaded one
   await page.locator("#again").click();
   await page.locator("#file").setInputFiles({ name: "mine.pdf", mimeType: "application/pdf", buffer: NY });
   await expect(page.locator("#results-name")).toHaveText("mine.pdf", { timeout: 120_000 });
-  await expect(page.locator("#net-summary")).toContainText("the download of a PDF from");
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
+  await expect(page.locator("#net-summary")).toContainText("for a PDF, from");
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 2.");
   await expect(page.locator("#net-list li")).toHaveText([`${sites[1].base}/open.pdf`]);
 });
 
@@ -256,10 +259,21 @@ test("a download that went through a second website and came back: the count nev
   const page = await tab(`${sites[0].base}/trip.pdf`);
   await results(page);
   expect(seen.slice(from)).toEqual([`${sites[0].base}/trip.pdf`, `${sites[1].base}/between.pdf`, `${sites[0].base}/open.pdf`]); // three really left
-  await expect(page.locator("#net-summary")).toContainText("Requests that left this computer: at least 2.");
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 2.");
   await expect(page.locator("#net-summary")).toContainText("I can only see the last one.");
   await expect(page.locator("#net-summary")).toContainText("1 went to another address:");
   await expect(page.locator("#net-list li")).toHaveText([`${sites[0].base}/open.pdf`]);
+});
+
+test("a request Chrome repeats by itself: the count says it can be off", async () => {
+  const page = await tab();
+  await page.evaluate(async (url) => { await (await fetch(url)).arrayBuffer(); }, `${sites[0].base}/open.pdf`); // leaves a connection open
+  const from = seen.length;
+  await page.goto(`${ext}/fix.html?src=${encodeURIComponent(`${sites[0].base}/drop.pdf`)}`);
+  await results(page);
+  expect(seen.slice(from)).toEqual([`${sites[0].base}/drop.pdf`, `${sites[0].base}/drop.pdf`]); // two really left
+  await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 1.");
+  await expect(page.locator("#net-summary")).toContainText("it can be off: Chrome may ask a website again");
 });
 
 test("a failed download that was passed on: the network check says what it can't see", async () => {
@@ -269,7 +283,7 @@ test("a failed download that was passed on: the network check says what it can't
   await page.locator("#file").setInputFiles({ name: "mine.pdf", mimeType: "application/pdf", buffer: NY });
   await results(page);
   await expect(page.locator("#net-summary")).toContainText("When a download fails, Chrome doesn't tell me if the website passed it on.");
-  await expect(page.locator("#net-summary")).toContainText("Nothing else that I can see went out.");
+  await expect(page.locator("#net-summary")).toContainText("I see nothing else going out.");
 });
 
 test("a website that never answers: the download ends by itself and says so", async () => {

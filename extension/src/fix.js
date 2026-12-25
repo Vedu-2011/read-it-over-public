@@ -563,12 +563,14 @@ async function showNetwork() {
   const workerEntries = await call({ cmd: "net" }).catch(() => []);
   const { total, pdf, other } = networkSummary([...pageEntries, ...workerEntries], location.origin, src, trail.movedTo);
   const hidden = trail.unseen || trail.movedTo.length > 0; // stops in between that Chrome never tells about
-  const parts = [`Requests that left this computer: ${hidden && total ? "at least " : ""}${total}.`];
-  if (trail.movedTo.length) parts.push("The website passed the download on to another address. I can only see the last one.");
-  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} the download of ${state.fromLink ? "this" : "a"} PDF from ${new URL(src).host}.`);
+  const parts = [`Requests I can see from this page: ${total}.`];
+  if (trail.movedTo.length) parts.push("The download moved on to another address. I can only see the last one.");
+  if (pdf) parts.push(`${pdf === 1 ? "One was" : pdf + " were"} for ${state.fromLink ? "this" : "a"} PDF, from ${new URL(src).host}.`);
   if (trail.unseen) parts.push("When a download fails, Chrome doesn't tell me if the website passed it on.");
   parts.push(other.length ? `${other.length} went to another address:`
-    : `Nothing else ${hidden ? "that I can see " : ""}went out. Your file was not uploaded. The reader itself is packed inside the extension.`);
+    : `${total || hidden ? "I see nothing else going out" : "Nothing went out"}. Your file was not uploaded. The reader itself is packed inside the extension.`);
+  // Chrome repeats a request on a dropped connection, and lists some that never left, and tells the page about neither.
+  if (total || hidden) parts.push("Chrome keeps this count and it can be off: Chrome may ask a website again, or list a try that never got out, without telling me.");
   parts.push("The Hear buttons use a voice on this computer when Chrome has one.");
   $("net-summary").textContent = parts.join(" ");
   $("net-list").replaceChildren(...other.map((u) => el("li", { textContent: u })));
