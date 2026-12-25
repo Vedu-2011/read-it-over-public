@@ -1,7 +1,7 @@
 // Walks the write-up's three "Try it in 60 seconds" steps on the live site, word for word: each button is looked for by
 // the exact name the write-up gives it, pressed, and must do what the write-up says.
 // Usage: node tests/stranger/steps.mjs OUT_DIR chromium|webkit|firefox WIDTH own.pdf x0,y0,x1,y1   (the box to add, on page 1, in PDF points from the bottom left)
-import * as playwright from "@playwright/test";
+import { chromium, firefox, webkit } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { launchSilent } from "../silent-browser.mjs";
@@ -14,7 +14,7 @@ const ADDED = "fifteen percent";
 fs.mkdirSync(out, { recursive: true });
 
 const quietFirefox = engine === "firefox" ? { firefoxUserPrefs: { "media.volume_scale": "0.0" } } : {};
-const browser = await launchSilent(playwright[engine], quietFirefox);
+const browser = await launchSilent({ chromium, firefox, webkit }[engine], quietFirefox);
 const context = await browser.newContext({ viewport: { width, height: width < 700 ? 812 : 900 }, acceptDownloads: true, ...(width < 700 ? { hasTouch: true } : {}) });
 const page = await context.newPage();
 const row = { engine, width, steps: [], errors: [] };

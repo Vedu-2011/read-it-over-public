@@ -2,7 +2,7 @@
 // how many seconds, what the page said (every change, with its time), errors, and the files it gave back.
 // The PDFs are not in this repo: docs/evidence/STRANGER-WALK.md lists where each one came from.
 // Usage: node tests/stranger/walk.mjs OUT_DIR chromium|webkit|firefox WIDTH file.pdf ...   (a file already done is skipped)
-import * as playwright from "@playwright/test";
+import { chromium, firefox, webkit } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -34,7 +34,7 @@ function watch() {
 
 async function open() {
   const quietFirefox = engine === "firefox" ? { firefoxUserPrefs: { "media.volume_scale": "0.0" } } : {};
-  const browser = await launchSilent(playwright[engine], quietFirefox);
+  const browser = await launchSilent({ chromium, firefox, webkit }[engine], quietFirefox);
   const context = await browser.newContext({
     viewport: { width, height: phone ? 812 : 900 },
     acceptDownloads: true,
