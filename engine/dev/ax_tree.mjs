@@ -92,7 +92,7 @@ async function readFirefox(file) {
         const own = (e) => (e.getAttribute("aria-owns") ?? "").split(" ").filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? "").join("");
         const out = [];
         (function walk(e, d) {
-          out.push({ depth: d, role: e.getAttribute("role") ?? e.tagName.toLowerCase(), name: e.getAttribute("aria-label") ?? undefined, description: e.getAttribute("aria-description") ?? undefined, text: own(e) || undefined });
+          out.push({ depth: d, role: e.getAttribute("role") ?? e.tagName.toLowerCase(), name: e.getAttribute("aria-label") ?? undefined, description: e.getAttribute("aria-description") ?? undefined, text: own(e) || (e.closest(".textLayer") && !e.children.length && e.textContent) || undefined });
           for (const c of e.children) walk(c, d + 1);
         })(el.querySelector(".structTree") ?? el.querySelector(".textLayer"), 1);
         return out;

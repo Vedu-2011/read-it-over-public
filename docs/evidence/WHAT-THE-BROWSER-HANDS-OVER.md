@@ -71,9 +71,11 @@ five either way.
 
 ## Run it again
 
-    cd web && npm ci && npx playwright install chromium firefox && cd ..
-    .venv/bin/python -m engine fix --help        # make orig/ and fixed/ for the three worksheets in data/worksheets.csv
+    cd web && npm ci && npx playwright install chromium firefox && npm run build && cd ..
+    # save the three worksheets (addresses in data/worksheets.csv) as WORK_DIR/orig/NAME.pdf, then for each NAME:
+    .venv/bin/python -m engine fix WORK_DIR/orig/NAME.pdf -o WORK_DIR/fixed/NAME.pdf --report WORK_DIR/fixed/NAME.json
     .venv/bin/python engine/dev/ax_tree.py WORK_DIR
+    (cd web && node scripts/serve-out.mjs 3125) &
     node engine/dev/ax_tree.mjs site http://localhost:3125/fix/ WORK_DIR/out
 
-It takes about a minute, makes no sound and needs a Mac for the PDFKit part.
+The reading takes about a minute and makes no sound. The PDFKit part needs a Mac.
