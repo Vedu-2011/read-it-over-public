@@ -114,7 +114,7 @@ The test scores the reading, not how much was written into the PDF.
 Set A is home ground: the finder learned from older Massachusetts tests (2021 to 2023). In set C the engine read 60 of 100 pieces right in the AMSI teacher modules
 and the ORCCA algebra book, but only 26 of 108 in the NASA and Utah worksheets. I practiced on other files from the same four publishers.
 
-**Set B is a bad result.** The app found 5 of 72 pieces. At least 42 of the 72 have no letters or numbers stored in the PDF at that spot, so there
+**Set B is a bad result.** The app found 5 of 72 pieces. 48 of the 72 have no letters or numbers stored in the PDF at that spot, so there
 is nothing for the app to read there. The rest do, and it still missed most of them.
 On the New York tests in set B, the same series as my demo page, it read only 2 of 21 right.
 
@@ -287,4 +287,4 @@ mistakes included. The page checks described here ("I looked at") were done by t
 Commit ids written in the docs come from the private repo I built in. The public copy also gets a file, `docs/COMMIT-MAP.txt`, that matches
 each one to its commit there. It is made together with the public copy, so it is not in the private repo.
 
-I built this in December 2026 for two online hackathons.
+I built this in December 2026 for three online hackathons.

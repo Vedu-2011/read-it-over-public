@@ -42,6 +42,6 @@ AI sessions read a crop with the box drawn on it and wrote their own reading fir
 
 ## Looked at after the run (set B)
 
-After the run the planner looked at where set B's 72 pieces sit in the PDFs. At least 42 of the 72 have no letters or numbers stored at that
-spot, so there is nothing for the app to read there. The other 30 do, and the app still missed most of them. This count comes from the
-planner's note of Dec 24, 2026. The list behind it is not in this repo, and nothing was changed or run again because of it.
+After the run the planner looked at where set B's 72 pieces sit in the PDFs. A script finds that 48 of the 72 have no
+stored letters or numbers at that spot (WHY-IT-MISSES.md), so there is nothing for the app to read there. The other 24 do, and the app still
+missed most of them. An earlier note here said 42 and 30, from a look without a script. Nothing was changed or run again because of it.
