@@ -29,7 +29,7 @@ import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
 import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
-import { standing, type FullReport } from "./report";
+import { sameReadings, standing, type FullReport } from "./report";
 import { inOrder, stillUnread, unreadNote } from "./unread";
 import {
   cueTarget,
@@ -787,7 +787,15 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const working = !!doc && ready === 0;
   const fixKey = `${docKey}|${style}|${JSON.stringify(answers)}|${all.map((r) => r.id).join(",")}|${JSON.stringify(added.map(forEngine))}`;
   const workKey = `${docKey}|${JSON.stringify(picks)}|${JSON.stringify(added.map(forEngine))}`; // what a person put in, however fractions are said
-  const report = fixed?.key === fixKey ? fixed.report : null; // an older report counts older answers
+  // The New York page's fixed PDF comes ready made. It is the right one only for the readings it was made from: the first
+  // fraction setting, nothing answered, nothing added. Anything else, or a live reader that read something else, writes a new one.
+  const { ahead } = e;
+  const madeAhead = !!ahead && ahead.doc === docKey && style === "teacher" && !Object.keys(answers).length && !added.length && sameReadings(ahead.readings, all);
+  const pdfNow = useMemo(
+    () => (fixed?.key === fixKey ? fixed : madeAhead && ahead ? { key: fixKey, bytes: ahead.bytes, report: ahead.report } : null), // an older one holds older answers
+    [fixed, fixKey, madeAhead, ahead],
+  );
+  const report = pdfNow?.report ?? null;
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
   const blind = unreadSpots(stands);
@@ -856,7 +864,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   }, [fixKey]);
   // ---- the fixed PDF is written as soon as every page is read, and again after each answer; never two at once ----
   useEffect(() => {
-    if (!doc || e.coming || engine !== "ready" || fixing || fixed?.key === fixKey || failedKey === fixKey) return;
+    if (!doc || e.coming || engine !== "ready" || fixing || pdfNow || failedKey === fixKey) return;
     const t = setTimeout(() => {
       const skip = pages.flatMap((p, i) => (p?.failed ? [i + 1] : []));
       setFixing(true);
@@ -875,24 +883,24 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     }, FIX_DEBOUNCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docKey, e.coming, engine, fixing, fixed, failedKey, fixKey]);
+  }, [docKey, e.coming, engine, fixing, pdfNow, failedKey, fixKey]);
 
   const onPdf = useCallback(() => {
-    if (!doc || !fixed) return;
+    if (!doc || !pdfNow) return;
     download(
-      fixed.bytes as BlobPart,
+      pdfNow.bytes as BlobPart,
       "application/pdf",
       saveName(doc.name, " - read it over.pdf"),
     );
-    setSaved({ key: fixed.key, what: "pdf" });
+    setSaved({ key: pdfNow.key, what: "pdf" });
     // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
-    const wrote = new Set([...(fixed.report.formulas_written ?? []), ...(fixed.report.added_written ?? [])]);
-    if (fixed.key === fixKey && [...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
-    const n = (fixed.report.formulas_written?.length ?? 0) + (fixed.report.added_written?.length ?? 0);
+    const wrote = new Set([...(pdfNow.report.formulas_written ?? []), ...(pdfNow.report.added_written ?? [])]);
+    if ([...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
+    const n = (pdfNow.report.formulas_written?.length ?? 0) + (pdfNow.report.added_written?.length ?? 0);
     setLive(
       `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
     );
-  }, [doc, fixed, fixKey, workKey, picks, added]);
+  }, [doc, pdfNow, workKey, picks, added]);
 
   const onWeb = useCallback(() => {
     if (!doc) return;
@@ -1396,7 +1404,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       rereading={!reading && !doc.sample && (engine === "loading" || engine === "reading")}
       writing={engine === "ready"}
       coming={percent}
-      fixReady={fixed?.key === fixKey}
+      fixReady={!!pdfNow}
       fixError={failedKey === fixKey ? fixError : null}
       style={style}
       onStyle={onStyle}

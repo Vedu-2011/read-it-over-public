@@ -25,6 +25,7 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 |---|---|---|---|---|---|
 | `web/public/samples/ny2023-grade3-page9.pdf` | One page of the 2023 Grade 3 test | NYSED | NYSED terms | Cut to one page | Yes, educational, free |
 | `web/public/samples/baked/ny2023-grade3-page9.json` | Words the engine wrote for that page | Made by this code from the NYSED page | NYSED terms for the page text | — | Yes |
+| `web/public/samples/baked/ny2023-grade3-page9-fixed.pdf` | The same page with the engine's words in it, made ahead of time by `web/scripts/bake-sample.py` | NYSED, changed by this code | NYSED terms | Words for the math added | Yes, educational, free |
 | `web/public/how/letters-line.png` | Part of 2023 Grade 8 page 12, cut by `web/scripts/how-story.py` | NYSED | NYSED terms | Cropped | Yes, educational, free |
 | `docs/evidence/fix-ny2023g3-chrome-fixed.png` | Screenshot of the fixed New York page open in Chrome | Mine, shows a NYSED page | NYSED terms for the page | — | Yes, educational, free |
 | `docs/evidence/paint/*.jpg` | Screenshots of this site (Question 16 scenes) | Mine, shows a NYSED question | NYSED terms for the question | — | Yes, educational, free |

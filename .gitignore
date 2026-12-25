@@ -7,4 +7,5 @@ __pycache__
 .venv
 *.pdf
 !web/public/samples/*.pdf
+!web/public/samples/baked/*.pdf
 !web/tests/fixtures/*.pdf

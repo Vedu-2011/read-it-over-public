@@ -1,22 +1,27 @@
 "use client";
 // Opening a worksheet: the first page shows at once, then the reader works through the file one page at a time behind it.
 // The New York page shows the result the same engine made ahead of time, then the live reader checks it again here and
-// says whether it matches.
+// says whether it matches. Its fixed PDF was made ahead of time too, so it can be saved at once.
 import { useCallback, useRef, useState, useEffect } from "react";
 import { EngineStopped, hurryOldWork, loadEngine, openInEngine, readPage, type Progress } from "@/lib/engine-client";
 import { openPdf, pageText } from "@/lib/pdf";
-import type { FractionStyle } from "@/lib/types";
+import type { FractionStyle, Reading } from "@/lib/types";
 import type { PageText } from "@/lib/webcopy";
 import { pageInfo, type PageInfo, type PdfDoc } from "./pages";
 import {
   DAMAGED, FAILED_PAGE, NO_FACTS, NO_READER, SCAN, TRIPPED,
   engineProblem, openProblem, fileProblem, type PageRead, type Problem,
 } from "./reading";
-import { sameReadings, type Baked } from "./report";
+import { sameReadings, type Baked, type FullReport } from "./report";
 
 export const SAMPLE_URL = "/samples/ny2023-grade3-page9.pdf";
 export const SAMPLE_BAKED_URL = "/samples/baked/ny2023-grade3-page9.json";
+/** The sample's fixed PDF, made by web/scripts/bake-sample.py with the same engine and the same steps as here. */
+export const SAMPLE_FIXED_URL = "/samples/baked/ny2023-grade3-page9-fixed.pdf";
 export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 8.pdf";
+
+const CHECKING = "I read this page earlier. Checking it again here…";
+const CHECKING_BOTH = "I read this page and wrote its fixed PDF earlier. Checking the readings again here…";
 
 /** One page may take this long before I give up on it and move to the next. */
 const PAGE_TIMEOUT_MS = 90_000;
@@ -61,6 +66,24 @@ function fetchSample() {
   return sampleCache;
 }
 
+let fixedCache: Promise<Uint8Array | null> | null = null;
+/** The ready fixed PDF, or null: then the reader here writes one, as it does for any other file. */
+function fetchSampleFixed() {
+  if (!fixedCache) {
+    fixedCache = fetch(SAMPLE_FIXED_URL)
+      .then(async (r) => {
+        const bytes = r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+        return bytes && !fileProblem(bytes) ? bytes : null;
+      })
+      .catch(() => null)
+      .then((bytes) => {
+        if (!bytes) fixedCache = null; // try again the next time the page is opened
+        return bytes;
+      });
+  }
+  return fixedCache;
+}
+
 const bakedPage = (b: Baked, style: FractionStyle): PageRead => ({ readings: b.readings[style], facts: NO_FACTS, failed: false });
 const hasText = (t: PageText) => t.items.some((i) => i.str.trim());
 /** Timings anyone can check in the browser's performance panel; the speed test reads the same marks. */
@@ -73,6 +96,13 @@ let openId = 0;
  *  between pages, so two files must never share one. */
 let lastRun = 0;
 export const stillOpen = (id: number) => openId === id;
+
+export interface Ahead {
+  doc: number;
+  bytes: Uint8Array;
+  report: FullReport;
+  readings: Reading[];
+}
 
 export function useEngineDoc() {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -88,6 +118,9 @@ export function useEngineDoc() {
   const spoken = useRef<FractionStyle>("teacher"); // how fractions are said, as last picked
   const [coming, setComing] = useState(false); // a new file is on its way in: the old one is done with
   const baked = useRef<Baked | null>(null);
+  /** The sample's fixed PDF, made ahead of time: true only for these readings, with nothing answered or added. */
+  const [ahead, setAhead] = useState<Ahead | null>(null);
+  const hasAhead = useRef(false);
 
   // leaving /fix stops the reading, so an old file never slows down or mixes with the next one
   useEffect(() => () => {
@@ -102,6 +135,7 @@ export function useEngineDoc() {
     warmed = true;
     void import("pdfjs-dist").catch(() => {});
     void fetchSample().catch(() => {});
+    void fetchSampleFixed();
     loadEngine((p) => setProgress(p)).catch((err) => {
       warmed = false; // try again on the next read
       console.error("Read It Over: the reader did not load ahead of time", err);
@@ -160,7 +194,7 @@ export function useEngineDoc() {
           setEngine("failed");
           setCheck(
             why === NO_READER
-              ? "I couldn't download the reader to check this again, so the fixed PDF is not ready. Check your internet connection."
+              ? `I couldn't download the reader to check this again${hasAhead.current ? "" : ", so the fixed PDF is not ready"}. Check your internet connection.`
               : "The reader stopped while checking this page again.",
           );
           return;
@@ -296,16 +330,26 @@ export function useEngineDoc() {
       const style = spoken.current; // it may have been changed while the file was opening
       const d: Doc = { id, name, bytes, pdf, count: pdf.numPages, infos, texts, sample };
       baked.current = b;
+      hasAhead.current = false;
+      setAhead(null);
       openId = id;
       setComing(false);
       setProblem(null);
-      setCheck(b ? "I read this page earlier. Checking it again here…" : null);
+      setCheck(b ? CHECKING : null);
       setPages(b ? [bakedPage(b, style)] : Array(d.count).fill(null));
       setDoc((old) => {
         void old?.pdf.loadingTask.destroy();
         return d;
       });
       mark("open");
+      if (b) {
+        void fetchSampleFixed().then((ready) => {
+          if (!ready || !stillOpen(id)) return;
+          hasAhead.current = true;
+          setAhead({ doc: id, bytes: ready, report: b.report, readings: b.readings.teacher });
+          setCheck((now) => (now === CHECKING ? CHECKING_BOTH : now));
+        });
+      }
       void showRest(d);
       void readAll(id, d, style);
       return true;
@@ -362,5 +406,5 @@ export function useEngineDoc() {
     setEngine("idle");
   }, []);
 
-  return { doc, pages, engine, coming, readingPage, progress, problem, check, warm, open, openSample, restyle, reset, fail, newer };
+  return { doc, pages, ahead, engine, coming, readingPage, progress, problem, check, warm, open, openSample, restyle, reset, fail, newer };
 }
