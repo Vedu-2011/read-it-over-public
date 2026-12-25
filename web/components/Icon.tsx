@@ -1,6 +1,7 @@
 /* The site's few line icons, drawn in one weight. All of them are decoration: the words beside them say what they do. */
 const PATHS = {
   arrow: "M3 9h12M10 4l5 5-5 5",
+  back: "M15 9H3M8 4L3 9l5 5",
   check: "M3 9.5l4 4 8-9",
   up: "M9 15V3M4 8l5-5 5 5",
   down: "M9 3v12M4 10l5 5 5-5",

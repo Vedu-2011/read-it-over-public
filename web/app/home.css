@@ -267,6 +267,12 @@
   align-items: center;
   gap: 14px;
 }
+/* the way back points back, also under the pointer */
+@media (hover: hover) and (pointer: fine) {
+  .qs[data-part="fixed"] .qs-do .btn:not(:disabled):hover i {
+    transform: translateX(-3px);
+  }
+}
 .hear {
   min-width: 7.4em;
 }
