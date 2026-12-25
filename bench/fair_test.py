@@ -1,0 +1,555 @@
+"""Plain Claude and two simple baselines on the locked final test, next to the app's saved answers. One run.
+
+    python -m bench.fair_test practice                        # the scorer gives back the practice numbers (offline)
+    python -m bench.fair_test ask --dry                       # pages, calls and a cost estimate; calls nothing
+    python -m bench.fair_test ask --out FOLDER --cap 5        # needs ANTHROPIC_API_KEY and the anthropic package
+    python -m bench.fair_test score [--claude FOLDER] [--write]   # offline; --write fills docs/evidence/FAIR-TEST.md
+    python -m bench.fair_test misses --out FOLDER             # the app's misses in sets A and C, to sort by hand
+    python -m bench.fair_test causes --out FOLDER             # counts the sorted causes, and the second sorter's
+
+The request, the schema, the model, the effort, the picture size and the matching rule are the practice ones, imported
+from engine/dev/plain_ai.py. Every PDF loses its Alt and ActualText before anything is read from it: in set A they are the
+answer key. FOLDER must be outside git, because it holds answers and test text. This script prints numbers, names of sets
+and names of causes, never a label, an answer or page text.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import fcntl
+import hashlib
+import io
+import json
+import logging
+import os
+import random
+import threading
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Callable
+
+from pypdf import PdfReader
+
+from bench import frozen_sets
+from bench.baselines import read_glyphs, stored_order, strip_alternates
+from bench.score import KINDS, SEED
+from bench.worksheets_report import RESAMPLES, centre_inside, outcomes
+from engine.dev.plain_ai import DPI, EFFORT, MODEL, PRICE, REQUEST, SAVED, SCHEMA, match, plain
+
+REPO = Path(__file__).resolve().parents[1]
+REPORT = REPO / "docs" / "evidence" / "FAIR-TEST.md"
+RUN = Path("frozen") / "runs" / "rules-2b29e7a9d4"          # the app's saved final-test answers, under ROOT
+SAVED_SHA = {"A": "362e648dd62c73b14e2a7a53e0a06fb74246be7adf8a7e1d8e52f9fd6bff6f80",          # as logged in RUNS.md
+             "B": "bc8e8e1bb7fd7edf1bb1b4c03e27b3cdaa2a2abbcdc1aa58831ac34aba21b528",
+             "C": "f5d32655ac155ee820dbf55151921387fe87fec7aedac185798073bbaf9cabea"}
+ENGINE = "2b29e7a9d40e3f6399f4a4e591ad2eda5e9de201"
+WAYS = ("text", "picture")
+MAX_TOKENS = 16000                                          # as in plain_ai.py
+TRIES = 3
+WORKERS = 4
+WAITS = (15, 60)                                            # seconds before the second and the third try
+APP, FINDER_OFF, STORED = "Read It Over", "Read It Over, trained finder off", "Stored text order, given the box"
+PICTURE, TEXT = "Plain Claude, page picture", "Plain Claude, page text"
+ORDER = (APP, PICTURE, TEXT, FINDER_OFF, STORED)
+START, END = "<!-- numbers from bench/fair_test.py: start -->", "<!-- numbers from bench/fair_test.py: end -->"
+SAMPLE = 100
+
+
+def quiet() -> None:
+    for name in ("pypdf", "pdfminer"):                      # their remarks could show what a file holds
+        logging.getLogger(name).setLevel(logging.CRITICAL)
+
+
+def outside_git(folder: Path) -> Path:
+    folder = folder.expanduser().resolve()
+    if any((parent / ".git").exists() for parent in (folder, *folder.parents)):
+        raise SystemExit("--out must be a folder outside git: it holds test text")
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def pages_of(labels: list[dict]) -> list[tuple[str, int]]:
+    return sorted({(lb["doc"], lb["page"]) for lb in labels})
+
+
+# ------------------------------------------------------------------ what Claude is shown
+
+def content(stripped_pdf: bytes, page: int, way: str, lock: threading.Lock) -> list[dict]:
+    """The same message as plain_ai.content, from a PDF already without Alt and ActualText."""
+    if way == "text":
+        stored = PdfReader(io.BytesIO(stripped_pdf)).pages[page - 1].extract_text()
+        stored = stored.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+        return [{"type": "text", "text": f"<page>\n{stored}\n</page>\n\n{REQUEST}"}]
+    import pypdfium2
+    with lock:                                              # PDFium is not thread safe
+        image = pypdfium2.PdfDocument(stripped_pdf)[page - 1].render(scale=DPI / 72).to_pil()
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    data = base64.standard_b64encode(buffer.getvalue()).decode()
+    return [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}},
+            {"type": "text", "text": REQUEST}]
+
+
+# ------------------------------------------------------------------ ask (the only part that costs money)
+
+def dollars(tokens: list[int]) -> float:
+    return (tokens[0] * PRICE[0] + tokens[1] * PRICE[1]) / 1e6
+
+
+WORST = dollars([12000, MAX_TOKENS])                        # held back for each open call, so the cap cannot be passed
+
+
+class Stop(Exception):
+    """The service refuses every call the same way (key, credit, bad request): asking on makes no sense."""
+
+
+class Answers:
+    """One line per reply in FOLDER/answers.jsonl, written before the next call starts. A second run reads them back."""
+
+    def __init__(self, folder: Path):
+        self.path, self.lock = folder / "answers.jsonl", threading.Lock()
+        self.setup = {"model": MODEL, "effort": EFFORT, "dpi": DPI, "max_tokens": MAX_TOKENS,
+                      "request": hashlib.sha256((REQUEST + json.dumps(SCHEMA, sort_keys=True)).encode()).hexdigest()}
+        about = folder / "setup.json"
+        if about.exists() and json.loads(about.read_text()) != self.setup:
+            raise SystemExit("the answers in this folder were asked for in another way; use a new folder")
+        about.write_text(json.dumps(self.setup, indent=1) + "\n")
+        self.said: dict[str, list[str]] = {}
+        self.bad: Counter = Counter()                       # replies without a usable answer, per page and way
+        self.spent = 0.0
+        text = self.path.read_text(encoding="utf-8") if self.path.exists() else ""
+        if text and not text.endswith("\n"):                # the machine stopped in the middle of a line
+            text = text[:text.rfind("\n") + 1]
+            self.path.write_text(text, encoding="utf-8")
+            self.spent += WORST                             # that reply was paid for, how much is not known
+        for line in text.splitlines():
+            self._take(json.loads(line))
+
+    def _take(self, row: dict) -> None:
+        self.spent += WORST if row["tokens"] is None else dollars(row["tokens"])
+        if row["said"] is not None:
+            self.said[row["key"]] = row["said"]
+        elif row["stop"] != "timeout":
+            self.bad[row["key"]] += 1
+
+    def add(self, row: dict) -> None:
+        with self.lock:
+            with self.path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(row) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            self._take(row)
+
+    def done(self, key: str) -> bool:
+        return key in self.said or self.bad[key] >= TRIES
+
+
+def usable(reply) -> list[str] | None:
+    if reply.stop_reason != "end_turn":
+        return None
+    try:
+        said = json.loads(next(b.text for b in reply.content if b.type == "text"))["expressions"]
+    except (StopIteration, ValueError, KeyError, TypeError):
+        return None
+    return said if isinstance(said, list) and all(isinstance(s, str) for s in said) else None
+
+
+def ask(jobs: dict[str, Callable[[], list[dict]]], folder: Path, cap: float, client, sleep=time.sleep) -> dict:
+    """`jobs`: key -> a function that builds the message. A reply without a usable answer is a failed try; after three
+    the page counts as nothing found. No reply at all (network, busy service) says nothing about Claude: after three the
+    page is left for the next run of the same command."""
+    folder = outside_git(folder)
+    with (folder / "lock").open("w") as guard:
+        try:
+            fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise SystemExit("another run is writing to this folder") from None
+        answers = Answers(folder)
+        room, open_calls, halted = threading.Condition(), [0], []
+
+        def may_call() -> bool:
+            """Wait until the cap has room for one more worst-case call. False: it never will."""
+            with room:
+                while not halted:
+                    if answers.spent + (open_calls[0] + 1) * WORST <= cap:
+                        open_calls[0] += 1
+                        return True
+                    if not open_calls[0]:
+                        halted.append("cap")
+                        break
+                    room.wait()
+                return False
+
+        def one(key: str) -> None:
+            message = None
+            for go in range(TRIES):
+                if answers.done(key) or halted:
+                    return
+                message = message or jobs[key]()
+                if go:
+                    sleep(WAITS[min(go, len(WAITS)) - 1])
+                if not may_call():
+                    return
+                try:
+                    reply = client.messages.create(
+                        model=MODEL, max_tokens=MAX_TOKENS,
+                        output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
+                        messages=[{"role": "user", "content": message}])
+                    answers.add({"key": key, "said": usable(reply), "stop": reply.stop_reason,
+                                 "tokens": [reply.usage.input_tokens, reply.usage.output_tokens]})
+                except Exception as error:
+                    kinds = {c.__name__ for c in type(error).__mro__}
+                    status = getattr(error, "status_code", None)
+                    if "APITimeoutError" in kinds:          # it may have been paid for
+                        answers.add({"key": key, "said": None, "stop": "timeout", "tokens": None})
+                    elif not ("APIConnectionError" in kinds or status in (408, 409, 429) or (status or 0) >= 500):
+                        with room:
+                            halted.append(f"error {status or type(error).__name__}")
+                finally:
+                    with room:
+                        open_calls[0] -= 1
+                        room.notify_all()
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            for future in [pool.submit(one, key) for key in jobs]:
+                future.result()
+        result = {"calls": len(jobs), "answered": sum(k in answers.said for k in jobs),
+                  "gave up after 3 replies": sum(k not in answers.said and answers.bad[k] >= TRIES for k in jobs),
+                  "left to ask": sum(not answers.done(k) for k in jobs), "dollars": round(answers.spent, 2),
+                  "stopped by": halted[0] if halted else None}
+    return result
+
+
+def stripped(group: frozen_sets.TestSet) -> Callable[[str], bytes]:
+    kept, lock = {}, threading.Lock()
+
+    def get(doc: str) -> bytes:
+        with lock:
+            if doc not in kept:
+                kept[doc] = strip_alternates(frozen_sets._pdf(group, doc))
+            return kept[doc]
+    return get
+
+
+def frozen_jobs(groups: dict, labels: dict[str, list[dict]]) -> dict[str, Callable[[], list[dict]]]:
+    render, jobs = threading.Lock(), {}
+    for name, group in groups.items():
+        pdf = stripped(group)
+        for doc, page in pages_of(labels[name]):
+            for way in WAYS:
+                jobs[f"{name}/{doc}/{page}/{way}"] = (
+                    lambda pdf=pdf, doc=doc, page=page, way=way: content(pdf(doc), page, way, render))
+    return jobs
+
+
+def estimate(pages: int) -> float:
+    """Expected dollars, from the practice pages where Claude listed at least one item."""
+    saved = json.loads(SAVED.read_text())["answers"]
+    expected = 0.0
+    for way in WAYS:
+        costs = [dollars(a["tokens"]) for key, a in saved.items() if key.endswith(way) and a["said"]]
+        expected += pages * sum(costs) / len(costs)
+    return expected
+
+
+# ------------------------------------------------------------------ score
+
+def hits(labels: list[dict], answer: Callable[[str, int], list[str]]) -> list[bool]:
+    """match() page by page, in label order: the one rule for the Claude rows and the app rows."""
+    by_page = defaultdict(list)
+    for n, lb in enumerate(labels):
+        by_page[lb["doc"], lb["page"]].append(n)
+    found = [False] * len(labels)
+    for (doc, page), here in by_page.items():
+        for n, ok in zip(here, match([labels[n]["speech"] for n in here], answer(doc, page)), strict=True):
+            found[n] = ok
+    return found
+
+
+def spoken(readings: list[dict]) -> Callable[[str, int], list[str]]:
+    by_page = defaultdict(list)
+    for r in readings:
+        if r["status"] == "ok":
+            by_page[r["doc"], r["page"]].append(r["speech"])
+    return lambda doc, page: by_page[doc, page]
+
+
+def draws(docs: list[str]) -> list[list[str]]:
+    rng = random.Random(SEED)
+    return [rng.choices(docs, k=len(docs)) for _ in range(RESAMPLES)]
+
+
+def middle(values: list[float]) -> tuple[float, float]:
+    values = sorted(values)
+    return values[int(.025 * (len(values) - 1))], values[int(.975 * (len(values) - 1))]
+
+
+def ranges(labels: list[dict], mine: list[bool], app: list[bool]) -> dict:
+    """95% ranges by redrawing whole documents: this row's share, and the app's share minus this row's."""
+    many, right, theirs = Counter(), Counter(), Counter()
+    for lb, a, b in zip(labels, mine, app, strict=True):
+        many[lb["doc"]] += 1
+        right[lb["doc"]] += a
+        theirs[lb["doc"]] += b
+    share, gap = [], []
+    for picked in draws(sorted(many)):
+        n = sum(many[d] for d in picked)
+        share.append(sum(right[d] for d in picked) / n)
+        gap.append(sum(theirs[d] - right[d] for d in picked) / n)
+    return {"share": middle(share), "gap": middle(gap)}
+
+
+def saved_readings(root: Path, name: str) -> list[dict]:
+    data = (root / RUN / f"set-{name}-readings.jsonl").read_bytes()
+    if hashlib.sha256(data).hexdigest() != SAVED_SHA[name]:
+        raise SystemExit(f"set {name}: the app's saved answers are not the ones in bench/RUNS.md")
+    return [json.loads(line) for line in data.splitlines() if line.strip()]
+
+
+def finder_off(group: frozen_sets.TestSet, labels: list[dict]) -> list[dict]:
+    from engine.reader import read
+    pages = defaultdict(set)
+    for lb in labels:
+        pages[lb["doc"]].add(lb["page"])
+    return [r for doc in sorted(pages)
+            for r in read(frozen_sets._pdf(group, doc), doc=doc, pages=sorted(pages[doc]),
+                          fraction_style=frozen_sets.STYLE, mode="rules", finder="rules")]
+
+
+def stored_under(pdf: Callable[[str], bytes], labels: list[dict]) -> list[str]:
+    """bench/baselines.py's stored-order text under each label's own box."""
+    glyphs, out = {}, []
+    for lb in labels:
+        if lb["doc"] not in glyphs:
+            glyphs[lb["doc"]] = read_glyphs(pdf(lb["doc"])).glyphs
+        out.append(" ".join(stored_order(glyphs[lb["doc"]][lb["page"]], lb["bbox"]).split()))
+    return out
+
+
+def row(labels: list[dict], found: list[bool], cant_tell: int) -> dict:
+    return {"found": found, "cant_tell": cant_tell,
+            "kinds": Counter(lb["kind"] for lb, ok in zip(labels, found, strict=True) if ok)}
+
+
+def claude_row(labels: list[dict], name: str, way: str, answers: Answers) -> dict:
+    said = {(d, p): answers.said.get(f"{name}/{d}/{p}/{way}", []) for d, p in pages_of(labels)}
+    unsure = plain("can't tell")
+    return row(labels, hits(labels, lambda d, p: said[d, p]), sum(plain(s) == unsure for v in said.values() for s in v))
+
+
+def app_row(labels: list[dict], readings: list[dict]) -> dict:
+    where = set(pages_of(labels))
+    return row(labels, hits(labels, spoken(readings)),
+               sum(r["status"] != "ok" and (r["doc"], r["page"]) in where for r in readings))
+
+
+def stored_row(labels: list[dict], pdf: Callable[[str], bytes]) -> dict:
+    texts = stored_under(pdf, labels)
+    return row(labels, [bool(t) and match([lb["speech"]], [t])[0] for lb, t in zip(labels, texts, strict=True)],
+               sum(not t for t in texts))
+
+
+def table(title: str, labels: list[dict], rows: dict[str, dict]) -> list[str]:
+    pct = lambda v: f"{100 * v:.1f}%"                       # noqa: E731
+    points = lambda v: f"{100 * v:+.1f}"                    # noqa: E731
+    app = rows[APP]["found"]
+    lines = [f"### {title}", "",
+             f"{len(labels)} pieces of math on {len(pages_of(labels))} pages of {len({lb['doc'] for lb in labels})} documents.",
+             "", "| Who | Right | Share | 95% range | App minus this row, points (95% range) | Says \"can't tell\" |",
+             "|---|---|---|---|---|---|"]
+    for name in ORDER:
+        if name not in rows:
+            lines.append(f"| {name} | **NOT RUN YET** | | | | |")
+            continue
+        found = rows[name]["found"]
+        r = ranges(labels, found, app)
+        gap = "" if name == APP else (f"{points((sum(app) - sum(found)) / len(labels))} "
+                                      f"({points(r['gap'][0])} to {points(r['gap'][1])})")
+        lines.append(f"| {name} | {sum(found)} of {len(labels)} | {pct(sum(found) / len(labels))} | "
+                     f"{pct(r['share'][0])} to {pct(r['share'][1])} | {gap} | {rows[name]['cant_tell']} |")
+    kinds = Counter(lb["kind"] for lb in labels)
+    kinds = [(k, kinds[k]) for k in (*KINDS, "other") if kinds[k]]
+    lines += ["", "Right, by kind:", "", "| Who | " + " | ".join(f"{k} ({n})" for k, n in kinds) + " |",
+              "|---|" + "---|" * len(kinds)]
+    lines += [f"| {name} | " + " | ".join(str(rows[name]["kinds"][k]) if name in rows else "" for k, _ in kinds) + " |"
+              for name in ORDER]
+    return [*lines, ""]
+
+
+def score(root: Path, claude: Path | None) -> list[str]:
+    frozen_sets.engine_commit(ENGINE)                       # the finder-off row must be the same engine
+    if claude and not (claude.expanduser() / "answers.jsonl").is_file():
+        raise SystemExit("no answers.jsonl in the --claude folder")
+    answers = Answers(outside_git(claude)) if claude else None
+    out, failed = [], 0
+    for name, group in frozen_sets.real_sets(root).items():
+        labels = frozen_sets.load(group).labels
+        rows = {APP: app_row(labels, saved_readings(root, name)), FINDER_OFF: app_row(labels, finder_off(group, labels)),
+                STORED: stored_row(labels, stripped(group))}
+        if answers:
+            keys = [f"{name}/{d}/{p}/{way}" for d, p in pages_of(labels) for way in WAYS]
+            if left := sum(not answers.done(k) for k in keys):
+                raise SystemExit(f"set {name}: {left} of {len(keys)} answers are not there yet; finish `ask` first")
+            failed += sum(k not in answers.said for k in keys)
+            rows |= {PICTURE: claude_row(labels, name, "picture", answers), TEXT: claude_row(labels, name, "text", answers)}
+        out += table(f"Set {name}: {group.title}", labels, rows)
+    if answers:
+        out += [f"Claude: {MODEL}, effort {EFFORT}. Answers that failed three times and count as nothing found: {failed}. "
+                f"Spent: ${answers.spent:.2f}.", ""]
+    return out
+
+
+def write(lines: list[str], path: Path = REPORT) -> None:
+    text = path.read_text(encoding="utf-8")
+    if text.count(START) != 1 or text.count(END) != 1:
+        raise SystemExit(f"{path.name} needs one start mark and one end mark")
+    before, after = text.split(START)[0], text.split(END)[1]
+    path.write_text(before + START + "\n\n" + "\n".join(lines) + "\n" + END + after, encoding="utf-8")
+
+
+def practice() -> dict[str, int]:
+    """The practice answers saved in the repo, through this file's scorer: must give 106, 103 and 90 of 108."""
+    from data.fetch import ROOT, source_path
+    from engine.dev.plain_ai import LABELLED, labels as practice_labels
+    from engine.reader import read
+    saved, key = json.loads(SAVED.read_text())["answers"], practice_labels()
+    ours = [r for d in LABELLED for r in read(source_path(ROOT, d).read_bytes(), doc=d, fraction_style="over")]
+    result = {way: sum(hits(key, lambda d, p, way=way: saved[f"{d}/{p}/{way}"]["said"] or [])) for way in ("picture", "text")}
+    return {**result, "app": sum(hits(key, spoken(ours))), "labels": len(key)}
+
+
+# ------------------------------------------------------------------ why it misses (after the scoring, nothing is tuned)
+
+def official(root: Path, name: str) -> list[dict]:
+    """What the app did with each label under the final test's own box rule (docs/evidence/frozen/REPORT.txt)."""
+    group = frozen_sets.real_sets(root)[name]
+
+    def pdf_of(doc: str) -> bytes:
+        return frozen_sets._pdf(group, doc)
+    labels, readings = frozen_sets.load(group).labels, saved_readings(root, name)
+    rows, _ = outcomes(frozen_sets.with_same_height(labels, pdf_of), frozen_sets.with_same_height(readings, pdf_of), rule="same")
+    return rows
+
+
+def without_text(root: Path, name: str) -> tuple[int, int]:
+    """(labels with no stored character under their box, labels). Characters are the ones pdfminer finds in the file."""
+    group = frozen_sets.real_sets(root)[name]
+    labels, glyphs, empty = frozen_sets.load(group).labels, {}, 0
+    for lb in labels:
+        if lb["doc"] not in glyphs:
+            glyphs[lb["doc"]] = read_glyphs(frozen_sets._pdf(group, lb["doc"])).glyphs
+        empty += not any(g["ch"].strip() and centre_inside(g["bbox"], lb["bbox"]) for g in glyphs[lb["doc"]][lb["page"]])
+    return empty, len(labels)
+
+
+def misses(root: Path, folder: Path) -> dict:
+    """A seeded sample of the pieces the app did not read right in sets A and C, with a picture of each, for sorting."""
+    import pypdfium2
+    from PIL import ImageDraw
+    folder, pool, groups = outside_git(folder), [], frozen_sets.real_sets(root)
+    for name in ("A", "C"):
+        near = defaultdict(list)
+        for r in saved_readings(root, name):
+            near[r["doc"], r["page"]].append(r)
+        pool += [(name, row, near) for row in official(root, name)
+                 if row["result"] != "right" and not row["wording_only"]]
+    what = lambda row: "wrong" if row["result"] == "wrong_ok" else row["result"]     # noqa: E731
+    totals = Counter(f"{name} {what(row)}" for name, row, _ in pool)
+    picked = sorted(random.Random(SEED).sample(range(len(pool)), min(SAMPLE, len(pool))))
+    with (folder / "sample.jsonl").open("w", encoding="utf-8") as stream:
+        for n, at in enumerate(picked, 1):
+            name, row, near = pool[at]
+            lb = row["label"]
+            pdf = frozen_sets._pdf(groups[name], lb["doc"])
+            x0, y0, x1, y1 = lb["bbox"]
+            around = [r for r in near[lb["doc"], lb["page"]] if r["bbox"][0] < x1 + 3 and r["bbox"][2] > x0 - 3
+                      and r["bbox"][1] < y1 + 3 and r["bbox"][3] > y0 - 3]
+            glyphs = [g for g in read_glyphs(pdf).glyphs[lb["page"]] if centre_inside(g["bbox"], lb["bbox"])]
+            stream.write(json.dumps({
+                "n": n, "set": name, "doc": lb["doc"], "page": lb["page"], "id": lb["id"], "kind": lb["kind"],
+                "result": what(row), "label": lb["speech"], "bbox": lb["bbox"],
+                "app": row["reading"] and {k: row["reading"][k] for k in ("speech", "status", "bbox")},
+                "app_near": [{k: r[k] for k in ("speech", "status", "bbox")} for r in around],
+                "stored": "".join(g["ch"] for g in glyphs)}) + "\n")
+            zoom, leaf = 3, pypdfium2.PdfDocument(pdf)[lb["page"] - 1]
+            image = leaf.render(scale=zoom).to_pil().convert("RGB")
+            pen = ImageDraw.Draw(image)
+            for r in around:
+                pen.rectangle([zoom * v for v in r["bbox"]], outline="blue", width=2)
+            pen.rectangle([zoom * (x0 - 2), zoom * (y0 - 2), zoom * (x1 + 2), zoom * (y1 + 2)], outline="red", width=2)
+            image.crop([max(0, int(zoom * (x0 - 120))), max(0, int(zoom * (y0 - 50))),
+                        min(image.width, int(zoom * (x1 + 120))), min(image.height, int(zoom * (y1 + 50)))]
+                       ).save(folder / f"{n:03}.png")
+    return {"pool": len(pool), "read": len(picked), "by result": dict(sorted(totals.items()))}
+
+
+def causes(folder: Path) -> list[str]:
+    """causes.json and second.json in FOLDER: {"1": "cause", ...}. Prints counts only."""
+    sample = {str(r["n"]): r for r in map(json.loads, (folder / "sample.jsonl").read_text().splitlines())}
+    first = json.loads((folder / "causes.json").read_text())
+    if set(first) != set(sample):
+        raise SystemExit(f"{len(set(sample) ^ set(first))} pieces have no cause, or a cause without a piece")
+    lines = ["| Cause | Set A | Set C | Together |", "|---|---|---|---|"]
+    count = Counter((cause, sample[n]["set"]) for n, cause in first.items())
+    for cause, many in Counter(first.values()).most_common():
+        lines.append(f"| {cause} | {count[cause, 'A']} | {count[cause, 'C']} | {many} |")
+    lines.append(f"| All | {sum(r['set'] == 'A' for r in sample.values())} | "
+                 f"{sum(r['set'] == 'C' for r in sample.values())} | {len(sample)} |")
+    if (folder / "second.json").exists():
+        second = json.loads((folder / "second.json").read_text())
+        same = sum(first[n] == cause for n, cause in second.items())
+        lines += ["", f"A second sorter, who did not see these, agreed on {same} of {len(second)}."]
+    return lines
+
+
+# ------------------------------------------------------------------ command line
+
+def main() -> None:
+    from data.fetch import ROOT
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("step", choices=["practice", "ask", "score", "misses", "causes"])
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--cap", type=float, default=5.0)
+    parser.add_argument("--dry", action="store_true")
+    parser.add_argument("--claude", type=Path)
+    parser.add_argument("--write", action="store_true")
+    a = parser.parse_args()
+    quiet()
+    if a.step in ("misses", "causes") and not a.out:
+        parser.error("--out is needed")
+    if a.step == "practice":
+        print(json.dumps(practice()))
+    elif a.step == "ask":
+        groups = frozen_sets.real_sets(ROOT)
+        labels = {name: frozen_sets.load(group).labels for name, group in groups.items()}
+        pages = {name: len(pages_of(rows)) for name, rows in labels.items()}
+        print(f"pages {pages}, calls {sum(pages.values()) * len(WAYS)}, about ${estimate(sum(pages.values())):.2f} "
+              f"if these pages are like the practice pages; it stops before ${a.cap:.2f}")
+        if a.dry:
+            return
+        if not a.out:
+            parser.error("--out is needed")
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            raise SystemExit("ANTHROPIC_API_KEY is not set")
+        import anthropic
+        result = ask(frozen_jobs(groups, labels), a.out, a.cap, anthropic.Anthropic(max_retries=0, timeout=600))
+        print(json.dumps(result))
+        if result["left to ask"]:
+            raise SystemExit("not finished: run the same command again (nothing is asked twice)")
+    elif a.step == "score":
+        lines = score(ROOT, a.claude)
+        print("\n".join(lines))
+        if a.write:
+            write(lines)
+    elif a.step == "misses":
+        print(json.dumps(misses(ROOT, a.out)))
+        empty, many = without_text(ROOT, "B")
+        print(f"set B: {empty} of {many} pieces have no stored character under the label's box")
+    else:
+        print("\n".join(causes(a.out.expanduser())))
+
+
+if __name__ == "__main__":
+    main()
