@@ -74,26 +74,28 @@ test("no request carries the file while it is opened, read, fixed and saved", as
   console.log(`privacy: ${net.sent.length} requests recorded, 0 carried the file`);
 });
 
-test.describe("with the browser's lock turned off", () => {
-  test.use({ bypassCSP: true }); // the site's own headers would stop this leak before the recorder could see it
-  test("the check itself works: a page or worker that did send the file is caught", async ({ page, context, baseURL }) => {
-    const net = record(context, page);
-    // this test plays the leaky website, and nothing leaves the test
-    await context.route("**/leak*", (r) => r.fulfill({ status: 204 }));
-    await page.goto("/fix/");
-    await page.evaluate(async (b64) => {
-      await fetch("/leak?name=zebra-homework-7391.pdf");
-      await fetch(`/leak?part=${encodeURIComponent(b64.slice(0, 3000))}`);
-      await fetch("/leak", { method: "POST", body: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) });
-      const src = `fetch("${location.origin}/leak-worker",{method:"POST",body:"x"}).finally(()=>postMessage(1))`;
-      await new Promise((done) => (new Worker(URL.createObjectURL(new Blob([src]))).onmessage = done));
-    }, BYTES.toString("base64"));
-    const found = leaks(net.sent, baseURL!).join("\n");
-    expect(found).toContain("names the file");
-    expect(found).toContain("holds part of the file");
-    expect(found).toMatch(/sends data: POST \S+\/leak\b/);
-    expect(found).toMatch(/sends data: POST \S+\/leak-worker/);
+test("the check itself works: a page or worker that did send the file is caught", async ({ page, context, baseURL }) => {
+  const net = record(context, page);
+  // this test plays the leaky website, and nothing leaves the test
+  await context.route("**/leak*", (r) => r.fulfill({ status: 204 }));
+  // the site's own headers would stop this leak before the recorder could see it, so this page comes without them
+  await context.route("**/fix/", async (r) => {
+    const real = await r.fetch();
+    await r.fulfill({ status: 200, contentType: "text/html", body: await real.text() });
   });
+  await page.goto("/fix/");
+  await page.evaluate(async (b64) => {
+    await fetch("/leak?name=zebra-homework-7391.pdf");
+    await fetch(`/leak?part=${encodeURIComponent(b64.slice(0, 3000))}`);
+    await fetch("/leak", { method: "POST", body: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) });
+    const src = `fetch("${location.origin}/leak-worker",{method:"POST",body:"x"}).finally(()=>postMessage(1))`;
+    await new Promise((done) => (new Worker(URL.createObjectURL(new Blob([src]))).onmessage = done));
+  }, BYTES.toString("base64"));
+  const found = leaks(net.sent, baseURL!).join("\n");
+  expect(found).toContain("names the file");
+  expect(found).toContain("holds part of the file");
+  expect(found).toMatch(/sends data: POST \S+\/leak\b/);
+  expect(found).toMatch(/sends data: POST \S+\/leak-worker/);
 });
 
 test("with the internet cut off after the reader has loaded, a new file is still read and fixed", async ({ page, context }) => {

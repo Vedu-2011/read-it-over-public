@@ -9,8 +9,12 @@ const PAGES = ["/", "/fix/", "/how/", "/privacy/", "/no-such-page/"];
 const PDF = fs.readFileSync(path.resolve(__dirname, "../fixtures/mixed.pdf"));
 const OUTSIDE = "https://outside.test";
 
-// the test asks for a page that isn't there on purpose; Next.js loads the next page's styles early, and Chrome mentions it
-const NOISE = /status of 404|was preloaded using link preload but not used/;
+// Remarks that refuse nothing: the test asks for a page that isn't there on purpose; Next.js loads the next page's styles early, which
+// Chrome and Firefox both mention; and Firefox comments on how Pyodide was compiled and on its own order of small tasks.
+const NOISE = new RegExp([
+  "status of 404", "was preloaded using link preload but not used", "preloaded with link preload was not used within a few seconds",
+  "WebAssembly exception handling 'try' instruction is deprecated", "execution of microtasks on this page was reordered",
+].join("|"));
 
 /** Everything the browser refused or complained about on this page. */
 async function watch(page: Page) {
@@ -108,8 +112,22 @@ test("a script that got into a page would not run, and nothing can be sent to an
 });
 
 test("another site can't put these pages in a frame", async ({ page, context, baseURL }) => {
-  await context.route(`${OUTSIDE}/**`, (r) => r.fulfill({ contentType: "text/html", body: `<iframe src="${baseURL}/fix/"></iframe>` }));
-  await page.goto(`${OUTSIDE}/`);
-  await page.waitForTimeout(1500);
-  for (const f of page.frames().slice(1)) expect(await f.locator("h1").count().catch(() => 0)).toBe(0);
+  // the same page twice: once as the site serves it, once with the headers taken off, to show that this test can tell the two apart
+  // (both are handed over by the test, because Chrome keeps any outside page from framing a local address)
+  await context.route("**/fix/?*", async (r) => {
+    const real = await r.fetch();
+    if (r.request().url().endsWith("?bare")) await r.fulfill({ status: 200, contentType: "text/html", body: await real.text() });
+    else await r.fulfill({ response: real });
+  });
+  const site = "http://outside.test"; // http, like the test server, so the browser's https rules can't be what stops the frame
+  await context.route(`${site}/**`, (r) => r.fulfill({
+    contentType: "text/html", body: `<iframe name="real" src="${baseURL}/fix/?real"></iframe><iframe name="bare" src="${baseURL}/fix/?bare"></iframe>`,
+  }));
+  await page.goto(`${site}/`, { waitUntil: "commit" });
+  await expect(page.frameLocator('iframe[name="bare"]').locator("h1")).toHaveCount(1);
+  await page.waitForTimeout(500);
+  // a frame the browser refused may never answer at all, so the question gets two seconds
+  const real = page.frames().find((f) => f.name() === "real");
+  const seen = await Promise.race([real?.locator("h1").count().catch(() => 0) ?? 0, new Promise<number>((r) => setTimeout(() => r(0), 2000))]);
+  expect(seen).toBe(0);
 });
