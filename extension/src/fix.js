@@ -95,6 +95,7 @@ function fail(problem) {
   $("error-hint").textContent = problem.hint || "";
   $("retry").hidden = !(problem.retry && src);
   $("error-sample").hidden = problem.offerSample === false;
+  $("error-sample").className = `${$("retry").hidden ? "pl-btn" : "pl-btn-quiet"} pl-btn-big`; // one main button at a time
   $("error").focus();
   say(`${problem.message} ${problem.hint || ""}`);
 }

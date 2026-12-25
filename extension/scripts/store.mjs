@@ -46,7 +46,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png
 let page = await context.newPage();
 await page.goto(`${ext}/fix.html?src=${encodeURIComponent(base + "/sample.pdf")}`);
 await page.locator("#results").waitFor({ state: "visible", timeout: RESULTS_MS });
-await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 84); }); // from the file's name down, so the buttons are whole
 await shot(page, "1-finish-line");
 
 // 2. The page map and every piece with its picture, on a whole test booklet.
@@ -115,7 +115,7 @@ p{margin:0;font-size:24px;line-height:1.5;color:#5b5669;max-width:28ch}
 img{width:440px;border-radius:18px;box-shadow:0 40px 80px -40px rgba(90,42,16,.55),0 10px 24px -16px rgba(90,42,16,.35)}`;
 const b = await launchSilent(chromium, { channel: "chromium", headless: true });
 const p = await b.newPage({ viewport: SIZE, deviceScaleFactor: 1 });
-await p.setContent(`<!doctype html><style>${css}</style><div><h1>Open it from <b>any PDF tab.</b></h1>
+await p.setContent(`<!doctype html><style>${css}</style><div><h1>Open it from<br><b>any PDF tab.</b></h1>
 <p>Or right-click a PDF link and pick “Fix and hear this PDF”.</p></div>
 <img alt="" src="data:image/png;base64,${popup.toString("base64")}">`);
 await p.evaluate(() => document.fonts.ready);

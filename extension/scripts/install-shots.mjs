@@ -1,5 +1,6 @@
 // Takes the raw stills for docs/EXTENSION-INSTALL.md: the unzipped folder, chrome://extensions with Developer mode
 // off and on, and the extension loaded. Fresh profiles, Playwright's own Chromium, silent.
+// colorScheme null: Chrome's own page follows this computer, and Playwright's light default would half paint it on a dark one.
 // Usage: node scripts/install-shots.mjs <unzipped parent folder> <out folder>
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
@@ -13,7 +14,7 @@ const folder = path.join(parent, "read-it-over");
 fs.mkdirSync(out, { recursive: true });
 const viewport = { width: 1280, height: 720 };
 
-const c1 = await launchSilentContext(chromium, fs.mkdtempSync(path.join(os.tmpdir(), "rio-shot-")), { channel: "chromium", headless: true, viewport });
+const c1 = await launchSilentContext(chromium, fs.mkdtempSync(path.join(os.tmpdir(), "rio-shot-")), { channel: "chromium", headless: true, colorScheme: null, viewport });
 const p = await c1.newPage();
 await p.goto("chrome://extensions");
 await p.waitForTimeout(800);
@@ -24,7 +25,7 @@ await p.screenshot({ path: path.join(out, "raw-ext-on.png") });
 await c1.close();
 
 const c2 = await launchSilentContext(chromium, fs.mkdtempSync(path.join(os.tmpdir(), "rio-shot-")), {
-  channel: "chromium", headless: true, viewport, args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`],
+  channel: "chromium", headless: true, colorScheme: null, viewport, args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`],
 });
 const q = await c2.newPage();
 await q.goto("chrome://extensions");
