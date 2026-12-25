@@ -5,6 +5,7 @@ import io
 from xml.etree import ElementTree
 
 import pikepdf
+import pypdfium2
 import pytest
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
@@ -242,3 +243,28 @@ def test_equal_math_is_stored_once(tmp_path):
     pdf = make_pdf(frac(100, 600, "3", "8") + frac(100, 500, "3", "8"), FONTS)
     out, _ = fix(pdf, engine.read(pdf, "t"))
     assert out.count(b"/EmbeddedFile") == 1 and same_text(pdf, out)["pages_with_text_changes"] == []
+
+
+def chrome_text(path) -> str:
+    return " ".join(pypdfium2.PdfDocument(path)[0].get_textpage().get_text_range().split())
+
+
+OWN_MARKS = pytest.mark.parametrize("opens", [b"/PlacedPDF <</Kind 1>> BDC\n", b"/PlacedGraphic BMC\n"])     # as InDesign writes
+
+
+@OWN_MARKS
+def test_a_mark_of_the_files_own_never_hides_a_fraction_from_chrome(tmp_path, opens):
+    """PDFium gave neither the digits nor the words of such a fraction, or of the second one of two."""
+    drawn = [b"/Span <</MCID %d>> BDC\n" % n + opens + frac(100 + 100 * n, 600, *f) + b"EMC\nEMC\n" for n, f in enumerate((("3", "8"), ("5", "7")))]
+    _, _, _, path = run(tmp_path, b"".join(drawn), [("P", [0]), ("P", [1])])
+    assert [f["alt"] for f in formulas(path)] == ["three eighths", "five sevenths"]
+    assert "three eighths" in chrome_text(path) and "five sevenths" in chrome_text(path)
+
+
+@OWN_MARKS
+def test_a_mark_round_a_part_of_the_fraction_leaves_the_digits_as_they_were(tmp_path, opens):
+    drawn = b"/Span <</MCID 0>> BDC\n" + BAR + opens + TOP + b"EMC\n" + BOTTOM + b"EMC\n"
+    _, _, _, path = run(tmp_path, drawn, [("P", [0])])
+    (f,) = formulas(path)
+    assert f["alt"] == "three eighths" and len(f["mcids"]) == 1 and "/Span(" not in shape(path)
+    assert "3" in chrome_text(path) and "8" in chrome_text(path)

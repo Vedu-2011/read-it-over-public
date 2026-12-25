@@ -194,7 +194,8 @@ def _one_piece_each(out: list, units: list[Unit], words: dict[int, str], page: P
 #     /Formula <</MCID 7>> BDC  /Span <</ActualText (three fourths)>> BDC  ...the same drawing...  EMC EMC
 # The Span stops PDFKit from listing "3, 8" under the fraction as well, and it gives a viewer that knows no tags the
 # words. It is written only where a line is drawn in the piece: with letters alone (a power, a root made of letters)
-# PDFKit then drops the whole formula, words and all (docs/evidence/FRACTION-TAGS.md). No drawing command is moved or
+# PDFKit then drops the whole formula, words and all (docs/evidence/FRACTION-TAGS.md), and never where a mark of the
+# file's own would hide the words and the letters from Chrome (_room_for_words). No drawing command is moved or
 # changed. The parts are joined only when nothing else is drawn or marked between them; otherwise they stay as they were.
 # Word marks the line of a fraction as decoration (/Artifact) and draws it between the parts. That mark is taken off when
 # the reading says every line in it is this formula's own: decoration may not sit inside a tagged piece.
@@ -266,10 +267,13 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str], 
             continue
         kept = spans[0][2]
         props[NameObject("/MCID")] = NumberObject(kept)
-        says = DictionaryObject({NameObject("/ActualText"): TextStringObject(words[f])})
+        says = ([NameObject("/Span"), DictionaryObject({NameObject("/ActualText"): TextStringObject(words[f])})], b"BDC")
         opened, closed = [([NameObject("/Formula"), props], b"BDC")], [([], b"EMC")]
-        if line:
-            opened, closed = [*opened, ([NameObject("/Span"), says], b"BDC")], closed * 2
+        room = _room_for_words(ops, region[0], region[1], {k for s in (*spans, *own) for k in s[:2]}) if line else None
+        if room == region[:2]:
+            opened, closed = [*opened, says], closed * 2
+        elif room is not None:
+            before[room[0]], after[room[1]] = [says], [([], b"EMC")]
         for run, k, marks, cut in ((before, region[0], opened, region[2]), (after, region[1], closed, region[3])):
             # a cut is ET BT ...: the mark goes between the two blocks, or it would open in one and close out of it
             run[k] = marks if cut is None else [cut[0], *marks, *cut[1:]]
@@ -285,6 +289,44 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str], 
             out.append(item)
         out.extend(after.get(i, ()))
     return out, joined
+
+
+def _room_for_words(ops: list, first: int, last: int, gone: set[int]) -> tuple[int, int] | None:
+    """(first, last operator the ActualText may stand round) in a run of operators; gone: marks that are taken out of it.
+    Chrome's PDFium looks at the innermost mark round the letters. When that is one of the file's own (/PlacedPDF /MC0 BDC
+    or /PlacedGraphic BMC, from InDesign) it can give neither our words nor the letters, so the words go inside a mark
+    that holds the whole formula. None when that is not enough: the letters are given as they always were."""
+    whole = first, last
+    for _ in range(8):                              # files have one or two of these, one in another
+        stack, marks = [], []                       # marks that are open; the outermost ones, (opens, closes)
+        hidden, blocks, crosses = False, 0, False   # letters in a mark; open text blocks; a block that opens further left
+        for i in range(first, last + 1):
+            op = ops[i][1]
+            if i in gone:
+                continue
+            if op in (b"BDC", b"BMC"):
+                stack.append(i)
+            elif op == b"EMC":
+                if not stack:
+                    return None
+                start = stack.pop()
+                if not stack:
+                    marks.append((start, i))
+            elif op in SHOW_OPS:
+                hidden = hidden or bool(stack)
+            elif op in (b"BT", b"ET"):
+                blocks += 1 if op == b"BT" else -1
+                crosses = crosses or blocks < 0
+        if stack:
+            return None
+        if not hidden:
+            return (first, last) if (first, last) == whole or not (crosses or blocks) else None
+        start, end = marks[0]
+        around = (*range(first, start), *range(end + 1, last + 1))
+        if any(_draws_or_marks(ops[i][1]) for i in around if i not in gone):
+            return None
+        first, last = start + 1, end - 1
+    return None
 
 
 def _shared_props(ops: list, spans: list) -> OurProps | None:
