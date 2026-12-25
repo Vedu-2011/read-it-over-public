@@ -178,6 +178,7 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   // keyboard only: type the words, but don't use them yet; they survive every redraw while the file is re-read
   const box = page.getByTestId("need").getByRole("textbox", { name: "Not right? Type how it should be said" });
   await box.focus();
+  await expect(box).toHaveAttribute("spellcheck", "false"); // some spell checkers send what is typed to a company
   await page.keyboard.type("four out of four");
   await page.getByRole("radio", { name: "four over four" }).check();
   await expect(page.locator("#status")).toHaveText("Done. Fractions are now said like “four over four”.", { timeout: 60_000 });

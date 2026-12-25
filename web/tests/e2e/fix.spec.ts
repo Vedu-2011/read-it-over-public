@@ -136,6 +136,7 @@ test("Can't tell (SAMPLE: first live reading forced) is marked, waits for the te
   await need.getByTestId("hear-guess").click();
   await expect.poll(async () => (await spoken(page)).join(" | ")).toContain("four fourths");
 
+  await expect(need.getByTestId("type-answer")).toHaveAttribute("spellcheck", "false"); // some spell checkers send what is typed to a company
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");

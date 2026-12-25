@@ -323,6 +323,7 @@ export function AddMath(p: AddMathProps) {
                 id="pl-add-words"
                 rows={1}
                 maxLength={MAX_WORDS}
+                spellCheck={false} // some spell checkers send what is typed to a company
                 value={words}
                 onChange={(e) => {
                   setWords(e.target.value);
@@ -412,6 +413,7 @@ function Shortcut({ short, phrase, onWords }: { short: (typeof SHORTCUTS)[number
               void go();
             }}
             autoComplete="off"
+            spellCheck={false}
             autoCapitalize="off"
             data-testid={`short-field-${i}`}
           />

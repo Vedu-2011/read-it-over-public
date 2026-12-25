@@ -173,6 +173,7 @@ test("keyboard only: a line from the list, one part of it, the words, the shortc
   await tabTo(page, "short-fraction", 3);
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("short-field-0")).toBeFocused();
+  for (const box of ["add-words", "short-field-0"]) await expect(page.getByTestId(box)).toHaveAttribute("spellcheck", "false"); // see fix.spec.ts
   await page.keyboard.type("3");
   await page.keyboard.press(tabKey(page));
   await page.keyboard.type("8");

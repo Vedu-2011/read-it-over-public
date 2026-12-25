@@ -168,7 +168,7 @@ function needCard(r, answer, crop, webOnly, on) {
     return card;
   }
   const inputId = `type-${r.id}`;
-  const box = el("textarea", { id: inputId, rows: 1, placeholder: "Type the words here", autocomplete: "off", enterKeyHint: "done", dataset: { testid: "type-answer" } });
+  const box = el("textarea", { id: inputId, rows: 1, placeholder: "Type the words here", autocomplete: "off", spellcheck: false, enterKeyHint: "done", dataset: { testid: "type-answer" } });
   const hear = el("button", { type: "button", className: "pl-btn-quiet" });
   const use = el("button", { type: "button" });
   const guess = guessOf(r);

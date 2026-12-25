@@ -127,6 +127,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
                 }}
                 placeholder="Type the words here"
                 autoComplete="off"
+                spellCheck={false} // some spell checkers send what is typed to a company
                 enterKeyHint="done"
                 data-testid="type-answer"
               />
