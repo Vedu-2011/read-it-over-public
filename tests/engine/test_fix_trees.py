@@ -86,7 +86,7 @@ def test_two_pages_sharing_one_stream_get_their_own_marks(tmp_path):
     assert report["formulas_written"] == ["p1-e1", "p2-e1"]
     for page in reader.pages:
         mcids, deepest = _marked_content(page)
-        assert mcids == sorted(set(mcids)) and deepest == 1   # no repeated MCIDs, no marks inside marks
+        assert mcids == sorted(set(mcids)) and deepest == 2   # no repeated MCIDs; only the words' own Span is inside
     assert reader.pages[0].raw_get("/Contents") != reader.pages[1].raw_get("/Contents")
     a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
     a.write_bytes(pdf)

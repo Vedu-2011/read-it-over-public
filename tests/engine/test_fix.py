@@ -45,7 +45,7 @@ def test_fraction_gets_formula_with_alt_and_page_looks_the_same(tmp_path):
     text = same_text(pdf, out)
     assert text["pages_with_text_changes"] == []
     (formula,) = formulas_on_page(str(b), 1)
-    assert formula["alt"] == "three eighths" and len(formula["mcids"]) == 3   # top, bottom, bar
+    assert formula["alt"] == "three eighths" and len(formula["mcids"]) == 1   # top, bottom and bar in one piece
 
 
 def test_new_tree_is_valid(tmp_path):
@@ -71,7 +71,11 @@ def test_mixed_number_inside_a_sentence(tmp_path):
     pdf, out, report, readings, a, b = fixed(MIXED_RUN, tmp_path, fonts=FONTS_556)
     assert [r["speech"] for r in readings] == ["twelve and one fourth"]
     assert compare(str(a), str(b))["same"]
-    assert same_text(pdf, out)["pages_with_text_changes"] == []
+    # the text block is closed before the "1" and opened again in the same place: the numbers for that place are worked
+    # out, so they are the same to a millionth of a point and not to the last bit
+    before, after = read_pages(pdf)[0].glyphs, read_pages(out)[0].glyphs
+    assert [g.ch for g in before] == [g.ch for g in after]
+    assert all(g.bbox == pytest.approx(h.bbox, abs=1e-6) for g, h in zip(before, after))
     (formula,) = formulas_on_page(str(b), 1)
     assert formula["alt"] == "twelve and one fourth"
     # "Ann ate " stays outside the formula: the show was split, so the formula owns only "1", "2" and the fraction
@@ -157,7 +161,7 @@ def test_square_root_bar_goes_inside_the_formula(tmp_path):
     assert [(r["speech"], r["status"]) for r in readings] == [("square root of sixteen", "ok")]
     assert compare(str(a), str(b))["same"]
     (formula,) = formulas_on_page(str(b), 1)
-    assert len(formula["mcids"]) == 3                       # radical, bar, digits
+    assert len(formula["mcids"]) == 1                       # radical, bar and digits in one piece
     assert reading_order(out, 1)["reading_order"] == ["Find", "[math] square root of sixteen", "now."]
 
 

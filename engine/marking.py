@@ -5,7 +5,8 @@ where a formula starts or ends inside it (consecutive Tj/TJ operators draw exact
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from pypdf.generic import (ArrayObject, ByteStringObject, DictionaryObject, FloatObject, NameObject, NumberObject,
@@ -102,6 +103,7 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
     state = {"open": None, "block": -1, "next": 0, "part": 0}
     then_by_owner: dict[tuple, tuple] = {}
     questions = set(plan.before.values())
+    owners = _with_spaces(by_op, plan, artifact)
 
     def close():
         if state["open"] is not None:
@@ -133,8 +135,8 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
             close()
             out.append((operands, op))
         elif op in SHOW_OPS and index in by_op and not artifact[index]:
-            text_owner = _text_owners(by_op[index], plan, state, then_by_owner)
-            shown = _split_show(operands, op, by_op[index], plan.owners, text_owner)
+            text_owner = _text_owners(by_op[index], plan, owners, state, then_by_owner)
+            shown = _split_show(operands, op, by_op[index], owners, text_owner)
             last = {owner: k for k, (owner, _) in enumerate(shown)}
             for k, (owner, piece) in enumerate(shown):
                 open_(owner)
@@ -162,16 +164,16 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
         else:
             out.append((operands, op))
     close()
-    return _one_piece_each(out, units, plan.words)
+    return _one_piece_each(out, units, plan.words, page)
 
 
-def _one_piece_each(out: list, units: list[Unit], words: dict[int, str]) -> tuple[list, list[Unit]]:
+def _one_piece_each(out: list, units: list[Unit], words: dict[int, str], page: PageContent) -> tuple[list, list[Unit]]:
     """Join the pieces of every formula that can be joined, and number the pieces that are left 0, 1, 2 ... again."""
     pieces: dict[int, list[int]] = {}
     for u in units:
         if u.owner[0] == "f" and u.owner[1] in words:
             pieces.setdefault(u.owner[1], []).append(u.mcid)
-    out, joined = join_pieces(out, pieces, words)
+    out, joined = join_pieces(out, pieces, words, page)
     gone = {m for j in joined.values() for m in j.gone}
     if gone:
         units = [u for u in units if u.mcid not in gone]
@@ -198,11 +200,12 @@ class Joined:
     gone: tuple[int, ...]       # the MCIDs no piece uses any more
 
 
-OPENS = {b"q": b"Q", b"BT": b"ET"}
-CLOSES = {b"Q": b"q", b"ET": b"BT"}
+TEXT = {b"BT": b"ET"}                       # these pairs must nest with marked pieces (ISO 32000-2, 14.6)
+TEXT_AND_STATE = {b"q": b"Q", **TEXT}       # these need not, and InDesign's do not; they do here wherever they can
 
 
-def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str]) -> tuple[list, dict[int, Joined]]:
+def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str],
+                page: PageContent) -> tuple[list, dict[int, Joined]]:
     """pieces: formula -> the MCIDs of its pieces. Returns (new operators, {formula: how it was joined})."""
     if not any(len(ids) > 1 for ids in pieces.values()):
         return ops, {}
@@ -220,15 +223,16 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str]) 
     after: dict[int, list] = {}
     drop: set[int] = set()
     joined: dict[int, Joined] = {}
+    cuts = _text_cuts(ops, page)
     for f, ids in pieces.items():
         if len(ids) < 2 or any(len(at.get(m, ())) != 1 for m in ids):
             continue
         spans = sorted((*at[m][0], m) for m in ids)
         drawn = [s for s in spans if any(ops[k][1] in SHOW_OPS for k in range(s[0], s[1]))]
         lines = [s for s in spans if s not in drawn]
-        region = _around(ops, spans)
+        region = _around(ops, spans, cuts)
         if region is None and drawn and lines:      # the line of the fraction is drawn somewhere else on the page: it
-            spans, region = drawn, _around(ops, drawn)              # is decoration, the words say it
+            spans, region = drawn, _around(ops, drawn, cuts)        # is decoration, the words say it
         else:
             lines = []
         props = _shared_props(ops, spans)
@@ -237,8 +241,11 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str]) 
         kept = spans[0][2]
         props[NameObject("/MCID")] = NumberObject(kept)
         says = DictionaryObject({NameObject("/ActualText"): TextStringObject(words[f])})
+        for k, cut in zip(region[:2], region[2:]):
+            if cut is not None:
+                (before if k == region[0] else after).setdefault(k, []).extend(cut)
         before.setdefault(region[0], []).extend([([NameObject("/Formula"), props], b"BDC"), ([NameObject("/Span"), says], b"BDC")])
-        after.setdefault(region[1], []).extend([([], b"EMC"), ([], b"EMC")])
+        after.setdefault(region[1], [])[:0] = [([], b"EMC"), ([], b"EMC")]
         for start, end, _ in spans:
             drop.update((start, end))
         for start, _, _ in lines:
@@ -263,59 +270,217 @@ def _shared_props(ops: list, spans: list) -> OurProps | None:
     return OurProps(found[0]) if all(f == found[0] for f in found) else None
 
 
-def _around(ops: list, spans: list) -> tuple[int, int] | None:
-    """The first and last operator of the smallest run that holds every piece and opens and closes its text blocks and
-    q ... Q pairs itself. None when anything else is drawn or marked in that run."""
+def _around(ops: list, spans: list, cuts: dict) -> tuple | None:
+    """(first operator, last operator, what to write before the first, what to write after the last) for the smallest run
+    that holds every piece and opens and closes its text blocks and q ... Q pairs itself. A text block that also holds
+    other words is closed and opened again at the edge of the run. None when anything else is drawn or marked in it."""
     inside = {k for start, end, _ in spans for k in range(start + 1, end)}
     edges = {k for start, end, _ in spans for k in (start, end)}
+    if not _nothing_in([ops[i] for i in range(spans[0][0], spans[-1][1]) if i not in inside and i not in edges]):
+        return None
+    return _balanced(ops, spans, cuts, TEXT_AND_STATE) or _balanced(ops, spans, cuts, TEXT)
+
+
+def _nothing_in(ops: list) -> bool:
+    """These operators draw nothing and mark nothing but an empty piece with no tag (InDesign writes /PlacedGraphic BMC
+    EMC before a line)."""
+    open_ = 0
+    for operands, op in ops:
+        if op in (b"BMC", b"BDC"):
+            if op == b"BDC" and not (isinstance(operands[-1], DictionaryObject) and "/MCID" not in operands[-1]):
+                return False
+            open_ += 1
+        elif op == b"EMC":
+            open_ -= 1
+            if open_ < 0:
+                return False
+        elif _draws_or_marks(op):
+            return False
+    return open_ == 0
+
+
+def _balanced(ops: list, spans: list, cuts: dict, opens: dict) -> tuple | None:
+    closes = {closer: opener for opener, closer in opens.items()}
     first, last = spans[0][0], spans[-1][1]
     open_, missing = [], []                 # openers with no closer yet; closers whose opener is further left
     for i in range(first, last + 1):
         op = ops[i][1]
-        if i not in inside and i not in edges and _draws_or_marks(op):
-            return None
-        if op in OPENS:
+        if op in opens:
             open_.append(op)
-        elif op in CLOSES:
+        elif op in closes:
             if not open_:
-                missing.append(CLOSES[op])
-            elif open_.pop() != CLOSES[op]:
+                missing.append(closes[op])
+            elif open_.pop() != closes[op]:
                 return None
-    first = _reach(ops, first, -1, missing, CLOSES)
-    last = _reach(ops, last, 1, [OPENS[op] for op in reversed(open_)], OPENS)
-    return None if first is None or last is None else (first, last)
+    left = _reach(ops, first, -1, missing, closes, cuts)
+    right = _reach(ops, last, 1, [opens[op] for op in reversed(open_)], opens, cuts)
+    return None if left is None or right is None else (left[0], right[0], left[1], right[1])
 
 
-def _reach(ops: list, i: int, step: int, wanted: list, pairs: dict) -> int | None:
-    """Walk out from operator i until every wanted opener (or closer) is met. pairs: what opens a pair on this walk."""
-    inner: list = []
-    for want in wanted:
+def _reach(ops: list, i: int, step: int, wanted: list, pairs: dict, cuts: dict) -> tuple | None:
+    """Walk out from operator i until every wanted opener (or closer) is met: (where, None). pairs: what opens a pair on
+    this walk. When the last one wanted is the edge of a text block with more words in it: (where, how to cut it here)."""
+    for n, want in enumerate(wanted):
+        start, inner = i, []
         while True:
             i += step
-            if not 0 <= i < len(ops) or _draws_or_marks(ops[i][1]):
-                return None
-            op = ops[i][1]
+            op = ops[i][1] if 0 <= i < len(ops) else None
             if op in pairs:                          # a whole pair that draws nothing sits here
                 inner.append(pairs[op])
             elif inner and op == inner[-1]:
                 inner.pop()
-            elif op in OPENS or op in CLOSES:
-                if inner or op != want:
-                    return None
+            elif op == want and not inner:
                 break
-    return i
+            elif op is None or _draws_or_marks(op) or op == want or op in pairs.values():
+                cut = cuts.get(start if step < 0 else start + 1) if want in (b"BT", b"ET") and n == len(wanted) - 1 else None
+                return None if cut is None else (start, cut)
+    return i, None
+
+
+def _text_cuts(ops: list, page: PageContent) -> dict[int, list]:
+    """{operator: what to write just before it to end the text block there and start a new one in the same place}. The
+    fonts and sizes last from one block to the next; only the place on the page does not (ISO 32000-2, 9.4.1), so it is
+    written again: the start of the line, then a step to where the last letter ended. Left out where that step is not
+    sure to be the same in every viewer, when the letters are used to clip, or when a mark opened in the block is open."""
+    out: dict[int, list] = {}
+    state, saved = _TextState(), []
+    line = None                         # the start of the line, while in a text block
+    step: float | None = 0.0            # how far the letters since then have moved; None when that is not known
+    marks = 0
+    waiting: list[int] = []             # cuts that need the place to be set before the next letter
+    advance = _Advances(page)
+    for i, (operands, op) in enumerate(ops):
+        if line is not None and marks == 0 and not state.clips:
+            out[i] = [([], b"ET"), ([], b"BT"), ([FloatObject(v) for v in line], b"Tm")]
+            scale = state.size * state.wide if state.size is not None else 0.0
+            if step and scale:
+                out[i].append(([ArrayObject([FloatObject(-1000.0 * step / scale)])], b"TJ"))
+            elif step != 0.0:
+                waiting.append(i)
+        try:
+            if op == b"BT":
+                line, step, marks = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 0.0, 0
+            elif op == b"ET":
+                line, waiting = None, []
+            elif op == b"q":
+                saved.append(replace(state))
+            elif op == b"Q" and saved:
+                state = saved.pop()
+            elif op in (b"BDC", b"BMC"):
+                marks += 1
+            elif op == b"EMC":
+                marks -= 1
+            elif state.set(op, operands):
+                pass
+            elif line is not None and op in (b"Td", b"TD", b"Tm", b"T*", b"'", b'"'):
+                if op == b"Tm":
+                    a, b, c, d, e, f = (float(v) for v in operands)
+                    line = (a, b, c, d, e, f)
+                else:
+                    x, y = (float(operands[0]), float(operands[1])) if op in (b"Td", b"TD") else (0.0, -state.leading)
+                    a, b, c, d, e, f = line
+                    line = (a, b, c, d, x * a + y * c + e, x * b + y * d + f)
+                    if op == b"TD":
+                        state.leading = -y
+                    elif op == b'"':
+                        state.word, state.char = float(operands[0]), float(operands[1])
+                step, waiting = 0.0, []
+            if op in SHOW_OPS:
+                for k in waiting:
+                    out.pop(k, None)
+                waiting = []
+                far = advance.over(operands[-1], state)
+                step = None if step is None or far is None else step + far
+        except (TypeError, ValueError, IndexError):     # an operator with the wrong numbers: cut nothing on this page
+            return {}
+    return out
+
+
+@dataclass
+class _TextState:
+    size: float | None = None
+    wide: float = 1.0
+    char: float = 0.0
+    word: float = 0.0
+    leading: float = 0.0
+    clips: bool = False
+
+    def set(self, op: bytes, operands: list) -> bool:
+        if op == b"Tf":
+            self.size = float(operands[1])
+        elif op == b"gs":
+            self.size = None                    # it may set a font too: not known until the next Tf
+        elif op == b"Tz":
+            self.wide = float(operands[0]) / 100.0
+        elif op == b"Tc":
+            self.char = float(operands[0])
+        elif op == b"Tw":
+            self.word = float(operands[0])
+        elif op == b"TL":
+            self.leading = float(operands[0])
+        elif op == b"Tr":
+            self.clips = float(operands[0]) >= 4
+        else:
+            return False
+        return True
+
+
+class _Advances:
+    """How far each string moves the place where the next letter goes, from the widths the page reader used. The letters
+    are followed in the order they are drawn; when the page and this list do not agree, nothing is known any more."""
+
+    def __init__(self, page: PageContent):
+        self.glyphs = [g for g in page.glyphs if g.op.stream == ()]
+        self.next, self.lost = 0, False
+
+    def over(self, shown, state: _TextState) -> float | None:
+        total, sure = 0.0, state.size is not None
+        for part in shown if isinstance(shown, ArrayObject) else [shown]:
+            if isinstance(part, (int, float)):
+                total -= float(part) / 1000.0 * (state.size or 0.0) * state.wide
+                continue
+            data = _string_bytes(part)
+            while data and not self.lost:
+                g = self.glyphs[self.next] if self.next < len(self.glyphs) else None
+                n = g.op.code_bytes if g is not None else 1
+                if g is None or int.from_bytes(data[:n], "big") != g.code:
+                    self.lost = True
+                    break
+                self.next, data = self.next + 1, data[n:]
+                long = math.sqrt(g.matrix[0] * g.matrix[0] + g.matrix[1] * g.matrix[1])
+                wide = g.advance / long * 1000.0 if long else 0.5
+                sure = sure and abs(wide - round(wide)) < 1e-3          # some viewers round a width to a whole number
+                space = state.word if n == 1 and g.code == 32 else 0.0
+                total += (wide / 1000.0 * (state.size or 0.0) + state.char + space) * state.wide
+        return total if sure and not self.lost else None
 
 
 def _draws_or_marks(op: bytes) -> bool:
     return op in SHOW_OPS or op in MC_OPS or op in OTHER_DRAWS or (op in PAINT and op != b"n")
 
 
-def _text_owners(glyphs: list, plan: PagePlan, state: dict, then_by_owner: dict) -> dict[int, tuple]:
+def _with_spaces(by_op: dict[int, list], plan: PagePlan, artifact: list[bool]) -> dict[int, int]:
+    """plan.owners, and the spaces drawn between two letters of one formula: they belong to it too."""
+    owners, last, spaces = dict(plan.owners), None, []
+    for index in sorted(by_op):
+        for g in by_op[index]:
+            if g.i in plan.owners and not artifact[index]:
+                if plan.owners[g.i] == last:
+                    owners.update((k, last) for k in spaces)
+                last, spaces = plan.owners[g.i], []
+            elif g.ch is not None and not g.ch.strip() and not artifact[index] and g.i not in plan.after and g.i not in plan.before:
+                spaces.append(g.i)
+            else:
+                last, spaces = None, []
+    return owners
+
+
+def _text_owners(glyphs: list, plan: PagePlan, owners: dict[int, int], state: dict, then_by_owner: dict) -> dict[int, tuple]:
     """Owner of each non-formula glyph: ("t", block, part). A host glyph closes its part, so the formula read
     after it can sit between this text and the text that follows it in the same block."""
     out: dict[int, tuple] = {}
     for g in glyphs:
-        if g.i in plan.owners:
+        if g.i in owners:
             continue
         if g.i in plan.before:
             out[g.i] = ("n", plan.before[g.i])

@@ -370,77 +370,47 @@ class StructEditor:
         return {"lists": lists, "refs": refs, "holder": holder}, failed
 
     def pieces_to_join(self, plan: dict) -> dict[int, list[int]]:
-        """{formula: the MCIDs of its pieces} for each formula that may become one marked piece. A tag of the file that
-        holds a part of the math (a Span around a small 2) is never dropped: the one piece goes inside it. So it must be
-        the only such tag, holding all of the math, or they must all be Spans, which may sit inside each other."""
-        out, plan["inside"] = {}, {}
-        for f, idnum in plan["holder"].items():
-            mine = [e for e in plan["lists"][idnum] if _is(e, f)]
-            tags, mcids = self._lifted(mine, plan["lists"])
-            if mcids is None or (tags and any(self.role(t.get_object()) != "/Span" for t in tags)
-                                 and (len(tags) > 1 or len(mine) > 1)):
-                continue
-            out[f], plan["inside"][f] = mcids, tags
-        return out
+        """{formula: the MCIDs of its pieces} for each formula that may become one marked piece. The file's own tags in
+        the math (a Span round a small 2, say) stay where they are and may hold a piece. When one of them has words of its
+        own or holds anything but pieces of this page, the formula is left in its pieces."""
+        out = {f: self._pieces([e for e in plan["lists"][idnum] if _is(e, f)], plan["lists"])
+               for f, idnum in plan["holder"].items()}
+        return {f: mcids for f, mcids in out.items() if mcids}
 
-    def _lifted(self, entries: list, lists: dict) -> tuple[list, list | None]:
-        """The tags inside a formula, from the outside in and from first to last, and the MCIDs of all its pieces.
-        (.., None) when something else is in there."""
-        tags, mcids = [], []
+    def _pieces(self, entries: list, lists: dict) -> list | None:
+        mcids = []
         for e in entries:
             if e[0] in ("f", "w"):
-                mcids.append(e[3] if e[0] == "f" else e[2])
+                mcids.append(_mcid(e))
                 continue
             ref = e[2] if e[0] == "lift" else e[1]
-            if not isinstance(ref, IndirectObject) or ref.idnum not in lists:
-                return tags, None
-            more, inner = self._lifted(lists[ref.idnum], lists)
+            if not isinstance(ref, IndirectObject) or ref.idnum not in lists \
+                    or any(key in ref.get_object() for key in ("/Alt", "/ActualText", "/E")):
+                return None
+            inner = self._pieces(lists[ref.idnum], lists)
             if inner is None:
-                return tags, None
-            tags += [ref] + more
+                return None
             mcids += inner
-        return tags, mcids
-
-    def _hold_one_piece(self, formula, joined: Joined, tags: list, page_ref, parents) -> None:
-        """The Formula holds one marked piece, or the file's own tags that were inside it and, in the last, the piece."""
-        holder = formula
-        for tag in tags:
-            holder.get_object()[NameObject("/K")] = ArrayObject([tag])
-            tag.get_object()[NameObject("/P")] = holder
-            holder = tag
-        page = holder.get_object().get("/Pg")
-        here = isinstance(page, IndirectObject) and page.idnum == page_ref.idnum
-        holder.get_object()[NameObject("/K")] = ArrayObject([NumberObject(joined.mcid) if here else DictionaryObject({
-            NameObject("/Type"): NameObject("/MCR"), NameObject("/Pg"): page_ref, NameObject("/MCID"): NumberObject(joined.mcid)})])
-        while len(parents) <= joined.mcid:
-            parents.append(NullObject())
-        for m in joined.gone:
-            if m < len(parents):
-                parents[m] = NullObject()
-        parents[joined.mcid] = holder
+        return mcids
 
     def apply_into_tags(self, page_ref, parents, plan: dict, alts: dict[int, str], mathml: dict[int, str] | None = None,
                         joined: dict[int, Joined] | None = None) -> None:
         lists, refs = plan["lists"], plan["refs"]
         mcid_parent: dict[int, IndirectObject] = {}
-        one_piece: list = []
+        gone = {m for how in (joined or {}).values() for m in how.gone}     # these pieces are inside another one now
+        for idnum in lists:
+            lists[idnum] = [e for e in lists[idnum] if e[0] not in ("f", "w") or _mcid(e) not in gone]
         for f, idnum in sorted(plan["holder"].items()):
             entries = lists[idnum]
             mine = [n for n, e in enumerate(entries) if _is(e, f)]
             formula = self._new_elem("/Formula", refs[idnum], page_ref, alt=alts[f], mathml=(mathml or {}).get(f))
             kids = formula.get_object()["/K"]
             for e in entries[mine[0]:mine[-1] + 1]:
-                if joined and f in joined:
-                    break
                 kids.append(e[2])
                 if e[0] == "f":
                     mcid_parent[e[3]] = formula
                 else:                                   # a tag that holds only this math goes inside the Formula
                     e[2].get_object()[NameObject("/P")] = formula
-            if joined and f in joined:
-                one_piece.append((formula, joined[f], plan["inside"][f]))
-                for tag in plan["inside"][f]:
-                    lists.pop(tag.idnum)
             lists[idnum] = entries[:mine[0]] + [("keep", formula)] + entries[mine[-1] + 1:]
         for idnum, entries in lists.items():
             k = ArrayObject()
@@ -453,8 +423,9 @@ class StructEditor:
             parents.append(NullObject())
         for m, ref in mcid_parent.items():
             parents[m] = ref
-        for formula, how, tags in one_piece:
-            self._hold_one_piece(formula, how, tags, page_ref, parents)
+        for m in gone:
+            if m < len(parents):
+                parents[m] = NullObject()
 
     def _split_kids(self, ref, page_ref, segments, olds) -> tuple[list, dict[int, int]]:
         elem = ref.get_object()
@@ -524,6 +495,10 @@ class StructEditor:
         lists[idnum] = [("w", e[2], e[3]) if e[0] == "f" else ("keep", e[2]) if e[0] == "lift" else e
                         for e in lists[idnum]]
         return None
+
+
+def _mcid(entry) -> int:
+    return entry[3] if entry[0] == "f" else entry[2]
 
 
 def _is(entry, f: int) -> bool:
