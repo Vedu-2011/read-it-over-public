@@ -1,0 +1,760 @@
+# Commit ids in this repo's files come from the private repo I built in. This history is the same work with
+# private planning files left out, so every id changed. Find an old id on the left; its commit here is on the right.
+# "left out" = that commit only touched planning files, so it is not in this history.
+#
+# old      new
+0007357  left out
+000b4bb  fa76ddd
+009bc3e  733747d
+00e0fe2  39531f4
+00f1c97  left out
+01315a3  left out
+017cb62  4730ffb
+026beeb  7afeaec
+032db1a  d82b2f6
+0350288  47a36b9
+03f33bd  26e1367
+048db94  ba22b31
+05177ee  463b381
+0582534  0102ef8
+05a4efe  905d717
+05e4747  f8fba2f
+0669c5b  left out
+06f1bc2  74172d5
+070da04  left out
+075ef9f  233b6e7
+079b529  left out
+0807a0f  89d4977
+08a3a92  left out
+08c91bf  6f5c0bb
+0954c3b  62a92ef
+0969606  ab88945
+096c5b3  left out
+097bc8c  left out
+09c3108  e6d0b5f
+09e1947  left out
+09ebdf7  d8a7965
+09f4efe  left out
+0a2c8a4  413fc2c
+0abe335  left out
+0aee747  1c64944
+0b5caa5  left out
+0b7cf2f  left out
+0ba24e7  left out
+0bad842  9e5a582
+0bf493a  24e1927
+0c83bc8  ab78b72
+0cafa39  2ef8502
+0cc096b  84749e2
+0d548c8  9d6e53e
+0efc6ae  8a84828
+0f35847  840bbc5
+0f4da30  1cbb500
+0f60b63  891feab
+104f4d7  e1ea640
+112e240  8f45357
+114bf30  fa11206
+11b6fb1  left out
+11d1d7c  e594033
+1201c05  0219c01
+1278887  f711851
+12d3ac5  b785f21
+131dfbf  left out
+132a553  left out
+133a83b  042026e
+13813bf  dfc340d
+13a09e9  left out
+1411df0  f2ea675
+147486f  c85ceea
+147ead2  f4b514b
+148eb11  b966fc1
+14b3dab  fb298cb
+14c8ee3  fb2404f
+14d28f4  4a53cd7
+14f7eeb  3ff281f
+15bcfae  4a38443
+160067b  0920744
+16295f0  9f5deb7
+166236f  left out
+1663378  1bf2f58
+16fa916  left out
+1734c19  b61f8ac
+175483b  3b55d07
+17a7515  7a284ad
+17df2ff  8c95453
+188929b  1736ab0
+19139c7  14b5c4d
+19305b1  left out
+19430b4  left out
+197a54d  cfbb307
+1a2c906  8f91ed5
+1a42e59  af7ef99
+1a4f8bd  16d7068
+1a6762e  d4f0092
+1b1ed9b  left out
+1b8ff6b  ce1f4a2
+1bdd55d  2c534c3
+1c8a907  7ab46d5
+1cd5138  ec16caa
+1cf757b  f0ffb21
+1dcf086  c5b339c
+1e0ab0f  0b61f8e
+1e42f1a  588767b
+1eb8e16  left out
+1ef8af0  7820d79
+1f91e7e  5e1f84b
+200d3c8  f388338
+2079ba3  f8bf80a
+214d184  683fc39
+21ece58  4eb261d
+2290a58  d15dddd
+229a9f7  abf5cab
+229af25  c1e427d
+22b67a7  left out
+23155b0  339a318
+23771fc  left out
+23c003f  left out
+2400de7  d6f90ed
+2428321  8bf9634
+2433962  60a07ba
+24872ee  87d9eb3
+24f76f9  c6edb47
+256e51a  8ad5ec5
+257e2da  d746bb4
+26887d3  674b5e5
+27c1835  10e95e0
+2828984  829aea6
+283ec4e  855cccf
+2844870  c90e7d9
+285e59d  028e846
+28bc5d0  73b3662
+28c098d  01e9433
+28e91ac  cd59878
+2904ec1  left out
+290b182  7d82fa1
+29a5f9a  left out
+29f6574  8ac60aa
+2a005fb  a5a8dd8
+2a6458d  a476122
+2b29e7a  a086542
+2b66e71  6059659
+2b70126  1e7b5a6
+2bd080e  ca97ecd
+2c02f03  58f77c8
+2c53c2c  left out
+2d2dd03  e4350fd
+2d37d22  9de8bbe
+2d420f3  55b325f
+2d49453  c5cff64
+2d5a005  b8511a1
+2d6e2d4  65cfcb6
+2db7e3e  8faebb5
+2e10c70  0b6a12c
+2e26859  a5debd7
+2e4a953  9e9e4ab
+2e68ffc  96cfdbf
+2e767e2  c7ff58c
+2e814a3  9731fc2
+2e8f2e9  left out
+2f45e3d  left out
+2f63468  fe37e2e
+3026934  23f7ab0
+30b496a  d9beaba
+310703d  4b20e49
+3132b22  645bf33
+319e241  left out
+31ce5ac  6ffe11b
+31dae5a  673aea9
+31fb321  011ca63
+32bb132  9741f4d
+32ffb68  left out
+3328de8  194799f
+33c7314  134ccb8
+33d6ee7  left out
+33d78f2  52c5b6f
+34553a1  1f6d8f4
+346bcb9  d1b4a5a
+347b9f8  29e78ae
+34a4c00  ebb1662
+34be19c  418fe66
+353a803  3a6d4bf
+353b6ff  d4120a4
+35b4778  4481e96
+35d6b31  584fc4c
+374f804  left out
+378292f  d13a648
+37b5bca  57ed753
+381871a  934e8bc
+381d247  a35419c
+387caa9  d9a655b
+38ddbdd  16532f3
+39167c3  1582cb7
+393e1f7  left out
+3978d64  88e4e8b
+39853f2  17794ca
+39b870e  9139822
+3a12ab0  left out
+3a3ec6d  d63f62a
+3af0941  left out
+3af5e85  815e554
+3af665a  7c18b01
+3b22948  9081975
+3b8c482  3204542
+3bcf577  3d45532
+3bd32da  c9e00ce
+3bf3a6f  559b37a
+3c6ceb8  9bdfb6a
+3d350ea  36df0f6
+3e41bb5  left out
+3e7db0f  50f9629
+3eda7a0  7ecf75f
+3f18512  left out
+403538a  left out
+40697e6  c99e8f8
+40881f6  1aa0395
+40ae276  8d85635
+40f94ad  f79da8e
+4129f0b  e0cda74
+41611df  ba72778
+41c7698  left out
+41d1bfa  587ccd9
+41d9361  d3d35e9
+426cfa0  fa23c79
+42777a6  006745a
+4318079  bcd4aaf
+431c3d3  523c86c
+434cdd3  3192234
+4528518  left out
+45626a7  left out
+4562a1c  left out
+46df6b1  2000b47
+4717786  688222b
+4750a62  left out
+4788066  e37f42a
+47fdde0  2930a9f
+482bd13  dc83d29
+493baf3  left out
+495ec0a  e380480
+4964be7  5c0fd1c
+49f80b1  683f46d
+4a6b9c1  27a8483
+4af1e30  6ec2cf1
+4b69c93  f2024be
+4b6c18b  1088fa3
+4bb93dc  8b13e5c
+4bdd2ca  left out
+4c146d5  87caaed
+4d37ec1  45f75b4
+4d7d48a  left out
+4d91bfd  7a8e0d4
+4e35e04  0c31f91
+4e38182  ffedc85
+4eb1912  2427733
+4ed305e  fd81a70
+4f0bbde  aa4cf37
+4f660cc  b9e36d2
+4f89fc2  3abd780
+4f97e46  ab1bd31
+50859f7  fe77072
+508de4d  c7fd5f6
+50f4186  bca4103
+51552c2  a8b5813
+5184516  4081e50
+51cefea  8c4670b
+528f78f  9d9bfb5
+5298155  544e269
+52f16d4  left out
+5310e57  left out
+5332334  e79a2cf
+5357a50  a6aa687
+540622b  b397a53
+551f1e5  left out
+557ca4a  fca88d2
+565f52c  left out
+56c70bb  left out
+56de813  67cf512
+575d5ce  7f6c0e7
+58e9ef9  left out
+5974826  3d0d209
+5a393e0  b72ae82
+5b9a133  392633e
+5c541c3  687e225
+5cd1d65  a3a28ed
+5d12b3e  349a4f1
+5d1d805  d2662a3
+5d20b94  bb7ff9c
+5d71731  3c50bbd
+5df06fc  f4a2686
+5e517d1  417dbd4
+5e9ff49  68ddcfb
+5ed0301  dd74d8e
+5f05b66  035a277
+5f4b723  9fbb4df
+5f52564  6d27156
+5f80e08  c6504ce
+5f8392e  left out
+5fb934c  left out
+6069c89  201e06e
+609523e  fb1a20a
+615e053  38668cd
+63017d2  e01a1d7
+633cfae  3635ce4
+634fa19  9e2eacc
+639aa77  b627579
+63bab7a  left out
+63c9dc7  805e3d8
+6431f13  0a7e63a
+65880a4  bba166f
+65eceb0  e3d3b18
+6656406  c8f525e
+67d76c2  2d076d8
+67dbe93  ff8ac34
+67e6247  80ff42b
+682fffe  a7dbdf8
+6850c75  left out
+68524d5  d073b2f
+686c520  5b4cb4b
+6877dab  c8c9dea
+68aed71  f40a63c
+68e66ba  0668410
+69271bf  d34304b
+6931595  left out
+6981391  58e2987
+6988341  b8dcce5
+699a28c  eb17880
+69adc63  left out
+6a1add1  082197e
+6a43aeb  2d29f6a
+6c3e180  ee71541
+6ccd36e  ab5fd99
+6d1a57c  7a4f35b
+6d583a1  22e8228
+6d5c7d1  81accdf
+6dacd5b  left out
+6dc19a1  left out
+6ddc726  396db39
+6de4449  5966b14
+6e0ecc3  bc62aa9
+6e676e0  fc5d684
+6e878ed  530d512
+6e8bae6  a912c2f
+6f4a68b  5ed86a0
+6fc66d5  cc16375
+7082fd9  308e89b
+70d0a62  c9130fe
+717a5fe  a3ed4dc
+720ad10  e26412e
+7252637  5369bd9
+72a641e  d4c7b0f
+72cc9d2  c89477e
+72cdb5c  91b70a7
+73255a1  d188d20
+737fa50  e8e43e9
+740349f  cad12fd
+74cf48e  375e90b
+75499ff  a93bbb1
+7563848  f8b5581
+75c0b90  9e4bf3d
+76550cb  2b64233
+771ef8a  c9d318b
+77258f7  9d39e44
+77643a6  c044403
+77ac265  e72440e
+77e6307  ca52a73
+78565a7  d2ef15c
+787625a  left out
+78f70bc  left out
+79026fb  a406f1a
+7912975  6fd24ab
+79c04b6  57d5348
+7ab9d93  0dcd86e
+7afae0b  eed1bd9
+7b05f08  867e937
+7b4ea7d  7630810
+7b664ea  left out
+7b891ed  left out
+7b95b9b  left out
+7bc9d0a  1006afe
+7c6585c  df8a40a
+7c84e43  1530dae
+7d0a109  cc6bbd8
+7d7a59f  left out
+7da0d8f  c7b17e1
+7e2b60e  3e065eb
+7e32b7c  left out
+7e8a341  fdcc8c1
+7e93ea0  80e2585
+7eb0a46  2808988
+7f87875  ba0cb5e
+7f9c168  537b48d
+7f9ec65  10381a4
+7fc0b61  63f79ac
+7fc3e2a  left out
+80bd8b7  left out
+80cc36e  49636cf
+8103c85  left out
+811c343  4eba170
+8126cba  80acdc1
+813b264  5c9ddfa
+81b437b  fd7d1ab
+81dd562  73b3e04
+8202e2f  1396a6d
+822fa2f  462205c
+8263d34  9782cef
+82e38a6  f9f013f
+82f0427  603364b
+83fdafb  f8c9e89
+843fc5e  left out
+8478f3d  left out
+8523459  left out
+857c38a  16d1601
+85cd713  85ea95a
+85d39a2  15bd6b9
+85e9f9e  0d08284
+8632af9  left out
+8660fc8  0329a05
+86704e2  38eb662
+87be667  d7ce1fb
+87bfdae  e578a0d
+88054f9  2acf5ce
+883b126  bfcbd98
+893871b  left out
+898eab4  b3c1003
+8a2e8c7  cd23ace
+8af5e32  left out
+8b21ba4  left out
+8bb1733  b0265f0
+8c08ac3  ed6737f
+8c0e7b4  01cfe30
+8c11179  08877b0
+8d1592b  6393eb0
+8d20e98  860979f
+8d708af  96f6af9
+8d9dbbf  aebfae9
+8de37c6  09dc975
+8e0385a  cbd8284
+8eb56fe  left out
+8ed156c  left out
+8f12b6b  a2f96d6
+8f2a133  left out
+8f4c7f6  left out
+900fa81  4c41984
+9064257  df73c39
+909e5dd  3c4b6d1
+91313d9  4a4ab8c
+9139fde  0c05aec
+9243dd1  706bf81
+92b705b  b8cd984
+92df45d  c9a992a
+9315b43  5f29f4a
+9430fb5  2086c34
+94e7fe5  92a94d9
+9534f20  3101ad9
+955b02e  c70bd28
+957cf52  left out
+95e60b5  0057bfa
+9636764  left out
+96ae11c  a3b0756
+96b0aa3  9b80aca
+96b6fb4  3075131
+96e6e1a  b122672
+96e6ffa  left out
+96e9cf0  a29395c
+9753d93  c5e9ef2
+98267a3  left out
+982b07a  88f43d5
+9914cbf  ff2fe09
+997adf6  ed764aa
+999fdd5  left out
+9afe7a5  497b0e6
+9b1b078  ce2fc2d
+9b360db  73382d8
+9b937a4  37fb887
+9be963d  50354e3
+9bf5a09  9462f0d
+9c50f1a  f325033
+9dc0783  7692b73
+9dd54ac  left out
+9e207c7  bfa90e4
+9e2d301  76a0206
+9e83537  514df05
+9efc91e  left out
+9f01829  05c581f
+9f02f93  fe29550
+9f5925d  175df0a
+9f76162  left out
+9f974ec  25ef740
+9ff2139  0e6ebdc
+9ff3f7d  84a967c
+a00afdf  cbc1fa3
+a0b9410  6a826e6
+a0d6e57  6b142f5
+a0f156e  6482d22
+a0f973d  ea2257b
+a104a9a  02ba134
+a2082bb  2e7a031
+a238c8c  left out
+a2b2c4f  left out
+a3127af  d6b82cb
+a350437  f29f78c
+a3577b4  left out
+a35c34f  7849d53
+a3b16bd  da13e9f
+a4493ee  left out
+a473be6  16e8a6c
+a4d193f  bf65b71
+a5a5164  3fb2a4a
+a5ba199  left out
+a5bebe4  left out
+a5cc251  1a8d607
+a5d2d9d  dfd6070
+a618a7f  827fc38
+a6c66b7  b5877db
+a6ecbf3  left out
+a7559cd  fd8d8a4
+a7a7aa0  8c7c0aa
+a7ef3ef  5719c9d
+a9252d9  59519f3
+a964bd2  left out
+a966dbe  37b48ce
+a9b1126  f6148f3
+aa35108  7657571
+ab353f8  45a9619
+aba811c  6265b47
+ababde1  25b5acf
+ac24973  aeb8396
+ac5e8fe  77cdcf5
+acbb949  3ba1d0d
+acee62d  4d3ce64
+acf109e  578c2c8
+ae16e56  a3e2c4a
+aed030f  c4f0f0d
+b0e464d  left out
+b103b76  5512b96
+b11007a  left out
+b12dc81  5deca2c
+b158f52  485944a
+b16ce9d  fa879f5
+b16e9db  left out
+b18719e  8fd83b3
+b188eb2  079e9b1
+b1f6b0b  9dee489
+b2ea567  922e59c
+b3c2baa  7f8623a
+b413d92  left out
+b47350c  dd288e2
+b47e196  left out
+b4b24ec  8b8d063
+b4c25e7  75963ac
+b562ae2  a1a729e
+b566574  f1a34d7
+b584a1b  d2880ce
+b5bfc05  ef9d87f
+b6660a2  dd3e08e
+b686625  f3f9504
+b6cbe5d  1f54a55
+b6e84ac  62e040b
+b7758fa  8cba233
+b795f76  13d51d3
+b806452  40ff575
+b81113b  left out
+b84f369  857493a
+b863a19  033677b
+b995924  f0c4714
+b9cb438  left out
+b9f24a6  a98584f
+ba3e996  2e1bb9c
+ba51f3b  9de2333
+bacfdee  62e0820
+bad8784  35e5a9f
+bb3b728  left out
+bb4878d  47c281b
+bb65485  b748406
+bc7e961  ffe84fb
+bc9154c  1833ef8
+bd9ec5d  left out
+bdf16a0  f9350c3
+bdf453a  58b58b0
+be9bf9d  29689eb
+beb9073  8b0c3b1
+bf1863d  left out
+c0d613d  14616f7
+c0dc1f4  a0f6ef2
+c125052  left out
+c15ec1e  1c13e0c
+c16b9ab  left out
+c197c66  9b063c2
+c2d4524  f3e597d
+c3c68dc  3f38bf7
+c457bac  d3378a4
+c48946d  dbcfb72
+c495db2  2a0f538
+c4d2458  84e3344
+c5025f4  b58e49b
+c561b05  f65ccce
+c58a86f  8201ee5
+c5c1d14  fe3e6b7
+c5e0685  44e981f
+c5f6b48  9a35a11
+c67e5b8  left out
+c7c1b6c  a8a65cf
+c87b368  left out
+c8c1ffc  cf8db02
+c8caabf  106a8ae
+c949282  6446af1
+c9543c8  9ffb032
+c9cc28b  d2a6937
+ca2070b  2e09df0
+ca28672  c6b7b1b
+ca39b89  a9c5d0d
+ca44f0c  2d2e5be
+ca4e976  1a0b598
+ca8c9e1  cea2463
+cacdc3d  8e27b32
+cb5b79a  67474e8
+cc18594  fd8259d
+cc1e97c  9154270
+cd2477e  8a25c1f
+cdb064d  841e048
+cdb29bf  6a872c6
+cdd6984  bbf8052
+cdee95d  left out
+ce29f9d  3429616
+ce63073  7237a00
+ce98cc6  12de86a
+cea81cd  34d1eb8
+cedd1c4  4c46f5e
+cf22d44  1cfdc07
+cf397dd  left out
+cf46020  c7ceda4
+cfb2ac6  fdc0b05
+cfb968c  8413216
+d033b9e  024484e
+d042b03  b465acd
+d06ac10  a57467c
+d0710a8  left out
+d08e872  9fffbd7
+d1d4abc  left out
+d1f9a7d  459faf6
+d2308da  left out
+d2442ff  35f60cb
+d2ce4b1  left out
+d2dc4d5  d749d09
+d2f2dde  823cf60
+d2f3f92  0ece75b
+d3e06bd  203670c
+d3f77bf  e7be9a8
+d50aac1  ea19316
+d512270  41ed80a
+d6397bb  65aaf31
+d664273  51d089a
+d6a4dde  4d60c8b
+d75421c  b942631
+d7b8a31  b24a4eb
+d7f573e  015b0e3
+d89fc49  left out
+d8e3133  left out
+d961983  392668a
+da2befa  9f0da6f
+dae1851  54133b1
+dae84b2  3ad9e31
+db0a9bc  4e1fb97
+dba7b0d  left out
+dbea275  392b3de
+dd80ec7  left out
+dde020c  left out
+de397e9  856bddf
+de9d642  7969b8d
+dea7faa  e2cca75
+df5e1b6  2e7215b
+df6fb72  left out
+df99796  a092a6d
+e071e23  left out
+e0f1a57  c4a6b81
+e18b139  left out
+e1a066f  a37f154
+e1b5319  adb5cbf
+e1ee8bb  96d6c9c
+e23031b  80a297c
+e2343dc  b11eaef
+e2b891a  5e65451
+e2be7fc  d531948
+e2cb355  44d0e13
+e30d93b  ed0d26a
+e330149  4396e0f
+e397944  177b7f1
+e4cb48a  5e8ceda
+e4d3738  d55c8e3
+e515a16  22b8a39
+e5250a4  a4ec714
+e54176a  b60b63c
+e566b23  a88c82c
+e592813  66efd6a
+e5eadc4  7d1a6dc
+e60b586  abc94d8
+e61ade8  f0ae182
+e620655  e256f57
+e625fec  056698a
+e653d78  a9ffb6f
+e675a89  3218b31
+e68a660  3143d71
+e69f6e7  24b592e
+e74aa0b  94c7f6b
+e7c0349  899c215
+e84e577  left out
+e84e5ac  13f3d7c
+e88b75a  fa9788d
+e8a75bb  37507f6
+e8b7e38  541589e
+e8eae93  4895564
+e989a72  c2dde27
+ea098a2  a722572
+ea0bc7d  ba4c4fa
+ead7518  fb68eef
+eaf3684  73cfc0a
+eafcbac  left out
+eafd0e6  823465e
+eb068ed  b6b9035
+eb405d9  33674c6
+eb7267b  left out
+eb98c16  1161049
+ec3e392  left out
+ecd1aa7  c98f476
+ed1ab41  b6c8a4d
+edad3f8  1331e17
+edfdcf2  7d0379e
+ee618c2  9d10b71
+ee66a6f  f8b86f7
+eeb975e  left out
+f03433b  c9d7916
+f09fd44  b09f3e0
+f0ab4d1  56b8252
+f115df3  56d8ae1
+f20829b  747a3ed
+f2ca0c2  7222ec0
+f2de6f3  e0d1b7e
+f2fb1c7  ba4f878
+f3ba405  left out
+f46f8d3  6efb514
+f56cfc0  b0ca161
+f5e2581  f6ef96a
+f676e89  a12bdb1
+f69bf84  ce2a6a5
+f754d8b  3aa3ccc
+f7bcd8a  82a2bf5
+f820b08  d75cb31
+f825d7f  69b874b
+f88bbb2  39cfe26
+f946876  a2d4236
+f9c93e5  13526ee
+fa90ff2  274fad0
+fa9eaa7  left out
+fadb72a  71d00c3
+faec822  a250565
+faf8620  df7466f
+fb6f076  4f040b8
+fd7320a  5be4c5f
+fe32319  409becf
+fec8e92  left out
+ff0469e  6d716a3
+ffcab43  left out
