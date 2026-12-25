@@ -20,7 +20,7 @@ export function fileNameFromUrl(url) {
   }
 }
 
-// Network check: which requests left this computer (Resource Timing entries from the page and the reader's worker).
+// Network check: the web requests Chrome lists (Resource Timing entries from the page and the reader's worker).
 // The extension's own files are packed inside it and never leave the computer, so they don't count. An address asked two
 // times counts two times. `movedTo` is where websites passed downloads on to: Resource Timing never names those.
 export function networkSummary(entries, extensionOrigin, pdfUrl, movedTo = []) {

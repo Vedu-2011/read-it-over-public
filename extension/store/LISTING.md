@@ -63,7 +63,7 @@ Private by design: the reader (Python, running inside the extension) works on yo
 uploaded. Once the file is read, the page counts the requests it can see going to websites (normally only the PDF download, or
 none for a file you chose) and lists any that went to another address, so you can check. If a website passes the download
 on to another address, the page shows the last one, not the ones in between. If that download fails, it can't show either.
-Chrome keeps the count and it can be off, and the page says so.
+Chrome keeps the count and it can be off, and the page says so when there was a download.
 
 ## Single purpose
 
@@ -101,7 +101,7 @@ Read It Over works on your computer. It has no account, no server of its own, no
   uploads the file or anything in it.
 - When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it. It sends no
   cookies or sign-ins with that download. If Chrome won't let it see the file, or only lets it because of another tab's
-  OK, it asks for your OK for that one site, and gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back.
+  OK, it asks for your OK for that one site. After your yes it downloads the file again, and gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back.
   Chrome asks too, but it may skip that for a site you said yes to before. If you close the tab too early, the extension
   gives the OK back the next time you open it. If that site passes the download on to another one, that one sees the request too.
   A website can also see that this extension asked for the file.
@@ -115,7 +115,7 @@ Read It Over works on your computer. It has no account, no server of its own, no
   extension work in Incognito and picked the link there.
 - Once a file is read, the page counts the requests it can see going to websites and lists any that wasn't the PDF download. If a
   website passes the download on, the page shows the last address, not the ones in between. If that download fails, it can't show either.
-  Chrome keeps the count and it can be off, and the page says so.
+  Chrome keeps the count and it can be off, and the page says so when there was a download.
 
 Questions: [contact address to be added by the owner before submitting]
 

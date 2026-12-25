@@ -160,7 +160,7 @@ function needCard(r, answer, crop, webOnly, on) {
   if (answer) {
     card.append(
       el("p", { className: "pl-need-words" }, el("span", { textContent: "It will say:" }), " ", el("strong", { textContent: answer })),
-      webOnly ? el("p", { className: "pl-need-why", textContent: TAGGED_NEED }) : null,
+      ...(webOnly ? [el("p", { className: "pl-need-why", textContent: TAGGED_NEED })] : []), // append() would print a null
       el("div", { className: "pl-need-actions" },
         el("button", { type: "button", className: "pl-btn-quiet", textContent: "Hear it", dataset: { testid: "hear-answer" }, onclick: () => on.hear(answer) }),
         el("button", { type: "button", className: "pl-btn-quiet", textContent: "Change", onclick: () => answerWith(null) })),

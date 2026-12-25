@@ -128,6 +128,8 @@ test("the privacy page names every place a file's name can stay, so the clearing
     "If you used the extension, take its page off your history too.", "Your browser may keep small traces in its own files for longer.",
   ]) await expect(steps).toContainText(step);
   await expect(page.locator("#chrome")).toContainText("A website can also see that this extension asked for the file.");
+  await expect(page.locator("#chrome")).toContainText("It first tries the download without asking you.");
+  await expect(page.locator("#chrome")).toContainText("After your yes, the extension downloads the file again, so the website sees another request.");
   await expect(page.locator("#chrome")).toContainText("That tab opens in a normal window, even if you let the extension work in Incognito");
 });
 

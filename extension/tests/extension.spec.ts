@@ -215,6 +215,7 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   await page.keyboard.press("Enter");
   await expect(card).toContainText("Done, page 1");
   await expect(card).toContainText("four out of four");
+  await expect(card).not.toContainText("null"); // a part that isn't there is left out, not printed
   await expect(card).toBeFocused();
   await expect(page.getByRole("heading", { name: "1 piece of math checked by you" })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);

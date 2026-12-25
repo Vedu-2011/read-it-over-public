@@ -100,6 +100,7 @@ test("the yes works, is asked for each file, and is given back each time", async
     await page.locator("#allow").click();
     await results(page);
     expect(await allowed()).toEqual([]);
+    expect(seen.filter((u) => u.endsWith(file)).length).toBe(2); // once before the question and once after the yes, as /privacy says
     await expect(page.locator("#net-summary")).toContainText("Requests I can see from this page: 2."); // the try, and the download
     await page.close();
   }
