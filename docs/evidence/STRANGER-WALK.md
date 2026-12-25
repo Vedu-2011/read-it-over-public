@@ -28,7 +28,7 @@ No run asked another site for anything, and no page scrolled sideways. All three
 2. `irs-w4`, `jpl-rocket-math` and `plos-paper`: every piece found was a "can't tell", so no math words went in. The site still said "Fixed PDF saved."
 
 Both are fixed on the `stranger-walk` branch and are **not live until that branch is deployed**. On a local build of the branch I reran the failed files, plus
-two more kinds of protected PDF, in the three engines: 24 runs, and every message was true. The site now says "This PDF is protected against changes, so I can't fix it",
+two more kinds of protected PDF, in the three engines: 24 runs, and every message was true. (One of the 24, in Firefox, left no result the first time and passed when run again. The Mac was very busy then, and I did not save the reason.) The site now says "This PDF is protected against changes, so I can't fix it",
 and "PDF saved, but I put no new math words in it." A review of those fixes found the second problem in one more place: a PDF the site had already fixed,
 dropped in again, was called fixed a second time. That is fixed too, with a test.
 
@@ -54,6 +54,8 @@ One thing is not as written: step 2 says to scroll to Question 16, but nothing o
   "W-4 (2026)" becomes "w minus four open parenthesis two thousand twenty six close parenthesis", 4 times. The reader was already frozen after its final test, so I did not change it.
 - **Forms and tax booklets give a lot of "can't tell".** The 1040 instructions gave 1,262 of them out of 1,299 pieces.
 - A damaged PDF with an empty encryption entry gets the "protected against changes" message, though it is only damaged. A review of the code found this by trying the parts. I did not see it on the site.
+- **One flick of the scroll wheel can be lost** at phone width in Chromium, if it comes in the half second while the page is still gliding by itself. The page is not pulled back
+  afterwards, so the next flick should work. A test catches this on a busy Mac: 2 of 16 tries on the code before my fixes, 4 of 16 after them. My fixes do not touch scrolling.
 
 To run it again: `web/tests/stranger/walk.mjs` (the files) and `web/tests/stranger/steps.mjs` (the three steps).
 
