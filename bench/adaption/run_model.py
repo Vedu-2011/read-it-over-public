@@ -130,8 +130,12 @@ def run(reader: str, model: Path, adapter: Path | None, questions: list[dict]) -
     return folder
 
 
-def main() -> None:
+def all_questions() -> list[dict]:
     from bench.adaption.pieces import all_pieces
+    return all_pieces() + held_out_rows()
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reader", choices=READERS)
     parser.add_argument("--model", type=Path, required=True)
@@ -139,7 +143,7 @@ def main() -> None:
     args = parser.parse_args()
     if (args.reader == "trained") != bool(args.adapter):
         raise SystemExit("the trained reader needs --adapter, and the untrained one must not have it")
-    run(args.reader, args.model.expanduser(), args.adapter and args.adapter.expanduser(), all_pieces() + held_out_rows())
+    run(args.reader, args.model.expanduser(), args.adapter and args.adapter.expanduser(), all_questions())
 
 
 if __name__ == "__main__":

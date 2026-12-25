@@ -1,11 +1,14 @@
 """python -m pytest bench/adaption -q     (needs the practice PDFs for two tests; no model and no network)"""
+import io
 import json
+import tarfile
 
 import pytest
 
 from bench.adaption import pieces as P
 from bench.adaption import report as R
 from bench.adaption import run_model as M
+from bench.adaption import trained_row as T
 from bench.adaption.marks import ASK
 from engine.glyphs import read_pages
 
@@ -86,3 +89,41 @@ def test_a_missing_reply_stops_the_report():
     with pytest.raises(SystemExit):
         R.with_answers([{"key": "a", "prompt": "p"}], "untrained", {})
     assert R.with_answers([{"key": "a", "prompt": None}], "untrained", {}) == [{"key": "a", "prompt": None, "untrained": None}]
+
+
+def archive_of(path, files):
+    with tarfile.open(path, "w:gz") as tar:
+        for name, body in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    return path
+
+
+def test_the_adapter_is_found_wherever_the_archive_keeps_it(tmp_path):
+    files = {"run/step-9/adapter_config.json": b'{"base_model_name_or_path": "Qwen/Qwen3.5-4B"}', "run/step-9/adapter_model.safetensors": b"x"}
+    T.unpack(archive_of(tmp_path / "a.tgz", files), tmp_path / "out")
+    folder = T.adapter_folder(tmp_path / "out")
+    assert folder == tmp_path / "out" / "run" / "step-9"
+    assert T.base_named(folder) == "Qwen/Qwen3.5-4B"
+
+
+def test_a_file_that_points_outside_its_folder_is_refused(tmp_path):
+    with pytest.raises(tarfile.FilterError):
+        T.unpack(archive_of(tmp_path / "a.tgz", {"../../escaped.txt": b"x"}), tmp_path / "in" / "out")
+    assert not (tmp_path / "escaped.txt").exists() and not (tmp_path / "in" / "out").exists()
+
+
+@pytest.mark.parametrize("names, words", [
+    (["model.safetensors", "config.json"], "no LoRA adapter"),
+    (["a/adapter_config.json", "a/adapter_model.safetensors", "b/adapter_config.json", "b/adapter_model.safetensors"], "more than one")])
+def test_an_archive_without_exactly_one_adapter_stops_with_a_reason(tmp_path, names, words):
+    T.unpack(archive_of(tmp_path / "a.tgz", {n: b"{}" for n in names}), tmp_path / "out")
+    with pytest.raises(SystemExit, match=words):
+        T.adapter_folder(tmp_path / "out")
+
+
+def test_another_base_model_is_pointed_out(tmp_path, capsys):
+    (tmp_path / T.CONFIG).write_text('{"base_model_name_or_path": "Qwen/Qwen3.5-4B-Base"}')
+    T.base_named(tmp_path)
+    assert "LOOK" in capsys.readouterr().out

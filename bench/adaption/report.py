@@ -111,20 +111,30 @@ def with_answers(rows: list[dict], reader: str, answers: dict[str, dict]) -> lis
     return [{**r, reader: answers[r["key"]]["said"] if r["prompt"] else None} for r in rows]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true")
-    args = parser.parse_args()
+def build() -> str:
     pieces, held, done = all_pieces(), held_out_rows(), []
     for reader in READERS:
         answers = saved(DATA / "run" / reader)
         if answers:
             pieces, held, done = with_answers(pieces, reader, answers), with_answers(held, reader, answers), [*done, reader]
-    text = render(pieces, held, done)
+    return render(pieces, held, done)
+
+
+def write() -> None:
+    """Prints the tables and puts them between the two marker lines of docs/evidence/ADAPTION.md."""
+    text = build()
     print(text)
-    if args.write:
-        before, rest = REPORT.read_text(encoding="utf-8").split(START)
-        REPORT.write_text(f"{before}{START}\n\n{text}\n{END}{rest.split(END)[1]}", encoding="utf-8")
+    before, rest = REPORT.read_text(encoding="utf-8").split(START)
+    REPORT.write_text(f"{before}{START}\n\n{text}\n{END}{rest.split(END)[1]}", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    if parser.parse_args().write:
+        write()
+    else:
+        print(build())
 
 
 if __name__ == "__main__":
