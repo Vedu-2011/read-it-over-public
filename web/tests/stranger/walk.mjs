@@ -99,8 +99,12 @@ async function visit(context, file, cold) {
         await d.saveAs(row[key]);
         row[`${key}Says`] = await text(page.getByTestId("saved"));
       }
-      const play = page.getByTestId("play").first();
-      if ((await play.count()) && (await play.isEnabled())) {
+      // back at the top of the page: a phone has its Play button in the bar, a wide screen beside the headline
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(700);
+      const play = page.locator('[data-testid^="play"]').filter({ visible: true }).first();
+      row.playSeen = (await play.count()) > 0;
+      if (row.playSeen && (await play.isEnabled())) {
         await play.click();
         await page.waitForTimeout(1500);
         row.spoke = await page.evaluate(() => window.__spoken.length);
