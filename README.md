@@ -256,8 +256,8 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
 - No screen reader was tested and no screen reader user has tried it. The reading order in `docs/evidence/`
-  comes from a program walking the tag tree. Chrome's own accessibility tree did not show the PDF content
-  through CDP, so I could not check it that way (`docs/evidence/READING-ORDER.md`).
+  comes from a program walking the tag tree. What Chrome, Apple's PDFKit and Firefox offer to a screen reader was read by a script,
+  and it differs a lot: the words came through for 0, 30 and 11 of 41 pieces of math (`docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.
