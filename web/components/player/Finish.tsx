@@ -88,9 +88,10 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
 /** Has the PDF any math words in it? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
 const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
 
-/** What was just saved, on the screen and for a screen reader. "Fixed" only when some math words are in it. */
-export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "addedInPdf">): string {
-  const file = what === "web" ? "Web copy saved." : wordsInPdf(s) ? "Fixed PDF saved." : "PDF saved, but I put no math words in it yet.";
+/** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it: ones the file already had don't count. */
+export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">): string {
+  const mine = s.inPdf - s.spoken + s.addedInPdf;
+  const file = what === "web" ? "Web copy saved." : mine > 0 ? "Fixed PDF saved." : "PDF saved, but I put no new math words in it.";
   return `${file} Check your downloads.`;
 }
 
@@ -282,7 +283,7 @@ export function Finish(p: FinishProps) {
                 </p>
               ) : (
                 <p className="pl-wait" data-testid="no-words-yet">
-                  I put no math words in this PDF yet. Answer the pieces I can&apos;t tell first.
+                  I put no new math words in this PDF. The pieces you answer go in where they fit.
                 </p>
               )}
             </>

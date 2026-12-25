@@ -547,16 +547,33 @@ test("I can't tell any of the math: the PDF is never called fixed until one is a
   await hookReader(page, [PAGE_RESULT, "const was = JSON.parse(out); return { ...was, readings: was.readings.map((r) => ({ ...r, status: 'cant_tell' })), page: msg.page, engineSha };"]);
   await page.goto("/fix/");
   await drop(page, "mixed.pdf");
-  await expect(page.getByTestId("no-words-yet")).toHaveText("I put no math words in this PDF yet. Answer the pieces I can't tell first.", { timeout: 90_000 });
+  await expect(page.getByTestId("no-words-yet")).toHaveText("I put no new math words in this PDF. The pieces you answer go in where they fit.", { timeout: 90_000 });
   await expect(page.getByTestId("not-every-program")).toHaveCount(0);
   await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
-  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no math words in it yet. Check your downloads.");
+  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads."); // heard, not only seen
   await page.getByTestId("type-answer").first().fill("zebra words");
   await page.getByTestId("done-typed").first().click();
   await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("no-words-yet")).toHaveCount(0);
   await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
   await expect(page.getByTestId("saved")).toHaveText("Fixed PDF saved. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("Fixed PDF saved: 1 math piece tagged. Check your downloads.");
+});
+
+test("a PDF this site already fixed, dropped again: it already has the words, so it is not called fixed a second time", async ({ page }) => {
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 90_000 });
+  const [first] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("Fixed PDF saved. Check your downloads.");
+  const buffer = fs.readFileSync(await first.path());
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: "again.pdf", mimeType: "application/pdf", buffer });
+  await expect(page.getByTestId("note-spoken")).toBeVisible({ timeout: 90_000 });
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
 });
 
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
