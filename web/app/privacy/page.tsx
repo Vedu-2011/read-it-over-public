@@ -35,7 +35,7 @@ export default function PrivacyPage() {
           <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added. It keeps nearly everything else that was in it, like an author&rsquo;s name, or a button that runs something. I don&rsquo;t check for those, so only share a file you trust. If the PDF has words hidden in it, the web copy can show them.</li>
           <li><b>Copies of this site&rsquo;s own files.</b> Your browser may keep them so the next visit is faster, as it does for any site. Your PDF is not one of them.</li>
         </ul>
-        <p>The site sets no cookies and saves nothing else in your browser.</p>
+        <p>The site sets no cookies and saves nothing else in your browser. Your browser keeps its own list of downloads, with the names of the files.</p>
       </Part>
 
       <Part id="host" title="What the host sees">
@@ -57,10 +57,10 @@ export default function PrivacyPage() {
       <Part id="chrome" title="The Chrome extension">
         <p>The same rules hold: your PDF is read on your computer and not uploaded. Its reader is packed inside, so it doesn&rsquo;t need this site to work.</p>
         <ul className="lines">
-          <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. If it passes the download on to another website, that one sees the same. The extension sends no cookies and no sign-in.</li>
+          <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. If it passes the download on to another website, that one sees the same. A website can also see that this extension asked for the file. The extension sends no cookies and no sign-in.</li>
           <li><b>Asking first.</b> It tries the download once. If Chrome won&rsquo;t let it see the file, or only lets it because of another tab&rsquo;s OK, the extension asks you, for that one site. Then Chrome asks too, but it may skip that for a site you said yes to before. The extension gives the OK back when the download is over. If two of its tabs use that site at once, the last one gives it back. If you close its tab too early, it gives it back the next time you open the extension.</li>
           <li><b>The page you are on.</b> When you press its button, it looks at the address of your open tab to see if it is a PDF. It doesn&rsquo;t read the page or send the address anywhere. After you use the button or the right-click item, Chrome also lets the extension download from the site in that tab without asking, until the tab leaves that site or closes. It still only downloads the PDF you picked.</li>
-          <li><b>Your history.</b> The link you pick is part of the address of the tab it opens, so it can stay in your browser history.</li>
+          <li><b>Your history.</b> The link you pick is part of the address of the tab it opens, so it can stay in your browser history. That tab opens in a normal window, even if you let the extension work in Incognito and picked the link there.</li>
         </ul>
         <p>It saves no settings and no list of files.</p>
       </Part>
@@ -78,9 +78,11 @@ export default function PrivacyPage() {
 
       <Part id="remove" title="Getting something removed">
         <p>
-          I hold nothing of yours, so there is nothing for me to delete. To clear your side, close the tab, delete the files you downloaded, and clear
-          this site from your browser&rsquo;s history.
+          I hold nothing of yours, so there is nothing for me to delete. To clear your side, close the tab, delete the files you downloaded, take them off
+          your browser&rsquo;s list of downloads, and clear this site from your browser&rsquo;s history. If you used the extension, take its page off your
+          history too.
         </p>
+        <p>That clears the lists you can see. Your browser may keep small traces in its own files for longer.</p>
       </Part>
 
       <Part id="questions" title="Questions" testId="privacy-contact">

@@ -118,3 +118,15 @@ test("a voice that lives on a server is never used: the words light up in silenc
   await expect(page.locator(".pl-now, .pl-bubble").first()).toBeVisible();
   expect(await spoken(page)).toEqual([]);
 });
+
+test("the privacy page names every place a file's name can stay, so the clearing steps really clear it", async ({ page }) => {
+  await page.goto("/privacy/");
+  await expect(page.locator("#saved")).toContainText("Your browser keeps its own list of downloads, with the names of the files.");
+  const steps = page.locator("#remove");
+  for (const step of [
+    "delete the files you downloaded", "take them off your browser\u2019s list of downloads", "clear this site from your browser\u2019s history",
+    "If you used the extension, take its page off your history too.", "Your browser may keep small traces in its own files for longer.",
+  ]) await expect(steps).toContainText(step);
+  await expect(page.locator("#chrome")).toContainText("A website can also see that this extension asked for the file.");
+  await expect(page.locator("#chrome")).toContainText("That tab opens in a normal window, even if you let the extension work in Incognito");
+});
