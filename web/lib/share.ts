@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, MetadataRoute } from "next";
 import { HAVE_WORDS, MEASURED } from "./count";
 
 export const SHARE_TITLE = `${HAVE_WORDS} of ${MEASURED} state math test PDFs have any math in words`;
@@ -21,3 +21,16 @@ export function siteMeta(address: string): Metadata {
     }),
   };
 }
+
+/** Every page a visitor can open. */
+export const PAGES = ["/", "/fix/", "/how/", "/privacy/"] as const;
+
+/** One page's own name and words, and its one true address (so a link with extras on the end counts as the same page). */
+export function pageMeta(address: string, page: (typeof PAGES)[number], words: { title?: string; description?: string } = {}): Metadata {
+  const url = address + page;
+  return { ...words, ...(address && { alternates: { canonical: url }, openGraph: { ...siteMeta(address).openGraph, url } }) };
+}
+
+export const robotsFor = (address: string): MetadataRoute.Robots => ({ rules: { userAgent: "*", allow: "/" }, ...(address && { sitemap: `${address}/sitemap.xml` }) });
+
+export const sitemapFor = (address: string): MetadataRoute.Sitemap => (address ? PAGES.map((page) => ({ url: address + page })) : []);

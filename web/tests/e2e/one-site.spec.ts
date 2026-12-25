@@ -5,7 +5,7 @@ import { forceFirstCantTell, spoken, test } from "./helpers";
 
 // The whole site as one visit: home, the worksheet player and How, walked the way a judge would.
 const FIRST_WORDS_MS = 10_000;
-const PAGES = ["/", "/fix/", "/how/"];
+const PAGES = ["/", "/fix/", "/how/", "/privacy/"];
 
 /** Rolls down the open page like a hand on a wheel, to the end. */
 async function scrollThrough(page: Page) {
@@ -106,8 +106,7 @@ test("one site: the same header, footer, letters and paper on every page", async
     }));
   }
   expect(looks[0].navs).toBe(1);
-  expect(looks[1]).toEqual(looks[0]);
-  expect(looks[2]).toEqual(looks[0]);
+  for (const look of looks) expect(look).toEqual(looks[0]);
 });
 
 /** A voice that behaves like a real one in a bad moment. It makes no sound: it only writes down what was asked of it. */

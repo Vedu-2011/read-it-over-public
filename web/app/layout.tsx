@@ -49,6 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <li><Link href="/how/">How it works</Link></li>
             <li><Link href="/how/#limits">What it can’t do</Link></li>
             <li><Link href="/how/#extension">Chrome extension</Link></li>
+            <li><Link href="/privacy/">Privacy</Link></li>
             {REPO_URL && <li><a href={REPO_URL}>Code</a></li>}
           </ul>
         </footer>

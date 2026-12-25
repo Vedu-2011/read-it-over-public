@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { test } from "./helpers";
 
-const PAGES = ["/", "/fix/", "/how/"];
+const PAGES = ["/", "/fix/", "/how/", "/privacy/"];
 
 for (const path of PAGES) {
   for (const width of [375, 1440]) {

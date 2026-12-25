@@ -1,14 +1,18 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { percent, ResultsTable } from "@/components/ResultsTable";
+import { Part } from "@/components/Part";
 import { COPIED, CUT, PrintedLine, SPEECH, StoredRow, WORD_X_SCORE } from "@/components/how/LinePicture";
 import numbers from "@/data/evidence-numbers.json";
 import experts from "@/data/experts.json";
 import story from "@/data/how-story.json";
-import { EXTENSION_ZIP, REPO_URL } from "@/lib/links";
+import { EXTENSION_ZIP, REPO_URL, SITE_URL } from "@/lib/links";
+import { pageMeta } from "@/lib/share";
 import "./how.css";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata = pageMeta(SITE_URL, "/how/", {
+  title: "How it works",
+  description: "How Read It Over finds the math in a worksheet PDF, checks it and writes it in as words, how it did on its final test, and what it can’t do.",
+});
 
 const { common: COMMON, rulesOrModel: RM, plainClaude: PC, practice: PRACTICE, firstLook: FIRST, secondLook: SECOND, tagged: TAGGED } = numbers;
 const { finalA: A, finalB: B, finalC: C, finalNewYork: NY, finalKeys: KEYS } = numbers;
@@ -22,16 +26,6 @@ const FINAL: { what: string; set: typeof A; key: string; more?: string }[] = [
   { what: "Real worksheets and lessons", set: C, key: `AI wrote the answers, and ${KEYS.corrected} of the ${C.of} were corrected before any run.` },
 ];
 const sum = (k: "right" | "answered" | "wrong" | "wrongPowers" | "noKey") => A[k] + B[k] + C[k];
-
-/** One part of the page: its name on the left, a few plain lines on the right. `big` is a part with a screen of its own. */
-function Part({ id, title, testId, big, children }: { id: string; title: ReactNode; testId?: string; big?: boolean; children: ReactNode }) {
-  return (
-    <section id={id} className={big ? "part big wrap" : "part wrap"} aria-labelledby={`${id}-h`} data-testid={testId}>
-      <h2 id={`${id}-h`} className={big ? "h2" : undefined}>{title}</h2>
-      <div className="part-say">{children}</div>
-    </section>
-  );
-}
 
 /** The longer story behind a few short lines. Never one inside another. */
 function More({ title, children }: { title: string; children: ReactNode }) {

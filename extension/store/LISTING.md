@@ -89,6 +89,8 @@ messages, no location, no browsing history, no user activity, and no website con
 
 ## Privacy text (to be put at a public address before submitting)
 
+The site's `/privacy/` page says the same things in its part "The Chrome extension". Once the site is live, that address works for the form.
+
 Read It Over: privacy
 
 Read It Over works on your computer. It has no account, no server of its own, no analytics and no ads.
@@ -97,11 +99,12 @@ Read It Over works on your computer. It has no account, no server of its own, no
   uploads the file or anything in it.
 - When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it. It sends no
   cookies or sign-ins with that download. If the site blocks it, the extension asks for your OK for that one site,
-  in Chrome's own box.
+  in Chrome's own box, and gives the OK back after the download.
 - The fixed PDF and the web copy are saved only where you save them.
 - "Hear this line" uses a voice that runs on your computer. If Chrome has no such English voice, nothing is spoken
   and the words are shown instead.
-- It stores nothing between visits: no history, no settings, no cookies.
+- It stores nothing between visits: no list of files, no settings, no cookies. The link you pick is part of the address of the
+  tab it opens, so Chrome can keep it in your browser history.
 - Once a file is read, the page counts every request that left your computer and lists any that wasn't the PDF
   download, so you can check that nothing went out.
 
