@@ -46,10 +46,16 @@ as the original. I drew every page before and after at 54 dots per inch, in gray
 
 The Mac was busy with other work, so a quiet one may be faster. On the 126-page file the message kept changing; the longest wait between two changes was 21 seconds, in Firefox.
 
-**The three "Try it in 60 seconds" steps.** I pressed each button by its exact name, in the three engines, at both sizes. Every button is there and does what the step says.
-One thing is not as written: step 2 says to scroll to Question 16, but nothing on the home page is labelled Question 16. That part is headed "The page looks fine. The file doesn't."
+**The "Try it in 60 seconds" steps.** I pressed each button by its exact name, in the three engines, at both sizes. Every button is there and does what the step says.
+The steps changed on the live branch the same afternoon, so I checked both versions.
 
-**First tries I threw out.** Four phone runs in Chromium broke because my script pressed the Play button that a phone hides. One run of the three steps used a worksheet where
+- **The first version (three steps).** One thing was not as written: step 2 said to scroll to Question 16, but nothing on the home page is labelled Question 16.
+  That part is headed "The page looks fine. The file doesn't."
+- **The newer version (two steps, in the write-up as of commit a03b319).** That line is gone, and the steps work as written. The one new part is typing the words yourself. I typed an answer
+  on three files, in the three engines, at both sizes: 18 of 18 worked. On one file my words were in the saved PDF. The other two PDFs came with their own reading tags and
+  no safe place for the math, so the site put my words in the web copy only, and said so.
+
+**First tries I threw out.** Five of six first runs of the typing check stopped because my script waited for a PDF button on a file where the site had said the words go in the web copy. Four phone runs in Chromium broke because my script pressed the Play button that a phone hides. One run of the three steps used a worksheet where
 the box I drew was part of a bigger picture. The site said so and put the words in the web copy only, so my script waited for a PDF button that was not coming. I fixed the script,
 picked a worksheet with typed math for step 3, and ran those again. Only the second runs are counted above.
 
