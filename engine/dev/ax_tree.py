@@ -11,6 +11,7 @@ Controls it makes in WORK_DIR:
   control-one.pdf    plain words, a real picture with an Alt, and a Formula with an Alt drawn as ONE marked piece
   control-two.pdf    the same page with the Formula drawn as TWO marked pieces
   ny-fixed-one-piece.pdf   the fixed New York page with each fraction's three pieces put inside one, nothing else changed
+  ny-fixed-figure.pdf      that copy with the five tags called Figure instead of Formula
 """
 from __future__ import annotations
 
@@ -56,7 +57,7 @@ def control(out: Path, pieces: int) -> None:
     pdf.save(out)
 
 
-def formulas(pdf: pikepdf.Pdf) -> list:
+def formulas(pdf: pikepdf.Pdf, tag: str = "/Formula") -> list:
     found = []
 
     def walk(e) -> None:
@@ -64,7 +65,7 @@ def formulas(pdf: pikepdf.Pdf) -> list:
             for x in e:
                 walk(x)
         elif isinstance(e, Dictionary):
-            if e.get("/S") == "/Formula" and "/Alt" in e:
+            if e.get("/S") == tag and "/Alt" in e:
                 found.append(e)
             elif "/K" in e:
                 walk(e.K)
@@ -126,6 +127,13 @@ def one_piece(src: Path, out: Path) -> None:
     pdf.save(out)
 
 
+def as_figures(src: Path, out: Path) -> None:
+    pdf = pikepdf.open(src)
+    for f in formulas(pdf):
+        f.S = Name.Figure
+    pdf.save(out)
+
+
 def flat(s: str | None) -> str:
     return re.sub(r"\s+", " ", (s or "").replace("\\n", " ")).strip()
 
@@ -133,7 +141,7 @@ def flat(s: str | None) -> str:
 def files(work: Path) -> dict[str, Path]:
     named = {"control-one": work / "control-one.pdf", "control-two": work / "control-two.pdf",
              "ny-original": SAMPLES / "ny2023-grade3-page9.pdf", "ny-fixed": SAMPLES / "baked/ny2023-grade3-page9-fixed.pdf",
-             "ny-fixed-one-piece": work / "ny-fixed-one-piece.pdf"}
+             "ny-fixed-one-piece": work / "ny-fixed-one-piece.pdf", "ny-fixed-figure": work / "ny-fixed-figure.pdf"}
     for w in WORKSHEETS:
         named |= {f"{w}-original": work / "orig" / f"{w}.pdf", f"{w}-fixed": work / "fixed" / f"{w}.pdf"}
     return named
@@ -144,6 +152,7 @@ def read(work: Path, out: Path) -> None:
     control(work / "control-one.pdf", 1)
     control(work / "control-two.pdf", 2)
     one_piece(SAMPLES / "baked/ny2023-grade3-page9-fixed.pdf", work / "ny-fixed-one-piece.pdf")
+    as_figures(work / "ny-fixed-one-piece.pdf", work / "ny-fixed-figure.pdf")
     named = files(work)
     links = work / "in"  # one clear name per file, so no two outputs share a name
     links.mkdir(exist_ok=True)
@@ -166,7 +175,7 @@ def main() -> None:
     rows = []
     for name in named:
         pdf = pikepdf.open(links / f"{name}.pdf")
-        fs = formulas(pdf)
+        fs = formulas(pdf, "/Figure" if name == "ny-fixed-figure" else "/Formula")
         want = Counter(flat(str(f.Alt)) for f in fs)
         one = Counter(flat(str(f.Alt)) for f in fs if len(pieces_of(f)) == 1 and pieces_of(f) != [None])
         got = {}
@@ -176,12 +185,13 @@ def main() -> None:
             assert shown == len(pdf.pages), f"{name}: {key} showed {shown} of {len(pdf.pages)} pages"
             got[key] = Counter(t for n in nodes for t in {flat(n.get("name")), flat(n.get("description"))} if t)
         lines = (out / f"{name}.pdfkit.txt").read_text().splitlines()
+        assert sum(x.strip().startswith("AXPage") for x in lines) == len(pdf.pages), f"{name}: PDFKit did not show every page"
         got["pdfkit"] = Counter(flat(m[1]) for x in lines if (m := re.search(r' label="([^"]*)"', x)))
         row = {"file": name, "formula_tags": sum(want.values()), "in_one_piece": sum(one.values())}
         row |= {k: sum((want & g).values()) for k, g in got.items()}
         rows.append(row)
     (out / "counts.json").write_text(json.dumps(rows, indent=1) + "\n")
-    print("Formula tags with an Alt, and how many of those Alts come out word for word:")
+    print("Formula tags with an Alt (Figure tags in ny-fixed-figure), and how many of those Alts come out word for word:")
     print(f"{'file':22}" + "".join(f"{k:>18}" for k in list(rows[0])[1:]))
     for r in rows:
         print("".join([f"{r['file']:22}", *(f"{v:>18}" for v in list(r.values())[1:])]))

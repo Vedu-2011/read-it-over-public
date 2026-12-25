@@ -1,6 +1,6 @@
-// Dev only (fh1 job 180): what Chromium puts in its accessibility tree for a PDF, a saved web copy, or the site's own page.
+// Dev only (fh1 job 180): what Chrome for Testing puts in its accessibility tree for a PDF, a saved web copy, or the site's own page.
 // That tree is the layer a screen reader reads from. This is NOT a screen reader test: nothing here speaks, and no screen
-// reader is turned on. Every browser is Playwright's own Chromium, headless, opened through the site's silent launcher.
+// reader is turned on. Every browser is one Playwright installs, headless, opened through the site's silent launcher.
 //
 //   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF three times: Chromium as it ships, Chromium with its own
 //                                                               switch PdfTags on, and Firefox
@@ -95,6 +95,8 @@ async function readFirefox(file) {
           out.push({ depth: d, role: e.getAttribute("role") ?? e.tagName.toLowerCase(), name: e.getAttribute("aria-label") ?? undefined, description: e.getAttribute("aria-description") ?? undefined, text: own(e) || (e.closest(".textLayer") && !e.children.length && e.textContent) || undefined });
           for (const c of e.children) walk(c, d + 1);
         })(el.querySelector(".structTree") ?? el.querySelector(".textLayer"), 1);
+        // some picture words sit on the text layer instead
+        if (el.querySelector(".structTree")) for (const e of el.querySelectorAll(".textLayer [aria-label]")) out.push({ depth: 1, role: e.getAttribute("role") ?? "span", name: e.getAttribute("aria-label") });
         return out;
       })));
     }
