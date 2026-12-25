@@ -1,3 +1,6 @@
+/** Where this site lives, like "https://example.org". The one place its address is written. While it is empty the pages carry no
+ *  share picture, because a share picture needs a full address. */
+export const SITE_URL: string = "";
 /** The public code. Empty until the repository is public: every link to it stays hidden while this is empty. */
 export const REPO_URL: string = "";
 /** The Chrome extension, built by `npm run zip` in extension/ and copied here by scripts/refresh-engine.sh. */

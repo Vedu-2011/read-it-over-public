@@ -36,7 +36,8 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 | `docs/evidence/worksheets/worst-05.png` | Crop of Statistics in Schools activity em-7 ([source](https://www2.census.gov/programs-surveys/sis/resources/em-7_student.pdf)) | U.S. Census Bureau | Public domain (US government work) | Cropped, boxes drawn | Yes |
 | `docs/evidence/worksheets/worst-07.png`, `worst-09.png` | Crops of NASA Space Math grades 3–5, problems 4 p.50 and 5 p.23 ([4p50](https://science.gsfc.nasa.gov/attic/spacemath.gsfc.nasa.gov/Grade35/4Page50.pdf), [5p23](https://science.gsfc.nasa.gov/attic/spacemath.gsfc.nasa.gov/Grade35/5Page23.pdf)) | NASA | Public domain (US government work) | Cropped, boxes drawn | Yes, credit NASA, no endorsement |
 | `docs/evidence/worksheets/worst-08.png` | Crop of *Open Resources for Community College Algebra*, edition 2 part 1. Original source material, products with readable and accessible math content, and other information freely available at pcc.edu/orcca. | Portland Community College | CC BY 4.0 | Cropped, boxes drawn | Yes, with this credit |
-| `web/app/favicon.ico` | The same division-sign icon as the extension (`extension/store/icons/128.png`) | Mine | MIT | — | Yes |
+| `web/app/favicon.ico` | The logo, four sound bars, the same as the extension's icon. Drawn by `web/scripts/site-pictures.mjs` | Mine | MIT | — | Yes |
+| `web/public/share.png` | The picture a shared link shows: my count, set in Lexend. Made by `web/scripts/site-pictures.mjs` | Mine | MIT | — | Yes |
 
 **Taken out of this repository and its whole history** (the public copy was built without them in every commit): `docs/evidence/worksheets/worst-06.png` and `worst-10.png` (AMSI, CC BY-NC-ND), `web/public/reel/ma2021g8-p6-e1.png`, `web/public/reel/cant-tell.png`, `web/public/depth/x.webp`, `web/lib/reel.json` and `web/lib/reel-shapes.json` (Massachusetts, no changed copies; the last two held outlines traced from its marks). Also out: `plain-ai-answers.json` and both copies of `finder-table.json` in `docs/evidence/`, which wrote out the math of Massachusetts pages, and three pictures of a Washington sample test page (I found no terms that allow sharing them). The worksheet report now prints "No picture" for no-changes-allowed sources (`bench/worksheets_cases.py`).
 
@@ -69,4 +70,4 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 
 ## Still open
 
-Nothing. The favicon is my own icon. The pictures of the older home page (3D letters, the row of examples) left the site on December 24.
+Nothing. The pictures of the older home page (3D letters, the row of examples) left the site on December 24.

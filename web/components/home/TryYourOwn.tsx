@@ -3,11 +3,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ButtonIcon } from "@/components/Icon";
+import { HAVE_WORDS, MEASURED } from "@/lib/count";
 import { isPdf, leaveFile } from "@/lib/handoff";
 
-/** The count behind this is on /how/#survey. */
-const MEASURED = 74;
-const HAVE_WORDS = 24;
 const NOTE_MS = 4500;
 const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
 

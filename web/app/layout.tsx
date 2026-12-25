@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Mark } from "@/components/Icon";
 import { Voices } from "@/components/Voices";
 import { PdfCarrier } from "@/components/PdfCarrier";
-import { REPO_URL } from "@/lib/links";
+import { REPO_URL, SITE_URL } from "@/lib/links";
+import { siteMeta } from "@/lib/share";
 import { KEEP_EARLY_PRESSES } from "@/lib/early";
 import { SILENT_WHEN_ROBOT } from "@/lib/silent-voice";
 import { WAKE_VOICE } from "@/lib/wake-voice";
@@ -13,10 +14,7 @@ import "./globals.css";
 // One geometric face, used large and plain (Lexend was drawn for reading ease). The variable file: one download, every weight.
 const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: { default: "Read It Over · Math you can hear", template: "%s · Read It Over" },
-  description: "Finds the math in a worksheet PDF and writes it into the file as words, like “four fourths”. Runs in your browser.",
-};
+export const metadata: Metadata = siteMeta(SITE_URL);
 
 export const viewport: Viewport = { themeColor: "#fbf6ee" };
 
