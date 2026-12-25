@@ -164,16 +164,17 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
         else:
             out.append((operands, op))
     close()
-    return _one_piece_each(out, units, plan.words, page)
+    return _one_piece_each(out, units, plan.words, page, plan.owners)
 
 
-def _one_piece_each(out: list, units: list[Unit], words: dict[int, str], page: PageContent) -> tuple[list, list[Unit]]:
+def _one_piece_each(out: list, units: list[Unit], words: dict[int, str], page: PageContent,
+                    owners: dict[int, int]) -> tuple[list, list[Unit]]:
     """Join the pieces of every formula that can be joined, and number the pieces that are left 0, 1, 2 ... again."""
     pieces: dict[int, list[int]] = {}
     for u in units:
         if u.owner[0] == "f" and u.owner[1] in words:
             pieces.setdefault(u.owner[1], []).append(u.mcid)
-    out, joined = join_pieces(out, pieces, words, page)
+    out, joined = join_pieces(out, pieces, words, page, on_two_lines(page, owners))
     gone = {m for j in joined.values() for m in j.gone}
     if gone:
         units = [u for u in units if u.mcid not in gone]
@@ -204,10 +205,25 @@ TEXT = {b"BT": b"ET"}                       # these pairs must nest with marked 
 TEXT_AND_STATE = {b"q": b"Q", **TEXT}       # these need not, and InDesign's do not; they do here wherever they can
 
 
-def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str],
-                page: PageContent) -> tuple[list, dict[int, Joined]]:
-    """pieces: formula -> the MCIDs of its pieces. Returns (new operators, {formula: how it was joined})."""
-    if not any(len(ids) > 1 for ids in pieces.values()):
+def on_two_lines(page: PageContent, owners: dict[int, int]) -> set[int]:
+    """The formulas with letters at more than one height, as a fraction or a power has."""
+    height: dict[int, tuple] = {}       # formula -> (its first letter's direction, how high that letter stands)
+    out = set()
+    for i, f in owners.items():
+        g = page.glyphs[i]
+        a, b = height[f][0] if f in height else (g.matrix[0], g.matrix[1])
+        high = (a * g.origin[1] - b * g.origin[0]) / (math.sqrt(a * a + b * b) or 1.0)
+        if abs(high - height.setdefault(f, ((a, b), high))[1]) > 0.1:
+            out.add(f)
+    return out
+
+
+def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str], page: PageContent,
+                high: set[int] = frozenset()) -> tuple[list, dict[int, Joined]]:
+    """pieces: formula -> the MCIDs of its pieces; high: on_two_lines. A formula on one line that is one piece already is
+    left as it is. Returns (new operators, {formula: how it was joined})."""
+    pieces = {f: ids for f, ids in pieces.items() if len(ids) > 1 or (f in high and ids)}
+    if not pieces:
         return ops, {}
     at: dict[int, list[tuple[int, int]]] = {}
     stack: list[tuple[int, int | None]] = []
@@ -225,7 +241,7 @@ def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str],
     joined: dict[int, Joined] = {}
     cuts = _text_cuts(ops, page)
     for f, ids in pieces.items():
-        if len(ids) < 2 or any(len(at.get(m, ())) != 1 for m in ids):
+        if any(len(at.get(m, ())) != 1 for m in ids):
             continue
         spans = sorted((*at[m][0], m) for m in ids)
         drawn = [s for s in spans if any(ops[k][1] in SHOW_OPS for k in range(s[0], s[1]))]

@@ -11,7 +11,8 @@ from . import added as by_hand
 from .drawings import unread_drawings
 from .glyphs import read_pages
 from .in_place import after_the_question, numbers_before_questions
-from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, join_pieces, mark_page, scan_marked, split_marked, text_blocks
+from .marking import (CannotSplit, PagePlan, artifact_flags, exact_numbers, join_pieces, mark_page, on_two_lines, scan_marked,
+                      split_marked, text_blocks)
 from .mathml import for_tag
 from .structure import SPOKEN, StructEditor
 
@@ -139,7 +140,8 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     if active:
         words = {f: r["alt"] for f, r in active.items()}
-        new_ops, joined = join_pieces(new_ops, editor.pieces_to_join(plan), words, page_content)
+        new_ops, joined = join_pieces(new_ops, editor.pieces_to_join(plan), words, page_content,
+                                      on_two_lines(page_content, _owners(page_content, active)[0]))
         if joined or any(len(segs) > 1 for segs in segments.values()):
             content.operations = exact_numbers(new_ops)
             page[NameObject("/Contents")] = writer._add_object(content)

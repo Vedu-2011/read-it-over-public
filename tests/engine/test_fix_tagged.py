@@ -111,7 +111,7 @@ def test_word_style_piece_is_cut_around_the_math(tmp_path):
     assert report["pages_already_tagged"] == []
     (f,) = formulas(path)
     assert f["alt"] == "three eighths" and f["parent"] == "/P" and len(f["mcids"]) == 1
-    assert ops_of(path).count("BDC") == 3          # words, math, words
+    assert ops_of(path).count("BDC") == 4          # words, math and its words (/Span /ActualText) round the same marks, words
 
 
 def test_clip_runs_around_every_block_are_not_cut_in_half(tmp_path):
@@ -164,8 +164,9 @@ def test_math_in_its_own_span_gets_a_formula_inside_that_span(tmp_path):
     assert report["formulas_written"] == ["p1-e1"]
     (f,) = formulas(path)
     assert f["parent"] == "/Span" and f["mcids"] == [1]          # the Span keeps its place and holds the Formula
-    with pikepdf.open(tmp_path / "a.pdf") as a, pikepdf.open(path) as b:
-        assert a.pages[0].Contents.read_bytes() == b.pages[0].Contents.read_bytes()   # nothing cut: same content
+    marks = ("BDC", "BMC", "EMC")
+    assert [op for op in ops_of(tmp_path / "a.pdf") if op not in marks] == [op for op in ops_of(path) if op not in marks]
+    assert ops_of(path).count("BDC") == 4                         # nothing cut: only the words were put round the marks
 
 
 def test_math_over_several_pieces_in_one_parent(tmp_path):
@@ -241,7 +242,7 @@ def test_named_group_inside_a_piece_is_kept_whole(tmp_path):
     out, report, _, path = run(tmp_path, content, [("P", [0])])
     assert report["formulas_written"] == ["p1-e1"]
     ops = ops_of(path)
-    assert ops.count("BDC") == 4                   # words, math (holding the named group), words
+    assert ops.count("BDC") == 5                   # words, math and its words (holding the named group), words
 
 
 def test_fixing_twice_writes_nothing_the_second_time(tmp_path):
