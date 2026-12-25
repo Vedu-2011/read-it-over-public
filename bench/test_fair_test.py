@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -33,6 +34,16 @@ class APIConnectionError(Exception):
 
 class APITimeoutError(APIConnectionError):
     pass
+
+
+class ConnectError(Exception):
+    pass
+
+
+def no_network():
+    error = APIConnectionError()
+    error.__cause__ = ConnectError()
+    return error
 
 
 class Refused(Exception):
@@ -114,7 +125,7 @@ def test_alt_and_actual_text_never_reach_the_message():
 # ------------------------------------------------------------------ ask
 
 def test_each_answer_is_saved_and_nothing_is_asked_twice(tmp_path):
-    first = Client({"b": [APIConnectionError()]})
+    first = Client({"b": [no_network()]})
     result = run(first, tmp_path, "a", "b")
     assert (result["answered"], result["left to ask"]) == (1, 1)
     second = Client()
@@ -125,14 +136,19 @@ def test_each_answer_is_saved_and_nothing_is_asked_twice(tmp_path):
 
 
 def test_answers_land_on_disk_before_the_run_ends(tmp_path):
-    client = Client({"b": [KeyboardInterrupt()]})
+    class Slow(Client):
+        def create(self, **sent):
+            time.sleep(0.01)
+            return super().create(**sent)
+    client = Slow({"b": [KeyboardInterrupt()]})
     f.WORKERS, kept = 1, f.WORKERS
     try:
         with pytest.raises(KeyboardInterrupt):
-            run(client, tmp_path, "a", "b")
+            run(client, tmp_path, "a", "b", *[str(n) for n in range(30)])
     finally:
         f.WORKERS = kept
-    assert f.Answers(tmp_path).said == {"a": ["x"]}
+    assert len(client.calls) < 32
+    assert f.Answers(tmp_path).said["a"] == ["x"]
 
 
 @pytest.mark.parametrize("bad", [reply(stop="max_tokens"), reply(stop="refusal"), reply(stop="schema_enforcement_failed"),
@@ -151,11 +167,25 @@ def test_a_busy_service_is_tried_three_times_and_left_for_later(tmp_path):
     assert len(client.calls) == 3 and result["left to ask"] == 1 and result["gave up after 3 replies"] == 0
 
 
-@pytest.mark.parametrize("status", [400, 401, 403, 404])
+@pytest.mark.parametrize("status", [401, 403, 404])
 def test_a_refused_key_or_request_stops_the_whole_run(tmp_path, status):
     client = Client(default=Refused(status))
     result = run(client, tmp_path, *[str(n) for n in range(40)])
     assert len(client.calls) <= f.WORKERS and result["stopped by"] == f"error {status}" and result["left to ask"] == 40
+
+
+def test_one_page_the_service_refuses_does_not_stop_the_others(tmp_path):
+    client = Client({"7": [Refused(400)]})
+    result = run(client, tmp_path, *[str(n) for n in range(40)])
+    assert result["answered"] == 39 and result["left to ask"] == 1 and result["stopped by"] is None
+    assert [name for name, _ in client.calls].count("7") == 1
+
+
+def test_an_empty_account_stops_the_run_and_blames_no_page(tmp_path):
+    client = Client(default=Refused(400))
+    result = run(client, tmp_path, *[str(n) for n in range(40)])
+    assert len(client.calls) <= f.REFUSED_IN_A_ROW + f.WORKERS
+    assert result["stopped by"] == "error 400" and result["left to ask"] == 40 and result["dollars"] == 0
 
 
 def test_the_cap_is_never_passed_even_if_every_reply_is_as_long_as_it_can_be(tmp_path):
@@ -171,6 +201,14 @@ def test_a_timeout_is_counted_as_money_spent(tmp_path):
     result = run(Client({"a": [APITimeoutError(), reply(["x"])]}), tmp_path, "a")
     assert result["answered"] == 1 and result["dollars"] == round(f.WORST + f.dollars([1000, 100]), 2)
     assert f.Answers(tmp_path).spent == pytest.approx(f.WORST + f.dollars([1000, 100]))
+
+
+def test_lost_and_killed_calls_count_as_money_but_unsent_ones_do_not(tmp_path):
+    assert run(Client({"a": [APIConnectionError()]}), tmp_path / "1", "a")["dollars"] == round(3 * f.WORST, 2)
+    assert run(Client({"a": [no_network()]}), tmp_path / "2", "a")["dollars"] == 0
+    f.Answers(f.outside_git(tmp_path / "3")).add("a", "sent")                 # killed before the reply
+    assert f.Answers(tmp_path / "3").spent == f.WORST
+    assert run(Client(), tmp_path / "3", "a")["dollars"] == round(f.WORST + f.dollars([1000, 100]), 2)
 
 
 def test_a_half_written_line_is_asked_again(tmp_path):
@@ -217,8 +255,18 @@ def test_app_row_uses_only_what_it_said_and_counts_cant_tell_on_labelled_pages()
                 {"doc": "d1", "page": 1, "speech": "x squared", "status": "cant_tell"},
                 {"doc": "d9", "page": 1, "speech": None, "status": "cant_tell"}]
     got = f.app_row(LABELS, readings)
-    assert got["found"] == [True, False, False, False, False] and got["cant_tell"] == 1
-    assert got["kinds"] == {"fraction": 1}
+    assert all(found == [True, False, False, False, False] for found in got["found"].values()) and got["cant_tell"] == 1
+
+
+def test_the_two_rules_differ_only_in_the_wording_list_and_treat_every_row_alike():
+    labels = [label("d", 1, 1, "negative two over three"),
+              label("d", 1, 2, "three times open parenthesis x close parenthesis")]
+    said = ["minus two over three", "three open parenthesis x close parenthesis"]
+    assert f.both(labels, lambda d, p: said) == {"the practice rule": [False, False],
+                                                 "the final test's own wording list": [True, True]}
+    swapped = [label("d", 1, n, s) for n, s in enumerate(said)]
+    assert all(f.hits(swapped, lambda d, p: [lb["speech"] for lb in labels], f.loose))
+    assert not any(f.hits(labels, lambda d, p: ["plus two over three", "three x"], f.loose))
 
 
 def test_claude_row_reads_its_own_way_and_a_failed_page_finds_nothing(tmp_path):
@@ -226,8 +274,8 @@ def test_claude_row_reads_its_own_way_and_a_failed_page_finds_nothing(tmp_path):
         tmp_path, "S/d1/1/text", "S/d1/1/picture")
     answers = f.Answers(tmp_path)
     text, picture = (f.claude_row(LABELS, "S", way, answers) for way in f.WAYS)
-    assert sum(text["found"]) == 1 and text["cant_tell"] == 1
-    assert sum(picture["found"]) == 0 and picture["cant_tell"] == 0
+    assert sum(text["found"]["the practice rule"]) == 1 and text["cant_tell"] == 1
+    assert sum(picture["found"]["the practice rule"]) == 0 and picture["cant_tell"] == 0
 
 
 def test_ranges_redraw_whole_documents():
@@ -238,9 +286,9 @@ def test_ranges_redraw_whole_documents():
 
 
 def test_table_leaves_a_marked_empty_place_for_claude():
-    rows = {name: f.row(LABELS, [True] * 5, 0) for name in (f.APP, f.FINDER_OFF, f.STORED)}
+    rows = {name: f.row({rule: [True] * 5 for rule in f.RULES}, 0) for name in (f.APP, f.FINDER_OFF, f.STORED)}
     lines = f.table("Set S", LABELS, rows)
-    assert sum("NOT RUN YET" in line for line in lines) == 2
+    assert sum("NOT RUN YET" in line for line in lines) == 4
     assert not any(lb["speech"] in line for lb in LABELS for line in lines)
 
 
@@ -265,7 +313,8 @@ def test_estimate_uses_the_practice_prices():
 # ------------------------------------------------------------------ causes
 
 def test_causes_must_cover_every_piece_and_add_up(tmp_path):
-    (tmp_path / "sample.jsonl").write_text("".join(json.dumps({"n": n, "set": s}) + "\n" for n, s in ((1, "A"), (2, "C"), (3, "C"))))
+    pieces = ((1, "A"), (2, "C"), (3, "C"))
+    (tmp_path / "sample.jsonl").write_text("".join(json.dumps({"n": n, "set": s}) + "\n" for n, s in pieces))
     (tmp_path / "causes.json").write_text(json.dumps({"1": "p", "2": "q"}))
     with pytest.raises(SystemExit):
         f.causes(tmp_path)

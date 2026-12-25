@@ -8,9 +8,11 @@
     python -m bench.fair_test causes --out FOLDER             # counts the sorted causes, and the second sorter's
 
 The request, the schema, the model, the effort, the picture size and the matching rule are the practice ones, imported
-from engine/dev/plain_ai.py. Every PDF loses its Alt and ActualText before anything is read from it: in set A they are the
-answer key. FOLDER must be outside git, because it holds answers and test text. This script prints numbers, names of sets
-and names of causes, never a label, an answer or page text.
+from engine/dev/plain_ai.py. Each set is scored twice, both ways fixed before the first score: with the practice rule as
+it is, and with the final test's own wording list (worksheets_report.loose: "negative" = "minus", "three times open
+parenthesis" = "three open parenthesis") put on the labels and on every row alike. Every PDF loses its Alt and ActualText
+before anything is read from it: in set A they are the answer key. FOLDER must be outside git, because it holds answers
+and test text. This script prints numbers, names of sets and names of causes, never a label, an answer or page text.
 """
 from __future__ import annotations
 
@@ -35,7 +37,7 @@ from pypdf import PdfReader
 from bench import frozen_sets
 from bench.baselines import read_glyphs, stored_order, strip_alternates
 from bench.score import KINDS, SEED
-from bench.worksheets_report import RESAMPLES, centre_inside, outcomes
+from bench.worksheets_report import RESAMPLES, centre_inside, loose, outcomes
 from engine.dev.plain_ai import DPI, EFFORT, MODEL, PRICE, REQUEST, SAVED, SCHEMA, match, plain
 
 REPO = Path(__file__).resolve().parents[1]
@@ -98,15 +100,13 @@ def dollars(tokens: list[int]) -> float:
     return (tokens[0] * PRICE[0] + tokens[1] * PRICE[1]) / 1e6
 
 
-WORST = dollars([12000, MAX_TOKENS])                        # held back for each open call, so the cap cannot be passed
-
-
-class Stop(Exception):
-    """The service refuses every call the same way (key, credit, bad request): asking on makes no sense."""
+WORST = dollars([12000, MAX_TOKENS])                        # what a call counts for until its real price is known
+REFUSED_IN_A_ROW = 3
 
 
 class Answers:
-    """One line per reply in FOLDER/answers.jsonl, written before the next call starts. A second run reads them back."""
+    """FOLDER/answers.jsonl: one line before each call and one after it, on disk before anything else happens. A second run
+    reads them back. A call whose end is not in the file (lost connection, killed run) keeps counting as WORST."""
 
     def __init__(self, folder: Path):
         self.path, self.lock = folder / "answers.jsonl", threading.Lock()
@@ -118,23 +118,32 @@ class Answers:
         about.write_text(json.dumps(self.setup, indent=1) + "\n")
         self.said: dict[str, list[str]] = {}
         self.bad: Counter = Counter()                       # replies without a usable answer, per page and way
+        self.open: Counter = Counter()                      # calls sent, end not known
         self.spent = 0.0
         text = self.path.read_text(encoding="utf-8") if self.path.exists() else ""
         if text and not text.endswith("\n"):                # the machine stopped in the middle of a line
             text = text[:text.rfind("\n") + 1]
             self.path.write_text(text, encoding="utf-8")
-            self.spent += WORST                             # that reply was paid for, how much is not known
         for line in text.splitlines():
             self._take(json.loads(line))
 
     def _take(self, row: dict) -> None:
-        self.spent += WORST if row["tokens"] is None else dollars(row["tokens"])
-        if row["said"] is not None:
-            self.said[row["key"]] = row["said"]
-        elif row["stop"] != "timeout":
-            self.bad[row["key"]] += 1
+        key = row["key"]
+        if row["event"] == "sent":
+            self.open[key] += 1
+            self.spent += WORST
+            return
+        if row["event"] == "lost":                          # sent, no reply: it may have been paid for
+            return
+        self.open[key] -= 1
+        self.spent += dollars(row["tokens"]) - WORST
+        if row["event"] == "reply" and row["said"] is None:
+            self.bad[key] += 1
+        elif row["event"] == "reply":
+            self.said[key] = row["said"]
 
-    def add(self, row: dict) -> None:
+    def add(self, key: str, event: str, tokens=(0, 0), said=None, stop=None) -> None:
+        row = {"key": key, "event": event, "tokens": list(tokens), "said": said, "stop": stop}
         with self.lock:
             with self.path.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(row) + "\n")
@@ -158,8 +167,8 @@ def usable(reply) -> list[str] | None:
 
 def ask(jobs: dict[str, Callable[[], list[dict]]], folder: Path, cap: float, client, sleep=time.sleep) -> dict:
     """`jobs`: key -> a function that builds the message. A reply without a usable answer is a failed try; after three
-    the page counts as nothing found. No reply at all (network, busy service) says nothing about Claude: after three the
-    page is left for the next run of the same command."""
+    the page counts as nothing found. No reply at all (network, busy or refusing service) says nothing about Claude: after
+    three the page is left for the next run of the same command."""
     folder = outside_git(folder)
     with (folder / "lock").open("w") as guard:
         try:
@@ -167,20 +176,41 @@ def ask(jobs: dict[str, Callable[[], list[dict]]], folder: Path, cap: float, cli
         except OSError:
             raise SystemExit("another run is writing to this folder") from None
         answers = Answers(folder)
-        room, open_calls, halted = threading.Condition(), [0], []
+        room, halted, busy, refused = threading.Condition(), [], [0], []
 
-        def may_call() -> bool:
+        def may_call(key: str) -> bool:
             """Wait until the cap has room for one more worst-case call. False: it never will."""
             with room:
                 while not halted:
-                    if answers.spent + (open_calls[0] + 1) * WORST <= cap:
-                        open_calls[0] += 1
+                    if answers.spent + WORST <= cap:
+                        answers.add(key, "sent")
+                        busy[0] += 1
                         return True
-                    if not open_calls[0]:
+                    if not busy[0]:
                         halted.append("cap")
                         break
                     room.wait()
                 return False
+
+        def failed(key: str, error: Exception) -> bool:
+            """Write down what happened. True: asking this page again now is no use."""
+            status, cause = getattr(error, "status_code", None), type(error.__cause__).__name__
+            if status is None and any(c.__name__ == "APIConnectionError" for c in type(error).__mro__):
+                answers.add(key, "not sent" if cause in ("ConnectError", "ConnectTimeout") else "lost")
+                return False
+            if status is None:                              # not from the service: a mistake in this program
+                halted.append(f"error {type(error).__name__}")
+                return True
+            answers.add(key, "refused", stop=str(status))
+            if status in (400, 413):                        # this page, or the whole account (no credit left)?
+                refused.append(key)
+                if len(refused) >= REFUSED_IN_A_ROW:
+                    halted.append(f"error {status}")
+                return True
+            if status in (408, 409, 429) or status >= 500:
+                return False
+            halted.append(f"error {status}")
+            return True
 
         def one(key: str) -> None:
             message = None
@@ -190,36 +220,37 @@ def ask(jobs: dict[str, Callable[[], list[dict]]], folder: Path, cap: float, cli
                 message = message or jobs[key]()
                 if go:
                     sleep(WAITS[min(go, len(WAITS)) - 1])
-                if not may_call():
+                if not may_call(key):
                     return
                 try:
                     reply = client.messages.create(
                         model=MODEL, max_tokens=MAX_TOKENS,
                         output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
                         messages=[{"role": "user", "content": message}])
-                    answers.add({"key": key, "said": usable(reply), "stop": reply.stop_reason,
-                                 "tokens": [reply.usage.input_tokens, reply.usage.output_tokens]})
+                    answers.add(key, "reply", (reply.usage.input_tokens, reply.usage.output_tokens), usable(reply),
+                                reply.stop_reason)
+                    refused.clear()
                 except Exception as error:
-                    kinds = {c.__name__ for c in type(error).__mro__}
-                    status = getattr(error, "status_code", None)
-                    if "APITimeoutError" in kinds:          # it may have been paid for
-                        answers.add({"key": key, "said": None, "stop": "timeout", "tokens": None})
-                    elif not ("APIConnectionError" in kinds or status in (408, 409, 429) or (status or 0) >= 500):
-                        with room:
-                            halted.append(f"error {status or type(error).__name__}")
+                    with room:
+                        if failed(key, error):
+                            return
                 finally:
                     with room:
-                        open_calls[0] -= 1
+                        busy[0] -= 1
                         room.notify_all()
 
         with ThreadPoolExecutor(WORKERS) as pool:
-            for future in [pool.submit(one, key) for key in jobs]:
-                future.result()
-        result = {"calls": len(jobs), "answered": sum(k in answers.said for k in jobs),
-                  "gave up after 3 replies": sum(k not in answers.said and answers.bad[k] >= TRIES for k in jobs),
-                  "left to ask": sum(not answers.done(k) for k in jobs), "dollars": round(answers.spent, 2),
-                  "stopped by": halted[0] if halted else None}
-    return result
+            try:
+                for future in [pool.submit(one, key) for key in jobs]:
+                    future.result()
+            except BaseException:                           # Ctrl-C: let the open calls land, start no new ones
+                halted.append("stopped")
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+        return {"calls": len(jobs), "answered": sum(k in answers.said for k in jobs),
+                "gave up after 3 replies": sum(k not in answers.said and answers.bad[k] >= TRIES for k in jobs),
+                "left to ask": sum(not answers.done(k) for k in jobs), "dollars": round(answers.spent, 2),
+                "stopped by": halted[0] if halted else None}
 
 
 def stripped(group: frozen_sets.TestSet) -> Callable[[str], bytes]:
@@ -256,14 +287,22 @@ def estimate(pages: int) -> float:
 
 # ------------------------------------------------------------------ score
 
-def hits(labels: list[dict], answer: Callable[[str, int], list[str]]) -> list[bool]:
+def as_said(speech: str) -> str:
+    return speech
+
+
+RULES = {"the practice rule": as_said, "the final test's own wording list": loose}
+
+
+def hits(labels: list[dict], answer: Callable[[str, int], list[str]], wording=as_said) -> list[bool]:
     """match() page by page, in label order: the one rule for the Claude rows and the app rows."""
     by_page = defaultdict(list)
     for n, lb in enumerate(labels):
         by_page[lb["doc"], lb["page"]].append(n)
     found = [False] * len(labels)
     for (doc, page), here in by_page.items():
-        for n, ok in zip(here, match([labels[n]["speech"] for n in here], answer(doc, page)), strict=True):
+        for n, ok in zip(here, match([wording(labels[n]["speech"]) for n in here],
+                                       [wording(s) for s in answer(doc, page)]), strict=True):
             found[n] = ok
     return found
 
@@ -328,75 +367,88 @@ def stored_under(pdf: Callable[[str], bytes], labels: list[dict]) -> list[str]:
     return out
 
 
-def row(labels: list[dict], found: list[bool], cant_tell: int) -> dict:
-    return {"found": found, "cant_tell": cant_tell,
-            "kinds": Counter(lb["kind"] for lb, ok in zip(labels, found, strict=True) if ok)}
+def row(found: dict[str, list[bool]], cant_tell: int) -> dict:
+    """`found`: rule -> one yes or no per label."""
+    return {"found": found, "cant_tell": cant_tell}
+
+
+def both(labels: list[dict], answer: Callable[[str, int], list[str]]) -> dict[str, list[bool]]:
+    return {rule: hits(labels, answer, wording) for rule, wording in RULES.items()}
 
 
 def claude_row(labels: list[dict], name: str, way: str, answers: Answers) -> dict:
     said = {(d, p): answers.said.get(f"{name}/{d}/{p}/{way}", []) for d, p in pages_of(labels)}
     unsure = plain("can't tell")
-    return row(labels, hits(labels, lambda d, p: said[d, p]), sum(plain(s) == unsure for v in said.values() for s in v))
+    return row(both(labels, lambda d, p: said[d, p]), sum(plain(s) == unsure for v in said.values() for s in v))
 
 
 def app_row(labels: list[dict], readings: list[dict]) -> dict:
     where = set(pages_of(labels))
-    return row(labels, hits(labels, spoken(readings)),
+    return row(both(labels, spoken(readings)),
                sum(r["status"] != "ok" and (r["doc"], r["page"]) in where for r in readings))
 
 
 def stored_row(labels: list[dict], pdf: Callable[[str], bytes]) -> dict:
     texts = stored_under(pdf, labels)
-    return row(labels, [bool(t) and match([lb["speech"]], [t])[0] for lb, t in zip(labels, texts, strict=True)],
+    return row({rule: [bool(t) and match([wording(lb["speech"])], [wording(t)])[0]
+                       for lb, t in zip(labels, texts, strict=True)] for rule, wording in RULES.items()},
                sum(not t for t in texts))
 
 
 def table(title: str, labels: list[dict], rows: dict[str, dict]) -> list[str]:
     pct = lambda v: f"{100 * v:.1f}%"                       # noqa: E731
     points = lambda v: f"{100 * v:+.1f}"                    # noqa: E731
-    app = rows[APP]["found"]
-    lines = [f"### {title}", "",
-             f"{len(labels)} pieces of math on {len(pages_of(labels))} pages of {len({lb['doc'] for lb in labels})} documents.",
-             "", "| Who | Right | Share | 95% range | App minus this row, points (95% range) | Says \"can't tell\" |",
-             "|---|---|---|---|---|---|"]
-    for name in ORDER:
-        if name not in rows:
-            lines.append(f"| {name} | **NOT RUN YET** | | | | |")
-            continue
-        found = rows[name]["found"]
-        r = ranges(labels, found, app)
-        gap = "" if name == APP else (f"{points((sum(app) - sum(found)) / len(labels))} "
-                                      f"({points(r['gap'][0])} to {points(r['gap'][1])})")
-        lines.append(f"| {name} | {sum(found)} of {len(labels)} | {pct(sum(found) / len(labels))} | "
-                     f"{pct(r['share'][0])} to {pct(r['share'][1])} | {gap} | {rows[name]['cant_tell']} |")
     kinds = Counter(lb["kind"] for lb in labels)
     kinds = [(k, kinds[k]) for k in (*KINDS, "other") if kinds[k]]
-    lines += ["", "Right, by kind:", "", "| Who | " + " | ".join(f"{k} ({n})" for k, n in kinds) + " |",
-              "|---|" + "---|" * len(kinds)]
-    lines += [f"| {name} | " + " | ".join(str(rows[name]["kinds"][k]) if name in rows else "" for k, _ in kinds) + " |"
-              for name in ORDER]
-    return [*lines, ""]
+    lines = [f"### {title}", "", f"{len(labels)} pieces of math on {len(pages_of(labels))} pages of "
+             f"{len({lb['doc'] for lb in labels})} documents.", ""]
+    for rule in RULES:
+        app = rows[APP]["found"][rule]
+        lines += [f"With {rule}:", "",
+                  "| Who | Right | Share | 95% range | App minus this row, points (95% range) | Says \"can't tell\" |",
+                  "|---|---|---|---|---|---|"]
+        for name in ORDER:
+            if name not in rows:
+                lines.append(f"| {name} | **NOT RUN YET** | | | | |")
+                continue
+            found = rows[name]["found"][rule]
+            r = ranges(labels, found, app)
+            gap = "" if name == APP else (f"{points((sum(app) - sum(found)) / len(labels))} "
+                                          f"({points(r['gap'][0])} to {points(r['gap'][1])})")
+            lines.append(f"| {name} | {sum(found)} of {len(labels)} | {pct(sum(found) / len(labels))} | "
+                         f"{pct(r['share'][0])} to {pct(r['share'][1])} | {gap} | {rows[name]['cant_tell']} |")
+        lines += ["", "Right, by kind:", "", "| Who | " + " | ".join(f"{k} ({n})" for k, n in kinds) + " |",
+                  "|---|" + "---|" * len(kinds)]
+        for name in ORDER:
+            found = rows[name]["found"][rule] if name in rows else [False] * len(labels)
+            got = Counter(lb["kind"] for lb, ok in zip(labels, found, strict=True) if ok)
+            lines.append(f"| {name} | " + " | ".join(str(got[k]) if name in rows else "" for k, _ in kinds) + " |")
+        lines.append("")
+    return lines
 
 
-def score(root: Path, claude: Path | None) -> list[str]:
+def score(root: Path, claude: Path | None, accept_missing: bool = False) -> list[str]:
     frozen_sets.engine_commit(ENGINE)                       # the finder-off row must be the same engine
     if claude and not (claude.expanduser() / "answers.jsonl").is_file():
         raise SystemExit("no answers.jsonl in the --claude folder")
     answers = Answers(outside_git(claude)) if claude else None
-    out, failed = [], 0
+    out, failed, missing = [], 0, 0
     for name, group in frozen_sets.real_sets(root).items():
         labels = frozen_sets.load(group).labels
         rows = {APP: app_row(labels, saved_readings(root, name)), FINDER_OFF: app_row(labels, finder_off(group, labels)),
                 STORED: stored_row(labels, stripped(group))}
         if answers:
             keys = [f"{name}/{d}/{p}/{way}" for d, p in pages_of(labels) for way in WAYS]
-            if left := sum(not answers.done(k) for k in keys):
+            left = sum(not answers.done(k) for k in keys)
+            if left and not accept_missing:
                 raise SystemExit(f"set {name}: {left} of {len(keys)} answers are not there yet; finish `ask` first")
-            failed += sum(k not in answers.said for k in keys)
+            missing += left
+            failed += sum(k not in answers.said for k in keys) - left
             rows |= {PICTURE: claude_row(labels, name, "picture", answers), TEXT: claude_row(labels, name, "text", answers)}
         out += table(f"Set {name}: {group.title}", labels, rows)
     if answers:
-        out += [f"Claude: {MODEL}, effort {EFFORT}. Answers that failed three times and count as nothing found: {failed}. "
+        out += [f"Claude: {MODEL}, effort {EFFORT}. Counted as nothing found: {failed} answers that "
+                f"were unusable three times, {missing} that never came. "
                 f"Spent: ${answers.spent:.2f}.", ""]
     return out
 
@@ -409,15 +461,17 @@ def write(lines: list[str], path: Path = REPORT) -> None:
     path.write_text(before + START + "\n\n" + "\n".join(lines) + "\n" + END + after, encoding="utf-8")
 
 
-def practice() -> dict[str, int]:
-    """The practice answers saved in the repo, through this file's scorer: must give 106, 103 and 90 of 108."""
+def practice() -> dict:
+    """The practice answers saved in the repo, through this file's scorer: must give 106, 103 and 90 of 108 (first number:
+    the practice rule; second: the wording list)."""
     from data.fetch import ROOT, source_path
     from engine.dev.plain_ai import LABELLED, labels as practice_labels
     from engine.reader import read
     saved, key = json.loads(SAVED.read_text())["answers"], practice_labels()
     ours = [r for d in LABELLED for r in read(source_path(ROOT, d).read_bytes(), doc=d, fraction_style="over")]
-    result = {way: sum(hits(key, lambda d, p, way=way: saved[f"{d}/{p}/{way}"]["said"] or [])) for way in ("picture", "text")}
-    return {**result, "app": sum(hits(key, spoken(ours))), "labels": len(key)}
+    result = {way: [sum(hits(key, lambda d, p, way=way: saved[f"{d}/{p}/{way}"]["said"] or [], w)) for w in RULES.values()]
+              for way in ("picture", "text")}
+    return {**result, "app": [sum(hits(key, spoken(ours), w)) for w in RULES.values()], "labels": len(key)}
 
 
 # ------------------------------------------------------------------ why it misses (after the scoring, nothing is tuned)
@@ -429,7 +483,8 @@ def official(root: Path, name: str) -> list[dict]:
     def pdf_of(doc: str) -> bytes:
         return frozen_sets._pdf(group, doc)
     labels, readings = frozen_sets.load(group).labels, saved_readings(root, name)
-    rows, _ = outcomes(frozen_sets.with_same_height(labels, pdf_of), frozen_sets.with_same_height(readings, pdf_of), rule="same")
+    rows, _ = outcomes(frozen_sets.with_same_height(labels, pdf_of), frozen_sets.with_same_height(readings, pdf_of),
+                       rule="same")
     return rows
 
 
@@ -515,6 +570,8 @@ def main() -> None:
     parser.add_argument("--dry", action="store_true")
     parser.add_argument("--claude", type=Path)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--accept-missing", action="store_true",
+                        help="score: a page without an answer counts as nothing found, and the report says how many")
     a = parser.parse_args()
     quiet()
     if a.step in ("misses", "causes") and not a.out:
@@ -537,9 +594,11 @@ def main() -> None:
         result = ask(frozen_jobs(groups, labels), a.out, a.cap, anthropic.Anthropic(max_retries=0, timeout=600))
         print(json.dumps(result))
         if result["left to ask"]:
-            raise SystemExit("not finished: run the same command again (nothing is asked twice)")
+            raise SystemExit({"cap": "not finished: the cap is reached", None: "not finished: run the same command again "
+                              "(nothing is asked twice)"}.get(result["stopped by"], "not finished: the service or this "
+                             "program stopped it (see \"stopped by\"); fix that, then run the same command again"))
     elif a.step == "score":
-        lines = score(ROOT, a.claude)
+        lines = score(ROOT, a.claude, a.accept_missing)
         print("\n".join(lines))
         if a.write:
             write(lines)
