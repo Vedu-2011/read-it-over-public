@@ -22,12 +22,12 @@ describe("fileProblem", () => {
 });
 
 describe("engineProblem", () => {
-  it("tells a lost connection and a file protected against changes apart", () => {
+  it("tells a lost connection and an encrypted file apart", () => {
     expect(engineProblem("TypeError: Failed to fetch")).toBe(NO_READER);
     expect(engineProblem("TypeError: Load failed")).toBe(NO_READER); // Safari
     expect(engineProblem("Could not load numpy.whl")).toBe(NO_READER); // the worker's own words for any lost download
-    expect(engineProblem("File has not been decrypted").message).toMatch(/protected against changes/);
-    expect(engineProblem("cryptography>=3.1 is required for AES algorithm").message).toMatch(/protected against changes/);
+    expect(engineProblem("File has not been decrypted").message).toBe("This PDF is encrypted, so I can't fix it.");
+    expect(engineProblem("cryptography>=3.1 is required for AES algorithm").message).toBe("This PDF is encrypted, so I can't fix it.");
     expect(engineProblem("KeyError: '/Kids'")).toBe(TRIPPED);
   });
   it("never blames a password: the page library already opened the file without one", () => {
@@ -41,7 +41,7 @@ describe("engineProblem", () => {
       "pypdf.errors.DependencyError: cryptography>=3.1 is required for AES algorithm",
     ].join("\n");
     expect(engineProblem(raw)).not.toBe(LOCKED);
-    expect(engineProblem(raw).message).toBe("This PDF is protected against changes, so I can't fix it.");
+    expect(engineProblem(raw).message).toBe("This PDF is encrypted, so I can't fix it.");
   });
 });
 

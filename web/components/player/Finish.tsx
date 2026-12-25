@@ -26,8 +26,8 @@ export interface FinishProps {
   example: Example | null;
   style: FractionStyle;
   onStyle: (s: FractionStyle) => void;
-  /** the file that was just saved, as it is on the screen now */
-  saved: "pdf" | "web" | null;
+  /** what was said when this file was saved, while it is still the one on the screen */
+  saved: string | null;
   onPdf: () => void;
   onWeb: () => void;
   onAgain: () => void;
@@ -88,10 +88,12 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
 /** Has the PDF any math words in it? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
 const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
 
-/** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it: ones the file already had don't count. */
+/** Did I put any words in it myself? Ones the file already had don't count. */
+const wroteAny = (s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">) => s.inPdf - s.spoken + s.addedInPdf > 0;
+
+/** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it. */
 export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">): string {
-  const mine = s.inPdf - s.spoken + s.addedInPdf;
-  const file = what === "web" ? "Web copy saved." : mine > 0 ? "Fixed PDF saved." : "PDF saved, but I put no new math words in it.";
+  const file = what === "web" ? "Web copy saved." : wroteAny(s) ? "Fixed PDF saved." : "PDF saved, but I put no new math words in it.";
   return `${file} Check your downloads.`;
 }
 
@@ -266,7 +268,7 @@ export function Finish(p: FinishProps) {
           ) : (
             <>
               <button type="button" className="btn light" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
-                Download the fixed PDF
+                {p.fixReady && !wroteAny(s) ? "Download the PDF" : "Download the fixed PDF"}
                 <ButtonIcon name="down" />
               </button>
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
@@ -290,7 +292,7 @@ export function Finish(p: FinishProps) {
           )}
           {p.saved && (
             <p className="pl-saved" data-testid="saved">
-              {savedSay(p.saved, s)}
+              {p.saved}
             </p>
           )}
         </div>
