@@ -634,6 +634,23 @@ for (const [what, url] of [
   });
 }
 
+for (const [what, url, type, body] of [
+  ["a school filter sends its own page in place of the reader's files", "**/engine/manifest.json", "text/html", "<h1>Blocked by your school</h1>"],
+  ["the computer has no memory left for the math reader", "**/pyodide.mjs", "text/javascript",
+    'export const loadPyodide = async () => { throw new RangeError("WebAssembly.Memory(): could not allocate memory"); };'],
+]) {
+  test(`${what}: I never blame the file, and trying again works`, async ({ page }) => {
+    await page.route(url, (r) => r.fulfill({ contentType: type, headers: { "access-control-allow-origin": "*" }, body }));
+    await page.goto("/fix/");
+    await drop(page, "mixed.pdf");
+    await expect(page.getByTestId("problem")).toContainText("I couldn't download the math reader.", { timeout: 60_000 });
+    await page.unroute(url);
+    await page.getByTestId("problem-again").click();
+    await drop(page, "mixed.pdf");
+    await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  });
+}
+
 test("the page library breaks off halfway: I blame the connection, not the file, and trying again works", async ({ page }) => {
   await page.addInitScript(() => {
     const plain = window.fetch;
