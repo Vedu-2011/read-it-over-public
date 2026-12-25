@@ -2,7 +2,7 @@
 // That tree is the layer a screen reader reads from. This is NOT a screen reader test: nothing here speaks, and no screen
 // reader is turned on. Every browser is one Playwright installs, headless, opened through the site's silent launcher.
 //
-//   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF three times: Chromium as it ships, Chromium with its own
+//   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF three times: Chrome as it ships, Chrome with its own
 //                                                               switch PdfTags on, and Firefox
 //   node engine/dev/ax_tree.mjs site http://localhost:3125/fix/ OUT_DIR   click the sample, save the web copy, read both trees
 //
@@ -46,12 +46,12 @@ async function cdpNodes(page) {
   return all;
 }
 
-async function readPdf(file, tags) {
-  const browser = await open(tags ? ["--enable-features=PdfTags"] : []);
+async function readPdf(browser, file) {
+  const context = await browser.newContext(); // its own fresh profile, so one file never sees another
   try {
-    const context = await browser.newContext();
+    const url = pathToFileURL(path.resolve(file)).href;
     const page = await context.newPage();
-    await page.goto(pathToFileURL(path.resolve(file)).href);
+    await page.goto(url);
     await page.waitForTimeout(2000);
     const cdp = (await cdpNodes(page)).map((n) => n.name?.value ?? "").filter(Boolean);
     const inside = await context.newPage();
@@ -59,10 +59,10 @@ async function readPdf(file, tags) {
     let last = "", dump = "";
     for (let i = 0; i < 12; i++) { // the PDF's tree is filled in page by page: read until two readings in a row agree
       await inside.waitForTimeout(500);
-      await inside.evaluate(() => {
-        const row = [...document.querySelectorAll("#pages .row")].find((r) => r.querySelector(".url")?.innerText.trim().startsWith("file://"));
+      await inside.evaluate((url) => {
+        const row = [...document.querySelectorAll("#pages .row")].find((r) => r.querySelector(".url")?.innerText.trim() === url);
         [...(row?.querySelectorAll("button") ?? [])].find((b) => /(show|refresh).*accessibility tree/i.test(b.textContent))?.click();
-      });
+      }, url);
       await inside.waitForTimeout(1200);
       dump = await inside.evaluate(() => [...document.querySelectorAll("pre")].map((p) => p.innerText).sort((a, b) => b.length - a.length)[0] ?? "");
       if (/pdfRoot/.test(dump) && dump === last) break;
@@ -70,14 +70,14 @@ async function readPdf(file, tags) {
       await inside.reload();
     }
     return { version: browser.version(), cdp, nodes: pdfNodes(dump), settled: dump === last };
-  } finally { await browser.close(); }
+  } finally { await context.close(); }
 }
 
 /** Firefox shows a PDF as a web page (pdf.js). This reads the roles and words in that page, NOT Firefox's own tree one layer further on. */
-async function readFirefox(file) {
-  const browser = await launchSilent(firefox, { headless: true, firefoxUserPrefs: { "pdfjs.disabled": false, "media.volume_scale": "0.0" } });
+async function readFirefox(browser, file) {
+  const context = await browser.newContext();
   try {
-    const page = await browser.newPage();
+    const page = await context.newPage();
     await page.goto(pathToFileURL(path.resolve(file)).href);
     await page.locator(".page").first().waitFor();
     const count = await page.locator(".page").count();
@@ -101,20 +101,29 @@ async function readFirefox(file) {
       })));
     }
     return { version: browser.version(), nodes };
-  } finally { await browser.close(); }
+  } finally { await context.close(); }
 }
 
 async function pdfs(outDir, files) {
   fs.mkdirSync(outDir, { recursive: true });
-  const jobs = files.flatMap((file) => ["chromium", "chromium-pdftags", "firefox"].map((kind) => ({ file, kind })));
-  await Promise.all([1, 2, 3, 4].map(async () => {
-    for (let job; (job = jobs.shift()); ) {
-      const name = `${path.basename(job.file, ".pdf")}.${job.kind}`;
-      const r = job.kind === "firefox" ? await readFirefox(job.file) : await readPdf(job.file, job.kind === "chromium-pdftags");
-      fs.writeFileSync(path.join(outDir, `${name}.txt`), show(r.nodes));
-      fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(r, null, 1));
-      console.log(`${name}: ${r.version}, ${r.nodes.length} nodes` + (r.cdp ? `, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes` : ""));
-    }
+  const kinds = {
+    chromium: [() => open(), readPdf],
+    "chromium-pdftags": [() => open(["--enable-features=PdfTags"]), readPdf],
+    firefox: [() => launchSilent(firefox, { headless: true, firefoxUserPrefs: { "pdfjs.disabled": false, "media.volume_scale": "0.0" } }), readFirefox],
+  };
+  const left = Object.fromEntries(Object.keys(kinds).map((k) => [k, [...files]]));
+  // five browsers for the whole run, each reading one file after another: opening one per file took most of the time
+  await Promise.all(["chromium", "chromium", "chromium-pdftags", "chromium-pdftags", "firefox"].map(async (kind) => {
+    const browser = await kinds[kind][0]();
+    try {
+      for (let file; (file = left[kind].shift()); ) {
+        const name = `${path.basename(file, ".pdf")}.${kind}`;
+        const r = await kinds[kind][1](browser, file);
+        fs.writeFileSync(path.join(outDir, `${name}.txt`), show(r.nodes));
+        fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(r, null, 1));
+        console.log(`${name}: ${r.version}, ${r.nodes.length} nodes` + (r.cdp ? `, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes` : ""));
+      }
+    } finally { await browser.close(); }
   }));
 }
 
@@ -157,3 +166,4 @@ async function site(url, outDir) {
 if (mode === "pdf" && rest.length > 1) await pdfs(rest[0], rest.slice(1));
 else if (mode === "site" && rest.length === 2) await site(rest[0], rest[1]);
 else { console.error("usage: ax_tree.mjs pdf OUT_DIR file.pdf ... | site URL OUT_DIR"); process.exitCode = 2; }
+process.exit(); // every file is written and every browser closed; a leftover timer would hold this open
