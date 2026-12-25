@@ -8,7 +8,8 @@ export const metadata = pageMeta(SITE_URL, "/privacy/", {
   description: "Your PDF, and every word you type, stays in your browser tab. No account, no cookies, no tracking. What the host of this site sees.",
 });
 
-// Every line here is a fact about the code. tests/e2e/privacy.spec.ts and tests/e2e/lock.spec.ts check them in a real browser.
+// Every line here is a fact about the code. tests/e2e/privacy.spec.ts, tests/e2e/lock.spec.ts
+// and extension/tests check the main ones in a real browser. The lines about Vercel come from its own notice.
 export default function PrivacyPage() {
   return (
     <main id="main" className="how privacy">
@@ -57,7 +58,7 @@ export default function PrivacyPage() {
         <p>The same rules hold: your PDF is read on your computer and not uploaded. Its reader is packed inside, so it doesn&rsquo;t need this site to work.</p>
         <ul className="lines">
           <li><b>A link you pick.</b> It downloads that PDF from the website that has it. That website sees the request and your IP address, as when you open the link yourself. If it passes the download on to another website, that one sees the same. The extension sends no cookies and no sign-in.</li>
-          <li><b>Asking first.</b> If the website blocks the download, Chrome asks for your OK for that one site. The extension gives the OK back after the download. If you close its tab too early, it gives it back the next time it opens.</li>
+          <li><b>Asking first.</b> If the website blocks the download, the extension asks you first, for that one site. Then Chrome asks too, but it may skip that for a site you said yes to before. The extension gives the OK back after the download. If you close its tab too early, it gives it back the next time it opens.</li>
           <li><b>The page you are on.</b> When you press its button, it looks at the address of your open tab to see if it is a PDF. It doesn&rsquo;t read the page or send the address anywhere.</li>
           <li><b>Your history.</b> The link you pick is part of the address of the tab it opens, so it can stay in your browser history.</li>
         </ul>

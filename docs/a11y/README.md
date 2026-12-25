@@ -19,7 +19,7 @@ Run them: `cd web && npm run build && npx playwright test` (static export served
 | 375 px | No sideways scroll on any page | pass |
 | Reduced motion | With `prefers-reduced-motion: reduce`, every part of the fraction snap has a 0 s transition | pass |
 | Contrast | Covered by axe's color-contrast rule on every page | pass |
-| File stays on this computer | During the full /fix run, every request is a GET or HEAD with no body. They go only to this site or cdn.jsdelivr.net (the Python runtime) | pass |
+| File stays on this computer | During the full /fix run, every request is a GET or HEAD with no body. They go only to this site | pass |
 
 ## What I did NOT test
 

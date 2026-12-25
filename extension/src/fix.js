@@ -116,42 +116,62 @@ function startOver() {
 }
 
 // ---------- getting the PDF ----------
-async function fromUrl(url, allowed = false) {
+/** `giveBack` is set when the teacher just said yes to this site: it ends that OK as soon as the download is over. */
+async function fromUrl(url, giveBack = null) {
   const id = ++state.runId;
   const address = webAddress(url);
   if (!address) return fail(NOT_WEB);
   const name = fileNameFromUrl(url);
   showLoading(name, `Downloading ${name} from ${address.host}.`);
   const got = await downloadUrl(url);
-  if (allowed) await forgetSites();
+  await giveBack?.();
   if (id !== state.runId) return;
   if (got.problem) return fail(got.problem);
-  if (got.blocked) return allowed ? fail(NO_DOWNLOAD) : askPermission(url);
+  if (got.blocked) return giveBack ? fail(NO_DOWNLOAD) : askPermission(url);
   return readFile(id, name, got.bytes);
 }
 
-/** An OK is for one download. Every site Chrome still remembers is given back, also one left over from a tab closed too early. */
+// An OK is for one download, but Chrome keeps it for the whole extension. So a tab holds this lock (shared) from its
+// question to the end of its download, and sites are only given back when no tab holds it: the last one out does it.
+const OK_LOCK = "site-ok";
+
+function holdOk() {
+  let letGo;
+  const over = new Promise((resolve) => { letGo = resolve; });
+  const held = navigator.locks.request(OK_LOCK, { mode: "shared" }, () => over);
+  return async () => {
+    letGo();
+    await held;
+    await forgetSites();
+  };
+}
+
+/** Gives back every site Chrome still remembers, also one left over from a tab closed too early. */
 async function forgetSites() {
   try {
-    const { origins } = await chrome.permissions.getAll();
-    if (origins?.length) await chrome.permissions.remove({ origins });
+    await navigator.locks.request(OK_LOCK, { ifAvailable: true }, async (lock) => {
+      if (!lock) return; // another tab is still using its OK, and gives everything back when it is done
+      const { origins } = await chrome.permissions.getAll();
+      if (origins?.length) await chrome.permissions.remove({ origins });
+    });
   } catch (err) {
     console.error("could not give the permission back", err);
   }
 }
 void forgetSites();
 
-async function askPermission(url) {
+/** My own question, every time. Chrome's box comes after it, but Chrome may skip its box for a site it was told yes for before. */
+function askPermission(url) {
   const origin = new URL(url).origin;
-  const has = await chrome.permissions.contains({ origins: [origin + "/*"] }).catch(() => false);
-  if (has) return fail(NO_DOWNLOAD);
   view("permission");
   $("perm-host").textContent = new URL(url).host;
   $("perm-h").focus();
   say("Chrome needs your OK to download this file.");
   $("allow").onclick = async () => {
-    const ok = await chrome.permissions.request({ origins: [origin + "/*"] });
-    if (ok) return fromUrl(url, true);
+    const giveBack = holdOk();
+    const ok = await chrome.permissions.request({ origins: [origin + "/*"] }).catch(() => false);
+    if (ok) return fromUrl(url, giveBack);
+    await giveBack();
     fail({ message: "No problem. I didn't download anything.", hint: "You can save the PDF yourself and choose the file instead." });
   };
 }

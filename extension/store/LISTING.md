@@ -28,8 +28,8 @@ can't photograph a real toolbar popup; everything inside the popup is the real o
 
 **Name:** Read It Over
 
-**Short description** (the manifest's, 123 of 132 characters):
-Writes the math in a worksheet PDF into the file as words, like "four fourths". Runs on this computer; nothing is uploaded.
+**Short description** (the manifest's, 121 of 132 characters):
+Finds math in a worksheet PDF and writes it in as words, like "four fourths". Runs on this computer; nothing is uploaded.
 
 **Category:** Education · **Language:** English
 
@@ -73,7 +73,7 @@ Read It Over writes the math in a worksheet PDF into the file as words.
 | --- | --- |
 | `activeTab` | When you click the toolbar button, the popup reads the current tab's address once to see whether it is a PDF, so it can offer "Fix and hear this PDF" for that file. It reads nothing else on the page. |
 | `contextMenus` | Adds "Fix and hear this PDF" to the right-click menu on links that end in .pdf. |
-| optional host access (`https://*/*`, `http://*/*`), asked one site at a time | Only when a site won't let the extension download a PDF you picked. The page then asks, in Chrome's own box, for that one site only. If you say no, nothing is downloaded and you can choose the file yourself. Nothing is asked at install. |
+| optional host access (`https://*/*`, `http://*/*`), asked one site at a time | Only when a site won't let the extension download a PDF you picked. The page then asks for that one site only, with its own button, and Chrome shows its own box after it. Chrome may skip its box for a site allowed before; the page's button always comes first. The access is given back after the download. If you say no, nothing is downloaded and you can choose the file yourself. Nothing is asked at install. |
 | `'wasm-unsafe-eval'` in the content security policy | The reader is Python compiled to WebAssembly (Pyodide). Chrome needs this line to run any WebAssembly in an extension page. All of it is packed inside the extension. |
 
 **Remote code:** No. Every script, the WebAssembly reader, its Python packages (pypdf, numpy), the PDF library
@@ -99,7 +99,7 @@ Read It Over works on your computer. It has no account, no server of its own, no
   uploads the file or anything in it.
 - When you ask it to fix a PDF from a link, it downloads that one file from the site that hosts it. It sends no
   cookies or sign-ins with that download. If the site blocks it, the extension asks for your OK for that one site,
-  in Chrome's own box, and gives the OK back after the download.
+  and gives the OK back after the download. Chrome asks too, but it may skip that for a site you said yes to before.
 - The fixed PDF and the web copy are saved only where you save them.
 - "Hear this line" uses a voice that runs on your computer. If Chrome has no such English voice, nothing is spoken
   and the words are shown instead.

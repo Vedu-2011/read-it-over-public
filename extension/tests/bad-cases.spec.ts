@@ -36,7 +36,13 @@ const routes: Record<string, (res: http.ServerResponse) => void> = {
   "/nocors.pdf": (res) => { res.writeHead(200, { "content-type": "application/pdf" }); res.end(fs.readFileSync(NY_PDF)); },
   // says no the first time, like a site Chrome needs an OK for, then yes
   "/after-ok.pdf": (res) => (seen.filter((r) => r.url === "/after-ok.pdf").length > 1 ? routes["/good.pdf"] : routes["/nocors.pdf"])(res),
+  // the same, but the second answer waits until the test lets it go
+  "/slow-ok.pdf": (res) => {
+    if (seen.filter((r) => r.url === "/slow-ok.pdf").length > 1) slow.push(() => routes["/good.pdf"](res));
+    else routes["/nocors.pdf"](res);
+  },
 };
+const slow: (() => void)[] = [];
 const seen: { url?: string; cookie?: string; referer?: string }[] = [];
 
 test.beforeAll(async () => {
@@ -116,21 +122,68 @@ test("a site that blocks extensions: one click to allow, or choose a saved file"
   await page.close();
 });
 
+/** Stands in for Chrome's own box (SAMPLE). What is held is shared by every tab of the extension, as in Chrome. */
+async function fakePermissions(page: Page, held: string[] = []) {
+  await page.addInitScript((start) => {
+    const read = (key: string): string[] => JSON.parse(localStorage.getItem(key) || "[]");
+    const log = (what: string) => localStorage.setItem("test-log", JSON.stringify([...read("test-log"), what]));
+    const save = (list: string[]) => localStorage.setItem("test-held", JSON.stringify(list));
+    if (start.length) save(start);
+    const p = chrome.permissions as unknown as Record<string, unknown>;
+    p.request = async ({ origins }: { origins: string[] }) => { save([...read("test-held"), ...origins]); log(`ask ${origins}`); return true; };
+    p.contains = async ({ origins }: { origins: string[] }) => origins.every((o) => read("test-held").includes(o));
+    p.getAll = async () => ({ origins: read("test-held"), permissions: [] });
+    p.remove = async ({ origins }: { origins: string[] }) => { save(read("test-held").filter((o) => !origins.includes(o))); log(`forget ${origins}`); return true; };
+    const real = window.fetch;
+    window.fetch = (input, init) => { if (/^http/.test(String(input))) log("download"); return real(input, init); };
+  }, held);
+}
+const kept = (page: Page, key: "test-log" | "test-held") => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "[]") as string[], key);
+async function forgetTest(page: Page) {
+  await page.evaluate(() => localStorage.clear());
+  await page.close();
+}
+
 test("after the OK: the file is downloaded once, and Chrome is told to forget that site (SAMPLE: Chrome's own box is stood in for)", async () => {
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    const log: string[] = ((window as unknown as { __perm: string[] }).__perm = []);
-    const held = new Set<string>();
-    const p = chrome.permissions as unknown as Record<string, unknown>;
-    p.request = async ({ origins }: { origins: string[] }) => { origins.forEach((o) => held.add(o)); log.push(`ask ${origins}`); return true; };
-    p.getAll = async () => ({ origins: [...held], permissions: [] });
-    p.remove = async ({ origins }: { origins: string[] }) => { origins.forEach((o) => held.delete(o)); log.push(`forget ${origins}`); return true; };
-  });
+  await fakePermissions(page);
   await page.goto(`${ext}/fix.html?src=${encodeURIComponent(`${base}/after-ok.pdf`)}`);
   await page.getByRole("button", { name: "Allow and fix this PDF" }).click({ timeout: 30_000 });
   await expect(page.locator("#results")).toBeVisible({ timeout: 150_000 });
-  expect(await page.evaluate(() => (window as unknown as { __perm: string[] }).__perm)).toEqual([`ask ${base}/*`, `forget ${base}/*`]);
-  await page.close();
+  // the first download is the one the website blocked
+  expect(await kept(page, "test-log")).toEqual(["download", `ask ${base}/*`, "download", `forget ${base}/*`]);
+  await forgetTest(page);
+});
+
+test("a site left over from a tab closed too early is given back when the page opens", async () => {
+  const page = await context.newPage();
+  await fakePermissions(page, ["https://left.example/*"]);
+  await page.goto(`${ext}/fix.html`);
+  await expect.poll(() => kept(page, "test-held")).toEqual([]);
+  expect(await kept(page, "test-log")).toEqual(["forget https://left.example/*"]);
+  await forgetTest(page);
+});
+
+test("two tabs: one never takes the other's OK away mid-download, and the last one gives it back", async () => {
+  const link = `${ext}/fix.html?src=${encodeURIComponent(`${base}/slow-ok.pdf`)}`;
+  const first = await context.newPage();
+  await fakePermissions(first);
+  await first.goto(link);
+  await first.getByRole("button", { name: "Allow and fix this PDF" }).click({ timeout: 30_000 });
+  await expect.poll(() => slow.length).toBe(1); // the download has started and waits
+
+  // a second tab, with a link the website blocks: it still asks, though the first tab's OK is there
+  const second = await context.newPage();
+  await fakePermissions(second);
+  await second.goto(`${ext}/fix.html?src=${encodeURIComponent(`${base}/nocors.pdf`)}`);
+  await expect(second.getByRole("heading", { name: "One click to read this file" })).toBeVisible({ timeout: 30_000 });
+  expect(await kept(second, "test-held")).toEqual([`${base}/*`]);
+
+  slow.pop()!();
+  await expect(first.locator("#results")).toBeVisible({ timeout: 150_000 });
+  expect(await kept(first, "test-held")).toEqual([]);
+  await second.close();
+  await forgetTest(first);
 });
 
 test("the download carries nothing about the person: no cookie, no page it came from", async () => {
