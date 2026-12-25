@@ -19,6 +19,7 @@ from pypdf.generic import ArrayObject, ContentStream, NameObject, NumberObject, 
 from .check import check
 from .glyphs import IDENTITY, Line, OpRef, PageContent, apply, mul, read_page
 from .ink import document_root
+from .mathml import for_tag
 from .marking import OTHER_DRAWS, PAINT, SHOW_OPS, CannotSplit, artifact_flags, scan_marked
 from .rules import Box, PageMath, RegionParser
 from .speech import to_speech
@@ -659,12 +660,15 @@ def _says_something(tag) -> bool:
     return True
 
 
-def on_drawings(state: dict) -> None:
+def on_drawings(state: dict, editor) -> None:
     """A picture that has a tag of its own, with no words: the tag becomes a Formula that says the person's words.
     Nothing on the page itself is touched."""
     for piece, tag in state["drawings"]:
         tag[NameObject("/S")] = NameObject("/Formula")
         tag[NameObject("/Alt")] = TextStringObject(piece["words"])
+        made = for_tag({"added": True}, piece["words"])
+        if made:
+            editor.attach_mathml(tag, made)
         state["retagged"].append(piece["id"])
 
 

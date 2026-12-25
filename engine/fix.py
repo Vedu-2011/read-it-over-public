@@ -11,7 +11,8 @@ from . import added as by_hand
 from .drawings import unread_drawings
 from .glyphs import read_pages
 from .in_place import after_the_question, numbers_before_questions
-from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, mark_page, scan_marked, split_marked, text_blocks
+from .marking import CannotSplit, PagePlan, artifact_flags, exact_numbers, join_pieces, mark_page, scan_marked, split_marked, text_blocks
+from .mathml import for_tag
 from .structure import SPOKEN, StructEditor
 
 FIX_VERSION = "rules-2"
@@ -76,6 +77,7 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         content = ContentStream(page.get_contents(), writer)
         plan.before = numbers_before_questions(page_content, plan.owners, text_blocks(content.operations, page_content))
         after_the_question(page_content, plan)
+        plan.words = alts
         new_ops, units = mark_page(list(content.operations), page_content, plan)
         if not units:
             covered_all = False
@@ -83,12 +85,12 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
         content.operations = new_ops
         # A new stream object for every page: replace_contents would rewrite a stream other pages share.
         page[NameObject("/Contents")] = writer._add_object(content)
-        info = editor.add_page(n, page.indirect_reference, units, alts)
+        info = editor.add_page(n, page.indirect_reference, units, alts, _mathml(dict(enumerate(by_page.get(n, []))), alts))
         report["pages_tagged"].append({"page": n, **info})
         report["formulas_written"].extend(ids[f] for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"}))
 
     if hand:
-        by_hand.on_drawings(hand)
+        by_hand.on_drawings(hand, editor)
         by_hand.settle(report, hand)
     catalog = writer._root_object
     mark_info = catalog.get("/MarkInfo")
@@ -103,6 +105,12 @@ def fix(pdf_bytes: bytes, readings: list[dict], answers: dict[str, str] | None =
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue(), report
+
+
+def _mathml(readings: dict[int, dict], words: dict[int, str]) -> dict[int, str]:
+    """The MathML each formula's tag gets (engine/mathml.py: for_tag)."""
+    made = {f: for_tag(readings[f], said) for f, said in words.items()}
+    return {f: text for f, text in made.items() if text}
 
 
 def _view_box(page, page_content) -> tuple:
@@ -130,11 +138,12 @@ def _into_tags(writer, page, page_content, readings: list[dict], every: list[dic
         why, active, plan, segments, new_ops = {r["id"]: "tags_do_not_match" for r in every}, {}, None, {}, ops
     spoken = {i for i, reason in why.items() if reason == "already_spoken"}
     if active:
-        if any(len(segs) > 1 for segs in segments.values()):
+        words = {f: r["alt"] for f, r in active.items()}
+        new_ops, joined = join_pieces(new_ops, editor.pieces_to_join(plan), words)
+        if joined or any(len(segs) > 1 for segs in segments.values()):
             content.operations = exact_numbers(new_ops)
             page[NameObject("/Contents")] = writer._add_object(content)
-        editor.apply_into_tags(page.indirect_reference, plan["parents"], plan,
-                               {f: r["alt"] for f, r in active.items()})
+        editor.apply_into_tags(page.indirect_reference, plan["parents"], plan, words, _mathml(active, words), joined)
         report["formulas_written"].extend(r["id"] for _, r in sorted(active.items()))
     written = {r["id"] for r in active.values()}
     for r in readings:

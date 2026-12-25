@@ -8,7 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from pypdf.generic import ArrayObject, ByteStringObject, DictionaryObject, FloatObject, NameObject, NumberObject
+from pypdf.generic import (ArrayObject, ByteStringObject, DictionaryObject, FloatObject, NameObject, NumberObject,
+                           TextStringObject)
 
 from .glyphs import PageContent, _string_bytes
 
@@ -27,6 +28,10 @@ class Unit:
     glyphs: tuple = ()    # the questions' first letters this unit draws
 
 
+class OurProps(DictionaryObject):
+    """The property list of a marked piece written here, told apart from any the page already had."""
+
+
 @dataclass
 class PagePlan:
     owners: dict[int, int]                         # page glyph index -> formula index
@@ -34,6 +39,7 @@ class PagePlan:
     form_names_with_text: set[str] = field(default_factory=set)
     after: dict[int, list[int]] = field(default_factory=dict)  # host glyph index -> formulas read right after it
     before: dict[int, int] = field(default_factory=dict)  # glyph of a question number -> first letter of its question
+    words: dict[int, str] = field(default_factory=dict)         # formula -> what it says; these are put in one piece
 
 
 class ExactFloat(FloatObject):
@@ -109,7 +115,7 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
         mcid = state["next"]
         state["next"] += 1
         tag = "/Formula" if owner[0] == "f" else "/P"
-        out.append(([NameObject(tag), DictionaryObject({NameObject("/MCID"): NumberObject(mcid)})], b"BDC"))
+        out.append(([NameObject(tag), OurProps({NameObject("/MCID"): NumberObject(mcid)})], b"BDC"))
         units.append(Unit(mcid, owner, state["block"] if owner[0] != "x" else -1))
         state["open"] = owner
 
@@ -156,7 +162,152 @@ def mark_page(ops: list, page: PageContent, plan: PagePlan) -> tuple[list, list[
         else:
             out.append((operands, op))
     close()
+    return _one_piece_each(out, units, plan.words)
+
+
+def _one_piece_each(out: list, units: list[Unit], words: dict[int, str]) -> tuple[list, list[Unit]]:
+    """Join the pieces of every formula that can be joined, and number the pieces that are left 0, 1, 2 ... again."""
+    pieces: dict[int, list[int]] = {}
+    for u in units:
+        if u.owner[0] == "f" and u.owner[1] in words:
+            pieces.setdefault(u.owner[1], []).append(u.mcid)
+    out, joined = join_pieces(out, pieces, words)
+    gone = {m for j in joined.values() for m in j.gone}
+    if gone:
+        units = [u for u in units if u.mcid not in gone]
+        number = {u.mcid: n for n, u in enumerate(units)}
+        for operands, op in out:
+            if op == b"BDC" and len(operands) > 1 and isinstance(operands[1], OurProps):
+                operands[1][NameObject("/MCID")] = NumberObject(number[int(operands[1]["/MCID"])])
+        for u in units:
+            u.mcid = number[u.mcid]
     return exact_numbers(out), units
+
+
+# ------------------------------------------------------------------ one marked piece for a formula drawn in parts
+# A stacked fraction is drawn as a top, a bottom and a line. Apple's PDFKit (Preview) hands over the words of a Formula
+# tag only when the tag holds exactly one marked piece, so the parts are put in one piece where that is safe:
+#     /Formula <</MCID 7>> BDC  /Span <</ActualText (three fourths)>> BDC  ...the same drawing...  EMC EMC
+# The Span stops PDFKit from listing the page text between the top and the bottom under the fraction, and it gives a
+# viewer that knows no tags the words (docs/evidence/FRACTION-TAGS.md). No drawing command is moved or changed. The
+# parts are joined only when nothing else is drawn or marked between them; otherwise they stay as they were.
+
+@dataclass(frozen=True)
+class Joined:
+    mcid: int                   # the piece the formula has now
+    gone: tuple[int, ...]       # the MCIDs no piece uses any more
+
+
+OPENS = {b"q": b"Q", b"BT": b"ET"}
+CLOSES = {b"Q": b"q", b"ET": b"BT"}
+
+
+def join_pieces(ops: list, pieces: dict[int, list[int]], words: dict[int, str]) -> tuple[list, dict[int, Joined]]:
+    """pieces: formula -> the MCIDs of its pieces. Returns (new operators, {formula: how it was joined})."""
+    if not any(len(ids) > 1 for ids in pieces.values()):
+        return ops, {}
+    at: dict[int, list[tuple[int, int]]] = {}
+    stack: list[tuple[int, int | None]] = []
+    for i, (operands, op) in enumerate(ops):
+        if op in (b"BDC", b"BMC"):
+            props = operands[1] if op == b"BDC" and len(operands) > 1 else None
+            stack.append((i, _whole(props["/MCID"]) if isinstance(props, DictionaryObject) and "/MCID" in props else None))
+        elif op == b"EMC" and stack:
+            start, mcid = stack.pop()
+            if mcid is not None:
+                at.setdefault(mcid, []).append((start, i))
+    before: dict[int, list] = {}
+    after: dict[int, list] = {}
+    drop: set[int] = set()
+    joined: dict[int, Joined] = {}
+    for f, ids in pieces.items():
+        if len(ids) < 2 or any(len(at.get(m, ())) != 1 for m in ids):
+            continue
+        spans = sorted((*at[m][0], m) for m in ids)
+        drawn = [s for s in spans if any(ops[k][1] in SHOW_OPS for k in range(s[0], s[1]))]
+        lines = [s for s in spans if s not in drawn]
+        region = _around(ops, spans)
+        if region is None and drawn and lines:      # the line of the fraction is drawn somewhere else on the page: it
+            spans, region = drawn, _around(ops, drawn)              # is decoration, the words say it
+        else:
+            lines = []
+        props = _shared_props(ops, spans)
+        if region is None or props is None:
+            continue
+        kept = spans[0][2]
+        props[NameObject("/MCID")] = NumberObject(kept)
+        says = DictionaryObject({NameObject("/ActualText"): TextStringObject(words[f])})
+        before.setdefault(region[0], []).extend([([NameObject("/Formula"), props], b"BDC"), ([NameObject("/Span"), says], b"BDC")])
+        after.setdefault(region[1], []).extend([([], b"EMC"), ([], b"EMC")])
+        for start, end, _ in spans:
+            drop.update((start, end))
+        for start, _, _ in lines:
+            ops = ops[:start] + [([NameObject("/Artifact")], b"BMC")] + ops[start + 1:]
+        joined[f] = Joined(kept, tuple(m for m in ids if m != kept))
+    out = []
+    for i, item in enumerate(ops):
+        out.extend(before.get(i, ()))
+        if i not in drop:
+            out.append(item)
+        out.extend(after.get(i, ()))
+    return out, joined
+
+
+def _shared_props(ops: list, spans: list) -> OurProps | None:
+    """What the pieces say about themselves besides their number, when they all say the same. Only a language may differ:
+    it is left out then, because the words in the Alt are the app's own."""
+    found = [{k: v for k, v in ops[start][0][1].items() if k != "/MCID"} for start, _, _ in spans]
+    if any(f.get("/Lang") != found[0].get("/Lang") for f in found):
+        for f in found:
+            f.pop("/Lang", None)
+    return OurProps(found[0]) if all(f == found[0] for f in found) else None
+
+
+def _around(ops: list, spans: list) -> tuple[int, int] | None:
+    """The first and last operator of the smallest run that holds every piece and opens and closes its text blocks and
+    q ... Q pairs itself. None when anything else is drawn or marked in that run."""
+    inside = {k for start, end, _ in spans for k in range(start + 1, end)}
+    edges = {k for start, end, _ in spans for k in (start, end)}
+    first, last = spans[0][0], spans[-1][1]
+    open_, missing = [], []                 # openers with no closer yet; closers whose opener is further left
+    for i in range(first, last + 1):
+        op = ops[i][1]
+        if i not in inside and i not in edges and _draws_or_marks(op):
+            return None
+        if op in OPENS:
+            open_.append(op)
+        elif op in CLOSES:
+            if not open_:
+                missing.append(CLOSES[op])
+            elif open_.pop() != CLOSES[op]:
+                return None
+    first = _reach(ops, first, -1, missing, CLOSES)
+    last = _reach(ops, last, 1, [OPENS[op] for op in reversed(open_)], OPENS)
+    return None if first is None or last is None else (first, last)
+
+
+def _reach(ops: list, i: int, step: int, wanted: list, pairs: dict) -> int | None:
+    """Walk out from operator i until every wanted opener (or closer) is met. pairs: what opens a pair on this walk."""
+    inner: list = []
+    for want in wanted:
+        while True:
+            i += step
+            if not 0 <= i < len(ops) or _draws_or_marks(ops[i][1]):
+                return None
+            op = ops[i][1]
+            if op in pairs:                          # a whole pair that draws nothing sits here
+                inner.append(pairs[op])
+            elif inner and op == inner[-1]:
+                inner.pop()
+            elif op in OPENS or op in CLOSES:
+                if inner or op != want:
+                    return None
+                break
+    return i
+
+
+def _draws_or_marks(op: bytes) -> bool:
+    return op in SHOW_OPS or op in MC_OPS or op in OTHER_DRAWS or (op in PAINT and op != b"n")
 
 
 def _text_owners(glyphs: list, plan: PagePlan, state: dict, then_by_owner: dict) -> dict[int, tuple]:
