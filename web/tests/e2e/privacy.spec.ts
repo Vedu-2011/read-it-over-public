@@ -1,7 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { spoken, stubSpeech, test } from "./helpers";
+import { forceFirstCantTell, spoken, stubSpeech, test } from "./helpers";
 
 // "Your file never leaves this computer." This records every request the page and its workers make while a file is
 // opened, read, answered, fixed and saved, and fails if any of them could carry the file.
@@ -129,4 +129,35 @@ test("the privacy page names every place a file's name can stay, so the clearing
   ]) await expect(steps).toContainText(step);
   await expect(page.locator("#chrome")).toContainText("A website can also see that this extension asked for the file.");
   await expect(page.locator("#chrome")).toContainText("That tab opens in a normal window, even if you let the extension work in Incognito");
+});
+
+// A font cut up by alphabet makes the browser ask the site for one more file the first time a word needs it, and that
+// request tells the host which alphabet the word was in. So the site has one font file, and no word can ask for another.
+test("letters from other alphabets, in a file's name or typed, make the browser ask for nothing new", async ({ page, context }) => {
+  await forceFirstCantTell(page);
+  const net = record(context, page);
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: "Łąka Tiếng Việt Ελληνικά Кириллица.pdf", mimeType: "application/pdf", buffer: BYTES });
+  await expect(page.locator(".pl-file")).toHaveText("Łąka Tiếng Việt Ελληνικά Кириллица.pdf");
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  const before = net.sent.length;
+  for (const words of ["ένα δεύτερο", "одна вторая", "một phần hai ệ ữ", "żółć jedna druga ł ő"]) {
+    await page.getByTestId("type-answer").first().fill(words);
+    await page.waitForTimeout(300);
+  }
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("need").first()).toContainText("żółć jedna druga");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
+  expect(net.sent.slice(before).map((r) => r.url).filter((u) => !/^(blob|data):/.test(u))).toEqual([]);
+  const fonts = new Set(net.sent.map((r) => r.url).filter((u) => /\.woff2?($|\?)/.test(u) && !u.startsWith("data:")));
+  expect(fonts.size).toBe(1);
+});
+
+test("the built site holds one font file, for every letter", () => {
+  const media = path.resolve(__dirname, "../../out/_next/static");
+  const files = fs.readdirSync(media, { recursive: true }).map(String);
+  expect(files.filter((f) => /\.(woff2?|ttf|otf)$/.test(f))).toHaveLength(1);
+  for (const f of files.filter((f) => f.endsWith(".css"))) expect(fs.readFileSync(path.join(media, f), "utf8")).not.toContain("unicode-range");
 });

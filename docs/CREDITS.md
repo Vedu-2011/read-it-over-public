@@ -45,7 +45,7 @@ Credit line for every New York picture and PDF below, in the form NYSED asks for
 
 | File | What it is | License |
 |---|---|---|
-| (no file) Lexend on the site | Loaded by `next/font/google` when the site is built | SIL OFL 1.1 |
+| (no file) Lexend on the site | From the `@fontsource-variable/lexend` package, put in by `next/font/local` when the site is built | SIL OFL 1.1 |
 
 ## Code from others that is checked in
 

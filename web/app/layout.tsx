@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Lexend } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { Mark } from "@/components/Icon";
 import { Voices } from "@/components/Voices";
@@ -12,7 +12,14 @@ import { WAKE_VOICE } from "@/lib/wake-voice";
 import "./globals.css";
 
 // One geometric face, used large and plain (Lexend was drawn for reading ease). The variable file: one download, every weight.
-const lexend = Lexend({ variable: "--font-lexend", subsets: ["latin"] });
+// Only this one file: with a file per alphabet, the browser would ask the host for another one when a PDF's name or a typed word
+// needs it, and so tell it the alphabet. Letters this file lacks show in the computer's own font. The extension uses the same file.
+const lexend = localFont({
+  src: "../node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2",
+  variable: "--font-lexend",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = siteMeta(SITE_URL);
 
