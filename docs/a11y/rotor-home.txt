@@ -24,7 +24,7 @@ MathMLMath:
 MathMLMath: 
 MathMLMath: 
 MathMLMath: 
-heading 3: What the PDF gives a screen reader
+heading 3: The file’s text, as it’s stored
 region: Try your own worksheet.
 heading 2: Try your own worksheet.
 button: Choose a PDF

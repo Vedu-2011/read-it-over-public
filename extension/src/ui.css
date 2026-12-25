@@ -755,8 +755,10 @@ body.popup:not([data-ready]) * { transition: none !important; }
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  /* "pages to check by hand" is the long one: it may take two lines instead of pushing the page wider */
-  .pl-count .pl-stat:last-child {
+  /* "pages to check by hand" is the long one: it may take two lines instead of pushing the page wider.
+     Two by two there is room for every label on one line, until the text is made larger. */
+  .pl-count .pl-stat:last-child,
+  .pl-count:is([data-n="4"], [data-n="5"]) .pl-stat {
     white-space: normal;
   }
 }
