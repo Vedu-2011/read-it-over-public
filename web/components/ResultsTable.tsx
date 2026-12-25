@@ -17,7 +17,7 @@ function Score({ n, of, kind }: { n: number; of: number; kind: "found" | "right"
 
 /** The final test, one row for each set of files, all the same size. The numbers come from data/evidence-numbers.json.
     The rows are laid out as a grid, so the table's roles are written out. */
-export function ResultsTable({ rows }: { rows: { what: string; set: TestSet }[] }) {
+export function ResultsTable({ rows }: { rows: { what: string; set: TestSet; more?: string }[] }) {
   return (
     <table id="results" role="table" className="score tnum" data-testid="final-test">
       <caption className="sr-only">The final test, one row for each set of files</caption>
@@ -29,9 +29,9 @@ export function ResultsTable({ rows }: { rows: { what: string; set: TestSet }[] 
         </tr>
       </thead>
       <tbody role="rowgroup">
-        {rows.map(({ what, set }) => (
+        {rows.map(({ what, set, more }) => (
           <tr role="row" key={what}>
-            <th role="rowheader" scope="row">{what}<span>{set.of} pieces, {set.files} files</span></th>
+            <th role="rowheader" scope="row">{what}<span>{set.of} pieces, {set.files} files</span>{more && <span>{more}</span>}</th>
             <Score kind="found" n={set.found} of={set.of} />
             <Score kind="right" n={set.right} of={set.of} />
           </tr>

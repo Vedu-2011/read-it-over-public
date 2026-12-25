@@ -28,6 +28,13 @@ function finalSet(name) {
   };
 }
 
+/** The New York tests inside set B, counted from its file by file rows: the same series as the demo page. */
+function finalNewYork() {
+  const rows = Object.entries(json("docs/evidence/frozen/rules-2b29e7a9d4/set-B.json").by_doc).filter(([doc]) => /^ny\d{4}g\d$/.test(doc)).map(([, r]) => r);
+  const add = (k) => rows.reduce((n, r) => n + r[k], 0);
+  return { files: rows.length, of: add("labels"), found: add("found"), right: add("right_wording") };
+}
+
 function finalKeys() {
   const md = read("docs/evidence/ANSWER-KEYS.md");
   const empty = /At least (\d+) of the (\d+) have no letters or numbers stored/.exec(md);
@@ -59,6 +66,7 @@ export function build() {
     finalA: finalSet("A"),
     finalB: finalSet("B"),
     finalC: finalSet("C"),
+    finalNewYork: finalNewYork(),
     finalKeys: finalKeys(),
     common: { nyFlagged, nyFound, nyFiles, maFlagged, maFound, maFiles },
     rulesOrModel: { total: dev.eligible, rulesRight: rules.exact, rulesAnswered: rules.answered, modelRight: model.exact, modelAnswered: model.answered },

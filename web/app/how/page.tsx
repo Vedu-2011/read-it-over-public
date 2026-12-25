@@ -11,14 +11,14 @@ import "./how.css";
 export const metadata: Metadata = { title: "How it works" };
 
 const { common: COMMON, rulesOrModel: RM, plainClaude: PC, practice: PRACTICE, firstLook: FIRST, secondLook: SECOND, tagged: TAGGED } = numbers;
-const { finalA: A, finalB: B, finalC: C, finalKeys: KEYS } = numbers;
+const { finalA: A, finalB: B, finalC: C, finalNewYork: NY, finalKeys: KEYS } = numbers;
 const L = story.letters;
 const EXPERTS = experts.items.filter((i) => i.who.trim() && i.said.trim());
 const grade = (doc: string) => doc.replace(/^ny2023g/, "");
 
-const FINAL = [
+const FINAL: { what: string; set: typeof A; key: string; more?: string }[] = [
   { what: "Massachusetts 2025 state tests", set: A, key: "The answers are the state’s own spoken text. The app learned from older tests in this series (2021 to 2023), so this is home ground." },
-  { what: "New York and Oklahoma tests, Core Knowledge lessons", set: B, key: "AI wrote the answers from pictures of the pages." },
+  { what: "New York and Oklahoma tests, Core Knowledge lessons", set: B, key: "AI wrote the answers from pictures of the pages.", more: `On the New York tests alone it read ${NY.right} of ${NY.of} right. It is the same series as the demo page.` },
   { what: "Real worksheets and lessons", set: C, key: `AI wrote the answers, and ${KEYS.corrected} of the ${C.of} were corrected before any run.` },
 ];
 const sum = (k: "right" | "answered" | "wrong" | "wrongPowers" | "noKey") => A[k] + B[k] + C[k];

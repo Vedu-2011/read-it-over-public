@@ -48,6 +48,12 @@
     "noKey": 27,
     "wrongPowers": 1
   },
+  "finalNewYork": {
+    "files": 9,
+    "of": 21,
+    "found": 2,
+    "right": 2
+  },
   "finalKeys": {
     "nothingStored": 42,
     "corrected": 72

@@ -54,7 +54,7 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   const part = page.locator("#first-look");
   await expect(part.getByRole("columnheader")).toHaveText(["Found", "Read right"]);
   await expect(part.getByRole("row", { name: /Massachusetts 2025/ })).toHaveText(/328 pieces, 7 files\s*78%\s*255 of 328\s*68%\s*223 of 328/);
-  await expect(part.getByRole("row", { name: /New York and Oklahoma/ })).toHaveText(/72 pieces, 12 files\s*7%\s*5 of 72\s*6%\s*4 of 72/);
+  await expect(part.getByRole("row", { name: /New York and Oklahoma/ })).toHaveText(/72 pieces, 12 files\s*On the New York tests alone it read 2 of 21 right\. It is the same series as the demo page\.\s*7%\s*5 of 72\s*6%\s*4 of 72/);
   await expect(part.getByRole("row", { name: /Real worksheets/ })).toHaveText(/208 pieces, 12 files\s*71%\s*147 of 208\s*41%\s*86 of 208/);
   await expect(page.getByTestId("final-answered")).toHaveText(/When it gave an answer, 97% were right \(313 of 323\)\..* 68%, 6% and 41% above\./);
   await expect(part.getByText("The middle row is a bad result.")).toBeVisible();
