@@ -176,7 +176,7 @@ export function matchSpot(from: Line[], spot: Spot, to: Line[]): Spot {
   return best;
 }
 
-/** One line of the page said both ways. `math` parts are the ones that changed. */
+/** One line of the page said both ways. `math` parts are the ones that changed, so they get a tile. */
 export interface Example {
   page: number;
   said: Part[];
@@ -279,6 +279,20 @@ export function pickExample(today: Line[], fixed: Line[], answered: string[] = [
     if (!best || score > best.score) best = { score, page: line.page, now, own: ownTokens, keep };
   }
   return best && { page: best.page, said: toParts(best.own, best.keep), says: toParts(best.now, best.keep) };
+}
+
+/** A "?" that stands alone: "equivalent to ?", never "work?". */
+const LONE_MARK = /(^|\s)\?$/;
+/** A "?" the file reads out before the math it is printed after is out of place, so it gets a tile like the math does.
+ *  The words stay the same, only the parts change. A "?" that also stands before the math in the fixed line is where it belongs. */
+export function tileStray({ said, says }: Pick<Example, "said" | "says">): Part[] {
+  const stands = (ps: Part[], i: number) => !ps[i].math && !!ps[i + 1]?.math && LONE_MARK.test(ps[i].text);
+  if (says.some((_, i) => stands(says, i))) return said;
+  return said.flatMap((p, i) => {
+    if (!stands(said, i)) return p;
+    const words = p.text.replace(LONE_MARK, "");
+    return [...(words ? [{ text: words, math: false }] : []), { text: "?", math: true }];
+  });
 }
 
 /** Where Play starts on a page: its first line with anything in the part of the page on show. A printer's code in the

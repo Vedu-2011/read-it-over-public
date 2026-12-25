@@ -50,7 +50,7 @@ for (const [width, height] of [[375, 812], [768, 1024], [1440, 900]] as const) {
     await page.goto("/fix/");
     await page.getByTestId("file-input").setInputFiles(FILE);
     await expect(page.getByTestId("page-counter").first()).toContainText("Read 2 of 2 pages", { timeout: 90_000 });
-    await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 in words, 1 in the PDF, 1 can't tell");
+    await expect(page.getByTestId("count")).toContainText("2 pieces found, 1 can't tell, 1 put into words, 1 in the fixed PDF");
     await step("4-own-pdf");
 
     await page.getByTestId("type-answer").first().fill("two to the power three");

@@ -6,7 +6,7 @@ import { spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
 import { unreadNote } from "./unread";
-import type { Example, Part } from "./script";
+import { tileStray, type Example, type Part } from "./script";
 
 export interface FinishProps {
   now: Standing;
@@ -147,7 +147,7 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
       <p>
         {parts.map((p, i) => (
           <Fragment key={i}>
-            {i > 0 && (GLUED.test(p.text) ? "\u00a0" : " ")}
+            {i > 0 && (!p.math && GLUED.test(p.text) ? "\u00a0" : " ")}
             {p.math ? <mark data-short={p.text.length <= MARK_WHOLE_CHARS || undefined}>{p.text}</mark> : p.text}
           </Fragment>
         ))}
@@ -188,29 +188,35 @@ export function Finish(p: FinishProps) {
             )}
           </h2>
           <p className="pl-count" data-testid="count" data-n={2 + Number(showInPdf) + Number(showLeft) + Number(check.length > 0)}>
+            {/* what I read on the first row, what went into the PDF on the second: so equal numbers don't run together */}
             <span className="pl-stat">
               <span className="pl-count-n tnum">{s.found}</span> {s.found === 1 ? "piece" : "pieces"} found<span className="pl-sep">,</span>
             </span>{" "}
-            <span className="pl-stat">
-              <span className="pl-count-n tnum">{s.read}</span> in words<span className="pl-sep">,</span>
-            </span>{" "}
-            {showInPdf && (
+            {showLeft && (
               <>
-                <span className="pl-stat" data-testid="count-pdf">
-                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the PDF<span className="pl-sep">,</span>
+                <span className="pl-stat" data-left={s.left > 0 || undefined}>
+                  <span className="pl-count-n tnum">{s.left}</span> can&apos;t tell<span className="pl-sep">,</span>
                 </span>{" "}
               </>
             )}
-            {showLeft && (
-              <span className="pl-stat" data-left={s.left > 0 || undefined}>
-                <span className="pl-count-n tnum">{s.left}</span> can&apos;t tell<span className="pl-sep">{check.length ? "," : "."}</span>
-              </span>
+            <span className="pl-stat">
+              <span className="pl-count-n tnum">{s.read}</span> put into words<span className="pl-sep">{showInPdf || check.length ? "," : "."}</span>
+            </span>
+            {showInPdf && (
+              <>
+                {" "}
+                <span className="pl-stat" data-testid="count-pdf">
+                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the fixed PDF<span className="pl-sep">{check.length ? "," : "."}</span>
+                </span>
+              </>
             )}
-            {showLeft && check.length > 0 && " "}
             {check.length > 0 && (
-              <span className="pl-stat" data-left data-testid="count-check">
-                <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check by hand<span className="pl-sep">.</span>
-              </span>
+              <>
+                {" "}
+                <span className="pl-stat" data-left data-testid="count-check">
+                  <span className="pl-count-n tnum">{check.length}</span> {check.length === 1 ? "page" : "pages"} to check by hand<span className="pl-sep">.</span>
+                </span>
+              </>
             )}
           </p>
           {s.added > 0 && (
@@ -226,7 +232,7 @@ export function Finish(p: FinishProps) {
         )}
         {x && (
           <div className="pl-pair" role="group" aria-label={`One line from page ${x.page}, before and after`} data-testid="pair">
-            <Sentence label="The file said" parts={x.said} />
+            <Sentence label="The file said" parts={tileStray(x)} />
             <Sentence label={inWebOnly ? "The web copy says" : "It says now"} parts={x.says} now />
           </div>
         )}

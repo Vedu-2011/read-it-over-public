@@ -3,7 +3,7 @@ import baked from "../../public/samples/baked/ny2023-grade3-page9.json";
 import manifest from "../../public/engine/manifest.json";
 import { announce, numberWords, partRect, sayNode, step, type MathNode } from "../../components/player/explore";
 import { splitSay } from "../../components/player/Finish";
-import { cueTarget, firstInView, fixedScript, matchSpot, pickExample, pieceAt, todayScript, wordRect } from "../../components/player/script";
+import { cueTarget, firstInView, fixedScript, matchSpot, pickExample, pieceAt, tileStray, todayScript, wordRect } from "../../components/player/script";
 import { cropBox, trimCut } from "../../lib/pdf";
 import type { Reading } from "../../lib/types";
 import type { PageText } from "../../lib/webcopy";
@@ -277,6 +277,20 @@ describe("the line shown at the finish", () => {
     expect(text(x.said)).toBe("Which fraction is equivalent to ? 4 4");
     expect(text(x.says)).toBe("Which fraction is equivalent to four fourths ?");
     expect(x.says.filter((p) => p.math).map((p) => p.text)).toEqual(["four fourths"]);
+  });
+  it("gives a \"?\" read out before the math its own tile, as on home, and no other \"?\"", () => {
+    const x = pickExample(today, fixed)!;
+    const said = tileStray(x);
+    expect(said.map((p) => [p.text, p.math])).toEqual([["Which fraction is equivalent to", false], ["?", true], ["4 4", true]]);
+    expect(text(said)).toBe(text(x.said)); // the words stay the file's own
+    const t = (s: string) => ({ text: s, math: false });
+    const m = (s: string) => ({ text: s, math: true });
+    const home = [t("What is ?"), m("3 4")]; // it stands there in the fixed line too
+    expect(tileStray({ said: home, says: [t("What is ?"), m("three fourths")] })).toBe(home);
+    const asked = [t("Did it work? Then"), m("3 4")];
+    expect(tileStray({ said: asked, says: [t("Did it work? Then"), m("three fourths")] })).toEqual(asked);
+    const stuck = [t("Did it work?"), m("3 4")]; // the end of a word, not one alone
+    expect(tileStray({ said: stuck, says: [m("three fourths"), t("Did it work?")] })).toEqual(stuck);
   });
   it("prefers the one the teacher just typed", () => {
     const id = fixed.flatMap((l) => l.pieces).find((p) => p.text === "two over one")!.mathId!;

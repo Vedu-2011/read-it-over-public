@@ -270,7 +270,7 @@ test("a thumb does all of it at 390: land on the math, answer, both sentences, t
   await page.getByTestId("map-dock").getByRole("button", { name: /can't tell/ }).first().tap();
   // landed on the math, the top of the page is out of sight: what I found, and the way to the open ones, sit over the play button
   await expect(page.getByTestId("dock-found")).toHaveText("10 found. Answer the 2 I can't tell");
-  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 8 in words, 8 in the PDF, 2 can't tell/); // the same numbers as the finish
+  await expect(page.getByTestId("count")).toHaveText(/^10 pieces found, 2 can't tell, 8 put into words, 8 in the fixed PDF/); // the same numbers as the finish
   await page.getByTestId("dock-needs").tap();
   const need = page.getByTestId("need").first();
   await expect(need).toBeInViewport();

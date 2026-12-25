@@ -55,9 +55,10 @@ test("keyboard only: New York page shows its math in under 2 s, the live reader 
   const html = fs.readFileSync((await web.path())!, "utf8");
   expect(html).toContain("<mfrac><mn>4</mn><mn>4</mn></mfrac>");
 
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 0 can't tell, 5 put into words, 5 in the fixed PDF.");
   // One line of this file both ways, above the downloads.
   await expect(page.getByTestId("said-before")).toContainText(/The file said[\s\S]*4 4/);
+  await expect(page.getByTestId("said-before").locator("mark")).toHaveText(["?", "4 4"]); // the "?" that ran ahead has a tile, as on home
   await expect(page.getByTestId("says-now")).toContainText(/It says now[\s\S]*four fourths/);
   const below = await page.evaluate(() => {
     const top = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().top;
@@ -125,7 +126,7 @@ test("Can't tell (SAMPLE: first live reading forced) is marked, waits for the te
   await expect(page.getByTestId("math-unsure")).toHaveCount(1, { timeout: 90_000 });
   const need = page.getByTestId("need");
   await expect(need).toHaveCount(1);
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 4 in words, 4 in the PDF, 1 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 1 can't tell, 4 put into words, 4 in the fixed PDF.");
 
   // Enter on the marked math takes the teacher to its card.
   await page.getByTestId("math-unsure").focus();
@@ -138,7 +139,7 @@ test("Can't tell (SAMPLE: first live reading forced) is marked, waits for the te
   await need.getByTestId("type-answer").fill("four out of four");
   await need.getByTestId("done-typed").click();
   await expect(need).toContainText("It will say: four out of four");
-  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 5 in words, 5 in the PDF, 0 can't tell.");
+  await expect(page.getByTestId("count")).toHaveText("5 pieces found, 0 can't tell, 5 put into words, 5 in the fixed PDF.");
   await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 }); // the fix re-runs with the typed words
   await expect(page.getByTestId("says-now")).toContainText("four out of four"); // the finish shows the words just typed
   expect(await axeViolations(page)).toEqual([]);
@@ -247,7 +248,7 @@ for (const [width, height] of [
     await page.getByTestId("sample").click();
     await expect(page.getByTestId("math")).toHaveCount(5, { timeout: 5_000 });
     for (const mode of ["fixed", "today"]) {
-      // on a phone the dock with the switch steps aside once the finish is in view: back up to it, as a person would
+      // on a phone the dock with the switch rests under the pages, above the finish: back up to it, as a person would
       if (mode === "today") await page.evaluate(() => window.scrollTo(0, 0));
       if (mode === "today") await page.getByTestId(width < 1024 ? "mode-today-dock" : "mode-today-side").click();
       for (const math of await page.getByTestId("math").all()) {
@@ -287,4 +288,47 @@ test("while the voice reads, the page never zooms: all of its math stays inside 
     await page.waitForTimeout(100);
   }
   await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // it was reading all along
+});
+
+test("on a phone the play bar never lies on the finish headline or its numbers, and stays in reach (375px)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(silentVoice, { pace: "calm" as const });
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/mixed.pdf")); // three pages: the voice goes on for the whole walk
+  await expect(page.getByTestId("page-counter")).toContainText("Read 3 of 3 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("count-pdf")).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1300); // the glide to the first math is over
+  /** Goes down past the finish in small steps, from where the bar still lies over the pages: how much of the headline and numbers the bar covers at worst, and where the bar can be pressed. */
+  const walk = () =>
+    page.evaluate(async () => {
+      const play = document.querySelector<HTMLElement>("[data-testid=play-dock]")!;
+      const bar = document.querySelector(".pl-dock")!;
+      const seen = { covered: 0, reached: 0, afterFinish: 0, steps: 0 };
+      const from = scrollY + document.querySelector(".pl-band-top")!.getBoundingClientRect().top - innerHeight - 400;
+      const end = document.documentElement.scrollHeight - innerHeight;
+      for (let y = Math.max(0, from); y <= end; y += 40) {
+        window.scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const b = bar.getBoundingClientRect();
+        const said = document.querySelector(".pl-band-top")!.getBoundingClientRect();
+        const p = play.getBoundingClientRect();
+        const hit = document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2);
+        const reached = !!hit && play.contains(hit);
+        seen.steps++;
+        seen.covered = Math.max(seen.covered, Math.min(b.bottom, said.bottom, innerHeight) - Math.max(b.top, said.top, 0));
+        if (reached) seen.reached++;
+        if (reached && said.bottom < b.top) seen.afterFinish++;
+      }
+      return seen;
+    });
+  const quiet = await walk();
+  expect(quiet.covered, "quiet: nothing covered").toBeLessThanOrEqual(0);
+  expect(quiet.reached, "the bar is there until it has scrolled off above the finish").toBeGreaterThan(5);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByTestId("play-dock").click();
+  const reading = await walk();
+  await expect(page.getByTestId("play-dock")).toHaveAccessibleName("Pause"); // it was reading all along
+  expect(reading.covered, "while it reads: nothing covered").toBeLessThanOrEqual(0);
+  expect(reading.afterFinish, "Pause is still in reach below the numbers").toBeGreaterThan(0);
 });
