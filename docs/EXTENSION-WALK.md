@@ -94,3 +94,24 @@ about a tenth of a second, and when someone takes a few seconds to pick a file, 
 come about 0.2 s after they choose it. The new times include writing the fixed PDF, which the old build did later,
 on the download click. Commands: `node extension/scripts/measure-start.mjs 3 - link` and `... 3 - file:3000`, with
 `EXT_DIR=<old build>` for the old one.
+
+## Walked again on Dec 24, 2026 (engine 2b29e7a, branch final at 075ef9f)
+
+The same walk on the extension built from that commit, in a silent Playwright Chromium. Three other jobs were running
+on the computer, so the times are slow ones.
+
+| case | what it says now |
+| --- | --- |
+| popup on a tab that is not a PDF | "This tab isn't a PDF. Right-click a PDF link and pick "Fix and hear this PDF", or choose a file." The dead button is gone |
+| the New York sample, from a link | "Every piece of math I found is in words now." 26.6 s, then 17.2 s, each from a cold start |
+| link that is really a web page | "That link opens a web page, not a PDF." and how to find the PDF itself |
+| site blocks the download | "That website wouldn't let me download the PDF." Save it, then choose it here |
+| 40 MB file | "That file is bigger than 25 MB." |
+| offline | "You're offline, so I can't download this PDF." |
+| site without CORS | "One click to read this file" (asks for that one site) |
+| scanned page | "I can't find any text in this file, so I can't read it." |
+| password | "This PDF is locked with a password." |
+| no math | "I found no math to read on this page." |
+| already tagged | "Every piece of math I found is in words in the web copy." and it says the math is not in this PDF |
+
+No case crashed. The sample fix was timed twice, not measured as a median.
