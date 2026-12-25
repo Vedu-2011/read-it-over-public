@@ -24,7 +24,7 @@ import { Controls } from "./Controls";
 import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
-import { Finish, unreadSpots } from "./Finish";
+import { Finish, savedSay, unreadSpots } from "./Finish";
 import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
 import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
@@ -899,10 +899,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const wrote = new Set([...(pdfNow.report.formulas_written ?? []), ...(pdfNow.report.added_written ?? [])]);
     if ([...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
     const n = (pdfNow.report.formulas_written?.length ?? 0) + (pdfNow.report.added_written?.length ?? 0);
-    setLive(
-      `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
-    );
-  }, [doc, pdfNow, workKey, picks, added]);
+    setLive(n ? `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.` : savedSay("pdf", stands));
+  }, [doc, pdfNow, workKey, picks, added, stands]);
 
   const onWeb = useCallback(() => {
     if (!doc) return;

@@ -543,6 +543,22 @@ test("the PDF could not be written: the finish says so and leads with the web co
   expect(web.suggestedFilename()).toContain("web copy");
 });
 
+test("I can't tell any of the math: the PDF is never called fixed until one is answered (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await hookReader(page, [PAGE_RESULT, "const was = JSON.parse(out); return { ...was, readings: was.readings.map((r) => ({ ...r, status: 'cant_tell' })), page: msg.page, engineSha };"]);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("no-words-yet")).toHaveText("I put no math words in this PDF yet. Answer the pieces I can't tell first.", { timeout: 90_000 });
+  await expect(page.getByTestId("not-every-program")).toHaveCount(0);
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no math words in it yet. Check your downloads.");
+  await page.getByTestId("type-answer").first().fill("zebra words");
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("no-words-yet")).toHaveCount(0);
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("Fixed PDF saved. Check your downloads.");
+});
+
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
   await hookReader(page, [PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };"]);
   await page.goto("/fix/");

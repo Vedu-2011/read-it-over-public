@@ -1,4 +1,4 @@
-import { finishSay } from "../../components/player/Finish";
+import { finishSay, savedSay } from "../../components/player/Finish";
 import { describe, expect, it } from "vitest";
 import { asReading, cutText, fromPdf, isAdded, keySpot, MIN_SPOT, moved, nextId, overDrawing, shiftSpot, spotAt, textLines, tidySpot, toPdf, whyNot, type Added, type Spot } from "@/components/player/add";
 import type { PageInfo } from "@/components/player/pages";
@@ -118,6 +118,15 @@ describe("the big line on the finish", () => {
     expect(finishSay(none, { ...on, fixReady: false })).toBe("I'm writing the math into your PDF.");
     expect(finishSay(none, { ...on, fixReady: false, fixError: "no", noPdf: true })).toBe("The math you added is in the web copy.");
     expect(finishSay(none, on)).toBe("The math you added is in the fixed PDF.");
+  });
+});
+
+describe("what the saved line says", () => {
+  it("calls the PDF fixed only when some math words are in it", () => {
+    expect(savedSay("pdf", { inPdf: 3, addedInPdf: 0 })).toBe("Fixed PDF saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 0, addedInPdf: 1 })).toBe("Fixed PDF saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 0, addedInPdf: 0 })).toBe("PDF saved, but I put no math words in it yet. Check your downloads.");
+    expect(savedSay("web", { inPdf: 0, addedInPdf: 0 })).toBe("Web copy saved. Check your downloads.");
   });
 });
 

@@ -85,6 +85,15 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
   return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined, unreadSpots(s));
 }
 
+/** Has the PDF any math words in it? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
+const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
+
+/** What was just saved, on the screen and for a screen reader. "Fixed" only when some math words are in it. */
+export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "addedInPdf">): string {
+  const file = what === "web" ? "Web copy saved." : wordsInPdf(s) ? "Fixed PDF saved." : "PDF saved, but I put no math words in it yet.";
+  return `${file} Check your downloads.`;
+}
+
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
 export function drawingWords(kinds: string[]): string {
   const counts = new Map<string, number>();
@@ -267,18 +276,20 @@ export function Finish(p: FinishProps) {
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
                   {p.writing ? "Writing the fixed PDF…" : `The fixed PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
+              ) : wordsInPdf(s) ? (
+                <p className="pl-wait" data-testid="not-every-program">
+                  The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
+                </p>
               ) : (
-                s.inPdf + s.addedInPdf > 0 && (
-                  <p className="pl-wait" data-testid="not-every-program">
-                    The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
-                  </p>
-                )
+                <p className="pl-wait" data-testid="no-words-yet">
+                  I put no math words in this PDF yet. Answer the pieces I can&apos;t tell first.
+                </p>
               )}
             </>
           )}
           {p.saved && (
             <p className="pl-saved" data-testid="saved">
-              {p.saved === "pdf" ? "Fixed PDF saved." : "Web copy saved."} Check your downloads.
+              {savedSay(p.saved, s)}
             </p>
           )}
         </div>
