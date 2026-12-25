@@ -41,7 +41,7 @@ function Slot({ from, to, words, fixed, now, lit }: { from: number; to: number; 
 export function FilePanel({ fixed, now, lit }: { fixed: boolean; now: number | null; lit: number }) {
   return (
     <div className="card got" role="group" aria-labelledby="got-label">
-      <h3 id="got-label" className="lab">{fixed ? "After the fix" : "What the PDF gives a screen reader"}</h3>
+      <h3 id="got-label" className="lab">{fixed ? "After the fix" : "The file’s text, as it’s stored"}</h3>
       <p className="row top">
         <span>{FILE_WORDS.slice(0, LOOSE_FROM).map((w, i) => <span key={i}><span data-on={now === i}>{w}</span> </span>)}</span>
         <Slot from={LOOSE_FROM} to={LETTER_AT[0]} words={`${STEM.words}?`} fixed={fixed} now={now} lit={lit === 0} />

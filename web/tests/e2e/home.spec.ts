@@ -13,7 +13,7 @@ const PHONE = 1023;
 const MAX_WORDS = 90;
 
 const SEEN = "What you see";
-const FILE = "What the PDF gives a screen reader";
+const FILE = "The file’s text, as it’s stored";
 const FIXED = "After the fix";
 const ROWS = { file: ["A 2 1", "B 2 2", "C 4 1", "D 4 2"], fixed: ["A two over one", "B two halves", "C four over one", "D four halves"] };
 const flat = (texts: string[]) => texts.map((t) => t.replace(/\s+/g, " ").trim());

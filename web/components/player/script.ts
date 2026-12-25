@@ -1,5 +1,5 @@
 // What the voice reads, piece by piece, with where each piece sits on the page.
-// "today" = the file's own text in the order it is stored (what a screen reader gets from the file now).
+// "today" = the file's own text in the order it is stored.
 // "fixed" = top to bottom, left to right, with each math expression replaced by the engine's reading.
 import type { Reading } from "@/lib/types";
 import { ownText } from "@/lib/mathtext";
