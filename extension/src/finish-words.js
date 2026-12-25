@@ -1,4 +1,6 @@
-// The finish line's words, the same as the website's (web/components/player/Finish.tsx). Kept word for word so the extension and the site never say different things.
+// The finish line's words, the same as the website's (web/components/player/Finish.tsx). The sentences are kept word for word.
+// One thing only the site does: it also looks for math that is drawn, not typed, and says how many spots it can't read. The extension
+// does not look for those, which is one reason its finish always says "I can miss some".
 import { pageList } from "./site/reading.js";
 
 const KIND_WORD = { table: "a table", diagram: "a drawing", picture: "a picture" };

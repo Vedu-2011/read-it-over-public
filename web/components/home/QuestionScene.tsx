@@ -57,7 +57,7 @@ export function QuestionScene() {
               <span className="swap" data-longest="Show it broken">
                 <span>{fixed ? "Show it broken" : "Show the fix"}</span>
               </span>{" "}
-              <ButtonIcon name={fixed ? "back" : "check"} />
+              <ButtonIcon name={fixed ? "back" : "arrow"} />
             </button>
             <button type="button" className="btn-soft hear" data-testid="hear-it" onClick={hear}>
               <svg viewBox="0 0 24 24" aria-hidden="true">

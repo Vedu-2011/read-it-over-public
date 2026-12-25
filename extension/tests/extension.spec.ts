@@ -196,6 +196,15 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   // the typed words are still there; Enter uses them
   await expect(box).toHaveValue("four out of four");
   await expect(card.getByTestId("done-typed")).toBeVisible();
+  // every count the page shows from here on, also the ones that stand only while the PDF is written again
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { __counts: string[] }).__counts = []);
+    const read = () => {
+      const now = document.querySelector('[data-testid="count"]')!.textContent!.trim() + " " + document.querySelector("#results h1, #results h2")!.textContent!.trim();
+      if (now !== seen.at(-1)) seen.push(now);
+    };
+    new MutationObserver(read).observe(document.querySelector("#results")!, { childList: true, subtree: true, characterData: true });
+  });
   await box.focus();
   await page.keyboard.press("Enter");
   await expect(card).toContainText("Done, page 1");
@@ -212,6 +221,12 @@ test("a Can't tell piece gets the website's card: my guess, type your words, the
   await card.getByRole("button", { name: "Change" }).click();
   await card.getByTestId("use-guess").click();
   await expect(card).toContainText("Done, page 1");
+  await expect(page.locator("#download")).toBeEnabled({ timeout: 60_000 });
+  const counts = await page.evaluate(() => (window as unknown as { __counts: string[] }).__counts);
+  expect(new Set(counts), "the counts and the headline agree at every moment, also while the PDF is written again").toEqual(new Set([
+    "5 pieces found, 0 can't tell, 5 put into words, 5 in the fixed PDF. Every piece of math I found is in words in the fixed PDF.",
+    "5 pieces found, 1 can't tell, 4 put into words, 4 in the fixed PDF. I can't tell one piece of math yet.",
+  ]));
   await page.close();
 });
 

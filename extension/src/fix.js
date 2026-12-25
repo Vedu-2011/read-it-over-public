@@ -63,6 +63,7 @@ function call(payload, onProgress) {
 const boot = { step: 0, total: 3, label: "Starting", done: false, failed: false };
 function showBoot() {
   for (const bars of document.querySelectorAll(".pl-boot")) {
+    bars.hidden = boot.done; // as on the site: the three bars are only the reader getting ready, never the file
     [...bars.children].forEach((b, i) => {
       b.toggleAttribute("data-done", boot.done || i < boot.step - 1);
       b.toggleAttribute("data-now", !boot.done && !boot.failed && i === boot.step - 1);
@@ -379,8 +380,8 @@ function render() {
 function draw() {
   const pages = pageReads();
   const a = answers();
-  // words just typed on a page with its own tags: only the writer knows if they fit, so wait for its report
-  const now = standing(pages, a, state.fixing && pages.some((p) => p.facts.tagged) ? null : state.report);
+  // while the PDF is written again the last report counts older answers, so it is dropped, as on the site
+  const now = standing(pages, a, state.fixing ? null : state.report);
   const x = example(now);
   const m = finishModel(now, pages.length, x, state.fixError);
   $("results-name").textContent = state.name;

@@ -97,7 +97,7 @@ for (const [width, height] of SIZES) {
 
     const y = await page.evaluate(() => scrollY);
     const icon = () => page.getByTestId("show-fix").locator("path").getAttribute("d");
-    const checkMark = await icon();
+    const arrow = await icon();
     await page.getByTestId("show-fix").click();
     await part(page, "fixed");
     await expect.poll(async () => (await sceneBoxes(page)).whole).toBe(true);
@@ -118,7 +118,7 @@ for (const [width, height] of SIZES) {
     for (const part of ["controls", "seen", "file"] as const)
       await expect.poll(() => onPage(part)).toEqual(before[part].map((r) => [r.l, r.t, r.r, r.b].map((n) => Math.round(n))));
     await expect(page.getByTestId("show-fix")).toHaveText("Show it broken");
-    expect(await icon(), "the way back has its own icon").not.toBe(checkMark); // its size and place are measured just above
+    expect(await icon(), "the way back has its own icon").not.toBe(arrow); // its size and place are measured just above
     await page.getByTestId("show-fix").click();
     await part(page, "file");
   });
