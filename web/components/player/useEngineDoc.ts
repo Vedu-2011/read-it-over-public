@@ -22,6 +22,8 @@ export const SAMPLE_NAME = "New York 2023 Grade 3 math test, page 8.pdf";
 
 const CHECKING = "I read this page earlier. Checking it again here…";
 const CHECKING_BOTH = "I read this page and wrote its fixed PDF earlier. Checking the readings again here…";
+const NOT_CHECKED = "I couldn't download the reader to check this again. Check your internet connection.";
+const NOT_CHECKED_NO_PDF = "I couldn't download the reader to check this again, so the fixed PDF is not ready. Check your internet connection.";
 
 /** One page may take this long before I give up on it and move to the next. */
 const PAGE_TIMEOUT_MS = 90_000;
@@ -194,7 +196,7 @@ export function useEngineDoc() {
           setEngine("failed");
           setCheck(
             why === NO_READER
-              ? `I couldn't download the reader to check this again${hasAhead.current ? "" : ", so the fixed PDF is not ready"}. Check your internet connection.`
+              ? hasAhead.current && style === "teacher" ? NOT_CHECKED : NOT_CHECKED_NO_PDF
               : "The reader stopped while checking this page again.",
           );
           return;
@@ -347,7 +349,8 @@ export function useEngineDoc() {
           if (!ready || !stillOpen(id)) return;
           hasAhead.current = true;
           setAhead({ doc: id, bytes: ready, report: b.report, readings: b.readings.teacher });
-          setCheck((now) => (now === CHECKING ? CHECKING_BOTH : now));
+          if (spoken.current !== "teacher") return; // the ready file says fractions the other way, so it is not this one's
+          setCheck((now) => (now === CHECKING ? CHECKING_BOTH : now === NOT_CHECKED_NO_PDF ? NOT_CHECKED : now));
         });
       }
       void showRest(d);

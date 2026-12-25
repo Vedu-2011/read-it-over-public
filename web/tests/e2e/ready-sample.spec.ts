@@ -65,3 +65,42 @@ test("no ready file on the server: the reader writes one, and nothing says it wa
   await expect(page.getByTestId("download-pdf")).toHaveAttribute("aria-disabled", "true");
   expect((await save(page)).equals(READY)).toBe(true);
 });
+
+const LOST = "I couldn't download the reader to check this again. Check your internet connection.";
+const LOST_NO_PDF = "I couldn't download the reader to check this again, so the fixed PDF is not ready. Check your internet connection.";
+
+test("the reader never comes down: the ready file can still be saved, and a changed one is never promised", async ({ page }) => {
+  await stubSpeech(page);
+  await page.route("**/engine-worker.js", (route) => route.abort());
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect(page.getByTestId("check")).toHaveText(LOST, { timeout: 60_000 });
+  expect((await save(page)).equals(READY)).toBe(true);
+
+  await page.getByTestId("style-over").check({ force: true });
+  await expect(page.getByTestId("check")).toHaveText(LOST_NO_PDF, { timeout: 60_000 });
+  await expect(page.getByTestId("finish").getByRole("alert")).toHaveText("I can't write a new fixed PDF without the reader. Load the page again to get it back. The web copy still works.");
+  await expect(page.getByTestId("fix-wait")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveCount(0);
+  await expect(page.getByTestId("download-web")).toBeEnabled();
+
+  await page.getByTestId("style-teacher").check({ force: true }); // back to the setting the ready file was made with
+  expect((await save(page)).equals(READY)).toBe(true);
+});
+
+test("the ready file lands after the reader failed: the note stops saying there is no fixed PDF", async ({ page }) => {
+  await stubSpeech(page);
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/engine-worker.js", (route) => route.abort());
+  await page.route("**/ny2023-grade3-page9-fixed.pdf", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/fix/");
+  await page.getByTestId("sample").click();
+  await expect(page.getByTestId("check")).toHaveText(LOST_NO_PDF, { timeout: 60_000 });
+  release();
+  await expect(page.getByTestId("check")).toHaveText(LOST);
+  expect((await save(page)).equals(READY)).toBe(true);
+});

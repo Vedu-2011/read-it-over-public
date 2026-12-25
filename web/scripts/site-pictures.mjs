@@ -1,5 +1,6 @@
 // Makes the two pictures that stand for the site: app/favicon.ico (the logo, 16 to 64 px) and public/share.png (what a shared
 // link shows, 1200x630, in the look of gallery card 1). Usage: node web/scripts/site-pictures.mjs
+// Needs submission/fonts/Lexend.ttf, a Google font that the public copy of this repo leaves out.
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

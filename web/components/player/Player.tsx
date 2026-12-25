@@ -60,6 +60,7 @@ const EXPLORE_KEYS: Key[] = [
   "End",
 ];
 const FIX_DEBOUNCE_MS = 350;
+const NO_READER_HERE = "I can't write a new fixed PDF without the reader. Load the page again to get it back. The web copy still works.";
 const AROUND_PT = 64; // how much of the page a "Can't tell" card shows on each side: a blank or a word printed next to the math
 const AROUND_PHONE_PT = 30; // less on a phone, so the math itself stays big
 /** A long file takes a few seconds to write; past this I say it failed instead of leaving the button grey for good. */
@@ -795,6 +796,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     () => (fixed?.key === fixKey ? fixed : madeAhead && ahead ? { key: fixKey, bytes: ahead.bytes, report: ahead.report } : null), // an older one holds older answers
     [fixed, fixKey, madeAhead, ahead],
   );
+  const noReader = engine === "failed" && !pdfNow; // nothing here can write a PDF, so never "ready soon"
   const report = pdfNow?.report ?? null;
   const stands = useMemo(() => standing(pages.map((p, i) => p && { ...p, facts: shownPages[i]!.facts }), answers, report, added), [pages, shownPages, answers, report, added]);
   const left = stands.left;
@@ -1157,7 +1159,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     (kind: PhraseKind, parts: string[]) => withOpen(doc!, skipPages, () => phraseFor(doc!.id, kind, parts, style, LOOK_TIMEOUT_MS)).then((r) => r.words),
     [doc, skipPages, style],
   );
-  const notWritten = failedKey === fixKey;
+  const notWritten = failedKey === fixKey || noReader;
   const awaited = useRef(""); // the piece whose place in the PDF has not been said yet
   const onSavePiece = useStable((piece: Omit<Added, "id">) => {
     const edit = adding?.edit;
@@ -1405,7 +1407,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       writing={engine === "ready"}
       coming={percent}
       fixReady={!!pdfNow}
-      fixError={failedKey === fixKey ? fixError : null}
+      fixError={failedKey === fixKey ? fixError : noReader ? NO_READER_HERE : null}
       style={style}
       onStyle={onStyle}
       saved={saved?.key === fixKey ? saved.what : null}
