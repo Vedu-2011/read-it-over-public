@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import tarfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from bench.adaption.run_model import DATA, all_questions, run, sha256
@@ -21,7 +23,27 @@ MODEL = DATA / "models" / "Qwen3.5-4B-Q4_K_M.gguf"
 BASE_FILES = DATA / "qwen3.5-4b-config"
 CONVERTER = DATA / "llama.cpp-b12359" / "convert_lora_to_gguf.py"
 CONVERT_PYTHON = DATA / "convert-venv" / "bin" / "python"
+ZSTANDARD = b"\x28\xb5\x2f\xfd"                             # the first four bytes of such a file
 CONFIG, WEIGHTS = "adapter_config.json", ("adapter_model.safetensors", "adapter_model.bin")
+
+
+@contextmanager
+def opened(archive: Path):
+    """The tar inside a .tgz, whether it is gzip (what the name says) or Zstandard (what Adaption sends)."""
+    with archive.open("rb") as stream:
+        zstandard = stream.read(4) == ZSTANDARD
+    if not zstandard:
+        with tarfile.open(archive, "r:*") as tar:
+            yield tar
+        return
+    if not shutil.which("zstd"):
+        raise SystemExit("this archive is Zstandard and the zstd command is not installed (brew install zstd)")
+    with subprocess.Popen(["zstd", "-dc", str(archive)], stdout=subprocess.PIPE) as process:
+        with tarfile.open(fileobj=process.stdout, mode="r|") as tar:
+            yield tar
+        process.stdout.read()                               # the padding after the last file, so zstd can finish
+    if process.returncode:
+        raise SystemExit(f"{archive} is damaged: zstd stopped with {process.returncode}")
 
 
 def unpack(archive: Path, into: Path) -> None:
@@ -29,8 +51,8 @@ def unpack(archive: Path, into: Path) -> None:
     partial = into.with_name(into.name + "-partial")
     if partial.exists():
         raise SystemExit(f"{partial} is left from a stopped unpack; move it away and run this again")
-    partial.mkdir(parents=True)
-    with tarfile.open(archive, "r:*") as tar:
+    with opened(archive) as tar:
+        partial.mkdir(parents=True)
         tar.extractall(partial, filter="data")
     partial.rename(into)
 

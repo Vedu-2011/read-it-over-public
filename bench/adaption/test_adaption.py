@@ -1,6 +1,8 @@
 """python -m pytest bench/adaption -q     (needs the practice PDFs for two tests; no model and no network)"""
 import io
 import json
+import shutil
+import subprocess
 import tarfile
 
 import pytest
@@ -110,6 +112,22 @@ def test_the_adapter_is_found_wherever_the_archive_keeps_it(tmp_path):
     folder = T.adapter_folder(tmp_path / "out")
     assert folder == tmp_path / "out" / "run" / "step-9"
     assert T.check_config(folder) == "Qwen/Qwen3.5-4B"
+
+
+@pytest.mark.skipif(not shutil.which("zstd"), reason="zstd is not installed")
+def test_a_zstandard_archive_unpacks_and_a_cut_one_stops(tmp_path):
+    with tarfile.open(tmp_path / "a.tar", "w") as tar:
+        info = tarfile.TarInfo("./adapter_config.json")
+        info.size = 200_000
+        tar.addfile(info, io.BytesIO(bytes(range(250)) * 800))
+    subprocess.run(["zstd", "-q", tmp_path / "a.tar", "-o", tmp_path / "a.tgz"], check=True)
+    T.unpack(tmp_path / "a.tgz", tmp_path / "out")
+    assert (tmp_path / "out" / "adapter_config.json").read_bytes() == bytes(range(250)) * 800
+    whole = (tmp_path / "a.tgz").read_bytes()
+    (tmp_path / "cut.tgz").write_bytes(whole[:len(whole) // 2])
+    with pytest.raises((SystemExit, tarfile.ReadError)):
+        T.unpack(tmp_path / "cut.tgz", tmp_path / "cut")
+    assert not (tmp_path / "cut").exists()
 
 
 def test_a_file_that_points_outside_its_folder_is_refused(tmp_path):

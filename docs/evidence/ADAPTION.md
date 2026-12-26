@@ -139,12 +139,16 @@ Empty until the trained model has run.
 - The app's own counts on these three sets match `docs/evidence/ENGINE-FREEZE-080.md` (same-height rule) exactly.
 - The untrained run asked 1,089 questions and took 36 minutes. 77 replies (on real pieces and made-up rows together) hit the 256-token limit and count as wrong.
 - I checked the adapter step with made-up adapters: one full of zeros gave the same replies as no adapter (6 of 6), one with random
-  numbers changed them, and the whole command below ran to the end in a scratch folder. No real adapter has been through it yet.
+  numbers changed them, and the whole command below ran to the end in a scratch folder.
+- The real adapter arrived on December 25 at 3:50 PM PT (sha256 `ef225e77bd1bad19a37e7d173a525696860ee0f56422c06bd4eb9b581d7deff0`).
+  It names `togethercomputer/Qwen3.5-4B` as its base. It converts, and all 256 of its parts match the model file by name and shape.
+  It has not answered a question yet.
 - The replies stay outside git, in `~/Hackathons/_data/forge/adaption/run/`, with the checksums of the model and adapter.
 
 ## Filling the trained row
 
-Put the adapter at `~/Hackathons/_data/forge/adaption/best-checkpoint.tgz`. Then, from the repo folder on branch `adaption`:
+The adapter is at `~/Hackathons/_data/forge/adaption/best-checkpoint.tgz`. The next run is planned on Google Colab, with both models run
+there. This is the one command for a Mac, from the repo folder on branch `adaption`:
 
 ```
 ~/Hackathons/ForgeHacks/.venv/bin/python -m bench.adaption.trained_row
