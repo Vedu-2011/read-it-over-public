@@ -144,6 +144,24 @@ def examples(pieces: list[dict]) -> list[str]:
                    [[p["key"], cell(p["label"]), cell(p["trained"]), cell(p["guess"]), "yes" if p in good else "no"] for p in [*good, *bad]])]
 
 
+def overlap_lines(pieces: list[dict]) -> list[str]:
+    """Not in PLAN.md: written after the results were known. Does the trained model get other pieces right than the app's guesses do?"""
+    unsure, rows = [p for p in pieces if p["app_did"] == "can't tell"], []
+    for name, chosen, other in (("Main number, 'guess, given the box'", [p for p in pieces if in_group(p, NOT_RIGHT, False)], "guess"),
+                                ("\"Can't tell\", 'guess, given the box'", unsure, "guess"), ("\"Can't tell\", 'My guess' as shown today", unsure, "shown")):
+        pairs = [(p["doc"], right(p["trained"], p["label"]), right(p[other], p["label"])) for p in chosen]
+        low, high = redraw([(doc, model - guess) for doc, model, guess in pairs])
+        counts = [sum((model, guess) == want for _, model, guess in pairs) for want in ((True, True), (True, False), (False, True), (False, False))]
+        rows.append([f"{name}, {len(chosen)} pieces", *map(str, counts), f"{counts[1] - counts[2]:+d} ({100 * low:+.0f} to {100 * high:+.0f} points)"])
+    agree = [p for p in unsure if right(p["trained"], p["shown"] or "", True)]
+    shown = [p for p in unsure if p["shown"]]
+    good = lambda chosen: f"{sum(right(p['shown'], p['label']) for p in chosen)} of {len(chosen)}"
+    return ["### The trained model beside the app's guess (not in the plan, looked at after the results)", "",
+            *table(["Pieces and which guess, strict rule", "Both right", "Only the model", "Only the guess", "Neither", "Model minus guess (95% range)"], rows),
+            f"When the trained model says the same as \"My guess\" on a \"Can't tell\" piece (wider wording), the guess is right on {good(agree)}. "
+            f"When it says something else, the guess is right on {good([p for p in shown if p not in agree])}.", ""]
+
+
 def render(pieces: list[dict], held: list[dict]) -> str:
     """Rows hold a model's replies under the reader's name once it has run; until then its cells are empty."""
     given_the_box, out = ["rules", "guess", *READERS], []
@@ -160,6 +178,7 @@ def render(pieces: list[dict], held: list[dict]) -> str:
         out += ["Held-out made-up rows (made like the training rows, not real pages):", "", *held_table(held, wide)]
     out += ["### What the training did", "", "Trained minus untrained, on the pieces of the main number:", ""] if set(READERS) <= set(pieces[0]) else ["### What the training did", ""]
     out += gain_lines(pieces) if set(READERS) <= set(pieces[0]) else ["Empty until the trained model has run.", ""]
+    out += overlap_lines(pieces) if set(READERS) <= set(pieces[0]) else []
     out += examples(pieces) if "trained" in pieces[0] else []
     out += machine_lines(pieces, held) if {"mac", "untrained"} <= set(pieces[0]) else []
     return "\n".join(out).rstrip() + "\n"
