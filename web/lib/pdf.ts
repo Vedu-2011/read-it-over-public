@@ -166,7 +166,13 @@ async function checker(page: Awaited<ReturnType<PdfDoc["getPage"]>>) {
     }
     return w ?? 0;
   };
-  return (r: Reading) => standsThere(r, items, measure);
+  return (r: Pick<Reading, "glyphs">) => standsThere(r, items, measure);
+}
+
+/** Are these marks drawn where the reader says they are? Only a clear no counts. */
+export async function drawnThere(doc: PdfDoc, n: number, glyphs: Reading["glyphs"]): Promise<boolean> {
+  if (!glyphs.length) return true;
+  return checker(await doc.getPage(n)).then((isThere) => isThere({ glyphs }), () => true);
 }
 
 // One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).

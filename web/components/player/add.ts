@@ -159,6 +159,12 @@ export const moved = (piece: Added | null, look: Look | null): boolean =>
 /** The whole PDF could not be written, so it is not about this spot. */
 export const NOT_WRITTEN = "not_written";
 
+/** What was found under a box when the page shows other letters there: nothing is taken, and the words go in the web copy. */
+export const notSure = (look: Look): Look => ({
+  ...look, kind: "nothing", bbox: null, why: "letters_not_sure", taken: [], text: "", guess: null, parts: [], whole: null, left: [], marks: [],
+  holds: { glyphs: [-1], lines: [], groups: [] },
+});
+
 /** Why the PDF can't take words at a spot, in one plain sentence. */
 export const whyNot = (why: string) => (why === NOT_WRITTEN ? "I couldn't write the PDF this time." : why === "nothing_here" ? "I see no marks in this box." : `This PDF can't take words here: ${reason(why)}`);
 
@@ -170,6 +176,8 @@ function reason(why: string): string {
       return "this is part of a bigger drawing. A box around all of it may work.";
     case "inside_form_xobject":
       return "this spot sits inside a drawing I can't open safely.";
+    case "letters_not_sure":
+      return "I can't be sure which letters stand here.";
     case "page_commands_broken":
       return "the page is damaged, or I could not read it, so I leave it as it is.";
     case "already_spoken":

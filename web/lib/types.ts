@@ -82,4 +82,6 @@ export interface Look {
   guess: string | null;
   /** what is in the box, word by word, when some of it is plain English; else empty */
   parts: { text: string; bbox: [number, number, number, number] }[];
+  /** the letters and signs it took, where they are printed */
+  marks: Reading["glyphs"];
 }

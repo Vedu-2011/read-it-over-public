@@ -12,7 +12,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { EngineStopped, OLD_WORK, fixOpen, lookAt, openInEngine, phraseFor, type PhraseKind } from "@/lib/engine-client";
-import { cropReadings, type Crop } from "@/lib/pdf";
+import { cropReadings, drawnThere, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { takeEarlySample } from "@/lib/early";
@@ -29,7 +29,7 @@ import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish, savedSay, unreadSpots } from "./Finish";
 import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
-import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
+import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, notSure, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
 import { MAX_BYTES, failedWords, fileProblem, pageLines, pictureWords, readyPages, type PageRead } from "./reading";
 import { sameReadings, standing, type FullReport } from "./report";
 import { inOrder, stillUnread, unreadNote } from "./unread";
@@ -1162,7 +1162,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const lookUnder = useCallback(
     (page: number, box: Rect) => {
       const here = added.filter((a) => a.page === page && a.id !== adding?.edit?.id).map(forEngine);
-      return withOpen(doc!, skipPages, () => lookAt(doc!.id, page, box, all.filter((r) => r.page === page), answers, here, style, LOOK_TIMEOUT_MS));
+      return withOpen(doc!, skipPages, () => lookAt(doc!.id, page, box, all.filter((r) => r.page === page), answers, here, style, LOOK_TIMEOUT_MS)).then(
+        async (look) => ((await drawnThere(doc!.pdf, page, look.marks)) ? look : notSure(look)),
+      );
     },
     [doc, skipPages, all, answers, added, adding?.edit?.id, style],
   );

@@ -14,12 +14,13 @@ const PICTURE: Box = [76, 208, 228, 276];
 const FIVE_N: Box = [175, 484, 193.5, 506];
 const THREE_K: Box = [224.5, 484, 242.5, 506];
 
-async function open(page: Page, width = 1440, height = 900) {
+async function open(page: Page, width = 1440, height = 900, file = FILE) {
   await page.setViewportSize({ width, height });
   await stubSpeech(page);
   await page.goto("/fix/");
-  await page.locator('input[type="file"]').first().setInputFiles(FILE);
-  await expect(page.getByTestId("page-counter").first()).toContainText("Read 2 of 2 pages", { timeout: 90_000 });
+  await page.locator('input[type="file"]').first().setInputFiles(file);
+  if (file === FILE) await expect(page.getByTestId("page-counter").first()).toContainText("Read 2 of 2 pages", { timeout: 90_000 });
+  await expect(page.getByTestId("add-open").first()).toBeEnabled({ timeout: 90_000 });
 }
 
 const layer = (page: Page, n = 1) => page.locator(`[data-testid="add-layer"][data-page="${n}"]`);
@@ -186,6 +187,41 @@ test("keyboard only: a line from the list, one part of it, the words, the shortc
   await expect(page.getByTestId("add-panel")).toHaveCount(0);
   await expect(page.getByTestId("add-open")).toBeFocused();
   expect((await readBack(await download(page, "download-pdf"), 1)).formulas).toEqual(["three fourths plus one fourth equals blank", "three k", "three eighths"]);
+});
+
+test("a font that does not say how wide its letters are: the words go on the math in the box, or stay out of the PDF (SAMPLE: made-up sentences)", async ({ page }) => {
+  await open(page, 1440, 900, path.join(__dirname, "../fixtures/add-fonts.pdf")); // made by tests/fixtures/make_add_fonts.py, which prints this box
+  await page.getByTestId("add-open").first().click();
+  await add(page, [243.3, 694, 264, 714], "three fourths");
+  await expect(page.getByTestId("add-last")).toContainText("It is in the PDF");
+  await add(page, [243.3, 634, 264, 654], "three quarters");
+  await expect(page.getByTestId("add-last")).toContainText("In the web copy only: three quarters");
+  await expect(page.getByTestId("add-last")).toContainText("I can't be sure which letters stand here.");
+
+  // the marks inside the one tag, as they are written in the file
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data: (await download(page, "download-pdf")).slice(), verbosity: 0 });
+  const fixed = await (await task.promise).getPage(1);
+  const tags: { alt?: string; id?: string }[] = [];
+  const walk = (node: { role?: string; alt?: string; id?: string; children?: unknown[] } | null, alt?: string) => {
+    const words = node?.role === "Formula" ? node.alt : alt;
+    if (node?.id && words) tags.push({ alt: words, id: node.id });
+    for (const c of node?.children ?? []) walk(c as Parameters<typeof walk>[0], words);
+  };
+  walk((await fixed.getStructTree()) as Parameters<typeof walk>[0]);
+  let around: (string | undefined)[] = [];
+  const inside: Record<string, string> = {};
+  for (const it of (await fixed.getTextContent({ includeMarkedContent: true })).items as { type?: string; id?: string; str?: string }[]) {
+    if (it.type === "endMarkedContent") around = around.slice(0, -1);
+    else if (it.type) around = [...around, it.id];
+    else for (const id of around) if (id) inside[id] = (inside[id] ?? "") + it.str;
+  }
+  await task.destroy();
+  expect(tags.map((t) => [t.alt, inside[t.id!].trim()])).toEqual([["three fourths", "3/4"]]);
+
+  const html = new TextDecoder().decode(await download(page, "download-web"));
+  expect(html).toContain("three quarters");
+  expect(html.replace(/<[^>]+>/g, "")).toContain("tilted lilies till three fourths of it is full, or will Bill fill 2/5 of it?");
 });
 
 test("the app's own guess is offered as a question, and Hear it says it", async ({ page }) => {
