@@ -1,5 +1,34 @@
 # What VoiceOver said
 
+**Newest first: after the stacked fraction fix, VoiceOver gave the words for all 5 fractions on the New York page.** The first run, below it,
+is why the fix was made.
+
+## Second run, Dec 25, 2026, 4:31 PM PT: stacked fractions
+
+Same Mac, same kind of script, sound off, text from VoiceOver's box. The files were fixed by a later build (branch `fraction-tags`,
+engine 52de0b7) that writes a stacked fraction as one piece (FRACTION-TAGS.md). How the app reads math did not change. This time
+the page as New York posted it was checked too. The file holds only that page. The screen was filmed.
+
+| File in Preview | Math words the script reached | VoiceOver gave them, word for word |
+|---|---|---|
+| New York 2023 Grade 3, page 8 (Questions 15 and 16), fixed | 5 | **5** |
+| Census Bureau `sis-mm5`, PDF page 5, fixed | 4 | **4** |
+| NASA worksheet `sm35-p9`, fixed, first 24 items only | 10 | **10** |
+
+New York Question 16, item by item:
+
+- **As posted:** `4` · `16` · `Which fraction is equivalent to ? 4` · `A 2 1 B 2` · `GO ON`
+- **Fixed:** `16` · `Which fraction is equivalent to` · `four fourths, image` · `?` · `A` · `two over one, image` · `B` · `two halves, image` ·
+  `C` · `four over one, image` · `D` · `four halves, image`
+
+On the Census page it gave `q sub one equals blank` and `q sub three equals blank`, the two kinds of piece it lost in the first run.
+The box was empty in two of the pictures, both where a single letter came next (B and C); the film shows both letters.
+
+**Not checked in this run:** Census PDF pages 2 and 3 (the script stopped before the math), the rest of the NASA page, any other
+program, NVDA, JAWS, and a person who uses a screen reader. VoiceOver still calls each piece an image.
+
+# The first run, before the fix
+
 An automated check of the Mac's own screen reader, run by Claude on December 25, 2026. It is not a test by a blind person.
 
 **How.** MacBook, macOS 26.6, VoiceOver with its default settings, three PDFs fixed by the app and opened in Preview. A script
