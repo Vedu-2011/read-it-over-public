@@ -1,10 +1,9 @@
-"""One command that fills the trained row once the adapter file is here.
+"""Gets the trained adapter ready. No model runs here.
 
     python -m bench.adaption.trained_row
 
-Unpacks ~/Hackathons/_data/forge/adaption/best-checkpoint.tgz into a new folder, turns the adapter into the format
-llama.cpp reads, asks the trained model every question the untrained one got, and rewrites the numbers in
-docs/evidence/ADAPTION.md. Run it again after a stop and it goes on where it was.
+Unpacks ~/Hackathons/_data/forge/adaption/best-checkpoint.tgz into a new folder and turns the adapter into the format
+llama.cpp reads. Both models are then asked on Google Colab (colab_run.py), and report.py makes the tables.
 """
 from __future__ import annotations
 
@@ -16,10 +15,9 @@ import tarfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from bench.adaption.run_model import DATA, all_questions, run, sha256
+from bench.adaption.run_model import DATA, sha256
 
 ARCHIVE = DATA / "best-checkpoint.tgz"
-MODEL = DATA / "models" / "Qwen3.5-4B-Q4_K_M.gguf"
 BASE_FILES = DATA / "qwen3.5-4b-config"
 CONVERTER = DATA / "llama.cpp-b12359" / "convert_lora_to_gguf.py"
 CONVERT_PYTHON = DATA / "convert-venv" / "bin" / "python"
@@ -108,17 +106,11 @@ def prepare(archive: Path, same_base: bool = False) -> Path:
 
 
 def main() -> None:
-    from bench.adaption.report import write
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=ARCHIVE)
-    parser.add_argument("--only-convert", action="store_true", help="stop before asking the model anything")
     parser.add_argument("--same-base", action="store_true", help="the adapter's base is Qwen/Qwen3.5-4B though its config names it otherwise")
     args = parser.parse_args()
-    ready = prepare(args.archive.expanduser(), args.same_base)
-    if args.only_convert:
-        return
-    run("trained", MODEL, ready, all_questions())
-    write()
+    prepare(args.archive.expanduser(), args.same_base)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,9 @@
     python -m bench.adaption.report            # prints it
     python -m bench.adaption.report --write    # also puts it in docs/evidence/ADAPTION.md, between the two marker lines
 
-Offline. Prints counts and ranges only, never a label or a reply. A reader that has not run yet has an empty row.
+Offline. Prints counts and ranges, and at most six labels with the trained model's replies, picked by the rule in `examples`.
+A reader that has not run yet has an empty row. Both models are read from the Colab runs; the first untrained run, on the Mac,
+is only compared with the Colab one.
 """
 from __future__ import annotations
 
@@ -19,9 +21,12 @@ from bench.score import SEED, percentile
 REPORT = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "ADAPTION.md"
 START, END = "<!-- numbers from bench/adaption/report.py: start -->", "<!-- numbers from bench/adaption/report.py: end -->"
 RESAMPLES = 2000
+FOLDERS = {"untrained": "colab-untrained", "trained": "colab-trained", "mac": "untrained"}
+EXAMPLES = 3
 NAMES = {"app": "The app, as it ships (finds the math itself)", "rules": "The app's rules, given the box, only when sure",
          "shown": "The app's \"My guess\", as teachers see it today (finds the math itself)",
          "guess": "The app's own guess, given the box", "untrained": "Qwen 3.5 4B as it comes", "trained": "Qwen 3.5 4B trained with Adaption"}
+MAC = "Qwen 3.5 4B as it comes, on the Mac"
 NOT_RIGHT = "Not right in the app (main number)"
 GROUPS = (NOT_RIGHT, "app said \"Can't tell\"", "app missed it", "app got it wrong", "Right in the app", "All pieces")
 
@@ -113,6 +118,32 @@ def gain_lines(pieces: list[dict]) -> list[str]:
     return [*lines, f"- The two models gave the very same reply on {same} of the {sum(bool(p['prompt']) for p in pieces)} real pieces they were asked.", ""]
 
 
+def machine_lines(pieces: list[dict], held: list[dict]) -> list[str]:
+    """The untrained model on both machines. Nothing here is used in the other tables."""
+    rows = [[f"{rule}: {group}", *(share([(p["doc"], right(p[r], p["label"], wide)) for p in pieces if in_group(p, group, wide)]) for r in ("mac", "untrained"))]
+            for wide, rule in ((False, "Strict rule"), (True, "Wider wording")) for group in GROUPS]
+    asked = [p for p in pieces if p["prompt"]]
+    same = lambda items: f"{sum(i['mac'] == i['untrained'] for i in items)} of {len(items)}"
+    return ["### The untrained model on two machines", "",
+            f"The same untrained model gave the same reply, word for word, on the Mac and on Colab for {same(asked)} real pieces and {same(held)} made-up rows "
+            "(a reply cut off at the token limit counts as no reply on both).", "",
+            *table(["Pieces", MAC, NAMES["untrained"] + ", on Colab"], rows)]
+
+
+def examples(pieces: list[dict]) -> list[str]:
+    """The first 3 "Can't tell" pieces the trained model read right and the first 3 it read wrong, by the strict rule.
+    Order: DEV-3, DEV-4, DEV-5; in a set, documents by name; in a document, the order of the label file. An empty reply is not
+    an example. This rule was committed before the trained model answered anything."""
+    asked = [p for p in pieces if p["app_did"] == "can't tell" and p["trained"]]
+    good = [p for p in asked if right(p["trained"], p["label"])][:EXAMPLES]
+    bad = [p for p in asked if not right(p["trained"], p["label"])][:EXAMPLES]
+    cell = lambda words: " ".join((words or "(nothing)").split()).replace("|", "\\|")
+    return ["### Six examples", "", "The first 3 \"Can't tell\" pieces the trained model read right and the first 3 it read wrong, by the strict rule: DEV-3 first, "
+            "then DEV-4 and DEV-5, documents by name, pieces in the order of the label file.", "",
+            *table(["File and piece", "Label", "Trained model", "The app's guess, given the box", "Right?"],
+                   [[p["key"], cell(p["label"]), cell(p["trained"]), cell(p["guess"]), "yes" if p in good else "no"] for p in [*good, *bad]])]
+
+
 def render(pieces: list[dict], held: list[dict]) -> str:
     """Rows hold a model's replies under the reader's name once it has run; until then its cells are empty."""
     given_the_box, out = ["rules", "guess", *READERS], []
@@ -129,6 +160,8 @@ def render(pieces: list[dict], held: list[dict]) -> str:
         out += ["Held-out made-up rows (made like the training rows, not real pages):", "", *held_table(held, wide)]
     out += ["### What the training did", "", "Trained minus untrained, on the pieces of the main number:", ""] if set(READERS) <= set(pieces[0]) else ["### What the training did", ""]
     out += gain_lines(pieces) if set(READERS) <= set(pieces[0]) else ["Empty until the trained model has run.", ""]
+    out += examples(pieces) if "trained" in pieces[0] else []
+    out += machine_lines(pieces, held) if {"mac", "untrained"} <= set(pieces[0]) else []
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -142,8 +175,8 @@ def with_answers(rows: list[dict], reader: str, answers: dict[str, dict]) -> lis
 
 def build() -> str:
     pieces, held = all_pieces(), held_out_rows()
-    for reader in READERS:
-        folder = DATA / "run" / reader
+    for reader, name in FOLDERS.items():
+        folder = DATA / "run" / name
         answers = saved(folder)
         if answers:
             check_questions(folder, pieces + held)

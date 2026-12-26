@@ -177,6 +177,18 @@ To run the untrained row again (it goes on from the saved replies; to start fres
 ~/Hackathons/ForgeHacks/.venv/bin/python -m bench.adaption.run_model untrained --model ~/Hackathons/_data/forge/adaption/models/Qwen3.5-4B-Q4_K_M.gguf
 ```
 
+## The machine changed (written December 25, 2026, 5:10 PM PT, before the trained model answered anything)
+
+- The first untrained run was on my Mac. The trained run is on a free Google Colab machine with a T4 graphics card, because the run
+  keeps the Mac's fan going for over half an hour.
+- The plan says only the adapter may differ between the two models. So I run both again there, untrained first, with the same llama.cpp
+  build (12359, its official CUDA version), the same model file, settings and server options. **The main tables use the two Colab runs.**
+- The plan also says one run per model. The untrained model now has two. The Mac one is kept, and both are shown side by side. The trained model gets one.
+- Colab gets the prompts and their names, the adapter and the run scripts. No labels. The counting happens on my Mac.
+- Six examples are shown, picked by a rule fixed now: the first 3 "Can't tell" pieces the trained model reads right by the strict rule and
+  the first 3 it reads wrong. The order is DEV-3, DEV-4, DEV-5, documents by name, pieces as in the label file. An empty reply is not an example.
+- I could not check that `togethercomputer/Qwen3.5-4B`, the base the adapter names, has the same weights as Qwen/Qwen3.5-4B: its page is not public.
+
 ## Changes after the first answer
 
 A fresh reviewer (another Claude session that did not write the code) read it while the untrained model was still running. I had looked at the

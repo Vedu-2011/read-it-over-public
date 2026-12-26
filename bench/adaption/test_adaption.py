@@ -97,6 +97,21 @@ def test_training_is_only_called_a_help_when_the_range_stays_above_zero():
     assert "I can't say training helped" in R.render(mixed, held)
 
 
+def test_the_examples_follow_the_fixed_rule():
+    unsure = [piece(str(i), None, "can't tell", trained=said) for i, said in enumerate(["two", None, "one", "a|b", "1", "one", "one", "3", "4"])]
+    rows = [line for line in R.examples([piece("x", None, "missed", trained="one"), *unsure]) if line.startswith("| ")][1:]
+    assert [line.split(" | ")[0] for line in rows] == [f"| {i}Nonecan't tell" for i in (2, 4, 5, 0, 3, 7)]
+    assert "a\\|b" in rows[4]
+
+
+def test_the_mac_run_is_only_compared():
+    rows = [piece("a", None, "missed", mac="one", untrained="two"), piece("b", None, "missed", mac=None, untrained=None)]
+    held = [{"label": "one", "hard": [], "mac": "one", "untrained": "one"}]
+    text = R.render(rows, held)
+    assert "for 1 of 2 real pieces and 1 of 1 made-up rows" in text
+    assert next(line for line in text.splitlines() if line.startswith("| " + R.NOT_RIGHT)).count("0 of 2") == 3
+
+
 def test_a_missing_reply_stops_the_report():
     with pytest.raises(SystemExit):
         R.with_answers([{"key": "a", "prompt": "p"}], "untrained", {})
