@@ -95,7 +95,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
   const [broken, setBroken] = useState(""); // the piece whose picture would not show
   const seen = useRef({ id: "", since: [] as number[], done: [] as boolean[] }); // per tile of the math: in sight since when, and long enough once
-  const asked = useRef(""); // the piece whose picture was brought back once already
+  const asked = useRef(""); // the piece whose picture was brought back once, on a screen where it and the button do not show together
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -158,6 +158,11 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     const [pic, btn] = [".pl-need-crop", ".pl-btn"].map((q) => panel.current?.querySelector(q)?.getBoundingClientRect());
     return !!pic && !!btn && btn.bottom - pic.top <= screenNow().height - HEADER_PX - EDGE_PX;
   };
+  const buttonInSight = () => {
+    const b = panel.current?.querySelector(".pl-btn")?.getBoundingClientRect();
+    const v = screenNow();
+    return !!b && b.top >= v.top && b.left >= v.left && b.bottom <= v.top + v.height && b.right <= v.left + v.width;
+  };
   /** Nobody can have checked my guess before its picture was in sight, or in the first moment after. */
   const looked = () => {
     if (!r || !canTake) {
@@ -168,9 +173,11 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     const { since, done } = seen.current;
     if (allSeen() && (pictureInSight() || !bothFit() || asked.current === r.id)) return true;
     if (!allSeen() && done.every((was, k) => was || since[k])) return false; // all in sight, but only just
-    if (allSeen()) asked.current = r.id; // seen, and shown again now: the next press counts at any size
+    const again = allSeen(); // seen before, and out of sight at this press
     onHush(); // its bar may be what hides the picture
     showPanel();
+    // the next press counts at any size. Where the picture and the button do show together, it has to be in sight at that press too.
+    if (again) asked.current = pictureInSight() && buttonInSight() ? "" : r.id;
     showRest();
     lookForPicture();
     onLive(LOOK_FIRST);

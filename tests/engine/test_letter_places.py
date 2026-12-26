@@ -76,7 +76,7 @@ def _first(marks: str) -> dict:
     return _all(marks)[0]
 
 
-def _all(marks: str) -> list:
+def _drawn(marks: str) -> bytes:
     w = PdfWriter()
     page = w.add_blank_page(612, 792)
     s = StreamObject()
@@ -86,7 +86,11 @@ def _all(marks: str) -> list:
         {N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N("/Helvetica")}))})})
     out = io.BytesIO()
     w.write(out)
-    return session.open_pdf(out.getvalue()).read(1)["readings"]
+    return out.getvalue()
+
+
+def _all(marks: str) -> list:
+    return session.open_pdf(_drawn(marks)).read(1)["readings"]
 
 
 @pytest.mark.parametrize("left", [1.7, 2, 2.5, 3])
@@ -382,3 +386,62 @@ def test_whole_numbers_that_count_up_before_a_fraction_are_asked_about():
     assert len(found) == 3 and {r["status"] for r in found} == {"cant_tell"}, found
     found = _mixed(4, 2, 7)
     assert [r["speech"] for r in found if r["status"] == "ok"] == ["four and one half x equals five", "two and one half x equals five", "seven and one half x equals five"], found
+
+
+HALVES = "BT /F1 12 Tf 60 608 Td (m + 3) Tj ET 60 603 m 93 603 l S BT /F1 12 Tf 73 591 Td (x) Tj ET"
+
+
+@pytest.mark.parametrize("more, half", [("", True), (" 60 580 m 60 625 l S 93 580 m 93 625 l S", False)])
+def test_the_top_of_a_fraction_alone_is_seen_as_half_of_it(more, half):
+    """The engine reads this fraction. When it takes only the top, the bar right under it is in no reading. In a table the line belongs to the table."""
+    page = session.open_pdf(_drawn(HALVES + more)).content(1)
+    top = {"glyphs": [{"i": g.i} for g in page.glyphs if g.origin[1] > 603]}
+    low = {"glyphs": [{"i": g.i} for g in page.glyphs if g.origin[1] < 603]}
+    assert [session._other_half(page, r, set()) for r in (top, low)] == [half, half]
+    bars = {tuple(round(v, 1) for v in line.bbox) for line in page.lines}
+    assert not session._other_half(page, top, bars)
+
+
+def test_a_whole_fraction_and_a_line_under_words_are_no_half():
+    assert [r["status"] for r in _all(HALVES)] == ["ok"]
+    page = session.open_pdf(_drawn("BT /F1 12 Tf 60 608 Td (3 + 4 = 7) Tj ET 60 603 m 300 603 l S BT /F1 12 Tf 60 591 Td (5) Tj ET")).content(1)
+    assert not session._other_half(page, {"glyphs": [{"i": g.i} for g in page.glyphs if g.origin[1] > 603]}, set())
+
+
+@pytest.mark.parametrize("line, part, cut", [("4a - 7 = 2", "- 7 = 2", True), ("4a - 7 = 2", "4a", True), ("4a - 7 = 2", "4a - 7 = 2", False), ("4\\) - 7 = 2", "- 7 = 2", False),
+                                             ("Find - 7 = 2", "- 7 = 2", False), ("3 + 4 = 7 - so it is right", "3 + 4 = 7", True), ("3 + 4 = 7 is right", "3 + 4 = 7", False)])
+def test_a_line_that_goes_on_over_a_sign_is_seen_as_cut_short(line, part, cut):
+    page = session.open_pdf(_drawn(f"BT /F1 12 Tf 60 600 Td ({line}) Tj ET")).content(1)
+    text = line.replace("\\", "")
+    start = text.index(part)
+    reading = {"glyphs": [{"i": g.i} for g in page.glyphs if start <= g.i < start + len(part)]}
+    assert session._cut_short(page, reading) is cut
+
+
+@pytest.mark.parametrize("before, line, after", [("1. 3x + 5 = 20", "2.4x - 1 = 15", "3. 5x = 10"), ("1.x + 5 = 20", "2.3x - 1 = 15", "3.y - 4 = 9"), ("1.Solve for x: x + 1 = 3", "2.5x + 2 = 14", "3.Find y when y = 2"),
+                                                 ("1\\) 3x + 5 = 20", "2.4x - 1 = 15", "3\\) 5x = 10"), ("1 - Solve x + 3 = 7", "2 - 5x + 4 = 9", "3 - Find y + 1 = 3")])
+def test_one_question_number_stuck_to_the_math_is_asked_about_between_two_that_are_not(before, line, after):
+    found = _all(" ".join(f"BT /F1 12 Tf 60 {600 - 40 * k} Td ({t}) Tj ET" for k, t in enumerate((before, line, after))))
+    middle = [r["status"] for r in found if 550 < (r["bbox"][1] + r["bbox"][3]) / 2 < 580]
+    assert middle and "ok" not in middle, found
+
+
+def test_a_decimal_under_its_own_question_number_is_read():
+    assert _lines("1. Solve this one.", "2.4x - 1 = 15", "2. Solve this one too.")["two point four x minus one equals fifteen"] == "ok"
+
+
+@pytest.mark.parametrize("lines", [("12 / 3 =", "14 / 2 =", "15 / 5 ="), ("8 / 2 = 4", "10 / 2 = 5"), ("3 * 4 = 12", "4 * 5 = 20"), ("2 * x = 10", "3 * x = 12"),
+                                   ("1 yd = 3 ft", "1 kg = 1000 g", "1 hr = 60 min"), ("1 week = 7 days", "2 gallons = 8 quarts", "3 gallons = 12 quarts")])
+def test_sums_with_a_slash_and_facts_about_units_are_not_question_numbers(lines):
+    page = session.open_pdf(_drawn(" ".join(f"BT /F1 12 Tf 60 {600 - 40 * k} Td ({t}) Tj ET" for k, t in enumerate(lines))))
+    assert not session._numbered(page.content(1), page.read(1)["readings"])
+
+
+@pytest.mark.parametrize("marks", ["BT /F1 12 Tf 60 400 Td (4) Tj ET BT /F1 7 Tf 67 405 Td (-) Tj ET", "BT /F1 12 Tf 60 414 Td (5 -) Tj ET 58 410 30 .7 re f BT /F1 12 Tf 65 396 Td (3) Tj ET",
+                                   "BT /F1 12 Tf 60 400 Td (8 * ) Tj ET", "BT /F1 12 Tf 60 400 Td (8/) Tj ET"])
+def test_a_piece_that_ends_in_a_sign_does_not_cost_the_page(marks):
+    assert "x plus one equals two" in [r["speech"] for r in _all(marks + " BT /F1 12 Tf 60 300 Td (x + 1 = 2) Tj ET")]
+
+
+def test_a_raised_one_before_a_slash_is_asked_about_even_when_it_would_be_right_as_a_power():
+    assert [r["status"] for r in _all("BT /F1 12 Tf 60 400 Td (4) Tj ET BT /F1 7 Tf 67 405 Td (1) Tj ET BT /F1 12 Tf 71.5 400 Td (/2 = 2) Tj ET")] == ["cant_tell"]

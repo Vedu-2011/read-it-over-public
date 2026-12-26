@@ -375,6 +375,26 @@ for (const [width, height] of [[667, 375], [375, 667], [320, 256], [844, 390]]) 
   });
 }
 
+for (const [width, height] of [[1280, 800], [375, 812]] as const)
+  test(`a picture that was seen once and is off the screen again does not count, however often, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page);
+    await page.getByTestId("quick-start").click();
+    await at(page, 1);
+    await ready(page);
+    for (let k = 0; k < 3; k++) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect(page.getByTestId("quick").locator("img")).not.toBeInViewport();
+      await page.waitForTimeout(TOO_SOON_MS + 100);
+      await page.keyboard.press("Enter");
+      await expect(page.getByTestId("quick").locator("img")).toBeInViewport();
+      await at(page, 1);
+    }
+    await ready(page);
+    await page.keyboard.press("Enter"); // in sight now: it counts
+    await at(page, 2);
+  });
+
 test("a picture that only flew past was not seen (SAMPLE: every piece can't tell)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await cantTellAny(page);
