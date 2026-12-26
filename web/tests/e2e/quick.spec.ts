@@ -375,7 +375,7 @@ for (const [width, height] of [[667, 375], [375, 667], [320, 256], [844, 390]]) 
   });
 }
 
-for (const [width, height] of [[1280, 800], [375, 812]] as const)
+for (const [width, height] of [[1280, 800], [375, 812], [640, 400], [911, 430], [427, 267]] as const)
   test(`a picture that was seen once and is off the screen again does not count, however often, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await cantTellAny(page);

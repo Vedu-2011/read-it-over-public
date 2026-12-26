@@ -95,6 +95,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
   const [broken, setBroken] = useState(""); // the piece whose picture would not show
   const seen = useRef({ id: "", since: [] as number[], done: [] as boolean[] }); // per tile of the math: in sight since when, and long enough once
+  const stuck = useRef({ id: "", top: 0 }); // a piece whose picture would not come all the way into sight, and where it stood then
   const asked = useRef(""); // the piece whose picture was brought back once, on a screen where it and the button do not show together
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
@@ -158,11 +159,17 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     const [pic, btn] = [".pl-need-crop", ".pl-btn"].map((q) => panel.current?.querySelector(q)?.getBoundingClientRect());
     return !!pic && !!btn && btn.bottom - pic.top <= screenNow().height - HEADER_PX - EDGE_PX;
   };
-  const buttonInSight = () => {
+  /** All of the button, or with `part` a good part of it. */
+  const buttonInSight = (part = false) => {
     const b = panel.current?.querySelector(".pl-btn")?.getBoundingClientRect();
     const v = screenNow();
-    return !!b && b.top >= v.top && b.left >= v.left && b.bottom <= v.top + v.height && b.right <= v.left + v.width;
+    if (!b) return false;
+    const high = Math.min(b.bottom, v.top + v.height) - Math.max(b.top, v.top);
+    const wide = Math.min(b.right, v.left + v.width) - Math.max(b.left, v.left);
+    return part ? high >= Math.min(b.height, v.height) / 2 && wide >= Math.min(b.width, v.width) / 4 : high >= b.height && wide >= b.width;
   };
+  /** The picture as far in sight as it comes, and not moved since. */
+  const cannotShowMore = () => !!r && stuck.current.id === r.id && Math.abs((math()?.getBoundingClientRect().top ?? 0) - screenNow().top - stuck.current.top) < EDGE_PX;
   /** Nobody can have checked my guess before its picture was in sight, or in the first moment after. */
   const looked = () => {
     if (!r || !canTake) {
@@ -171,7 +178,8 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     }
     lookForPicture();
     const { since, done } = seen.current;
-    if (allSeen() && (pictureInSight() || !bothFit() || asked.current === r.id)) return true;
+    // a button far off the screen can still be pressed with Enter, so on a small screen one of the two has to be in sight
+    if (allSeen() && (pictureInSight() || (buttonInSight(true) && (!bothFit() || asked.current === r.id)) || cannotShowMore())) return true;
     if (!allSeen() && done.every((was, k) => was || since[k])) return false; // all in sight, but only just
     const again = allSeen(); // seen before, and out of sight at this press
     onHush(); // its bar may be what hides the picture
@@ -180,6 +188,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     if (again) asked.current = pictureInSight() && buttonInSight() ? "" : r.id;
     showRest();
     lookForPicture();
+    stuck.current = { id: pictureInSight() ? "" : r.id, top: (math()?.getBoundingClientRect().top ?? 0) - screenNow().top };
     onLive(LOOK_FIRST);
     return false;
   };

@@ -15,7 +15,7 @@ from engine.glyphs import PageContent, read_page, read_pages as _fresh_read_page
 from engine.glyphnames import GLYPH_NAMES
 from pypdf import PdfReader, PdfWriter
 from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
-from pypdf.generic import ArrayObject, DictionaryObject, NameObject
+from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
 from unread import unread_spots
 
 
@@ -356,7 +356,7 @@ def _other_half(page: PageContent, reading: dict, bars: set) -> bool:
         if not above and max(g.bbox[3] for g in near) > y1 + 0.35 * size:
             continue
         low, high = (y0 - 1.3 * size, y0) if above else (y1, y1 + 1.3 * size)
-        far = [g for g in page.marks_near(low, high) if g.visible and (g.ch is None or g.ch.strip()) and g.i not in mine
+        far = [g for g in page.marks_near(low, high) if g.visible and g.bbox[1] < high and g.bbox[3] > low and (g.ch is None or g.ch.strip()) and g.i not in mine
                and x0 - 0.5 * size < (g.bbox[0] + g.bbox[2]) / 2 < x1 + 0.5 * size and ((g.bbox[1] + g.bbox[3]) / 2 < y0) == above]
         sides = [(min(g.bbox[0] for g in half), max(g.bbox[2] for g in half)) for half in (near, far) if half]
         if far and all(abs(a + b - x0 - x1) < 0.8 * size for a, b in sides) and abs(max(b - a for a, b in sides) - (x1 - x0)) < size \
@@ -428,7 +428,10 @@ def _is_number(node: dict, brackets: str) -> bool:
 LABEL = re.compile(r"([1-9][0-9]?)(?:(\.)(?=[0-9])|([-\u2212\u2013])(?=.)|([*/])(?=.)|[a-h](?=[0-9])|(?=[a-zA-Z(\[|]))")      # what may be a question's number, stuck to the math
 
 
-UNIT = re.compile(r"in|ft|yd|mi|mm|cm|dm|km|oz|lbs?|mg|kg|m[lL]|k[lL]|c[lL]|pt|qt|gal|hrs?|mins?|secs?|[a-z]{4,}|day|cup|ton")      # 1 yd = 3 ft
+UNIT = re.compile(r"in|ft|yd|mi|mm|cm|dm|km|oz|lbs?|mg|kg|m[lL]|k[lL]|c[lL]|pt|qt|gal|hrs?|mins?|secs?|doz|(?:"
+                  r"inch(?:es)?|foot|feet|yard|mile|(?:milli|centi|deci|deka|hecto|kilo)?(?:meter|metre|gram|liter|litre)|ounce|pound|ton|tonne|cup|pint|quart|gallon|"
+                  r"second|minute|hour|day|week|month|year|decade|century|centuries|dozen|gross|cent|penny|pennies|nickel|dime|quarter|dollar|pair|score|unit|whole|"
+                  r"million|thousand|hundred|billion|tenth|hundredth|thousandth|half|third|fourth|degree|mole|byte|teaspoon|tablespoon|tsp|tbsp|bag|box|boxes|pack|apple|orange)s?")      # 1 yd = 3 ft
 STARTS = {".": re.compile(r"([1-9][0-9]?)(?: ?[.)] |[.)][^0-9 ])"), "-": re.compile(r"([1-9][0-9]?) ?[-\u2212\u2013] ?[A-Za-z(]")}      # a question's number that is sure to be one
 
 
@@ -447,13 +450,114 @@ def _starts(page: PageContent, kind: str) -> list:
     return found
 
 
-def _stands_before(page: PageContent, own: list) -> bool:
-    """Is something printed on the same line, right before these glyphs?"""
+def _stands_before(page: PageContent, own: list, taken: dict) -> bool:
+    """Is a question's number, or a word, printed on the same line right before these glyphs? The question to the left of them is neither.
+    taken: which reading each glyph is in."""
     first, used = own[0], {g.i for g in own}
-    return any(g.visible and (g.ch or "").strip() and g.i not in used and first.bbox[0] - 6 * first.size < g.bbox[0] < first.bbox[0] for g in page.marks_near(first.bbox[1], first.bbox[3]))
+    row = sorted((g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and (g.ch or "").strip() and g.i not in used and abs(g.origin[1] - first.origin[1]) < 0.6 * first.size
+                  and first.bbox[0] - 6 * first.size < g.bbox[0] < first.bbox[0]),
+                 key=lambda g: -g.bbox[2])
+    if not row or taken.get(row[0].i, taken.get(first.i)) != taken.get(first.i):
+        return False
+    if any(o.visible and o.kind == "vbar" and row[0].bbox[2] - 1 < o.bbox[0] < first.bbox[0] + 1 and o.bbox[1] < first.origin[1] + 0.3 * first.size < o.bbox[3] for o in page.lines):
+        return False      # the line of a table between them
+    word, at = "", row[0].bbox[2]
+    for g in row:
+        if at - g.bbox[2] > 0.12 * first.size:
+            break
+        word, at = g.ch + word, g.bbox[0]
+    return first.bbox[0] - row[0].bbox[2] < 1.5 * first.size or bool(re.fullmatch(r"[(\[]?(?:[0-9]{1,3}|[a-zA-Z]|[ivx]{1,4})[.):\]]*|.*[:]", word))
 
 
-def _label(page: PageContent, reading: dict) -> tuple | None:
+def _starts(page: PageContent, kind: str, taken: dict) -> list:
+    """(number, its left side, its line) of every question number on the page that is not stuck to a digit: "1. 3x", "1.Solve", "1) 3x"."""
+    found = []
+    for g in page.glyphs:
+        if not (g.visible and g.ch and g.ch in "123456789") or _stands_before(page, [g], taken):
+            continue
+        text, end = "", None
+        for o in sorted((o for o in page.marks_near(g.bbox[1], g.bbox[3]) if o.visible and (o.ch or "").strip() and o.bbox[0] >= g.bbox[0] and abs(o.origin[1] - g.origin[1]) < 0.2 * g.size), key=lambda o: o.bbox[0])[:6]:
+            text += (" " if end is not None and o.bbox[0] - end > 0.12 * g.size else "") + o.ch
+            end = o.bbox[2]
+        if match := STARTS[kind].match(text):
+            found.append((int(match[1]), g.bbox[0], g.origin[1]))
+    return found
+
+
+def _letter_before(page: PageContent, reading: dict) -> bool:
+    """Does it start with a letter and then a number, a fraction or a root? Nobody writes "a 1/2" or "d 3x" for a product: the letter is the
+    question's own. So is the 1 in "1 \u221a16"."""
+    tree = reading.get("tree") or {}
+    row = [p for p in tree.get("c") or () if isinstance(p, dict)] if tree.get("t") == "row" else []
+    if len(row) < 2:
+        return False
+    first, after = row[0], row[1]
+    start = [page.glyphs[i] for i in first.get("g") or ()]
+    rest = [page.glyphs[i].bbox[0] for p in _parts(after) for i in p.get("g") or ()] + ([after["bar"][0]] if after.get("bar") else [])
+    if not start or not rest:
+        return False
+    size = max(g.size for g in start)
+    gap = min(rest) - max(g.bbox[2] for g in start)
+    if first.get("t") == "id" and re.fullmatch("[a-zA-Z]", str(first.get("v"))):
+        return after.get("t") in ("num", "mixed") or after.get("t") == "frac" and (gap > 0.2 * size or not any(p.get("t") == "id" for p in _parts(after))) or after.get("t") == "root" and gap > 0.15 * size
+    return after.get("t") == "root" and first.get("t") == "num" and bool(re.fullmatch("[1-9][0-9]?", str(first.get("v")))) and (gap > 0.15 * size or first["v"] == "1")
+
+
+DOT = "\u2022\u00b7\u2219\u22c5"      # typed for times, or a bullet
+
+
+def _right_without_its_start(page: PageContent, reading: dict) -> bool:
+    """"3/7 + 2 = 9" is wrong and 7 + 2 = 9 is right, so the 3/ is more likely the question's number. So with 1 -3 + 5 = 2, 2:4 + 6 = 10 and
+    a -3 + 5 = 8. One sign alone, as in 5 - 4 = 4 with its answer wrong, is a sum."""
+    text = "".join(g.ch if len(g.ch) == 1 else "?" for g in _in_order(page, reading)).replace("\u2212", "-").replace("\u2013", "-")
+    text = re.sub(f"[{DOT}*]", "x", text)
+    if any(p.get("t") in ("frac", "root", "mixed") and (p.get("t") != "frac" or p.get("bar")) for p in _parts(reading.get("tree"))):
+        return False      # stacked, so this line of text is not the sum
+    colon = re.match("[1-9][0-9]?:(?=[0-9a-zA-Z(-])(?!.*:)", text)
+    if colon and re.search(r"[-+\u00d7\u00f7]", text[colon.end() + 1:]):
+        return True      # 2:4 + 6 = 10, 5:2x + 1 = 9: nobody adds to a ratio
+    found = re.match(r"([1-9][0-9]?)([.:/)-])|[a-hA-H](?=-)", text)
+    if not found or "=" not in text or found[1] and _holds_true(text) is not False:
+        return False
+    rest = text[found.end():].lstrip("-")
+    joined = found[2] in ("-", None)      # a minus after it may be the sum's own, or the dash of the number
+    return bool(re.search(r"[0-9)][-+x/\u00d7\u00f7]", rest.split("=")[0])) and (_holds_true(rest) is True or joined and _holds_true("-" + rest) is True)
+
+
+def _marks_after(page: PageContent, reading: dict) -> bool:
+    """Does it end in a number in brackets that stands apart? The (1) of "5 \u00d7 6   (1)" is what the question is worth, not a factor."""
+    own = _in_order(page, reading)
+    text = "".join(g.ch if len(g.ch) == 1 else "?" for g in own)
+    found = re.search(r"(?<=[0-9)=_])\([1-9][0-9]?\)$", text)
+    return bool(found) and re.search("[-+\u2212\u2013\u00d7\u00f7=]", text[:found.start()]) is not None \
+        and own[found.start()].bbox[0] - own[found.start() - 1].bbox[2] > 0.2 * own[found.start()].size
+
+
+def _two_facts(page: PageContent, reading: dict) -> bool:
+    """Two things on one line with a dot, a star or a slash between them: "x = 3 \u2022 x = 5" is not three times x. The sign has room on both
+    sides, stands between two equal signs, and what is there does not come to the same as what is beside it."""
+    own = _in_order(page, reading)
+    text = "".join(g.ch if len(g.ch) == 1 else "?" for g in own)
+    if "\u00d7" in text and re.search(f"[{DOT}]", text):      # 3 \u00d7 4 \u2022 4 \u00d7 5
+        return True
+    alone = [k for k in range(1, len(own) - 1) if text[k] in DOT + "*/" and min(own[k].bbox[0] - own[k - 1].bbox[2], own[k + 1].bbox[0] - own[k].bbox[2]) > 0.13 * own[k].size]
+    if len(alone) > 1 and len({text[k] for k in alone}) == 1:
+        between = [text[a + 1:b] for a, b in zip([-1, *alone], [*alone, len(text)])]
+        if len(alone) > 2 and text[alone[0]] == "/" or all(re.search("[0-9a-zA-Z)][-+\u2212\u2013]", part) for part in between):
+            return True      # 1/2 / 2/4 / 3/6, 4 + 5 \u2022 3 + 6 \u2022 2 + 7
+    ends = [k for k, c in enumerate(text) if c in RELATIONS]
+    for a, b in zip(ends, ends[1:]):
+        for k in range(a + 2, b - 1):
+            if k in alone and not (text[k] == "/" and re.search("[a-zA-Z].*/|/.*[a-zA-Z]", text[:a])):      # 6 m / 144 mm = 600 cm / 144 mm = ...
+                left, mid = text[:a].split("=")[-1], text[a + 1:b]
+                right = re.split("[^0-9a-zA-Z.,()+/*x\u00d7\u00f7\u2212-]", re.sub(f"[{DOT}*]", "x", text[b + 1:]))[0]
+                mid = re.sub(f"[{DOT}*]", "x", mid)
+                if not (_holds_true(f"{mid}={right}") or _holds_true(f"{left}={mid}")):
+                    return True
+    return False
+
+
+def _label(page: PageContent, reading: dict, taken: dict) -> tuple | None:
     """(number, kind of sign after it, its left side, its line, sure) when this reading starts its line with what may be a question's number:
     "1.3x + 5 = 20" is number 1 or one point three x, "2 y = 3x" is number 2 or two y."""
     own = _in_order(page, reading)
@@ -461,7 +565,7 @@ def _label(page: PageContent, reading: dict) -> tuple | None:
     start = (tree.get("c") or [tree])[0] if tree.get("t") == "row" else tree
     if isinstance(start, dict) and start.get("t") == "mixed" and own and re.fullmatch("[1-9][0-9]?", str((start.get("w") or {}).get("v"))) and own[0].i in (start["w"].get("g") or ()):
         first = own[0]
-        return None if _stands_before(page, own) else (int(start["w"]["v"]), "m", first.bbox[0], first.origin[1], False, first.size)      # 1 and then 1/2 x, or one and a half x
+        return None if _stands_before(page, own, taken) else (int(start["w"]["v"]), "m", first.bbox[0], first.origin[1], False, first.size)      # 1 and then 1/2 x, or one and a half x
     found = LABEL.match("".join(g.ch if len(g.ch) == 1 else "?" for g in own))
     if not found:
         return None
@@ -479,25 +583,37 @@ def _label(page: PageContent, reading: dict) -> tuple | None:
             word += b.ch
         if UNIT.fullmatch(word):
             return None
-    if _stands_before(page, own):
+    if _stands_before(page, own, taken):
         return None      # so its number is somewhere else
     sure = kind == "*" and before.bbox[0] - own[k - 2].bbox[2] < 0.1 * first.size or kind == " " and found[1] == "1" and after.ch.isalpha() \
         or kind == "." and own[k - 2].font != after.font or kind == " " and after.ch.isdigit()
     return int(found[1]), kind, first.bbox[0], first.origin[1], sure, first.size
 
 
+def _minus_of_its_own(page: PageContent, reading: dict, k: int) -> bool:
+    """Is there room before the first minus and none after it? "1 -5 + 3 =" is number 1 and then minus five."""
+    own = _in_order(page, reading)[len(str(k)) - 1:len(str(k)) + 2]
+    if len(own) < 3:
+        return False
+    before, after = own[1].bbox[0] - own[0].bbox[2], own[2].bbox[0] - own[1].bbox[2]
+    return before > 0.12 * own[1].size and before > 2 * after
+
+
 def _numbered(page: PageContent, readings: list) -> set:
     """Readings that start with what is likely the question's own number: they count up down the page or along a line."""
-    labels = {r["id"]: found for r in readings if (found := _label(page, r))}
+    taken = {g["i"]: r["id"] for r in readings for g in r["glyphs"]}
+    labels = {r["id"]: found for r in readings if (found := _label(page, r, taken))}
     by_id = {r["id"]: r for r in readings}
     out, starts = set(), {}
     for i, (k, kind, left, line, sure, size) in labels.items():
         if kind in STARTS and kind not in starts:
-            starts[kind] = _starts(page, kind)
-        beside = [(k2, line2) for k2, left2, line2 in starts.get(kind, ()) if abs(left2 - left) < 0.7 * size]
-        sure = sure or not any(k2 == k for k2, _ in beside) and any(abs(k2 - k) == 1 and (k2 > k) == (line2 < line) for k2, line2 in beside)
+            starts[kind] = _starts(page, kind, taken)
+        others = starts.get(kind, ())
+        beside = [(k2, line2) for k2, left2, line2 in others if abs(left2 - left) < 0.7 * size]
+        sure = sure or not any(k2 == k for k2, _ in beside) and any(abs(k2 - k) == 1 and (k2 > k) == (line2 < line) for k2, line2 in beside) \
+            or any(abs(line2 - line) < 0.3 * size and k2 - k == (1 if left2 > left else -1) for k2, left2, line2 in others)
         text = "".join(g.ch for g in _in_order(page, by_id[i]))
-        if kind != "*" and _holds_true(text) or kind == "-" and not (re.search("[a-zA-Z]", text) or _false_sum(text)):
+        if kind != "*" and _holds_true(text) or kind == "-" and not (re.search("[a-zA-Z]", text) or _false_sum(text) or _minus_of_its_own(page, by_id[i], k)):
             continue      # right as it stands, or a plain 5 - 3 = __
         step = 1 if kind in "-m" else 3
         if sure or any(o != i and kind2 == kind and 0 < abs(k2 - k) <= step and (k2 > k) == (line2 < line) and abs(left2 - left) < 0.7 * size
@@ -567,13 +683,29 @@ def _holds(box, small) -> bool:
     return box[0] <= (small[0] + small[2]) / 2 <= box[2] and box[1] <= (small[1] + small[3]) / 2 <= box[3]
 
 
+def _from_branch(page, key: str):
+    """What this page takes from a branch above it."""
+    for _ in range(50):
+        page = page["/Parent"].get_object() if "/Parent" in page else None
+        if page is None:
+            return None
+        if key in page:
+            return page.raw_get(key)
+    return None
+
+
 def _each_page_once(data: bytes) -> bytes:
     """The same file, where a page that is listed twice is two pages. The engine writes into each page of its list, and the second
     copy of one page would write over the marks of the first."""
-    reader = PdfReader(io.BytesIO(data))
-    refs = [p.indirect_reference and (p.indirect_reference.idnum, p.indirect_reference.generation) for p in reader.pages]
+    refs = [p.indirect_reference and (p.indirect_reference.idnum, p.indirect_reference.generation) for p in PdfReader(io.BytesIO(data)).pages]
     if len(set(refs)) == len(refs):
         return data
+    reader = PdfReader(io.BytesIO(data))
+    for ref in set(refs) - {None}:      # before pypdf takes the page list apart: what a page has from its own branch goes on the page
+        page = reader.get_object(IndirectObject(*ref, reader))
+        for key in ("/Resources", "/MediaBox", "/CropBox", "/Rotate"):
+            if key not in page and (kept := _from_branch(page, key)) is not None:
+                page[NameObject(key)] = kept
     writer = PdfWriter(clone_from=reader)
     writer.pdf_header = reader.pdf_header
     seen, todo = set(), [writer._root_object["/Pages"]]
@@ -659,7 +791,7 @@ class Session:
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and (_other_half(page, r, bars) or _cut_short(page, r)) else r for r in readings]
         same = _big_and_small(page, readings) | _numbered(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

@@ -5,7 +5,7 @@ export const CANT_YET = "I can’t read graphs, tables or scanned pages yet.";
 /** Files that came with reading tags of their own. The engine keeps those tags and adds the math where it can show that is
     safe; whatever it leaves out is in the web copy. The extension uses these same sentences (extension/src/tagged.js). */
 export const TAGGED_KEEP = "If a PDF already has reading tags, I keep them and add math where it’s safe.";
-export const TAGGED_FILE = "This PDF came with its own reading tags, and I found no safe place in them for the math. So the math is not in this PDF.";
+export const TAGGED_FILE = "This PDF came with its own reading tags, and I found no safe place in them for the math. So I put no new words in this PDF.";
 export const TAGGED_SHORT = "This PDF came with its own reading tags, and I found no safe place in them for the math, so it goes in a web copy.";
 export const TAGGED_NEED = "I found no safe place for this in the page's own reading tags, so your words go in the web copy, not in the PDF.";
 export const taggedPage = (page: number, pieces: number) =>
@@ -23,4 +23,4 @@ export const KEPT_NEED = "This PDF already had words here, and I left them in. Y
 /** Why a PDF with its own reading tags gets the web copy only. `added`: pieces a person added that did fit in the PDF.
  *  `unread`: spots I can't read, so "all of it" would be too much to say. */
 export const taggedWords = (read: number, left: number, added = 0, unread = 0) =>
-  `${added ? TAGGED_FILE.replace("the math is not", "the math I found is not") : TAGGED_FILE} ${left === 0 ? (unread ? `The web copy has the ${read === 1 ? "one piece" : `${read} pieces`} I could read.` : "The web copy has all of it.") : `The web copy has the ${read} I read, and marks the ${left} I can't tell.`}`;
+  `${added ? TAGGED_FILE.replace("I put no new words", "the math I found got no new words") : TAGGED_FILE} ${left === 0 ? (unread ? `The web copy has the ${read === 1 ? "one piece" : `${read} pieces`} I could read.` : "The web copy has all of it.") : `The web copy has the ${read} I read, and marks the ${left} I can't tell.`}`;

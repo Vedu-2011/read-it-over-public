@@ -445,3 +445,85 @@ def test_a_piece_that_ends_in_a_sign_does_not_cost_the_page(marks):
 
 def test_a_raised_one_before_a_slash_is_asked_about_even_when_it_would_be_right_as_a_power():
     assert [r["status"] for r in _all("BT /F1 12 Tf 60 400 Td (4) Tj ET BT /F1 7 Tf 67 405 Td (1) Tj ET BT /F1 12 Tf 71.5 400 Td (/2 = 2) Tj ET")] == ["cant_tell"]
+
+
+def _drop(rows: list, up: int = 40) -> list:
+    """Each row is a list of (left side, text)."""
+    return _all(" ".join(f"BT /F1 12 Tf {x} {600 - up * k} Td ({t}) Tj ET" for k, row in enumerate(rows) for x, t in row))
+
+
+def test_question_numbers_that_count_up_along_a_line_are_asked_about():
+    found = _drop([[(60, "1.5x = 10"), (200, "2.3x = 12"), (340, "3.4x = 20")]])
+    assert len(found) == 3 and "ok" not in [r["status"] for r in found], found
+    found = _drop([[(60, "1\\) 3x = 9"), (200, "2.3x = 12"), (340, "3\\) 4x = 20")]])
+    assert "ok" not in [r["status"] for r in found if 190 < r["bbox"][0] < 230], found
+
+
+def test_decimals_and_sums_beside_their_own_question_numbers_are_read():
+    """The lines above and below do not hide the number that stands right before a sum."""
+    found = _drop([[(60, "1\\)"), (78, "1.453 + 1.5"), (200, "2\\)"), (218, "3.28 + 0.076"), (340, "3\\)"), (358, "5.054 + 8.76")],
+                   [(60, "4\\)"), (78, "15.37 + 2.849"), (200, "5\\)"), (218, "6.784 + 2.35"), (340, "6\\)"), (358, "7.3 + 6.67")]], up=22)
+    assert len(found) == 6 and {r["status"] for r in found} == {"ok"}, found
+
+
+def test_the_line_of_a_table_parts_a_question_number_from_the_sum_beside_it():
+    page = session.open_pdf(_drawn("BT /F1 12 Tf 60 600 Td (1.) Tj ET BT /F1 12 Tf 80 600 Td (2.5x = 10) Tj ET 74 590 m 74 620 l S")).content(1)
+    own = sorted((g for g in page.glyphs if g.bbox[0] > 76 and g.ch.strip()), key=lambda g: g.bbox[0])
+    assert not session._stands_before(page, own, {})
+    page = session.open_pdf(_drawn("BT /F1 12 Tf 60 600 Td (1.) Tj ET BT /F1 12 Tf 80 600 Td (2.5x = 10) Tj ET")).content(1)
+    own = sorted((g for g in page.glyphs if g.bbox[0] > 76 and g.ch.strip()), key=lambda g: g.bbox[0])
+    assert session._stands_before(page, own, {})
+    assert not session._stands_before(page, own, {g.i: "the question beside it" for g in page.glyphs if g.bbox[0] < 76})
+
+
+@pytest.mark.parametrize("line", ["a 3 + 4 = 7", "d 3x = 9", "b7 + 6 = 13", "1 -5 + 3 = -2", "1 -3 + 5 = 2", "2:4 + 6 = 10", "5:2x + 1 = 9", "3/7 + 2 = 9", "7.5*7 = 35", "a - 3 + 5 = 8", "c - 9/3 = 3",
+                                  "x = 3 * x = 5", "4 + 5 * 3 + 6 * 2 + 7", "0.5 / 50% / 1 / 2", "5 * 6   \\(1\\)", "3x + 5 = 20   \\(2\\)"])
+def test_a_question_number_a_second_fact_or_the_marks_in_the_math_are_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["x = 3 * 5", "3/7 + 2/7 = 5/7", "7.5*2 = 15", "x - 3 + 5 = 8", "a - 3 = 5", "a - b + 5 = 8", "5 - 4 = 4", "2:3 = 4:6", "3\\(2\\) = 6", "f\\(2\\) = 5", "3 + 4\\(2\\)",
+                                  "20 = 4 * 5 = 5 * 4", "1 / 2 / 3 = 1/6"])
+def test_sums_that_only_look_like_that_are_still_read(line):
+    found = _all(_raised(line))
+    assert [r["status"] for r in found] == ["ok"], found
+
+
+def test_a_unit_fact_with_two_slashes_is_not_two_facts():
+    found = _all(_raised("6.0 m / 144 mm = 600 cm / 144 mm = 4.2 cm/mm"))
+    page = session.open_pdf(_drawn(_raised("6.0 m / 144 mm = 600 cm / 144 mm = 4.2 cm/mm"))).content(1)
+    assert found and not any(session._two_facts(page, r) for r in found)
+
+
+def test_one_area_is_no_fact_about_a_unit():
+    assert [r["status"] for r in _rows("1 area = 5 * 3", "2 area = 4 * 5", "3 area = 2 * 6")] == ["cant_tell"] * 3
+
+
+def test_a_page_listed_in_two_branches_keeps_the_letters_of_its_branch():
+    """The fonts and the size of the page may stand on the branch it hangs from. Its copy hangs somewhere else, so it takes them along."""
+    from pypdf import PdfReader
+    from pypdf.generic import ArrayObject
+    w = PdfWriter(clone_from=io.BytesIO(_pdf("straight", "/Helvetica")))
+    tree = w._root_object["/Pages"]
+    page = tree["/Kids"][0].get_object()
+    first = DictionaryObject({N("/Type"): N("/Pages"), N("/Count"): NumberObject(1), N("/Kids"): ArrayObject([page.indirect_reference]), N("/Parent"): tree.indirect_reference,
+                              N("/Resources"): page["/Resources"], N("/MediaBox"): page["/MediaBox"]})
+    fonts, size = str(page["/Resources"]["/Font"].get_object().keys()), [float(v) for v in page["/MediaBox"]]
+    del page["/Resources"], page["/MediaBox"]
+    first_ref = w._add_object(first)
+    page[N("/Parent")] = first_ref
+    second = w._add_object(DictionaryObject({N("/Type"): N("/Pages"), N("/Count"): NumberObject(1), N("/Kids"): ArrayObject([page.indirect_reference]), N("/Parent"): tree.indirect_reference,
+                                             N("/MediaBox"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(50), NumberObject(50)])}))
+    tree[N("/Kids")] = ArrayObject([first_ref, second])
+    tree[N("/Count")] = NumberObject(2)
+    out = io.BytesIO()
+    w.write(out)
+    s = session.open_pdf(out.getvalue())
+    readings = [r for n in (1, 2) for r in s.read(n)["readings"]]
+    assert readings
+    fixed, _ = s.fix(readings, {r["id"]: "words" for r in readings})
+    pages = PdfReader(io.BytesIO(fixed)).pages
+    assert len(pages) == 2
+    for p in pages:
+        assert str(p["/Resources"]["/Font"].get_object().keys()) == fonts and [float(v) for v in p.mediabox] == size
