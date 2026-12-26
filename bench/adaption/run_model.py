@@ -6,6 +6,7 @@
 Starts its own llama-server on this Mac, asks one question at a time (temperature 0, thinking off, one try) and stops the
 server. Replies go to ~/Hackathons/_data/forge/adaption/run/<reader>/, outside git. Run it again after a stop and it goes on
 where it was; it refuses to mix replies from another model file, adapter or setting. Nothing leaves this computer.
+On Google Colab, colab_run.py calls the same `run` with prompts only.
 """
 from __future__ import annotations
 

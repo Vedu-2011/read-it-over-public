@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from bench.adaption.pieces import SETS, all_pieces, right
@@ -105,8 +105,9 @@ def held_table(held: list[dict], wide: bool) -> list[str]:
 
 def gain_lines(pieces: list[dict]) -> list[str]:
     """Trained minus untrained on the main number's pieces. The rule of bench/score.py decides; the wider one is beside it."""
-    main, lines = [p for p in pieces if in_group(p, NOT_RIGHT, False)], []
-    for wide, rule in ((False, "the rule of `bench/score.py`, which decides"), (True, "the wider wording list")):
+    lines = []
+    for wide, rule in ((False, "the rule of `bench/score.py`, which decides"), (True, "the wider wording list, groups included")):
+        main = [p for p in pieces if in_group(p, NOT_RIGHT, wide)]
         gain = [(p["doc"], right(p["trained"], p["label"], wide) - right(p["untrained"], p["label"], wide)) for p in main]
         low, high = redraw(gain)
         lines.append(f"- By {rule}: {sum(v for _, v in gain):+d} of {len(gain)} pieces, {100 * sum(v for _, v in gain) / len(gain):+.0f} points "
@@ -156,9 +157,11 @@ def overlap_lines(pieces: list[dict]) -> list[str]:
     agree = [p for p in unsure if right(p["trained"], p["shown"] or "", True)]
     shown = [p for p in unsure if p["shown"]]
     good = lambda chosen: f"{sum(right(p['shown'], p['label']) for p in chosen)} of {len(chosen)}"
+    top = Counter(p["doc"] for p in agree).most_common(1)
+    where = f" {top[0][1]} of those {len(agree)} pieces come from one document, {top[0][0]}." if top else ""
     return ["### The trained model beside the app's guess (not in the plan, looked at after the results)", "",
             *table(["Pieces and which guess, strict rule", "Both right", "Only the model", "Only the guess", "Neither", "Model minus guess (95% range)"], rows),
-            f"When the trained model says the same as \"My guess\" on a \"Can't tell\" piece (wider wording), the guess is right on {good(agree)}. "
+            f"When the trained model says the same as \"My guess\" on a \"Can't tell\" piece (wider wording), the guess is right on {good(agree)}.{where} "
             f"When it says something else, the guess is right on {good([p for p in shown if p not in agree])}.", ""]
 
 
@@ -169,7 +172,7 @@ def render(pieces: list[dict], held: list[dict]) -> str:
     for wide, title in ((False, "By the rule of `bench/score.py` (this one leads)"), (True, "The same tables with the project's wider wording list")):
         out += [f"### {title}", ""]
         if not wide:
-            out += [f"{wording} of the pieces counted \"not right in the app\" here differ from the label only in wording (\"minus\" for \"negative\", a \"times\" left out, \"over\" for a named fraction). "
+            out += [f"{wording} of the pieces counted \"not right in the app\" here differ from the label only in wording (\"minus\" for \"negative\", a \"positive\" or \"times\" left out, \"over\" for a named fraction). "
                     "The wider tables below count those as right, for every reader.", ""]
         out += group_table(pieces, given_the_box, wide)
         out += ["What a teacher would see on the \"Can't tell\" pieces:", "", *unsure_table(pieces, ["shown", *given_the_box], wide)]

@@ -1,9 +1,10 @@
-"""Gets the trained adapter ready. No model runs here.
+"""Gets the trained adapter and the questions ready for Google Colab. No model runs here.
 
     python -m bench.adaption.trained_row
 
 Unpacks ~/Hackathons/_data/forge/adaption/best-checkpoint.tgz into a new folder and turns the adapter into the format
-llama.cpp reads. Both models are then asked on Google Colab (colab_run.py), and report.py makes the tables.
+llama.cpp reads. Writes colab-send/questions.json: names and prompts, no labels. Both models are then asked on Colab (colab_run.py).
+Its run/untrained and run/trained come back as run/colab-untrained and run/colab-trained, which report.py reads.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import tarfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from bench.adaption.run_model import DATA, sha256
+from bench.adaption.run_model import DATA, all_questions, sha256
 
 ARCHIVE = DATA / "best-checkpoint.tgz"
 BASE_FILES = DATA / "qwen3.5-4b-config"
@@ -105,12 +106,20 @@ def prepare(archive: Path, same_base: bool = False) -> Path:
     return ready
 
 
+def write_questions() -> None:
+    path = DATA / "colab-send" / "questions.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps([[q["key"], q["prompt"]] for q in all_questions()], ensure_ascii=False), encoding="utf-8")
+    print(f"questions, no labels: {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=ARCHIVE)
     parser.add_argument("--same-base", action="store_true", help="the adapter's base is Qwen/Qwen3.5-4B though its config names it otherwise")
     args = parser.parse_args()
     prepare(args.archive.expanduser(), args.same_base)
+    write_questions()
 
 
 if __name__ == "__main__":
