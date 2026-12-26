@@ -3,7 +3,8 @@
 // "fixed" = top to bottom, left to right, with each math expression replaced by the engine's reading.
 import type { Reading } from "@/lib/types";
 import { ownText } from "@/lib/mathtext";
-import type { PageText, TextItem } from "@/lib/webcopy";
+import { hasNoPlace } from "@/lib/readings";
+import { LINE_END, type PageText, type TextItem } from "@/lib/webcopy";
 
 export type Mode = "today" | "fixed";
 export type Rect = [number, number, number, number]; // PDF points, origin bottom-left
@@ -115,6 +116,7 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
     const rs = readings.filter((r) => r.page === pg.page);
     const own = new Map<string, string[]>();
     const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean; glued?: boolean }[] = [];
+    const noPlace = new Set(rs.flatMap((r) => (hasNoPlace(r) ? r.id : [])));
     for (const it of ownText(pg.items, rs)) {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
@@ -138,7 +140,8 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
       else groups.push({ y: yOf(p), h: hOf(p), ps: [p] });
     }
     for (const g of groups) {
-      const sorted = g.ps.sort((a, b) => a.rect[0] - b.rect[0]);
+      const xOf = (p: (typeof raw)[number]) => p.rect[0] + (p.mathId && noPlace.has(p.mathId) ? LINE_END : 0);
+      const sorted = g.ps.sort((a, b) => xOf(a) - xOf(b));
       lines.push(finishLine(pg.page, sorted.map((p) => ({ ...p, page: pg.page }))));
     }
   }

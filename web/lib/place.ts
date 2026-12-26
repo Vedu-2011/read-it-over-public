@@ -8,6 +8,7 @@ const SAME_LINE_PT = 1; // two texts whose feet are this close stand on one line
 const NEAR = 0.6; // this close, in letter sizes, is the same place
 const DRIFT = 0.04; // where a letter stands inside a long text is worked out, so it can be off by this share of the way to its end
 const FOOT = 0.25; // the reader's box around a letter starts this far under the line, in letter sizes
+const UP = 0.35; // and the line it was worked out from can be this much higher, because every font says for itself how far its letters hang down
 const FAR_APART = 4; // marks of one piece never stand this many letter sizes apart
 
 interface Spot {
@@ -54,7 +55,10 @@ export function standsThere(r: Pick<Reading, "glyphs">, items: TextItem[], measu
   }
   return rows.every(({ foot, marks }) => {
     const spots = spotsOn(foot, items, measure);
-    const here = marks.filter((m) => spots.some((s) => s.ch === m.ch && Math.abs((s.x0 + s.x1) / 2 - m.mid) <= NEAR * m.size + s.slack));
+    const size = Math.max(...marks.map((m) => m.size));
+    const lines = [...new Set(items.map((it) => it.y))].filter((y) => y > foot - FOOT * size - SAME_LINE_PT && y < foot + UP * size);
+    const near = lines.flatMap((y) => spotsOn(y, items, measure));
+    const here = marks.filter((m) => near.some((s) => s.ch === m.ch && Math.abs((s.x0 + s.x1) / 2 - m.mid) <= NEAR * m.size + s.slack));
     if (2 * here.length >= marks.length) return true;
     const want = [...marks].sort((a, b) => a.mid - b.mid);
     return !spots.some((_, k) => want.every((m, i) => spots[k + i]?.ch === m.ch && (!i || spots[k + i].x0 - spots[k + i - 1].x1 < FAR_APART * m.size)));

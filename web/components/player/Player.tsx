@@ -13,6 +13,7 @@ import {
 import { flushSync } from "react-dom";
 import { EngineStopped, OLD_WORK, fixOpen, lookAt, openInEngine, phraseFor, type PhraseKind } from "@/lib/engine-client";
 import { cropReadings, drawnThere, type Crop } from "@/lib/pdf";
+import { hasNoPlace } from "@/lib/readings";
 import { buildWebCopy } from "@/lib/webcopy";
 import type { FractionStyle, Reading } from "@/lib/types";
 import { takeEarlySample } from "@/lib/early";
@@ -1314,10 +1315,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const example = useMemo(() => {
     const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
-    const notInPdf = new Set((report?.added_skipped ?? []).map((x) => x.id));
+    const notInPdf = new Set([...(report?.added_skipped ?? []).map((x) => x.id), ...shown.flatMap((r) => (hasNoPlace(r) ? r.id : []))]);
     const inPdf = notInPdf.size ? fixedLines.filter((l) => !l.pieces.some((x) => x.mathId && notInPdf.has(x.mathId))) : fixedLines;
     return reading ? null : pickExample(today, inPdf, typed, stands.tagged);
-  }, [reading, today, fixedLines, picks, stands.tagged, report]);
+  }, [reading, today, fixedLines, picks, stands.tagged, report, shown]);
   const marks = useMemo(() => pageMarks(shownPages, count, answers), [shownPages, count, answers]);
   const toPage = useCallback(
     (page: number) => {

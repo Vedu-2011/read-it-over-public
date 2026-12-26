@@ -2,6 +2,7 @@
 // A PDF often keeps both in one run of text ("Answer: 5 x 8 = 40."). The reader says exactly which marks it took
 // (Reading.glyphs), so each run is cut there: no word next to the math is lost, and no math is printed twice.
 import type { TextItem } from "./webcopy";
+import { hasNoPlace } from "./readings";
 import type { Reading } from "./types";
 
 /** A run of the page's text. `math` = the id of the reading that took these marks; without it these are the page's own words. */
@@ -99,8 +100,10 @@ function middleInside(it: TextItem, b: Reading["bbox"]): boolean {
   return cx >= b[0] - EDGE_PT && cx <= b[2] + EDGE_PT && cy >= b[1] - EDGE_PT && cy <= b[3] + EDGE_PT;
 }
 
-/** The page's text with every run cut where math starts and ends. `readings` = the ones on this page. */
-export function ownText(items: TextItem[], readings: Reading[]): OwnedItem[] {
+/** The page's text with every run cut where math starts and ends. `readings` = the ones on this page.
+ *  A piece whose place nobody knows takes no text: it could be the wrong words. */
+export function ownText(items: TextItem[], onPage: Reading[]): OwnedItem[] {
+  const readings = onPage.filter((r) => !hasNoPlace(r));
   if (!readings.length) return items;
   const real = items.filter((it) => it.str.trim());
   const marksOf = new Map<TextItem, Mark[]>();

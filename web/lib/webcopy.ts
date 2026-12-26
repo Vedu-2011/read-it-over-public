@@ -1,5 +1,6 @@
 import { safeMathml } from "./mathml";
 import { ownText, type OwnedItem } from "./mathtext";
+import { hasNoPlace } from "./readings";
 import type { Reading } from "./types";
 
 export interface TextItem {
@@ -35,6 +36,9 @@ function lines(pieces: Piece[]): Piece[][] {
   return out.map((l) => l.ps.sort((a, b) => xOf(a) - xOf(b)));
 }
 
+/** where a piece goes in its line when nobody knows its place: after all the words of the line, which stay whole */
+export const LINE_END = 1e6;
+
 const notSure = (marks?: string[]) => `[Math I can't tell. A person needs to check it.${marks ? ` The file says: ${marks.join(" ")}` : ""}]`;
 
 // Builds a stand-alone HTML page: the text of each page line by line, with each expression as MathML
@@ -51,7 +55,7 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
       if (item.math) own.set(item.math, [...(own.get(item.math) ?? []), item.str.trim()]);
       else pieces.push({ kind: "text", item });
     }
-    for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0], y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
+    for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0] + (hasNoPlace(r) ? LINE_END : 0), y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
     body.push(`<section aria-labelledby="p${pg.page}"><h2 id="p${pg.page}">Page ${pg.page}</h2>`);
     if (notes[pg.page]) body.push(`<p><strong>${esc(notes[pg.page])}</strong></p>`);
     for (const line of lines(pieces)) {

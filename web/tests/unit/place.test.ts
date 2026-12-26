@@ -38,6 +38,12 @@ describe("standsThere", () => {
     expect(standsThere(read(long, "12 - 4 = 8", 40), [], measure)).toBe(true);
     expect(standsThere({ glyphs: [] }, [item(long)], measure)).toBe(true);
   });
+  test("a font whose letters hang down less, with the same sign on a line close by: the box is still good", () => {
+    // seen on a drill sheet: the box says the line is at 698.9, it is at 700, and another = stands at 698.8
+    const r = read("4 = 4", "=", 0, 40, 698.9);
+    expect(standsThere(r, [item("4 = 4"), item("6 = 6", 200, 698.8)], measure)).toBe(true);
+    expect(standsThere(read("4 = 4", "=", 60, 40, 698.9), [item("4 = 4"), item("6 = 6", 200, 698.8)], measure)).toBe(false);
+  });
   test("a stacked fraction is looked at row by row", () => {
     const both = (off: number) => ({ glyphs: [...read("3 of", "3", off, 100, 708).glyphs, ...read("4 of", "4", 0, 100, 692).glyphs] });
     const items = [item("3 of", 100, 708), item("4 of", 100, 692)];

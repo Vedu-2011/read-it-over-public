@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { fixedScript, todayScript } from "@/components/player/script";
 import { buildWebCopy } from "@/lib/webcopy";
 import { sampleReading } from "./fixtures";
 
@@ -31,6 +32,16 @@ describe("buildWebCopy", () => {
     const html = buildWebCopy("Sample", [page], [sampleReading({ status: "cant_tell", why: "low_confidence" })], {});
     expect(html).not.toContain("<mfrac>");
     expect(html).toContain("Which fraction is equivalent to <mark>[Math I can't tell. A person needs to check it. The file says: 4 4]</mark> ?");
+  });
+
+  test("a piece whose place nobody knows takes no words from its line: it stands after them", () => {
+    const lost = sampleReading({ status: "cant_tell", why: "letters_not_sure", glyphs: [{ ch: "e", bbox: [40, 505, 46, 515] }] as never, bbox: [38, 500, 60, 515] });
+    const flat = { page: 1, items: [{ str: "Which fraction is equivalent to one half?", x: 20, y: 505, w: 170, h: 10 }] };
+    const line = "Which fraction is equivalent to one half?";
+    expect(buildWebCopy("Sample", [flat], [lost], {})).toContain(`<p>${line} <mark>[Math I can't tell. A person needs to check it.]</mark></p>`);
+    expect(buildWebCopy("Sample", [flat], [lost], { "p1-e1": "four fourths" })).toContain(`<p>${line} <span role="math" aria-label="four fourths">`);
+    expect(todayScript([flat], [lost]).map((l) => l.text)).toEqual([line]);
+    expect(fixedScript([flat], [lost], { "p1-e1": "four fourths" }).map((l) => l.text)).toEqual([`${line} four fourths`]);
   });
 
   test("uses the teacher's words for a confirmed Can't tell", () => {

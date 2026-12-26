@@ -13,6 +13,9 @@ export function orderForReview(readings: Reading[]): Reading[] {
 // The character a file gives when it can't say what a mark is, and the private ones a font makes up for itself.
 const BROKEN = /[\uFFFD\uE000-\uF8FF]/;
 
+/** Nobody can say where this piece's letters stand (session.py), so its box can't point at the page's own text. */
+export const hasNoPlace = (r: Reading): boolean => r.why === "letters_not_sure";
+
 /** My guess at a "Can't tell". A guess that holds a broken character is no guess: nobody can say it or check it. */
 export function guessOf(r: Reading): string {
   const words = r.speech ?? "";
@@ -34,6 +37,8 @@ export function whyText(r: Reading): string {
       return "This part is a picture, not text, so I can't read it.";
     case "page_commands_broken":
       return "The drawing commands on this page are damaged, so I'm not sure I saw every mark.";
+    case "letters_not_sure":
+      return "This file doesn't say how wide its letters are, so I can't be sure which ones stand here.";
     default: {
       // the engine's own note is shown only when it is a sentence, never when it looks like code
       const note = r.problems?.[0] ?? "";

@@ -42,8 +42,8 @@ def _standard(name: str) -> str | None:
 def _with_widths(font, font_obj, unknown: set):
     """The engine's font, with the letter widths a viewer uses when the file gives none. unknown gets the names it can't help."""
     listed = font_obj.get("/Widths") is not None
-    if font.kind == "Type0" and str(font_obj.get("/Encoding", "")) not in ("/Identity-H", "/Identity-V"):
-        unknown.add(font.name)            # its own way to cut the text into letters, which the engine does not follow
+    if font.kind == "Type0" and str(font_obj.get("/Encoding", "")) != "/Identity-H":
+        unknown.add(font.name)            # its own way to cut the text into letters, or letters printed downwards: the engine follows neither
         return font
     if font.kind in ("Type0", "Type3") or listed and font_obj.get("/FontDescriptor") is not None:
         return font
@@ -52,21 +52,30 @@ def _with_widths(font, font_obj, unknown: set):
         if not listed:
             unknown.add(font.name)
         return font
-    rest = 0.6 if name.startswith("Courier") else 0.0
+    rest = 0.6 if name.startswith("Courier") else 0.79 if name == "ZapfDingbats" else 0.0   # most of its signs are about this wide
     if listed:
         return replace(font, default_width=rest) if rest else font
     of = CORE_FONT_METRICS[name].character_widths
     wide = {}
     for code, glyph in font.encoding.items():
         ch = GLYPH_NAMES.get(glyph)
-        ch = {"\u00a0": " ", "\u00ad": "-"}.get(ch, ch)
+        ch = {"\u00a0": " ", "\u00ad": "-", "\u03bc": "\u00b5"}.get(ch, ch)
         if ch in of:
             wide[code] = of[ch] / 1000
     return replace(font, widths=wide, default_width=rest)
 
 
-def _read_with(load, reader, n: int) -> PageContent:
-    """The engine's own page reader, with load() standing in for the function that gives it a font."""
+def _read_page(reader, n: int, unknown: set) -> PageContent:
+    """The engine's own page reader, with letter widths for the fonts that come without. unknown gets the fonts nobody has them for."""
+    def load(resource, font_obj):
+        font = _load_font(resource, font_obj)
+        try:
+            return _with_widths(font, font_obj, unknown)
+        except Exception as err:  # noqa: BLE001 (the engine can read by this font, only not say where its letters stand)
+            print("No letter widths for", font.name, repr(err))
+            unknown.add(font.name)
+            return font
+
     engine.glyphs.load_font = load
     try:
         return read_page(reader, reader.pages[n - 1], n)
@@ -89,26 +98,6 @@ def _sets_a_font_apart(resources, seen: set, deep: int = 0) -> bool:
         if hasattr(x, "get") and x.get("/Subtype") == "/Form")
 
 
-def _across(boxes) -> list[float]:
-    return [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
-
-
-def in_place(reading: dict, page: PageContent, real: PageContent) -> dict:
-    """The reading with its box and its marks where a viewer prints them. A drawn line (a fraction bar) never moves."""
-    marks = [g["i"] for g in reading["glyphs"]]
-    if not marks:
-        return reading
-    was, now = _across([page.glyphs[i].bbox for i in marks]), _across([real.glyphs[i].bbox for i in marks])
-    if all(abs(a - b) < 0.05 for a, b in zip(was, now)) and all(
-            abs(a - b) < 0.05 for i in marks for a, b in zip(page.glyphs[i].bbox, real.glyphs[i].bbox)):
-        return reading
-    box = list(reading["bbox"])
-    for k in (0, 1):                      # an edge past the letters' own is a drawn line's
-        box[k] = min(box[k], now[k]) if box[k] < was[k] - 0.5 else now[k] + box[k] - was[k]
-        box[k + 2] = max(box[k + 2], now[k + 2]) if box[k + 2] > was[k + 2] + 0.5 else now[k + 2] + box[k + 2] - was[k + 2]
-    return {**reading, "bbox": [round(v, 2) for v in box], "glyphs": [real.glyphs[i].to_contract() for i in marks]}
-
-
 class Session:
     def __init__(self, data: bytes, name: str = "", skip=()):
         """skip: 1-based pages that stopped the reader before. They are never parsed again and never changed."""
@@ -118,27 +107,23 @@ class Session:
         self.count = len(self.reader.pages)
         self.skip = set(skip)
         self.contents: dict[int, PageContent] = {}
-        self.loose: set[int] = set()          # pages with a font that does not say how wide its letters are
-        self.true: dict[int, tuple] = {}      # those pages with every letter where a viewer prints it, and the letters nobody can place
-        self.given: dict[str, dict] = {}      # readings whose box was moved for the page, as the engine gave them
+        self.blind: dict[int, list] = {}      # page -> its letters whose place nobody knows
 
     def content(self, n: int) -> PageContent:
+        """One page, with its letters where a viewer prints them.
+
+        Helvetica, Times, Courier and Symbol may come without a list of letter widths. The engine alone then counts half an em for
+        each letter, so along a line of narrow letters a 3 can end up over the 8 of the 5/8 after it. Here it gets the real widths."""
         if n not in self.contents:
             if n in self.skip:
                 # broken > 0 is the engine's own mark for "do not trust and do not rewrite this page"
                 self.contents[n] = PageContent(page=n, mediabox=(0.0, 0.0, 0.0, 0.0), broken=1)
             else:
-                loose: set[str] = set()
-
-                def load(resource, font_obj):
-                    font = _load_font(resource, font_obj)
-                    if _with_widths(font, font_obj, loose) is not font:
-                        loose.add(font.name)
-                    return font
-
-                self.contents[n] = _read_with(load, self.reader, n)
-                if loose or self._apart(n):
-                    self.loose.add(n)
+                unknown: set[str] = set()
+                page = _read_page(self.reader, n, unknown)
+                page.__dict__["added_measured"] = page      # engine/added.py need not look for better places
+                self.blind[n] = list(page.glyphs) if self._apart(n) else [g for g in page.glyphs if g.font in unknown]
+                self.contents[n] = page
         return self.contents[n]
 
     def _apart(self, n: int) -> bool:
@@ -147,33 +132,11 @@ class Session:
         except Exception:  # noqa: BLE001 (a resource list nobody can walk: then nobody knows)
             return True
 
-    def measured(self, n: int) -> tuple:
-        """(the page with its letters where a viewer prints them, the letters whose place nobody knows).
-
-        Helvetica, Times, Courier and Symbol may come without a list of letter widths. The engine then counts half an em for
-        each letter, which is enough to read by, but its boxes drift along a line. So the page is walked once more with the
-        real widths, and only the boxes are taken from that."""
-        page = self.content(n)
-        if n not in self.loose:
-            return page, []
-        if n not in self.true:
-            unknown: set[str] = set()
-            real = None
-            try:
-                real = _read_with(lambda name, font: _with_widths(_load_font(name, font), font, unknown), self.reader, n)
-            except Exception as err:  # noqa: BLE001 (the reading itself is fine)
-                print("Could not find where the marks stand on page", n, repr(err))
-            if real is None or self._apart(n) or [(g.code, g.op) for g in real.glyphs] != [(g.code, g.op) for g in page.glyphs]:
-                self.true[n] = page, list(page.glyphs)
-            else:
-                self.true[n] = real, [g for g in real.glyphs if g.font in unknown]
-                page.__dict__["added_measured"] = real      # engine/added.py looks for the marks in a drawn box on this one
-        return self.true[n]
-
     def _unsure(self, n: int, box) -> bool:
-        """Can nobody say which letters stand in this box? Then no words go on any of them."""
-        blind = self.measured(n)[1]
-        return any(self._shares_a_line(g, {"bbox": (0, min(box[1], box[3]), 0, max(box[1], box[3]))}) for g in blind)
+        """Can nobody say which letters stand in this box? True when a letter nobody can place is on a line with it."""
+        self.content(n)
+        low, high = min(box[1], box[3]), max(box[1], box[3])
+        return any(g.bbox[1] < high and g.bbox[3] > low for g in self.blind.get(n, []))
 
     def read(self, n: int, style: str = "teacher") -> dict:
         """The readings of one page, plus the plain facts the player shows about it."""
@@ -184,32 +147,10 @@ class Session:
             self.contents.pop(n, None)
             raise
         facts = self.facts(n, readings)
-        placed, facts["lost"] = self.place(n, readings)
-        return {"readings": placed, "facts": facts}
-
-    def place(self, n: int, readings: list) -> tuple[list, list]:
-        """(the readings with their boxes where a viewer prints them, the ids of those whose place nobody knows).
-        The engine gets its own boxes back in fix() and look()."""
-        page = self.content(n)
-        if not readings or n not in self.loose:
-            return readings, []
-        real, blind = self.measured(n)
-        out, lost = [], []
-        for r in readings:
-            moved = in_place(r, page, real)
-            if moved is not r:
-                self.given[r["id"]] = {"bbox": r["bbox"], "glyphs": r["glyphs"]}
-            if any(self._shares_a_line(g, moved) for g in blind):
-                lost.append(r["id"])
-            out.append(moved)
-        return out, lost
-
-    @staticmethod
-    def _shares_a_line(g, reading: dict) -> bool:
-        return g.bbox[1] < reading["bbox"][3] and g.bbox[3] > reading["bbox"][1]
-
-    def _as_given(self, readings: list) -> list:
-        return [{**r, **self.given[r["id"]]} if r["id"] in self.given else r for r in readings]
+        # my own places may be wrong there, so what I read is only a guess: the teacher is asked, and gets no picture of the wrong spot
+        facts["lost"] = [r["id"] for r in readings if self._unsure(n, r["bbox"])]
+        readings = [{**r, "status": "cant_tell", "why": NOT_SURE} if r["id"] in facts["lost"] else r for r in readings]
+        return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:
         page = self.content(n)
@@ -235,10 +176,8 @@ class Session:
         if self._unsure(n, box):
             return {"kind": "nothing", "bbox": None, "why": NOT_SURE, "taken": [], "replaces": [], "text": "", "guess": None,
                     "parts": [], "whole": None, "left": [], "holds": {"glyphs": [-1], "lines": [], "groups": []}, "marks": []}
-        out = engine.added.look(self.content(n), self.reader.pages[n - 1], self.reader, box, self._as_given(readings), answers, added, style)
-        page = self.content(n)
-        glyphs = page.__dict__.get("added_measured", None) or page
-        return {**out, "marks": [glyphs.glyphs[i].to_contract() for i in out["holds"]["glyphs"]]}
+        out = engine.added.look(self.content(n), self.reader.pages[n - 1], self.reader, box, readings, answers, added, style)
+        return {**out, "marks": [self.content(n).glyphs[i].to_contract() for i in out["holds"]["glyphs"]]}
 
     def phrase(self, kind: str, parts: list, style: str = "teacher") -> str:
         return engine.added.phrase(kind, parts, style)
@@ -250,9 +189,18 @@ class Session:
             self.skip.add(n)
             self.contents.pop(n, None)
         # words for a spot whose letters nobody can place stay out of the PDF: they are in the web copy
+        def closed(n: int) -> bool:
+            return not 1 <= n <= self.count or n in self.skip
+
         apart = [p for p in added if -1 in ((p.get("holds") or {}).get("glyphs") or [])
-                 or 1 <= p["page"] <= self.count and p["page"] not in self.skip and self._unsure(p["page"], p["box"])]
-        out, report = engine.fix.fix(self.data, self._as_given(readings), answers, [p for p in added if p not in apart])
+                 or not closed(p["page"]) and self._unsure(p["page"], p["box"])]
+        lost = [r for r in readings if not closed(r["page"]) and self._unsure(r["page"], r["bbox"])]
+        kept = {r["id"]: r["page"] for r in lost if answers.get(r["id"])}
+        no_words = {r["id"] for r in lost}
+        out, report = engine.fix.fix(self.data, [{**r, "status": "cant_tell", "why": NOT_SURE} if r["id"] in no_words else r for r in readings],
+                                     {i: words for i, words in answers.items() if i not in no_words}, [p for p in added if p not in apart])
+        for n in sorted(set(kept.values()) - set(report["pages_already_tagged"])):
+            report["pages_not_fixed"].append({"page": n, "formulas": [i for i, page in kept.items() if page == n], "why": NOT_SURE})
         if apart:
             report["added_skipped"] = report.get("added_skipped", []) + [{"id": p["id"], "why": NOT_SURE} for p in apart]
         return out, report

@@ -9,6 +9,7 @@ export type Why =
   | "layout_mismatch"
   | "unknown_symbol"
   | "page_commands_broken"
+  | "letters_not_sure" // web/public/py/session.py: the file does not say how wide its letters are
   | "picture_only";
 
 export interface Glyph {

@@ -513,7 +513,7 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await cantTellAny(page, "", NO_WIDTHS);
     await page.getByTestId("finish-needs").click();
-    for (const [n, math] of ["45-27=18", "4x6=24", "12-4=8", "15x3=45", "13-6=7"].entries()) {
+    for (const [n, math] of ["45-27=18", "4x6=24", "12-4=8", "15x3=45", "13-6=7", "13-6=7"].entries()) {
       await at(page, n + 1);
       await ready(page);
       const { whole, cut } = await inFrame(page);
@@ -522,11 +522,11 @@ for (const width of [375, 1440]) {
       await press(page);
     }
     // the reader can't follow how page 2 picks its font: no picture, and "Right" takes nothing
-    await at(page, 6);
+    await at(page, 7);
     await expect(page.getByTestId("quick")).toContainText("I couldn't show this one. Look at page 2 of your file, then answer it in the list.");
     await page.waitForTimeout(TOO_SOON_MS + 50);
     await press(page);
-    await at(page, 6);
+    await at(page, 7);
     expect(await doneSoFar(page)).toContain("1 piece");
     await page.getByTestId("quick-list").click();
     await expect(page.getByTestId("needs")).toContainText("I couldn't show this one. Look at page 2 of your file.");
@@ -543,7 +543,43 @@ test("a font that does not say how wide its letters are: the web copy keeps ever
     `the total number of apples? ${math("4 x 6 = 24")}`,
     `all the little tilted trilliums if ${math("12 - 4 = 8")} lilies are left in it, Bill?`,
     `gets 3 cookies, so ${math("15 x 3 = 45")} cookies are needed.`,
-    `I still will fill it if ${math("13 - 6 = 7")} is in it, till`,
+    `I still will fill it if ${math("13 - 6 = 7")} is in it, till ${math("13 - 6 = 7")} is in it.`,
+    "There are many apples here. Look: 4 x 6 = 24 apples is the total. [Math I can't tell. A person needs to check it.]",
   ])
     expect(text).toContain(line);
+});
+
+// Page 1: a 3 that seems to stand over the 8 of 5/8 when every letter is counted as half an em. Pages 2 and 3: nobody can say.
+test("letters without widths: the math that is printed is read, or a person is asked, and no guess about letters goes into the PDF (SAMPLE: made-up pages)", async ({ page }) => {
+  const formulas = async (bytes: Uint8Array) => {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 });
+    const found: string[] = [];
+    const walk = (node: { role?: string; alt?: string; children?: unknown[] } | null) => {
+      if (node?.role === "Formula") found.push(node.alt ?? "");
+      for (const c of node?.children ?? []) walk(c as Parameters<typeof walk>[0]);
+    };
+    for (const n of [1, 2, 3]) walk((await (await (await task.promise).getPage(n)).getStructTree()) as Parameters<typeof walk>[0]);
+    await task.destroy();
+    return found;
+  };
+  const save = async (id: string) => {
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByTestId(id).click()]);
+    return fs.readFileSync((await d.path())!);
+  };
+  await stubSpeech(page);
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles(path.resolve(__dirname, "../fixtures/letters.pdf"));
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 90_000 });
+  await expect(page.getByTestId("count")).toContainText("2 can't tell");
+  await expect(page.getByTestId("needs")).toContainText("so I can't be sure which ones stand here.");
+  expect(await formulas(await save("download-pdf"))).toEqual(["five eighths"]);
+  // the teacher's own words for such a spot go into the web copy, and the page says so
+  await page.getByTestId("type-answer").first().fill("two, then one third");
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("note-not-fixed")).toContainText("Page 2: I could not put 1 piece of math into the PDF.", { timeout: 30_000 });
+  expect(await formulas(await save("download-pdf"))).toEqual(["five eighths"]);
+  const web = (await save("download-web")).toString("utf8");
+  expect(web).toMatch(/Lilli will fill it 2[^]*aria-label="two, then one third"/);
+  expect(web).not.toContain("one third</");
 });
