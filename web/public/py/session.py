@@ -2,6 +2,7 @@
 unchanged engine: each page is parsed once and kept, so reading page 12 does not parse pages 1 to 11 again and
 writing the fixed PDF does not parse the file again."""
 import io
+import math
 import re
 from dataclasses import replace
 
@@ -162,6 +163,8 @@ def _x_word(page: PageContent, x) -> bool:
     for other, gap in ((before, before and x.bbox[0] - before.bbox[2]), (after, after and after.bbox[0] - x.bbox[2])):
         if other and (other.ch.isdigit() or other.ch == "_" or (other.ch.isalpha() and gap < 0.12 * x.size)):
             return False
+    if after and after.ch in "=:":      # "x =" with room for the answer
+        return True
     if before and before.ch.isalpha() and after and after.ch.isalpha():      # "length x width" is a times sign
         word = ""
         for g in reversed(row[:k]):
@@ -170,6 +173,15 @@ def _x_word(page: PageContent, x) -> bool:
             word, last = g.ch + word, g.bbox[0]
         return word.lower() in TO_X
     return any(o and o.ch.isalpha() for o in (before, after))
+
+
+def _false_sum(text: str) -> bool:
+    """Is it wrong as a sum when every x is a times sign? 6x2 + 3 = 27 is, so the x is more likely a letter."""
+    sides = text.replace("X", "x").replace("\u2212", "-").replace("\u2013", "-").split("=")
+    if len(sides) != 2 or len(text) > 60 or not all(re.fullmatch(r"-?[0-9]{1,6}(?:[-+x][0-9]{1,6})*", side) for side in sides):
+        return False
+    left, right = (sum((-1 if sign == "-" else 1) * math.prod(int(n) for n in part.split("x")) for sign, part in re.findall(r"([-+]?)([0-9x]+)", side)) for side in sides)
+    return left != right
 
 
 def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
@@ -187,11 +199,14 @@ def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
         return True      # set in a type of its own, as letters in math are, or a letter elsewhere on the page
     if any(g.ch.isalpha() and g.ch not in ("x", "X") for g in own):
         return True      # "y = 3x2": the line is about letters
+    if _false_sum("".join(g.ch for g in own)):
+        return True
     mine = {g["i"] for r in others for g in r["glyphs"]}
     return any(g.ch in ("x", "X") and g.visible and g.i not in mine and _x_word(page, g) for g in page.glyphs)
 
 
-POINT = re.compile(r"[(\[{][0-9]{1,3},[0-9]{3}[)\]}]")
+SIGN = r"[-+\u2212\u2013]?"
+POINT = re.compile(rf"[(\[{{](?:{SIGN}[0-9./]+,)*{SIGN}[0-9./]*[0-9],[0-9]{{3}}(?:,{SIGN}[0-9./]+)*[)\]}}]")
 
 
 def _in_order(page: PageContent, reading: dict) -> list:

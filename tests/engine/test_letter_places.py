@@ -184,7 +184,7 @@ def test_a_big_and_a_small_letter_with_the_same_words_are_asked_about():
     assert found["a equals forty"] == found["a equals twelve"] == "cant_tell" and found["b equals nine"] == "ok"
 
 
-@pytest.mark.parametrize("line", ["(1,150) = P", "A = (1,150)", "(3,450) + 2 = 5"])
+@pytest.mark.parametrize("line", ["(1,150) = P", "A = (1,150)", "(3,450) + 2 = 5", "A = (-2,150)", "A = (1,150, 3)", "A = (2,1,150)", "A = (1/2,150)"])
 def test_a_point_without_a_space_is_never_a_thousand_in_silence(line):
     assert "ok" not in _lines(line).values()
 
@@ -197,3 +197,14 @@ def test_a_thousand_is_still_read():
 def test_a_number_taken_for_a_question_number_is_asked_about(math):
     found = _all(f"BT /F1 12 Tf 60 600 Td (1\\) Is it true or false?) Tj ET BT /F1 12 Tf 60 570 Td ({math}) Tj ET BT /F1 12 Tf 60 540 Td (2\\) Is it true or false?) Tj ET")
     assert found and all(r["status"] == "cant_tell" for r in found), found
+
+
+@pytest.mark.parametrize("lines", [["2x2 = 50", "x ="], ["6x2 + 3 = 27"], ["2x2 - 8 = 0"], ["6x3 - 4x2 = 14"]])
+def test_a_flat_x_that_makes_a_false_sum_or_waits_for_an_answer_is_asked_about(lines):
+    found = _lines("Solve each equation.", *lines)
+    assert found and "ok" not in found.values(), found
+
+
+@pytest.mark.parametrize("line", ["6x2 = 12", "6x2 + 3 = 15", "20 - 3x4 = 8"])
+def test_a_true_sum_with_a_flat_x_is_still_read(line):
+    assert "ok" in _lines(line).values()
