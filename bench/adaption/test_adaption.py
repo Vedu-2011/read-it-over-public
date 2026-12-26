@@ -69,7 +69,13 @@ def test_replies_survive_a_cut_line_and_never_mix_setups(tmp_path):
 
 
 def piece(doc, app, did, **said):
-    return {"key": f"{doc}{app}{did}", "set": "DEV-3", "doc": doc, "label": "one", "prompt": "p", "app": app, "app_did": did, "rules": None, "guess": None, **said}
+    return {"key": f"{doc}{app}{did}", "set": "DEV-3", "doc": doc, "label": "one", "prompt": "p", "app": app, "app_did": did, "shown": None, "rules": None, "guess": None, **said}
+
+
+@pytest.mark.parametrize("reading, words", [
+    (None, None), ({"speech": None}, None), ({"speech": " x plus one "}, "x plus one"), ({"speech": "x \ue001 one"}, None), ({"speech": "x \ufffd"}, None)])
+def test_the_shown_guess_follows_the_app(reading, words):
+    assert P.shown_guess(reading) == words
 
 
 def test_the_table_counts_each_group_and_leaves_the_trained_row_empty():

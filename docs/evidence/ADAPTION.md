@@ -1,7 +1,7 @@
 # Side test: can a small model trained with Adaption read what the app can't?
 
-When Read It Over says "Can't tell", a teacher has to type the words. Could a small model read the same stored marks and
-suggest the words, for the teacher to check? This page is the test. The plan, `bench/adaption/PLAN.md`, was committed
+When Read It Over says "Can't tell", it shows its own guess if it has one, and the teacher takes it or types the words. Could a
+small model read the same stored marks and suggest better words, for the teacher to check? This page is the test. The plan, `bench/adaption/PLAN.md`, was committed
 (6ad774b) before any model answered.
 
 **Read this first**
@@ -16,8 +16,9 @@ suggest the words, for the teacher to check? This page is the test. The plan, `b
 ## So far (the trained model has not run)
 
 - On the 272 pieces the app does not get right, the model as it comes reads **0**. The app's own guess, given the same box, reads 50.
-- On the 57 "Can't tell" pieces, the model as it comes reads 0 and gives wrong words on 49. The app's own guess reads 28 and gives wrong words on 18.
-- So the untrained model is no use for this job, and "better than untrained" would be a low bar. For a teacher, the trained model has to beat the app's own guess.
+- On the 57 "Can't tell" pieces, the model as it comes reads 0 and gives wrong words on 49. The guess the app already shows there
+  is right on 28 and wrong on 25. Given the box, the app's guess is right on 28 and wrong on 18.
+- So the untrained model is no use for this job, and "better than untrained" would be a low bar. For a teacher, the trained model has to beat the app's own guesses.
 
 ## The numbers
 
@@ -26,14 +27,14 @@ documents. "The app's own guess" is what the app already suggests when a teacher
 model has to beat that row to be worth adding. A reply is right only if the whole reply matches the label, so a right answer with extra words around it counts as wrong.
 An empty cell has not been run. A range of 0% to 0% only means none were right here. It does not prove the true share is zero.
 
-One more thing about wording: the training answers say "minus" and never "negative", while many labels say "negative". The strict
-rule counts that as wrong, for the app and for the model. That is why the same tables come again with the wider wording list.
+One more thing about wording: the training answers say "minus" and never "negative", while many labels say "negative". Some labels
+also say "times" before a parenthesis, and the app does not. The strict rule counts these as wrong, for the app and for the model. That is why the same tables come again with the wider wording list.
 
 <!-- numbers from bench/adaption/report.py: start -->
 
 ### By the rule of `bench/score.py` (this one leads)
 
-52 of the pieces counted "not right in the app" here are only a different wording ("minus" for "negative"). The wider tables below count those as right, for every reader.
+52 of the pieces counted "not right in the app" here differ from the label only in wording ("minus" for "negative", a "times" left out, "over" for a named fraction). The wider tables below count those as right, for every reader.
 
 | Pieces | The app's rules, given the box, only when sure | The app's own guess, given the box | Qwen 3.5 4B as it comes | Qwen 3.5 4B trained with Adaption |
 |---|---:|---:|---:|---:|
@@ -48,6 +49,7 @@ What a teacher would see on the "Can't tell" pieces:
 
 | Reader | Right words | Wrong words | Nothing |
 |---|---:|---:|---:|
+| The app's "My guess", as teachers see it today (finds the math itself) | 28 | 25 | 4 |
 | The app's rules, given the box, only when sure | 4 | 0 | 53 |
 | The app's own guess, given the box | 28 | 18 | 11 |
 | Qwen 3.5 4B as it comes | 0 | 49 | 8 |
@@ -92,6 +94,7 @@ What a teacher would see on the "Can't tell" pieces:
 
 | Reader | Right words | Wrong words | Nothing |
 |---|---:|---:|---:|
+| The app's "My guess", as teachers see it today (finds the math itself) | 28 | 25 | 4 |
 | The app's rules, given the box, only when sure | 4 | 0 | 53 |
 | The app's own guess, given the box | 28 | 18 | 11 |
 | Qwen 3.5 4B as it comes | 0 | 49 | 8 |
@@ -138,17 +141,19 @@ Empty until the trained model has run.
 - 54 real pieces have no stored letters in their box, so there is nothing to send. They count as not read for every model.
 - The app's own counts on these three sets match `docs/evidence/ENGINE-FREEZE-080.md` (same-height rule) exactly.
 - The untrained run asked 1,089 questions and took 36 minutes. 77 replies (on real pieces and made-up rows together) hit the 256-token limit and count as wrong.
-- I checked the adapter step with made-up adapters: one full of zeros gave the same replies as no adapter (6 of 6), one with random
-  numbers changed them, and the whole command below ran to the end in a scratch folder.
+- I checked the adapter step with made-up adapters: one full of zeros gave the same replies as no adapter (6 of 6, seen on screen, replies not saved), and one with random
+  numbers changed them. I also ran the whole command below in a scratch folder with a made-up adapter. There, all but the last 5
+  replies were copied from the untrained run, so it asked only 5 questions itself.
 - The real adapter arrived on December 25 at 3:50 PM PT (sha256 `ef225e77bd1bad19a37e7d173a525696860ee0f56422c06bd4eb9b581d7deff0`).
   It names `togethercomputer/Qwen3.5-4B` as its base. It converts, and all 256 of its parts match the model file by name and shape.
-  It has not answered a question yet.
+  It has not answered a question yet. Matching shapes do not prove that base has the same weights as the untrained file. I have not checked that.
+- 31 of the 643 real labels have the same words as some training answer (short math repeats). None has the same prompt.
 - The replies stay outside git, in `~/Hackathons/_data/forge/adaption/run/`, with the checksums of the model and adapter.
 
 ## Filling the trained row
 
 The adapter is at `~/Hackathons/_data/forge/adaption/best-checkpoint.tgz`. The next run is planned on Google Colab, with both models run
-there. This is the one command for a Mac, from the repo folder on branch `adaption`:
+there. The plan says one run per model, so a second untrained run has to be written down here as a change. This is the one command for a Mac, from the repo folder on branch `adaption`:
 
 ```
 ~/Hackathons/ForgeHacks/.venv/bin/python -m bench.adaption.trained_row
@@ -179,5 +184,7 @@ first few replies to see that the run worked, and no table of a model's results 
 
 - The row "The app's own guess, given the box". It is not in the plan. Without it, "only when sure" was the app's only row beside
   the models, and that made the app look worse than it is, because a model always answers.
+- The row 'The app's "My guess", as teachers see it today', in the "Can't tell" table only. It came from the second review, after the
+  untrained results were known. It makes the bar for the trained model clearer, not lower.
 - The wider wording rule beside every table, and beside "trained minus untrained". The strict rule still decides.
 - Checks that both models got the same questions and setup.

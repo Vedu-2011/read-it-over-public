@@ -20,6 +20,7 @@ REPORT = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "ADAPTION.m
 START, END = "<!-- numbers from bench/adaption/report.py: start -->", "<!-- numbers from bench/adaption/report.py: end -->"
 RESAMPLES = 2000
 NAMES = {"app": "The app, as it ships (finds the math itself)", "rules": "The app's rules, given the box, only when sure",
+         "shown": "The app's \"My guess\", as teachers see it today (finds the math itself)",
          "guess": "The app's own guess, given the box", "untrained": "Qwen 3.5 4B as it comes", "trained": "Qwen 3.5 4B trained with Adaption"}
 NOT_RIGHT = "Not right in the app (main number)"
 GROUPS = (NOT_RIGHT, "app said \"Can't tell\"", "app missed it", "app got it wrong", "Right in the app", "All pieces")
@@ -68,9 +69,10 @@ def group_table(pieces: list[dict], readers: list[str], wide: bool) -> list[str]
 
 
 def set_table(pieces: list[dict], wide: bool) -> list[str]:
+    readers = [r for r in NAMES if r != "shown"]                  # the shown guess is only about "Can't tell"
     sets = [(title, [p for p in pieces if p["set"] == title]) for title, *_ in SETS.values()]
-    return table(["Pieces", *NAMES.values()], [
-        [title, *(share([(p["doc"], right(p[r], p["label"], wide)) for p in chosen]) if r in pieces[0] else "" for r in NAMES)]
+    return table(["Pieces", *(NAMES[r] for r in readers)], [
+        [title, *(share([(p["doc"], right(p[r], p["label"], wide)) for p in chosen]) if r in pieces[0] else "" for r in readers)]
         for title, chosen in [*sets, ("All three", pieces)]])
 
 
@@ -118,10 +120,10 @@ def render(pieces: list[dict], held: list[dict]) -> str:
     for wide, title in ((False, "By the rule of `bench/score.py` (this one leads)"), (True, "The same tables with the project's wider wording list")):
         out += [f"### {title}", ""]
         if not wide:
-            out += [f"{wording} of the pieces counted \"not right in the app\" here are only a different wording (\"minus\" for \"negative\"). "
+            out += [f"{wording} of the pieces counted \"not right in the app\" here differ from the label only in wording (\"minus\" for \"negative\", a \"times\" left out, \"over\" for a named fraction). "
                     "The wider tables below count those as right, for every reader.", ""]
         out += group_table(pieces, given_the_box, wide)
-        out += ["What a teacher would see on the \"Can't tell\" pieces:", "", *unsure_table(pieces, given_the_box, wide)]
+        out += ["What a teacher would see on the \"Can't tell\" pieces:", "", *unsure_table(pieces, ["shown", *given_the_box], wide)]
         out += ["Right in the app, but wrong or unread by the model:", "", *break_table(pieces, list(READERS), wide)]
         out += ["Every reader, by set:", "", *set_table(pieces, wide)]
         out += ["Held-out made-up rows (made like the training rows, not real pages):", "", *held_table(held, wide)]

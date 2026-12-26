@@ -5,6 +5,7 @@ Practice sets only (DEV-3, DEV-4, DEV-5). Any other document stops the run. No m
 from __future__ import annotations
 
 import io
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -39,6 +40,15 @@ def right(said: str | None, label: str, wide: bool = False) -> bool:
         return False
     same = normalize_speech(said) == normalize_speech(label)
     return same or (wide and loose(said) == loose(label))
+
+
+BROKEN = re.compile("[\ufffd\ue000-\uf8ff]")
+
+
+def shown_guess(reading: dict | None) -> str | None:
+    """The "My guess" the app already shows beside a "Can't tell" (guessOf in web/lib/readings.ts)."""
+    words = (reading or {}).get("speech") or ""
+    return None if BROKEN.search(words) else words.strip() or None
 
 
 def load_labels(name: str) -> list[dict]:
@@ -103,6 +113,7 @@ def load_pieces(name: str) -> list[dict]:
                 "prompt": from_page(pages[number], label["bbox"]),
                 "app": got["speech"] if got and got["status"] == "ok" else None,
                 "app_did": "missed" if got is None else "can't tell" if got["status"] != "ok" else "answered",
+                "shown": shown_guess(got),
                 "rules": rules_with_box(pages[number], label),
                 "guess": apps_guess(pages[number], file.pages[number - 1], file, label),
             })
