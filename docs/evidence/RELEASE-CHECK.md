@@ -15,7 +15,7 @@ test pages made to be hard. The Chrome extension does not do any of this yet.
 | Types and lint | pass |
 | Unit tests of the site | 200 pass |
 | Website build | pass |
-| Browser tests of the site | not finished on the last build: 122 passed and 1 failed, then I stopped with 183 of 306 not run. Full run one build earlier (`afd15e5`): 305 of 306 passed |
+| Browser tests of the site | not finished on the last build: 122 passed and 1 failed, then I stopped with 183 of 306 not run. Full run on an earlier build the same evening (`afd15e5`): 305 of 306 passed |
 | Browser tests of the extension | 55 pass |
 
 - Between `afd15e5` and the last build, one file of the site changed: `web/public/py/session.py`, the rules for when to ask.
