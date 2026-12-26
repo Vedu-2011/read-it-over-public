@@ -2,7 +2,7 @@
 // "today" = the file's own text in the order it is stored.
 // "fixed" = top to bottom, left to right, with each math expression replaced by the engine's reading.
 import type { Reading } from "@/lib/types";
-import { back, more, pageTurn, turnBox, turnItems, turnReadings, type Turn } from "@/lib/turn";
+import { back, byTurn, more, pageTurn, turnBox, turnItems, turnReadings, type Turn } from "@/lib/turn";
 import { ownText } from "@/lib/mathtext";
 import { hasNoPlace } from "@/lib/readings";
 import { LINE_END, type PageText, type TextItem } from "@/lib/webcopy";
@@ -96,10 +96,11 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
       const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
-      const y = it.y + (it.h || 10) / 2;
       const h = it.h || 10;
-      const sameLine = curY !== null && Math.abs(curY - y) <= Math.max(curH, h) * LINE_TOLERANCE;
+      const own = it.turn ?? 0;
+      const y = turnItems([it], own)[0].y + h / 2;
       const last = cur[cur.length - 1];
+      const sameLine = (last?.turn ?? 0) === own && curY !== null && Math.abs(curY - y) <= Math.max(curH, h) * LINE_TOLERANCE;
       if (r && last?.mathId === r.id) {
         last.text += " " + it.str;
         last.rect = union(last.rect, rect);
@@ -124,6 +125,7 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
     const turn = pageTurn(pg.items);
     const rs = turnReadings(readings.filter((r) => r.page === pg.page), turn);
     const own = new Map<string, string[]>();
+    const way = new Map<string, Turn>(); // the way the letters of a piece of math run
     const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean; turn?: Turn; glued?: boolean }[] = [];
     const noPlace = new Set(rs.flatMap((r) => (hasNoPlace(r) ? r.id : [])));
     for (const it of ownText(turnItems(pg.items, turn), rs)) {
@@ -132,26 +134,30 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
       const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
       if (r) {
         own.set(r.id, [...(own.get(r.id) ?? []), it.str]);
+        way.set(r.id, it.turn ?? 0);
         continue;
       }
       raw.push({ text: it.str, rect, turn: it.turn, glued: it.glued });
     }
     for (const r of rs) {
       const w = fixedWords(r, answers, (own.get(r.id) ?? []).join(" "));
-      if (w.text) raw.push({ text: w.text, rect: r.bbox, mathId: r.id, unsure: w.unsure });
+      if (w.text) raw.push({ text: w.text, rect: r.bbox, mathId: r.id, unsure: w.unsure, turn: way.get(r.id) });
     }
-    const yOf = (p: { rect: Rect }) => center(p.rect)[1];
-    const hOf = (p: { rect: Rect; mathId?: string }) => (p.mathId ? Math.max(4, (p.rect[3] - p.rect[1]) / 2) : p.rect[3] - p.rect[1] || 10);
-    const groups: { y: number; h: number; ps: typeof raw }[] = [];
-    for (const p of [...raw].sort((a, b) => yOf(b) - yOf(a))) {
-      const g = groups.find((l) => Math.abs(l.y - yOf(p)) <= Math.max(l.h, hOf(p)) * LINE_TOLERANCE);
-      if (g) g.ps.push(p);
-      else groups.push({ y: yOf(p), h: hOf(p), ps: [p] });
-    }
-    for (const g of groups) {
-      const xOf = (p: (typeof raw)[number]) => p.rect[0] + (p.mathId && noPlace.has(p.mathId) ? LINE_END : 0);
-      const sorted = g.ps.sort((a, b) => xOf(a) - xOf(b));
-      lines.push(finishLine(pg.page, turn, sorted.map((p) => ({ ...p, page: pg.page }))));
+    for (const [own, some] of byTurn(raw, (p) => p.turn ?? 0)) {
+      const box = new Map(some.map((p) => [p, turnBox(p.rect, own)]));
+      const yOf = (p: (typeof raw)[number]) => center(box.get(p)!)[1];
+      const hOf = (p: (typeof raw)[number]) => {
+        const tall = box.get(p)![3] - box.get(p)![1];
+        return p.mathId ? Math.max(4, tall / 2) : tall || 10;
+      };
+      const groups: { y: number; h: number; ps: typeof raw }[] = [];
+      for (const p of [...some].sort((a, b) => yOf(b) - yOf(a))) {
+        const g = groups.find((l) => Math.abs(l.y - yOf(p)) <= Math.max(l.h, hOf(p)) * LINE_TOLERANCE);
+        if (g) g.ps.push(p);
+        else groups.push({ y: yOf(p), h: hOf(p), ps: [p] });
+      }
+      const xOf = (p: (typeof raw)[number]) => box.get(p)![0] + (p.mathId && noPlace.has(p.mathId) ? LINE_END : 0);
+      for (const g of groups) lines.push(finishLine(pg.page, turn, g.ps.sort((a, b) => xOf(a) - xOf(b)).map((p) => ({ ...p, page: pg.page }))));
     }
   }
   return lines.filter((l) => l.pieces.length);

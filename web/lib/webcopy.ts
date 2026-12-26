@@ -1,7 +1,7 @@
 import { safeMathml } from "./mathml";
 import { ownText, type OwnedItem } from "./mathtext";
 import { hasNoPlace } from "./readings";
-import { pageTurn, turnItems, turnReadings, type Turn } from "./turn";
+import { byTurn, pageTurn, turnBox, turnItems, turnReadings, type Turn } from "./turn";
 import type { Reading } from "./types";
 
 export interface TextItem {
@@ -23,12 +23,15 @@ const LINE_TOLERANCE = 0.6; // share of the text height two items can differ by 
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-type Piece = { kind: "text"; item: OwnedItem } | { kind: "math"; r: Reading; x: number; y: number; h: number };
+type Piece = { kind: "text"; item: OwnedItem } | { kind: "math"; r: Reading; x: number; y: number; h: number; turn: Turn };
 
-function lines(pieces: Piece[]): Piece[][] {
-  const yOf = (p: Piece) => (p.kind === "text" ? p.item.y + p.item.h / 2 : p.y);
+const lines = (pieces: Piece[]) => byTurn(pieces, (p) => (p.kind === "text" ? (p.item.turn ?? 0) : p.turn)).flatMap(([t, some]) => linesOf(some, t));
+
+function linesOf(pieces: Piece[], turn: Turn): Piece[][] {
+  const placed = new Map(pieces.map((p) => [p, p.kind === "text" ? turnItems([p.item], turn)[0] : p]));
+  const yOf = (p: Piece) => placed.get(p)!.y + (p.kind === "text" ? p.item.h / 2 : 0);
   const hOf = (p: Piece) => (p.kind === "text" ? p.item.h || 10 : p.h);
-  const xOf = (p: Piece) => (p.kind === "text" ? p.item.x : p.x);
+  const xOf = (p: Piece) => placed.get(p)!.x;
   const sorted = [...pieces].sort((a, b) => yOf(b) - yOf(a));
   const out: { y: number; h: number; ps: Piece[] }[] = [];
   for (const p of sorted) {
@@ -53,13 +56,20 @@ export function buildWebCopy(title: string, pages: PageText[], readings: Reading
     const turn = pageTurn(pg.items);
     const rs = turnReadings(readings.filter((r) => r.page === pg.page), turn);
     const own = new Map<string, string[]>();
+    const way = new Map<string, Turn>(); // the way the letters of a piece of math run
     const pieces: Piece[] = [];
     for (const item of ownText(turnItems(pg.items, turn), rs)) {
       if (!item.str.trim()) continue;
-      if (item.math) own.set(item.math, [...(own.get(item.math) ?? []), item.str.trim()]);
-      else pieces.push({ kind: "text", item });
+      if (item.math) {
+        own.set(item.math, [...(own.get(item.math) ?? []), item.str.trim()]);
+        way.set(item.math, item.turn ?? 0);
+      } else pieces.push({ kind: "text", item });
     }
-    for (const r of rs) pieces.push({ kind: "math", r, x: r.bbox[0] + (hasNoPlace(r) ? LINE_END : 0), y: (r.bbox[1] + r.bbox[3]) / 2, h: Math.max(4, (r.bbox[3] - r.bbox[1]) / 2) });
+    for (const r of rs) {
+      const own = way.get(r.id) ?? 0;
+      const [x0, y0, , y1] = turnBox(r.bbox, own);
+      pieces.push({ kind: "math", r, x: x0 + (hasNoPlace(r) ? LINE_END : 0), y: (y0 + y1) / 2, h: Math.max(4, (y1 - y0) / 2), turn: own });
+    }
     body.push(`<section aria-labelledby="p${pg.page}"><h2 id="p${pg.page}">Page ${pg.page}</h2>`);
     if (notes[pg.page]) body.push(`<p><strong>${esc(notes[pg.page])}</strong></p>`);
     for (const line of lines(pieces)) {

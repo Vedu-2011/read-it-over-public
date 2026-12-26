@@ -3,6 +3,7 @@ import { cutText, type Added } from "@/components/player/add";
 import { fixedScript, itemRect, todayScript, wordRect } from "@/components/player/script";
 import { back, turnBox, turnItems, turnOf, type Turn } from "@/lib/turn";
 import { buildWebCopy, type TextItem } from "@/lib/webcopy";
+import type { Reading } from "@/lib/types";
 import { sampleReading } from "./fixtures";
 
 const TURNS: Turn[] = [0, 1, 2, 3];
@@ -11,6 +12,37 @@ const item = (str: string, x: number, y: number, w: number): TextItem => ({ str,
 const flat = [item("Then rest.", 60, 440, 55), item("= 8 plums.", 225, 470, 60), item("4", 200, 470, 7), item("Sam had", 60, 470, 48), item("-", 175, 470, 4), item("12", 140, 470, 13), item("First solve the sum on this line.", 60, 500, 170)];
 const turned = (t: Turn) => turnItems(flat, back(t));
 const LINES = ["First solve the sum on this line.", "Sam had 12 - 4 = 8 plums.", "Then rest."];
+
+// two sums and a long line of small print up the left margin, in two runs, right beside them
+const beside = [item("1.", 72, 340, 10), item("3 + 4 =", 90, 340, 40), item("2.", 72, 300, 10), item("5 + 8 =", 90, 300, 40)];
+const margin: TextItem[] = [{ ...item("Copyright 2024 Sunny Hill Math Books. You may copy this page", 40, 250, 180), turn: 1 }, { ...item("for your own class.", 40, 434, 60), turn: 1 }];
+const SUMS = ["1. 3 + 4 =", "2. 5 + 8 =", "Copyright 2024 Sunny Hill Math Books. You may copy this page for your own class."];
+
+describe("a line of small print up the margin", () => {
+  it.each(TURNS)("stays out of the lines beside it and does not turn the page (%i quarter turns)", (t) => {
+    const page = { page: 1, items: turnItems([margin[0], ...beside, margin[1]], back(t)) };
+    expect(fixedScript([page], []).map((l) => l.text)).toEqual(SUMS);
+    expect(todayScript([page], []).map((l) => l.text)).toEqual([SUMS[2].slice(0, 60), SUMS[0], SUMS[1], SUMS[2].slice(61)]);
+    expect([...buildWebCopy("x", [page], [], {}).matchAll(/<p>([^<]*)<\/p>/g)].map((m) => m[1]).slice(-3)).toEqual(SUMS);
+  });
+
+  it("keeps math that stands sideways in its own line", () => {
+    const a = { id: "p1-a1", page: 1, bbox: [27, 433, 41, 495], words: "for all", text: "for your own class." } as unknown as Added;
+    const page = cutText({ page: 1, items: [...beside, ...margin] }, [a]);
+    const r = sampleReading({ id: "p1-a1", page: 1, bbox: a.bbox, speech: "for all", mathml: "", glyphs: [] });
+    expect(fixedScript([page], [r]).map((l) => l.text)).toEqual([SUMS[0], SUMS[1], `${SUMS[2].slice(0, 60)} for all`]);
+  });
+});
+
+describe("math on the height where a sideways line starts", () => {
+  it("takes its letters from its own line", () => {
+    const glyphs = [..."8+1=9"].map((ch, i) => ({ ch, bbox: [90 + i * 8, 250, 97 + i * 8, 262] })) as unknown as Reading["glyphs"];
+    const r = sampleReading({ id: "p1-e1", page: 1, bbox: [90, 250, 129, 262], speech: "eight plus one equals nine", glyphs });
+    const page = { page: 1, items: [margin[0], ...beside, item("8+1=9", 90, 250, 39)] };
+    expect(fixedScript([page], [r]).map((l) => l.text)).toEqual([SUMS[0], SUMS[1], "eight plus one equals nine", SUMS[2].slice(0, 60)]);
+    expect(buildWebCopy("x", [page], [r], {})).toContain(`<p>${SUMS[2].slice(0, 60)}</p>`);
+  });
+});
 
 describe("a page whose text is turned", () => {
   it("knows which way text runs", () => {

@@ -31,11 +31,24 @@ function turnItem(it: TextItem, t: Turn): TextItem {
   return { ...it, x, y, turn: less(it.turn ?? 0, t) || undefined };
 }
 
-/** Which way most of a page's letters run. */
+const LINE_MOST = 12; // letters that count from one line
+
+/** Which way most of a page's lines run. One long line up the margin counts as one line, so it can't turn a page of short sums. */
 export function pageTurn(items: TextItem[]): Turn {
+  const lines = new Map<string, number>();
+  for (const it of items) {
+    const t = it.turn ?? 0;
+    const key = `${t} ${Math.round((t % 2 ? it.x : it.y) / 3)}`;
+    lines.set(key, (lines.get(key) ?? 0) + it.str.trim().length);
+  }
   const letters = [0, 0, 0, 0];
-  for (const it of items) letters[it.turn ?? 0] += it.str.trim().length;
+  for (const [key, n] of lines) letters[Number(key[0])] += Math.min(n, LINE_MOST);
   return letters.indexOf(Math.max(...letters)) as Turn;
+}
+
+/** What runs the same way, together: first what runs with the page, then what stands sideways in its margin. Each has its own lines. */
+export function byTurn<T>(all: T[], turnIn: (one: T) => Turn): [Turn, T[]][] {
+  return ([0, 1, 2, 3] as Turn[]).map((t): [Turn, T[]] => [t, all.filter((one) => turnIn(one) === t)]).filter(([, some]) => some.length);
 }
 
 export const turnItems = (items: TextItem[], t: Turn): TextItem[] => (t ? items.map((it) => turnItem(it, t)) : items);

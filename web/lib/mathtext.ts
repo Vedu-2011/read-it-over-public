@@ -1,6 +1,7 @@
 // Which letters of the page's own text belong to a piece of math, and which are just words beside it.
 // A PDF often keeps both in one run of text ("Answer: 5 x 8 = 40."). The reader says exactly which marks it took
 // (Reading.glyphs), so each run is cut there: no word next to the math is lost, and no math is printed twice.
+import { back, byTurn, turnItems, turnReadings } from "./turn";
 import type { TextItem } from "./webcopy";
 import { hasNoPlace } from "./readings";
 import type { Reading } from "./types";
@@ -103,8 +104,18 @@ function middleInside(it: TextItem, b: Reading["bbox"]): boolean {
 /** The page's text with every run cut where math starts and ends. `readings` = the ones on this page.
  *  A piece whose place nobody knows takes no text: it could be the wrong words. */
 export function ownText(items: TextItem[], onPage: Reading[]): OwnedItem[] {
+  const out = new Map<TextItem, OwnedItem[]>();
+  // text that stands sideways is looked at as if the page were turned to it: its place is where it starts and the way it runs
+  for (const [t, some] of byTurn(items, (it) => it.turn ?? 0)) {
+    const found = ownStraight(turnItems(some, t), turnReadings(onPage, t));
+    some.forEach((it, k) => out.set(it, turnItems(found[k], back(t))));
+  }
+  return items.flatMap((it) => out.get(it)!);
+}
+
+function ownStraight(items: TextItem[], onPage: Reading[]): OwnedItem[][] {
   const readings = onPage.filter((r) => !hasNoPlace(r));
-  if (!readings.length) return items;
+  if (!readings.length) return items.map((it) => [it]);
   const real = items.filter((it) => it.str.trim());
   const marksOf = new Map<TextItem, Mark[]>();
   for (const r of readings)
@@ -124,7 +135,7 @@ export function ownText(items: TextItem[], onPage: Reading[]): OwnedItem[] {
       }
       if (home && chars.length) marksOf.set(home, [...(marksOf.get(home) ?? []), ...chars.map((ch, k) => ({ ch, x: g.bbox[0] + k * w, w, y, id: r.id }))]);
     }
-  return real.flatMap((it) => cut(it, marksOf.get(it), readings));
+  return items.map((it) => (it.str.trim() ? cut(it, marksOf.get(it), readings) : []));
 }
 
 function cut(it: TextItem, marks: Mark[] | undefined, readings: Reading[]): OwnedItem[] {

@@ -68,11 +68,15 @@ def test_known_letters_are_found_whichever_way_they_run(turn):
 
 def _with_power(left: float, up: float) -> dict:
     """8 + 5 = 13 with a small 2 at its end, `left` points back over the 3 and `up` points up."""
+    end = 60 + 12 * 4 * .556 + 12 * 4 * .278 + 12 * 2 * .584      # where "8 + 5 = 13" ends in 12 pt Helvetica
+    return _first(f"BT /F1 12 Tf 60 400 Td (8 + 5 = 13) Tj ET BT /F1 7 Tf {end - left} {400 + up} Td (2) Tj ET")
+
+
+def _first(marks: str) -> dict:
     w = PdfWriter()
     page = w.add_blank_page(612, 792)
     s = StreamObject()
-    end = 60 + 12 * 4 * .556 + 12 * 4 * .278 + 12 * 2 * .584      # where "8 + 5 = 13" ends in 12 pt Helvetica
-    s.set_data(f"BT /F1 12 Tf 60 400 Td (8 + 5 = 13) Tj ET BT /F1 7 Tf {end - left} {400 + up} Td (2) Tj ET".encode())
+    s.set_data(marks.encode())
     page[N("/Contents")] = w._add_object(s)
     page[N("/Resources")] = DictionaryObject({N("/Font"): DictionaryObject({N("/F1"): w._add_object(DictionaryObject(
         {N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N("/Helvetica")}))})})
@@ -90,3 +94,37 @@ def test_a_power_printed_over_the_last_digit_is_never_dropped_in_silence(left, u
 
 def test_a_power_beside_the_last_digit_is_read_as_before():
     assert "squared" in _with_power(0, 5)["speech"]
+
+
+OVER = {"arc": "60 410 m 64 414 72 414 76 410 c S", "high arc": "60 413 m 64 418 72 418 76 413 c S", "hat": "60 409 m 64 412 l 68 409 l S",
+        "slanted line": "60 410 m 74 413 l S", "filled arrow": "60 411 m 73 411 l 73 409.5 l 76 411.4 l 73 413 l 73 411.6 l 60 411.6 l f"}
+
+
+@pytest.mark.parametrize("mark", OVER)
+def test_a_bent_mark_over_the_letters_is_never_dropped_in_silence(mark):
+    assert _first(f"BT /F1 12 Tf 60 400 Td (AB = 80 + 5) Tj ET 0.6 w {OVER[mark]}")["status"] == "cant_tell"
+
+
+@pytest.mark.parametrize("marks", ["", "60 430 m 64 434 72 434 76 430 c S", "20 410 m 24 414 32 414 36 410 c S", "60 409 m 100 440 200 440 240 409 c S"])
+def test_a_drawing_away_from_the_letters_changes_nothing(marks):
+    assert _first(f"BT /F1 12 Tf 60 400 Td (AB = 80 + 5) Tj ET 0.6 w {marks}")["status"] == "ok"
+
+
+@pytest.mark.parametrize("size", [12, 18, 24, 32, 44, 60, 80, 96])
+def test_a_drawn_line_under_a_sign_is_never_dropped_in_silence(size):
+    left = 40 + size * (.5 + .278)      # where the < stands
+    line = f"{left} {400 - .1 * size - .07 * size} {.584 * size} {.07 * size} re f"
+    assert _first(f"BT /F1 {size} Tf 40 400 Td (x < 5 + 2) Tj ET {line}")["status"] == "cant_tell"
+    assert _first(f"BT /F1 {size} Tf 40 400 Td (x < 5 + 2) Tj ET")["status"] == "ok"
+
+
+@pytest.mark.parametrize("size", [12, 32, 60, 80, 96])
+def test_an_arc_over_big_letters_is_never_dropped_in_silence(size):
+    x, y, em = 40, 400 + .8 * size, size
+    arc = f"{x} {y} m {x + .3 * em} {y + .3 * em} {x + 1.1 * em} {y + .3 * em} {x + 1.33 * em} {y} c S"
+    assert _first(f"BT /F1 {size} Tf 40 400 Td (AB = 5) Tj ET {.05 * em} w {arc}")["status"] == "cant_tell"
+
+
+def test_a_short_line_under_a_plus_is_never_dropped_in_silence():
+    left = 60 + 12 * (.5 + 2 * .278 + .584 + .556 + .278)
+    assert _first(f"BT /F1 12 Tf 60 400 Td (y = 1 + 9) Tj ET {left + 1} 398.6 3 .5 re f")["status"] == "cant_tell"

@@ -98,6 +98,9 @@ def _sets_a_font_apart(resources, seen: set, deep: int = 0) -> bool:
         if hasattr(x, "get") and x.get("/Subtype") == "/Form")
 
 
+MARK_WIDE, MARK_TALL, MARK_REACH = 4.0, 0.7, 0.45      # a mark drawn over letters is at most this wide, tall and far from them, em
+
+
 def _on_its_line(g, box) -> bool:
     """Does this box touch the line the letter is on? The line runs the way the text does: up or down a page that is turned."""
     a, b = g.matrix[0], g.matrix[1]
@@ -122,6 +125,31 @@ def _printed_over(page: PageContent, reading: dict) -> bool:
             if min(b.x1, x1) - max(b.x0, x0) > least and min(b.y1, y1) - max(b.y0, y0) > least:
                 return True
     return False
+
+
+def _mark_beside(page: PageContent, reading: dict, others: list) -> bool:
+    """Is a small mark drawn just above a letter of this reading, or right under a sign like <? The engine asks about a thin
+    straight bar there and about anything drawn inside the reading. But an arc, a hat or an arrow that stays above it was
+    dropped (arc AB was read as "a b"), and so was a thick bar under a big < ("less than or
+    equal to") and a short one under a + ("plus or minus")."""
+    x0, y0, x1, y1 = reading["bbox"]
+    marks = [ln for ln in page.lines + page.drawn + page.pieces if ln.visible and ln.kind != "vbar"
+             and (ln.bbox[3] > y1 or ln.bbox[1] < y0) and ln.bbox[0] < x1 and ln.bbox[2] > x0 and not any(_holds(b, ln.bbox) for b in others)]
+    for g in (page.glyphs[g["i"]] for g in reading["glyphs"]) if marks else ():
+        if not (g.ch or "").strip():
+            continue
+        b, size, letter = engine.check.vbox(g), g.size, g.ch.isalnum()
+        for left, low, right, high in (ln.bbox for ln in marks if not letter or ln.kind != "hbar"):
+            near = low - b.y1 if letter else b.y0 - high
+            wide = MARK_WIDE * size if letter else 1.6 * (b.x1 - b.x0)
+            if right - left <= wide and high - low <= MARK_TALL * size and -0.3 * size <= near <= MARK_REACH * size \
+                    and min(right, b.x1) - max(left, b.x0) >= 0.4 * min(right - left, b.x1 - b.x0):
+                return True
+    return False
+
+
+def _holds(box, small) -> bool:
+    return box[0] <= (small[0] + small[2]) / 2 <= box[2] and box[1] <= (small[1] + small[3]) / 2 <= box[3]
 
 
 class Session:
@@ -175,8 +203,9 @@ class Session:
         # my own places may be wrong there, so what I read is only a guess: the teacher is asked, and gets no picture of the wrong spot
         facts["lost"] = [r["id"] for r in readings if self._unsure(n, r["bbox"])]
         readings = [{**r, "status": "cant_tell", "why": NOT_SURE} if r["id"] in facts["lost"] else r for r in readings]
-        readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and _printed_over(self.content(n), r) else r
-                    for r in readings]
+        page, boxes = self.content(n), [r["bbox"] for r in readings]
+        readings = [{**r, "status": "cant_tell", "why": "glyph_unused"}
+                    if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:
