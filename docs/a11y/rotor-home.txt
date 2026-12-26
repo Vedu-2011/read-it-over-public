@@ -35,4 +35,3 @@ link: How it works
 link: What it can’t do
 link: Chrome extension
 link: Privacy
-link: Code
