@@ -434,11 +434,13 @@ for (const [width, height] of [[256, 144], [1280, 200]])
     await page.keyboard.press("Enter");
     for (let n = 1; n <= 4; n++) {
       await at(page, n);
-      await expect(async () => {
+      // the first press may only bring the picture back into sight; the next one has to count
+      for (let k = 0; k < 2 && (await page.getByTestId("quick-at").innerText()).startsWith(`Guess ${n} `); k++) {
         await ready(page);
-        if ((await page.getByTestId("quick-at").innerText()).startsWith(`Guess ${n} `)) await page.keyboard.press("Enter");
-        await at(page, n + 1);
-      }).toPass({ timeout: 6_000 });
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(150);
+      }
+      await at(page, n + 1);
     }
   });
 
