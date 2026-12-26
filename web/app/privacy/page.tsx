@@ -32,7 +32,7 @@ export default function PrivacyPage() {
 
       <Part id="saved" title="What stays on your computer">
         <ul className="lines">
-          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added. It keeps nearly everything else that was in it, like an author&rsquo;s name. If your PDF already had scripts, or a button that runs something, they are still in the fixed copy, even a script set to run when the file opens. I don&rsquo;t check for those, so only share a file you trust. If the PDF has words hidden in it, the web copy can show them.</li>
+          <li><b>The files you download.</b> The fixed PDF and the web copy go to your downloads folder. The fixed PDF is your file with words added, and small attached files that hold the same math for programs that read it. It keeps nearly everything else that was in it, like an author&rsquo;s name, links and attached files. If your PDF already had scripts, or a button that runs something, they are still in the fixed copy, even a script set to run when the file opens. I don&rsquo;t check for those, so only share a file you trust. If the PDF has words hidden in it, the web copy can show them.</li>
           <li><b>Copies of this site&rsquo;s own files.</b> Your browser may keep them so the next visit is faster, as it does for any site. Your PDF is not one of them.</li>
         </ul>
         <p>The site sets no cookies and saves nothing else in your browser. Your browser keeps its own list of downloads, with the names of the files.</p>

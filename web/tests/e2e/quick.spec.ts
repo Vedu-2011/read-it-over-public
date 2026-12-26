@@ -270,3 +270,35 @@ for (const [width, height] of [[320, 256], [667, 375]]) {
     expect(await doneSoFar(page)).toContain("6 pieces");
   });
 }
+
+for (const [width, height] of [[320, 256], [426, 240]]) {
+  test(`the voice's bar never hides the picture of a guess that gets taken, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page);
+    const bar = page.locator(".pl-dock[data-floats]");
+    const play = page.locator(".pl-dock button").first();
+    await play.click();
+    await expect(play).toHaveAccessibleName(/stop|pause/i);
+    await page.getByTestId("quick-start").focus();
+    await page.keyboard.press("Enter");
+    await at(page, 1);
+    await expect(bar).toHaveCount(0); // going through my guesses stops the voice
+    await ready(page);
+
+    // started again while a guess is open, with the picture under the bar: the next press only brings the picture back
+    await page.getByTestId("quick-skip").click();
+    await at(page, 2);
+    await play.evaluate((el: HTMLButtonElement) => el.click());
+    await page.evaluate(() => window.scrollBy(0, 1)); // the bar looks where it belongs on a scroll
+    await expect(bar).toHaveCount(1);
+    await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.focus({ preventScroll: true }));
+    await page.keyboard.press("Enter");
+    await expect(bar).toHaveCount(0);
+    await at(page, 2);
+    await expect(page.getByTestId("status")).toHaveText("Look at the picture first. Then press again.");
+    await expect(page.getByTestId("quick").locator("img")).toBeInViewport({ ratio: 0.3 });
+    await ready(page);
+    await page.keyboard.press("Enter");
+    await at(page, 3);
+  });
+}

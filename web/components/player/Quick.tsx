@@ -82,11 +82,15 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const pictureInSight = () => {
     const b = panel.current?.querySelector("img")?.getBoundingClientRect();
     if (!b) return false;
-    const shows = Math.min(b.bottom, window.innerHeight) - Math.max(b.top, HEADER_PX);
+    const bar = document.querySelector(".pl-dock[data-floats]")?.getBoundingClientRect().top; // the voice's own bar, over the page while it reads
+    const shows = Math.min(b.bottom, bar ?? window.innerHeight) - Math.max(b.top, HEADER_PX);
     return shows >= Math.min(b.height / 2, window.innerHeight * SEEN_SCREEN);
   };
   const lookForPicture = () => {
-    if (r && drawn === r.id && seen.current.id !== r.id && pictureInSight()) seen.current = { id: r.id, at: performance.now() };
+    if (!r || drawn !== r.id) return;
+    if (seen.current.id !== r.id) {
+      if (pictureInSight()) seen.current = { id: r.id, at: performance.now() };
+    } else if (!waited(seen.current.at) && !pictureInSight()) seen.current = { id: "", at: 0 }; // it only flew past
   };
   /** On a very small screen the picture and the button never show together: there, having seen the picture is enough. */
   const bothFit = () => {
@@ -100,7 +104,9 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
       return false;
     }
     if (seen.current.id !== r.id || (!pictureInSight() && bothFit())) {
+      onHush(); // its bar may be what hides the picture
       showPanel();
+      lookForPicture();
       onLive(LOOK_FIRST);
       return false;
     }

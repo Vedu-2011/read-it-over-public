@@ -1,8 +1,9 @@
 // Runs after `next build`: writes the protective headers into the built site, as out/vercel.json (Vercel) and out/_headers (Netlify
 // previews). The script rule names every inline script the build wrote by its fingerprint, so the browser runs those and no others.
+// It also takes out what Python leaves behind when tests run next to the engine files: those hold this computer's folder names.
 // One rule for every address: it also covers the worker that runs Python, so even that code can only talk to this site.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -53,6 +54,7 @@ export function headers(hashes) {
 const KEEP = { source: "/pyodide/(.*)", splat: "/pyodide/*", key: "Cache-Control", value: "public, max-age=31536000, immutable" }; // its address holds its version
 
 export function lock(out) {
+  for (const f of readdirSync(out, { recursive: true }).map(String).filter((f) => path.basename(f) === "__pycache__")) rmSync(path.join(out, f), { recursive: true });
   const pages = readdirSync(out, { recursive: true }).map(String).filter((f) => f.endsWith(".html"));
   if (!pages.includes("index.html")) throw new Error(`no built pages in ${out}`);
   const hashes = fingerprints(pages.map((f) => [f, readFileSync(path.join(out, f), "utf8")]));

@@ -86,7 +86,7 @@ function Choose({ first, options, use, onChoose, id }: { first: string; options:
   );
 }
 
-const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const clean = (s: string) => s.toWellFormed().replace(/\s+/g, " ").trim();
 
 export function AddMath(p: AddMathProps) {
   const { editing, spot, page } = p;

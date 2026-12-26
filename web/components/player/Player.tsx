@@ -944,7 +944,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     [e, stop],
   );
 
-  const onAnswer = useCallback((id: string, text: string | null, guess = false) => {
+  const onAnswer = useCallback((id: string, typed: string | null, guess = false) => {
+    const text = typed && typed.toWellFormed(); // half of a broken emoji can't be written into a PDF
     stop(); // the words after this one just changed
     setCursor(null);
     setPressed(null);
@@ -1277,6 +1278,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const goQuick = useStable((on: boolean) => {
     if (on) {
+      stop(); // on a small screen the voice's bar would lie over the pictures
       setQuickNote(resultNote); // one press changes two spoken lines otherwise, and the count would talk over each new guess
       setQuickRun((n) => n + 1);
     }

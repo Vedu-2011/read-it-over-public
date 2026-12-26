@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -23,6 +23,17 @@ describe("the headers written after a build", () => {
     expect(all.source).toBe("/(.*)");
     const netlify = readFileSync(path.join(out, "_headers"), "utf8");
     for (const h of all.headers) expect(netlify).toContain(`  ${h.key}: ${h.value}\n`);
+  });
+  it("leave out what Python wrote next to the engine, which holds this computer's folder names", () => {
+    const out = page("<script>alert(1)</script>");
+    mkdirSync(path.join(out, "engine", "__pycache__"), { recursive: true });
+    writeFileSync(path.join(out, "engine", "__pycache__", "fix.cpython-312.pyc"), "/home/pyodide/fix.py");
+    writeFileSync(path.join(out, "engine", "fix.py"), "x = 1");
+    lock(out);
+    expect(existsSync(path.join(out, "engine", "__pycache__"))).toBe(false);
+    expect(existsSync(path.join(out, "engine", "fix.py"))).toBe(true);
+    // file names stand in a zip as plain letters
+    expect(readFileSync("public/downloads/read-it-over-extension.zip").includes("__pycache__")).toBe(false);
   });
   it("stop the build when a page holds code the rule would block, or no pages were built", () => {
     expect(() => lock(page('<script>1</script><p onclick="x()">'))).toThrow(/code inside a tag/);
