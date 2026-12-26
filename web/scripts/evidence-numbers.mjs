@@ -37,7 +37,7 @@ function finalNewYork() {
 
 function finalKeys() {
   const md = read("docs/evidence/ANSWER-KEYS.md");
-  const empty = /At least (\d+) of the (\d+) have no letters or numbers stored/.exec(md);
+  const empty = /(\d+) of the (\d+) have no\s+stored letters or numbers/.exec(md);
   const fixed = /(\d+) rows changed/.exec(md);
   if (!empty || !fixed) throw new Error("docs/evidence/ANSWER-KEYS.md no longer has the set B or set C sentence");
   return { nothingStored: Number(empty[1]), corrected: Number(fixed[1]) };

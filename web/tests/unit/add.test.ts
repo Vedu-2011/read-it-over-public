@@ -105,6 +105,16 @@ describe("the big line on the finish", () => {
     expect([s.inPdf, s.addedInPdf, s.read]).toEqual([0, 1, 1]);
     expect(finishSay(s, on)).toBe("The one piece of math I found is in words in the web copy.");
   });
+  it("says first that no words are in the PDF, before what is left or done", () => {
+    const wrote = (ids: string[]) => ({ formulas_written: ids, formulas_skipped: [] }) as unknown as Report;
+    const open = standing(file([maybe]), {}, null);
+    expect(finishSay(open, { ...on, fixReady: false })).toBe("No words are in the PDF yet. I can't tell one piece of math yet."); // true before the PDF is written too
+    expect(finishSay(standing(file([sampleReading(), maybe]), {}, wrote([])), { ...on, noPdf: true })).toBe("No words are in the PDF yet. I can't tell one piece of math yet.");
+    expect(finishSay(standing(file([sampleReading(), maybe]), {}, wrote(["p1-e1"])), on)).toBe("I can't tell one piece of math yet.");
+    expect(finishSay(standing(file([sampleReading()]), {}, wrote([])), { ...on, noPdf: true })).toBe("No words are in the PDF. The one piece of math I found is in words in the web copy.");
+    expect(finishSay(standing(file([]), {}, null), on)).toBe("I found no math to read on this page."); // nothing to put in
+    expect(finishSay(open, { ...on, reading: true })).toBe("I'm still reading this file.");
+  });
   it("waits for the PDF before it says where a piece that stands in for a can't tell one went", () => {
     const both = standing(file([sampleReading(), maybe]), {}, null, [mine]);
     expect(finishSay(both, { ...on, fixReady: false })).toBe("I'm writing the math into your PDF.");

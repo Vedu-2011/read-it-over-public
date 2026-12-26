@@ -1438,6 +1438,47 @@
   }
 }
 
+/* my guesses one at a time: the same card, with room kept so the buttons stay put from one piece to the next */
+.pl-quick {
+  margin-top: 10px;
+  scroll-margin-top: 104px;
+}
+.pl-quick .pl-need-words {
+  min-height: calc(1.8em + 2 * 1.14 * clamp(1.5rem, 2.6vw, 2.47rem));
+}
+.pl-quick .pl-need-words[data-long] > strong {
+  font-size: clamp(1.25rem, 1.8vw, 1.7rem);
+}
+@media (max-width: 699px) {
+  .pl-quick {
+    gap: 12px;
+  }
+  .pl-quick .pl-need-words[data-long] > strong {
+    font-size: 1.125rem;
+  }
+}
+.pl-quick .pl-need-actions .pl-btn {
+  min-width: 9em;
+}
+/* the next picture is there in a blink: the button goes pale only when it takes longer, so it does not flash on every piece */
+.pl-quick .pl-btn[aria-disabled="true"] {
+  transition-delay: 300ms;
+}
+/* the keys are for a keyboard: a phone has none */
+.pl-quick-keys {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-quick-keys {
+    display: block;
+  }
+}
+@media (min-width: 1100px) {
+  .pl-quick > .pl-need-crop {
+    grid-row: 2 / span 4;
+  }
+}
+
 /* ---------- buttons ---------- */
 .pl-btn,
 .pl-btn-quiet {
@@ -1481,7 +1522,7 @@
 }
 .pl-btn:disabled,
 .pl-btn[aria-disabled],
-.pl-btn-quiet:disabled {
+.pl-btn-quiet:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
   color: var(--ink-2);
   background: var(--paper-2);
@@ -1697,7 +1738,8 @@
   }
 }
 /* the second way out: a tinted fill on the blue, not an outline */
-.pl-band .pl-btn-quiet {
+.pl-band .pl-btn-quiet,
+.pl-band .pl-btn-quiet[aria-disabled="true"] {
   background: #ffffff24;
   color: #fff;
 }

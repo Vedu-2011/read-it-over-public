@@ -33,6 +33,10 @@ export interface FinishProps {
   onAgain: () => void;
   /** the math added by hand: its own list, apart from what I found */
   added: React.ReactNode;
+  /** my guesses nobody has looked at yet */
+  guesses: number;
+  /** take the teacher to the pieces that are still open */
+  onCheck: () => void;
 }
 
 const KIND_WORD: Record<string, string> = { table: "a table", diagram: "a drawing", picture: "a picture" };
@@ -70,8 +74,17 @@ export function addedStatement(added: number, check: number, webOnly: boolean): 
   return check > 0 ? `${done} Check ${check === 1 ? "one page" : `${check} pages`} by hand.` : done;
 }
 
-/** The big line on the finish. `noPdf`: the web copy is all there is to save. */
-export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean; fixError: string | null; count: number; check: number; noPdf: boolean }): string {
+/** The big line on the finish. With math in the file and no words in the PDF, that comes first, before anything that sounds done. */
+export function finishSay(s: Standing, on: SayOn): string {
+  const say = whatIsDone(s, on);
+  if (on.reading || on.fixError || s.pending || s.found + s.added === 0 || wordsInPdf(s)) return say;
+  return `No words are in the PDF${s.left > 0 ? " yet" : ""}. ${say}`;
+}
+
+type SayOn = { reading: boolean; fixReady: boolean; fixError: string | null; count: number; check: number; noPdf: boolean };
+
+/** `noPdf`: the web copy is all there is to save. */
+function whatIsDone(s: Standing, on: SayOn): string {
   if (on.reading) return "I'm still reading this file.";
   // all the math in here is what a person added: I found none, or theirs stands in for all I could not tell
   const allYours = s.added > 0 && s.found === s.replaced;
@@ -176,6 +189,8 @@ export function Finish(p: FinishProps) {
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
   const someWebOnly = !noPdf && !s.allTagged && s.inPdf < s.read; // allTagged says it in its own words
   const check = p.reading ? [] : pagesToCheck(s);
+  // nothing in the PDF and pieces still open: the way on is to answer them, so that is the main button and the downloads step back
+  const answerFirst = !p.reading && !p.fixError && !s.pending && s.left > 0 && !wordsInPdf(s);
   const say = finishSay(s, { ...p, check: check.length, noPdf });
   const [lead, rest] = splitSay(say);
   // "0 can't tell" over a list of pages to check reads as "all done": the pages get their own number instead
@@ -224,7 +239,7 @@ export function Finish(p: FinishProps) {
               <>
                 {" "}
                 <span className="pl-stat" data-testid="count-pdf">
-                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the fixed PDF<span className="pl-sep">{check.length ? "," : "."}</span>
+                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the {noPdf ? "PDF" : "fixed PDF"}<span className="pl-sep">{check.length ? "," : "."}</span>
                 </span>
               </>
             )}
@@ -255,21 +270,27 @@ export function Finish(p: FinishProps) {
           </div>
         )}
         <div className="pl-downloads">
+          {answerFirst && (
+            <button type="button" className="btn light" onClick={p.onCheck} data-testid="finish-needs">
+              {p.guesses > 0 ? `Check my ${p.guesses === 1 ? "guess" : "guesses"}` : `Answer the ${s.left === 1 ? "one" : s.left} I can't tell`}
+              <ButtonIcon name="arrow" />
+            </button>
+          )}
           {none ? (
             <button type="button" className="btn light" onClick={p.onAgain} data-testid="again">
               Try another worksheet
               <ButtonIcon name="arrow" />
             </button>
           ) : noPdf && !p.reading ? (
-            <button type="button" className="btn light" onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
+            <button type="button" className={answerFirst ? "pl-btn-quiet pl-btn-big" : "btn light"} onClick={p.onWeb} disabled={p.rereading} data-testid="download-web">
               Download the web copy
-              <ButtonIcon name="down" />
+              {!answerFirst && <ButtonIcon name="down" />}
             </button>
           ) : (
             <>
-              <button type="button" className="btn light" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
-                {p.fixReady && !wroteAny(s) ? "Download the PDF" : "Download the fixed PDF"}
-                <ButtonIcon name="down" />
+              <button type="button" className={answerFirst ? "pl-btn-quiet pl-btn-big" : "btn light"} onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
+                {answerFirst || (p.fixReady && !wroteAny(s)) ? "Download the PDF" : "Download the fixed PDF"}
+                {!answerFirst && <ButtonIcon name="down" />}
               </button>
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
                 Web copy
@@ -277,7 +298,7 @@ export function Finish(p: FinishProps) {
               {/* one small line under the buttons: the wait, then what the words in the file can and can't do */}
               {!p.fixReady ? (
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
-                  {p.writing ? "Writing the fixed PDF…" : `The fixed PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
+                  {p.writing ? (answerFirst ? "Writing the PDF…" : "Writing the fixed PDF…") : `The ${answerFirst ? "" : "fixed "}PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
               ) : wordsInPdf(s) ? (
                 <p className="pl-wait" data-testid="not-every-program">

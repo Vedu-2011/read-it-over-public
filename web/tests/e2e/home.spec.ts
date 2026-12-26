@@ -249,7 +249,7 @@ test("one clean headline for screen readers, and the question is real MathML", a
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveText("Math you can hear.");
   // what the app does, and no promise about what a student's own program passes on (docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md)
-  await expect(page.locator(".hero .lead")).toHaveText("Helps teachers write the math into worksheet PDFs as words.");
+  await expect(page.locator(".hero .lead")).toHaveText("Helps teachers write the math into worksheet PDFs as words, for blind and low-vision students.");
   expect(await page.locator("main math mfrac").count()).toBeGreaterThanOrEqual(5);
   await expect(page.locator("main")).not.toContainText("4? 4");
 });

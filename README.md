@@ -255,9 +255,12 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
-- No screen reader was tested and no screen reader user has tried it. The reading order in `docs/evidence/`
-  comes from a program walking the tag tree. What Chrome, Apple's PDFKit and Firefox offer to a screen reader was read by a script,
-  and it differs a lot: the words came through for 0, 30 and 11 of 41 pieces of math (`docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).
+- One screen reader was tried, by a script, and no blind person has tried it yet. On three practice files in Preview, VoiceOver gave the
+  app's words for 25 of 34 pieces of math, and stacked fractions came out as loose numbers (`docs/evidence/VOICEOVER.md`). The way stacked
+  fractions are written has changed since then, and the new way has not been tried in VoiceOver. NVDA and JAWS have not been tried.
+- The reading order in `docs/evidence/` comes from a program walking the tag tree. What Chrome, Apple's PDFKit and Firefox offer to a
+  screen reader was read by a script, and it differs: with the new way of writing fractions the words came through for 5, 41 and 41 of
+  41 pieces of math, and before it for 0, 30 and 11 (`docs/evidence/FRACTION-TAGS.md`, `docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.

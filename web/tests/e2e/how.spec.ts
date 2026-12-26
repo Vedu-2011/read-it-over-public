@@ -60,7 +60,7 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   await expect(part.getByRole("row", { name: /Real worksheets/ })).toHaveText(/208 pieces, 12 files\s*71%\s*147 of 208\s*41%\s*86 of 208/);
   await expect(page.getByTestId("final-answered")).toHaveText(/When it gave an answer, 97% were right \(313 of 323\)\..* 68%, 6% and 41% above\./);
   await expect(part.getByText("The middle row is a bad result.")).toBeVisible();
-  await expect(part).toContainText("At least 42 of its 72 pieces have no letters or numbers stored");
+  await expect(part).toContainText("48 of its 72 pieces have no letters or numbers stored");
   await expect(part).toContainText("The rest do, and it still missed most of them.");
   // on a phone the table stays inside its column
   for (const width of [320, 360, 375]) {
@@ -78,13 +78,21 @@ test("the final test: three sets, the bad one as plain as the others, and never 
   await expect(page.locator("main")).not.toContainText(/has not run|haven’t looked/);
 });
 
-test("the limits say that a program may not pass the words on, with the three counts from the evidence", async ({ page }) => {
+test("the limits say what one screen reader gave and that a program may not pass the words on, with the counts from the evidence", async ({ page }) => {
   await page.goto("/how/");
-  await expect(page.locator("#limits li").filter({ hasText: "No screen reader tried yet." })).toHaveText(
-    "No screen reader tried yet. The sound on this site is your browser’s own computer voice. The words are in the fixed PDF, but whether a student gets them depends on the program that opens it. " +
-      "In my check, Google’s test build of Chrome passed on none of 41 pieces of math, Apple’s PDFKit 30 and Firefox’s page 11.",
+  await expect(page.locator("#limits li").filter({ hasText: "One screen reader tried" })).toHaveText(
+    "One screen reader tried, by a script. On three practice files in Preview, VoiceOver gave the app’s words for 25 of 34 pieces of math. Most of the 9 it missed were stacked fractions. " +
+      "I have since changed how the app writes those, and nobody has tried the new way in VoiceOver. No blind person has tried any of it yet. The sound on this site is your browser’s own computer voice.",
   );
-  // the same counts as the evidence: words written, one piece, Chrome, Chrome with its switch, Firefox, PDFKit
+  await expect(page.locator("#limits li").filter({ hasText: "Not every program" })).toHaveText(
+    "Not every program passes the words on. With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple’s PDFKit and from Firefox’s page, " +
+      "but only 5 of 41 from Google’s test build of Chrome.",
+  );
+  const doc = (name: string) => fs.readFileSync(path.resolve(__dirname, "../../../docs/evidence", name), "utf8");
+  expect(doc("VOICEOVER.md")).toContain("| **All** | **34** | **25** |");
+  // PDFKit, Firefox and Chrome after the change, file by file: 5 + 21 + 12 + 3 = 41, 41 and 5
+  for (const row of ["| 5 | **0 → 5** | 5 → 5 | 0 → 5 | 0 → 5 |", "| 21 | 21 → 21 | 0 → 21 | 0 → 21 | 0 → 0 |", "| 12 | 6 → 12 | 6 → 12 | 0 → 12 | 0 → 0 |", "| 3 | 3 → 3 | 0 → 3 | 0 → 3 | 0 → 0 |"]) expect(doc("FRACTION-TAGS.md")).toContain(row);
+  // the counts before that change, as the evidence has them: words written, one piece, Chrome, Chrome with its switch, Firefox, PDFKit
   const evidence = fs.readFileSync(path.resolve(__dirname, "../../../docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md"), "utf8");
   expect(evidence).toContain("| **All 41** | **41** | **30** | **0** | **36** | **11** | **30** |");
 });

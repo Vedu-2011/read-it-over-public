@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { EngineStopped, OLD_WORK, fixOpen, lookAt, openInEngine, phraseFor, type PhraseKind } from "@/lib/engine-client";
 import { cropReadings, type Crop } from "@/lib/pdf";
 import { buildWebCopy } from "@/lib/webcopy";
@@ -22,7 +23,8 @@ import { PageView, contentBox, type NowMark, type PageState } from "./PageView";
 import { boxOf, inside } from "./pages";
 import { Controls } from "./Controls";
 import { Steps } from "./Steps";
-import { Needs } from "./Needs";
+import { Needs, openGuesses } from "./Needs";
+import { QUICK_FROM } from "./Quick";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
 import { Finish, savedSay, unreadSpots } from "./Finish";
 import { AddMath } from "./AddMath";
@@ -318,6 +320,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [several, setSeveral] = useState(false); // files came in together, and I took the first PDF
   const [saved, setSaved] = useState<{ key: string; say: string } | null>(null);
   const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
+  const [quick, setQuick] = useState(false); // my guesses are being gone through one at a time
   const unsaved = useRef(""); // what to ask before leaving, while there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
     doc: number;
@@ -594,6 +597,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setAdded(NO_ADDED);
     setUndo(null);
     setAdding(null);
+    setQuick(false);
     setPassed([]);
     setFixed(null);
     setFixError(null);
@@ -1014,6 +1018,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       const k = ev.key as Key;
       if (r.status !== "ok" && !answers[r.id] && k === "Enter") {
         ev.preventDefault();
+        if (quick) flushSync(() => setQuick(false)); // its card is in the list
         const card = document.getElementById(`pl-need-${r.id}`);
         card?.focus();
         card?.scrollIntoView({
@@ -1262,6 +1267,12 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     [reduced],
   );
 
+  /** From the finish to what is still open: straight into my guesses when there are enough of them to go through. */
+  const checkGuesses = useStable(() => {
+    if (openGuesses(unsure, answers) >= QUICK_FROM) setQuick(true);
+    else jump("pl-needs-title");
+  });
+
   const example = useMemo(() => {
     const typed = Object.entries(picks).flatMap(([id, p]) => (p.guess ? [] : id)); // the last one typed is last
     const notInPdf = new Set((report?.added_skipped ?? []).map((x) => x.id));
@@ -1380,6 +1391,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       webOnlyIds={stands.tagLeft.flatMap((t) => t.ids)}
       onHear={say}
       onAnswer={onAnswer}
+      key={docKey}
+      quick={quick}
+      onQuick={setQuick}
+      onLive={setLive}
+      onJump={jump}
     />
   );
   const finish = (
@@ -1412,6 +1428,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       onPdf={onPdf}
       onWeb={onWeb}
       onAgain={again}
+      guesses={openGuesses(unsure, answers)}
+      onCheck={checkGuesses}
     />
   );
 

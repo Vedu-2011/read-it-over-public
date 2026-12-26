@@ -19,7 +19,7 @@ export function Hero() {
         <h1 id="hero-title" className="h1">
           <span>Math you</span> <span>can hear.</span>
         </h1>
-        <p className="lead">Helps teachers write the math into worksheet PDFs as words.</p>
+        <p className="lead">Helps teachers write the math into worksheet PDFs as words, for blind and low-vision students.</p>
         <div className="hero-do">
           <Link href="/fix/#sample" onNavigate={leaveSample} className="btn" data-testid="try-sample">
             Try a sample worksheet <ButtonIcon name="arrow" />

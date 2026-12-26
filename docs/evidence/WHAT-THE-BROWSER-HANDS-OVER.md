@@ -80,11 +80,12 @@ settings (`--disable-field-trial-config`). The tree is Chrome's own, copied from
 
 ## Not checked
 
-- Any screen reader: VoiceOver, NVDA, JAWS or others.
+- NVDA, JAWS and other screen readers. VoiceOver in Preview was checked later, by a script, on three of these fixed files:
+  see [VOICEOVER.md](VOICEOVER.md).
 - The Google Chrome app people have on their computers. This is Google's test build, run without a window. Google can
   turn a switch on for some people from its side, and I can't see that.
 - What macOS or Windows receives from Chrome. I read Chrome's own tree, one step earlier.
-- Preview itself and Safari. I read PDFKit inside a small program with no window.
+- Safari. Here I read PDFKit inside a small program with no window.
 - Firefox's own accessibility tree. I read the page it builds, one step earlier.
 - Adobe Acrobat and Reader, Edge, phones, tablets and Windows.
 

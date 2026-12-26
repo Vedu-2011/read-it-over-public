@@ -1,9 +1,11 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Crop } from "@/lib/pdf";
 import type { Reading } from "@/lib/types";
 import { guessOf, whyText } from "@/lib/readings";
 import { TAGGED_NEED } from "./copy";
+import { Marks } from "./Marks";
+import { Quick, QUICK_FROM } from "./Quick";
 
 export interface NeedsProps {
   items: Reading[];
@@ -14,12 +16,28 @@ export interface NeedsProps {
   onHear: (text: string) => void;
   /** `guess` = my own guess was taken as it is, so it still follows the fraction setting */
   onAnswer: (id: string, text: string | null, guess?: boolean) => void;
+  /** my guesses are being gone through one at a time, in the place of the list */
+  quick: boolean;
+  onQuick: (on: boolean) => void;
+  onLive: (text: string) => void;
+  onJump: (id: string) => void;
 }
 
+/** How many of my guesses nobody has looked at yet. */
+export const openGuesses = (items: Reading[], answers: Record<string, string>) => items.filter((r) => !answers[r.id] && guessOf(r)).length;
+
 /** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
-export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: NeedsProps) {
+export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer, quick, onQuick, onLive, onJump }: NeedsProps) {
+  // where the keyboard goes once the list is back: the button it was on is gone by then
+  const goTo = useRef("");
+  useEffect(() => {
+    if (quick || !goTo.current) return;
+    onJump(goTo.current);
+    goTo.current = "";
+  }, [quick, onJump]);
   if (!items.length) return null;
   const left = items.filter((r) => !answers[r.id]).length;
+  const guesses = openGuesses(items, answers);
   return (
     <section className="pl-needs" aria-labelledby="pl-needs-title" data-testid="needs">
       <h2 id="pl-needs-title" className="pl-h2" tabIndex={-1}>
@@ -27,13 +45,42 @@ export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer }: N
         {left ? `${left} ${left === 1 ? "piece" : "pieces"} of math I can't tell` : `${items.length} ${items.length === 1 ? "piece" : "pieces"} of math checked by you`}
       </h2>
       <p className="pl-sub">
-        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, {items.some((r) => !answers[r.id] && guessOf(r)) ? "so please check my guess." : "so please type the words."}</> : "Said the way you chose."}
+        {left ? <>I couldn&apos;t be sure how {items.length === 1 ? "this one is" : "these are"} said, {guesses ? "so please check my guess." : "so please type the words."}</> : "Said the way you chose."}
       </p>
-      <ol className="pl-need-list">
-        {items.map((r) => (
-          <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
-        ))}
-      </ol>
+      {quick ? (
+        <Quick
+          items={items}
+          answers={answers}
+          crops={crops}
+          onHear={onHear}
+          onAnswer={onAnswer}
+          onLive={onLive}
+          onClose={(why, took) => {
+            const open = left - Number(took); // the answer just given is not in `left` yet
+            goTo.current = open === 0 ? "pl-finish-title" : "pl-needs-title";
+            if (why === "end") onLive(`${took ? "Done. " : ""}That was my last guess.${open ? ` ${open} ${open === 1 ? "piece" : "pieces"} still open.` : ""}`);
+            onQuick(false);
+          }}
+        />
+      ) : (
+        <>
+          {guesses >= QUICK_FROM && (
+            <div className="pl-need-actions">
+              <button type="button" className="pl-btn" onClick={() => onQuick(true)} data-testid="quick-start">
+                Check my {guesses} guesses one by one
+              </button>
+              <button type="button" className="pl-btn-quiet" onClick={() => onJump("pl-finish-title")} data-testid="needs-finish">
+                Go to the downloads
+              </button>
+            </div>
+          )}
+          <ol className="pl-need-list">
+            {items.map((r) => (
+              <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
+            ))}
+          </ol>
+        </>
+      )}
     </section>
   );
 }
@@ -75,11 +122,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
       <p className="pl-need-tag">{answer ? `Done, page ${r.page}` : `Can't tell, page ${r.page}`}</p>
       <div className="pl-need-crop">
         {crop ? (
-          <span className="pl-need-marks" style={{ width: crop.width }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={crop.src} width={crop.width} height={crop.height} alt={`The marks on page ${r.page}, in a frame, with what is printed next to them`} />
-            {crop.frame && <span className="pl-need-frame" style={{ left: `${crop.frame.left}%`, top: `${crop.frame.top}%`, width: `${crop.frame.width}%`, height: `${crop.frame.height}%` }} aria-hidden="true" data-testid="need-frame" />}
-          </span>
+          <Marks crop={crop} page={r.page} />
         ) : (
           <span>Page {r.page}</span>
         )}

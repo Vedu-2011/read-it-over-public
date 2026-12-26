@@ -111,8 +111,13 @@ export default function HowPage() {
             my practice worksheets. The rest goes in a copy you can open as a web page.
           </li>
           <li>
-            <b>No screen reader tried yet.</b> The sound on this site is your browser&rsquo;s own computer voice. The words are in the fixed PDF, but whether a student gets
-            them depends on the program that opens it. In my check, Google&rsquo;s test build of Chrome passed on none of 41 pieces of math, Apple&rsquo;s PDFKit 30 and Firefox&rsquo;s page 11.
+            <b>One screen reader tried, by a script.</b> On three practice files in Preview, VoiceOver gave the app&rsquo;s words for 25 of 34 pieces of math. Most of the 9 it missed were
+            stacked fractions. I have since changed how the app writes those, and nobody has tried the new way in VoiceOver. No blind person has tried any of it yet. The sound on this site is
+            your browser&rsquo;s own computer voice.
+          </li>
+          <li>
+            <b>Not every program passes the words on.</b> With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple&rsquo;s PDFKit and
+            from Firefox&rsquo;s page, but only 5 of 41 from Google&rsquo;s test build of Chrome.
           </li>
           <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
         </ul>
@@ -133,7 +138,7 @@ export default function HowPage() {
           is the {percent(A.right, A.of)}, {percent(B.right, B.of)} and {percent(C.right, C.of)} above. It also answered {sum("noKey")} pieces my answer keys don&rsquo;t cover, so nobody has graded those.
         </p>
         <p>
-          <b>The middle row is a bad result.</b> At least {KEYS.nothingStored} of its {B.of} pieces have no letters or numbers stored in the PDF at that spot, so there is nothing for
+          <b>The middle row is a bad result.</b> {KEYS.nothingStored} of its {B.of} pieces have no letters or numbers stored in the PDF at that spot, so there is nothing for
           the app to read there. The rest do, and it still missed most of them.
         </p>
         </div>
