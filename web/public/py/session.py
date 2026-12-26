@@ -120,7 +120,7 @@ def _printed_over(page: PageContent, reading: dict) -> bool:
     x0, y0, x1, y1 = reading["bbox"]
     used = {g["i"] for g in reading["glyphs"]} | set(page.labels)
     for g in page.marks_near(y0, y1):
-        if g.i not in used and g.visible and g.ch and g.ch.isalnum():
+        if g.i not in used and g.visible and (not g.ch or g.ch.strip()):
             b, least = engine.check.vbox(g), 0.08 * g.size
             if min(b.x1, x1) - max(b.x0, x0) > least and min(b.y1, y1) - max(b.y0, y0) > least:
                 return True
@@ -144,6 +144,31 @@ def _mark_beside(page: PageContent, reading: dict, others: list) -> bool:
             wide = MARK_WIDE * size if letter else 1.6 * (b.x1 - b.x0)
             if right - left <= wide and high - low <= MARK_TALL * size and -0.3 * size <= near <= MARK_REACH * size \
                     and min(right, b.x1) - max(left, b.x0) >= 0.4 * min(right - left, b.x1 - b.x0):
+                return True
+    return False
+
+
+def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
+    """Is a letter x read as "multiplied by" on a line where x is also a letter that stands for a number? "Solve 6x2 = 24 for x"
+    most likely lost a raised 2, and "six multiplied by two" would be wrong. Nobody can tell from flat print, so the teacher is asked."""
+    if "multiplied by" not in (reading["speech"] or ""):
+        return False
+    own = sorted((page.glyphs[g["i"]] for g in reading["glyphs"] if (page.glyphs[g["i"]].ch or "").strip()), key=lambda g: g.bbox[0])
+    # with spaces, as in "7 x 45 = 21 x x", it is a times sign for sure
+    if not any(b.ch in ("x", "X") and a.ch.isdigit() and c.ch.isdigit() and max(b.bbox[0] - a.bbox[2], c.bbox[0] - b.bbox[2]) < 0.12 * b.size
+               for a, b, c in zip(own, own[1:], own[2:])):
+        return False
+    line = [r for r in others if _on_its_line(page.glyphs[reading["glyphs"][0]["i"]], r["bbox"])]
+    if any(re.search(r"\bx\b", r["speech"] or "", re.I) for r in line):
+        return True
+    x0, y0, x1, y1 = reading["bbox"]
+    mine = {g["i"] for r in line for g in r["glyphs"]}
+    row = sorted((g for g in page.marks_near(y0, y1) if g.visible and (g.ch or "").strip()), key=lambda g: g.bbox[0])
+    for k, g in enumerate(row):
+        if g.ch in ("x", "X") and g.i not in mine:      # "for x.", "x is": next to a word, and not a part of one
+            sides = [(row[k - 1], g.bbox[0] - row[k - 1].bbox[2])] if k else []
+            sides += [(row[k + 1], row[k + 1].bbox[0] - g.bbox[2])] if k + 1 < len(row) else []
+            if any(o.ch.isalpha() for o, _ in sides) and not any(o.ch.isdigit() or o.ch == "_" or (o.ch.isalpha() and gap < 0.12 * g.size) for o, gap in sides):
                 return True
     return False
 
@@ -205,7 +230,7 @@ class Session:
         readings = [{**r, "status": "cant_tell", "why": NOT_SURE} if r["id"] in facts["lost"] else r for r in readings]
         page, boxes = self.content(n), [r["bbox"] for r in readings]
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"}
-                    if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes)) else r for r in readings]
+                    if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes) or _x_twice(page, r, readings)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

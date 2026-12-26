@@ -455,7 +455,7 @@ for (const [width, height] of [[375, 667], [820, 1180]])
     });
     const now = async () => Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
     let checked = 0;
-    for (let k = 0; k < 8 && (await now()) < 5; k++) {
+    for (let k = 0; k < 30 && (await now()) < 5; k++) { // wide math takes one press for each zoomed screenful
       const was = await now();
       let best = await inZoom();
       await page.waitForTimeout(TOO_SOON_MS + 50);
@@ -467,6 +467,52 @@ for (const [width, height] of [[375, 667], [820, 1180]])
       checked++;
     }
     expect(checked).toBeGreaterThanOrEqual(3); // and nobody gets stuck
+    await context.close();
+  });
+
+for (const scale of [1.8, 3.2])
+  test(`zoomed in ${scale} times, no guess is taken before its math was on the screen from its left edge to its right edge (SAMPLE: every piece can't tell)`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await cantTellAny(page);
+    await page.getByTestId("finish-needs").tap();
+    await at(page, 1);
+    await ready(page);
+    const b = (await page.getByTestId("quick-right").boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.synthesizePinchGesture", { x: 10, y: Math.round(b.y - 10), scaleFactor: scale, relativeSpeed: 1500 });
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.5);
+    // for each guess, which tenths of its frame's width were in the zoomed part at some time
+    await page.evaluate(() => {
+      const w = window as unknown as { shown: Record<string, boolean[]> };
+      w.shown = {};
+      const look = () => {
+        const name = document.querySelector('[data-testid="quick-at"]')?.textContent;
+        const f = document.querySelector('[data-testid="quick"] .pl-need-frame')?.getBoundingClientRect();
+        const v = window.visualViewport!;
+        if (name && f && f.bottom > v.offsetTop && f.top < v.offsetTop + v.height)
+          for (let k = 0; k < 10; k++) {
+            const x = f.left + (f.width * (k + 0.5)) / 10;
+            if (x >= v.offsetLeft && x <= v.offsetLeft + v.width) (w.shown[name] ??= Array(10).fill(false))[k] = true;
+          }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const name = page.getByTestId("quick-at");
+    for (let n = 1; n <= 6; n++) {
+      await at(page, n);
+      const old = (await name.textContent())!;
+      let presses = 0;
+      do {
+        await page.waitForTimeout(TOO_SOON_MS + 100);
+        await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.click());
+        await page.waitForTimeout(50);
+        presses++;
+      } while (presses < 15 && (await name.textContent()) === old);
+      expect(presses).toBeLessThan(15); // it always gets on
+      if (n > 1) expect(await page.evaluate((k) => (window as unknown as { shown: Record<string, boolean[]> }).shown[k], old)).toEqual(Array(10).fill(true)); // the first was seen before the zoom
+    }
     await context.close();
   });
 

@@ -128,3 +128,19 @@ def test_an_arc_over_big_letters_is_never_dropped_in_silence(size):
 def test_a_short_line_under_a_plus_is_never_dropped_in_silence():
     left = 60 + 12 * (.5 + 2 * .278 + .584 + .556 + .278)
     assert _first(f"BT /F1 12 Tf 60 400 Td (y = 1 + 9) Tj ET {left + 1} 398.6 3 .5 re f")["status"] == "cant_tell"
+
+
+@pytest.mark.parametrize("line", ["4x2 - 3x + 1 = 0", "6x2 = 24, find x.", "y = 5x3 - 2x2 + x", "x2 + 3x2 = 4x2"])
+def test_a_flat_x_that_is_also_a_letter_on_its_line_is_asked_about(line):
+    assert _first(f"BT /F1 12 Tf 60 400 Td ({line}) Tj ET")["status"] == "cant_tell"
+
+
+@pytest.mark.parametrize("line", ["6x2 = 12", "3x4 = 12", "Find it: 8x4 = 32", "A box: 3x4 = 12"])
+def test_a_typed_times_sign_is_still_read(line):
+    found = _first(f"BT /F1 12 Tf 60 400 Td ({line}) Tj ET")
+    assert found["status"] == "ok" and "multiplied by" in found["speech"], found
+
+
+def test_a_raised_percent_sign_over_the_last_digit_is_never_dropped_in_silence():
+    end = 60 + 12 * 4 * .556 + 12 * 4 * .278 + 12 * 2 * .584
+    assert _first(f"BT /F1 12 Tf 60 400 Td (8 + 5 = 13) Tj ET BT /F1 7 Tf {end - 2} 405 Td (%) Tj ET")["status"] == "cant_tell"
