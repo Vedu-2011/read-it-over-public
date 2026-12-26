@@ -255,9 +255,10 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
 - Math drawn inside a form XObject is read, but it cannot be tagged. The report lists those pages (`pages_not_fixed`).
 - In rules mode the `confidence` numbers are fixed (0.9 for ok, 0.2 for can't tell) and not calibrated.
   In model mode they are calibrated, but on only a few real documents.
-- One screen reader was tried, by a script, and no blind person has tried it yet. On three practice files in Preview, VoiceOver gave the
-  app's words for 25 of 34 pieces of math, and stacked fractions came out as loose numbers (`docs/evidence/VOICEOVER.md`). The way stacked
-  fractions are written has changed since then, and the new way has not been tried in VoiceOver. NVDA and JAWS have not been tried.
+- One screen reader was tried, by a script, and no blind person has tried it yet. In Preview on a Mac, VoiceOver gave the app's words for
+  all 5 fractions on New York's Question 16 page, 4 of 4 pieces on a Census page, and all 21 on a NASA page (the 21 are from the build
+  before; on this one the script reached the first 10 there, and got all 10). It calls each one an image. NVDA and JAWS have not been
+  tried (`docs/evidence/VOICEOVER.md`).
 - The reading order in `docs/evidence/` comes from a program walking the tag tree. What Chrome, Apple's PDFKit and Firefox offer to a
   screen reader was read by a script, and it differs: with the new way of writing fractions the words, or in Firefox the math itself,
   came through for 5, 41 and 41 of 41 pieces of math, and before it the words came through for 0, 30 and 11 (`docs/evidence/FRACTION-TAGS.md`, `docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).

@@ -33,7 +33,7 @@ test("the sample's fixed PDF can be saved before the reader has even come down, 
   await expect(page.getByTestId("count")).toHaveText("5 pieces found, 0 can't tell, 5 put into words, 5 in the fixed PDF.");
   // the words are in the file, and what a student's program does with them is not promised
   const caution = page.getByTestId("finish").getByTestId("not-every-program");
-  await expect(caution).toHaveText("The words are in the PDF, but some programs, like Google's test build of Chrome, don't pass them on to a screen reader.");
+  await expect(caution).toHaveText("The words are in the PDF. VoiceOver in Preview gives them. Other programs may not pass them on.");
   expect((await save(page)).equals(READY)).toBe(true);
   release();
   // the reader agrees, and the ready file stays

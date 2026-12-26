@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { test } from "./helpers";
@@ -42,15 +44,20 @@ for (const path of PAGES) {
   });
 }
 
-test("/how explains four fourths and shows the one real expert item, with no name", async ({ page }) => {
+test("/how explains four fourths and shows what two experts said: one with no name, one in his own approved words", async ({ page }) => {
   await page.goto("/how/");
   const why = page.getByTestId("why-fourths");
   await expect(why).toContainText("Massachusetts");
   await expect(why).toContainText("four over four");
   const experts = page.getByTestId("experts");
   await expect(experts.getByRole("heading", { name: "What experts told me, and what I changed" })).toBeVisible();
-  await expect(experts.locator("li")).toHaveCount(1);
+  await expect(experts.locator("li")).toHaveCount(2);
   await expect(experts).toContainText("A researcher who studies STEM education for blind students");
   await expect(experts).toContainText("not an endorsement");
   await expect(experts).not.toContainText(/\b(Dr|Prof)\.? [A-Z]/);
+  // the sentence he approved, word for word as docs/FEEDBACK.md has it
+  const said = fs.readFileSync(path.resolve(__dirname, "../../../docs/FEEDBACK.md"), "utf8").match(/^> (.*Frank Mittelbach.*)$/m)![1];
+  const his = experts.getByTestId("mittelbach");
+  await expect(his.locator("p").first()).toHaveText(said.replace(/^"/, "“").replace(/" Frank/, "” Frank"));
+  await expect(his.locator("p").last()).toHaveText("He hasn’t tested this app.");
 });

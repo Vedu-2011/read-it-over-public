@@ -71,6 +71,7 @@ export function QuestionScene() {
           <SeenPanel />
           <FilePanel fixed={fixed} now={fixed || char === null ? null : fileWordAt(char)} lit={fixed && char !== null ? fixedGroupAt(char) : -1} />
         </div>
+        <p className="qs-checked" data-testid="q16-checked">Checked in Preview: VoiceOver gives &ldquo;four fourths&rdquo;.</p>
       </div>
     </section>
   );

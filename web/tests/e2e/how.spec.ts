@@ -81,15 +81,19 @@ test("the final test: three sets, the bad one as plain as the others, and never 
 test("the limits say what one screen reader gave and that a program may not pass the words on, with the counts from the evidence", async ({ page }) => {
   await page.goto("/how/");
   await expect(page.locator("#limits li").filter({ hasText: "One screen reader tried" })).toHaveText(
-    "One screen reader tried, by a script. On three practice files in Preview, VoiceOver gave the app’s words for 25 of 34 pieces of math. Most of the 9 it missed were stacked fractions. " +
-      "I have since changed how the app writes those, and nobody has tried the new way in VoiceOver. No blind person has tried any of it yet. The sound on this site is your browser’s own computer voice.",
+    "One screen reader tried, by a script. In Preview on a Mac, VoiceOver gave the app’s words for all 5 fractions on New York’s Question 16 page, 4 of 4 pieces on a Census page, " +
+      "and all 21 on a NASA page. It calls each one an image. NVDA and JAWS are not tried. No blind person has tried it yet. How I checked (the NASA page was with the build before)",
   );
   await expect(page.locator("#limits li").filter({ hasText: "Not every program" })).toHaveText(
     "Not every program passes the words on. With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple’s PDFKit, and the math itself from Firefox’s page, " +
       "but the words of only 5 of 41 from Google’s test build of Chrome.",
   );
   const doc = (name: string) => fs.readFileSync(path.resolve(__dirname, "../../../docs/evidence", name), "utf8");
-  expect(doc("VOICEOVER.md")).toContain("| **All** | **34** | **25** |");
+  // New York and Census from the second run, NASA's 21 from the first one, the build before
+  const [second, first] = doc("VOICEOVER.md").split("# The first run, before the fix");
+  for (const row of ["(Questions 15 and 16), fixed | 5 | **5** |", "PDF page 5, fixed | 4 | **4** |"]) expect(second).toContain(row);
+  expect(first).toContain("| NASA worksheet `sm35-p9` | 21 | **21** |");
+  await expect(page.getByTestId("voiceover-notes")).toHaveAttribute("href", /\/docs\/evidence\/VOICEOVER\.md$/);
   // PDFKit, Firefox and Chrome after the change, file by file: 5 + 21 + 12 + 3 = 41, 41 and 5
   for (const row of ["| 5 | **0 → 5** | 5 → 5 | 0 → 5 | 0 → 5 |", "| 21 | 21 → 21 | 0 → 21 | 0 → 21 | 0 → 0 |", "| 12 | 6 → 12 | 6 → 12 | 0 → 12 | 0 → 0 |", "| 3 | 3 → 3 | 0 → 3 | 0 → 3 | 0 → 0 |"]) expect(doc("FRACTION-TAGS.md")).toContain(row);
   // the counts before that change, as the evidence has them: words written, one piece, Chrome, Chrome with its switch, Firefox, PDFKit

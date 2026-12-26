@@ -5,7 +5,7 @@ import { COPIED, CUT, PrintedLine, SPEECH, StoredRow, WORD_X_SCORE } from "@/com
 import numbers from "@/data/evidence-numbers.json";
 import experts from "@/data/experts.json";
 import story from "@/data/how-story.json";
-import { EXTENSION_ZIP, REPO_URL, SITE_URL } from "@/lib/links";
+import { EXTENSION_ZIP, REPO_URL, SITE_URL, VOICEOVER_NOTES } from "@/lib/links";
 import { pageMeta } from "@/lib/share";
 import "./how.css";
 
@@ -111,9 +111,9 @@ export default function HowPage() {
             my practice worksheets. The rest goes in a copy you can open as a web page.
           </li>
           <li>
-            <b>One screen reader tried, by a script.</b> On three practice files in Preview, VoiceOver gave the app&rsquo;s words for 25 of 34 pieces of math. Most of the 9 it missed were
-            stacked fractions. I have since changed how the app writes those, and nobody has tried the new way in VoiceOver. No blind person has tried any of it yet. The sound on this site is
-            your browser&rsquo;s own computer voice.
+            <b>One screen reader tried, by a script.</b> In Preview on a Mac, VoiceOver gave the app&rsquo;s words for all 5 fractions on New York&rsquo;s Question 16 page, 4 of 4 pieces
+            on a Census page, and all 21 on a NASA page. It calls each one an image. NVDA and JAWS are not tried. No blind person has tried it yet.{" "}
+            <a href={VOICEOVER_NOTES} data-testid="voiceover-notes">How I checked (the NASA page was with the build before)</a>
           </li>
           <li>
             <b>Not every program passes the words on.</b> With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple&rsquo;s PDFKit, and
@@ -178,6 +178,14 @@ export default function HowPage() {
                 <p className="small">One person&rsquo;s advice, shared without their name. It is not an endorsement.</p>
               </li>
             ))}
+            {/* his exact sentence, with his written permission (docs/FEEDBACK.md); nothing else from him goes here */}
+            <li data-testid="mittelbach">
+              <p>
+                &ldquo;The goal we should target is to make truly accessible documents, not to work around bad implementations of some tools to obtain a fig leaf checkmark of
+                approval.&rdquo; Frank Mittelbach, LaTeX Project, by email
+              </p>
+              <p className="small">He hasn&rsquo;t tested this app.</p>
+            </li>
           </ul>
           <p id="say" data-testid="why-fourths">
             Massachusetts writes its fractions with &ldquo;over&rdquo;, so at first 4/4 came out as &ldquo;four over four&rdquo;. Now it says{" "}

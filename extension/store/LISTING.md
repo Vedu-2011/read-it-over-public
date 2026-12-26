@@ -57,9 +57,9 @@ What it can't do yet:
 - PDFs that already carry their own reading tags: it keeps those tags and adds the math only where that is safe. The rest
   goes in the web copy, which has every piece it could read.
 - Password-protected PDFs: open them without the password first.
-- One screen reader was tried, by a script: on files from an earlier version, VoiceOver in Preview gave the words for 25 of 34 pieces of
-  math. The way stacked fractions are written has changed since and has not been tried again. JAWS and NVDA have not been tried, and no
-  blind person has tried it yet.
+- One screen reader was tried, by a script: in Preview on a Mac, VoiceOver gave the app's words for all 5 fractions on New York's
+  Question 16 page, 4 of 4 pieces on a Census page, and all 21 on a NASA page (that last one with an earlier version). It calls each
+  one an image. NVDA and JAWS have not been tried, and no blind person has tried it yet.
 
 Private by design: the reader (Python, running inside the extension) works on your computer. Your PDF is never
 uploaded. Once the file is read, the page counts the requests it can see going to websites (normally only the PDF download, or

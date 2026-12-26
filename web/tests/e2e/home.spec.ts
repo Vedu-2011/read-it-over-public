@@ -306,3 +306,21 @@ for (const width of [870, 1024, 1180, 1440]) {
     expect(cut).toEqual([]);
   });
 }
+
+for (const width of [375, 1440]) {
+  test(`what VoiceOver gave shows with the fixed side of Question 16 only, and moves nothing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const line = page.getByTestId("q16-checked");
+    const choose = () => page.locator("#own").getByRole("button").first().evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+    await expect(line).toBeHidden();
+    const before = await choose();
+    await page.getByTestId("show-fix").click();
+    await expect(line).toBeVisible();
+    await expect(line).toHaveText("Checked in Preview: VoiceOver gives “four fourths”.");
+    expect(await choose()).toBe(before);
+    await page.getByTestId("show-fix").click();
+    await expect(line).toBeHidden();
+  });
+}

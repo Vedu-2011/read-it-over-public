@@ -305,7 +305,7 @@ export function Finish(p: FinishProps) {
                 </p>
               ) : wroteAny(s) ? (
                 <p className="pl-wait" data-testid="not-every-program">
-                  The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
+                  The words are in the PDF. VoiceOver in Preview gives them. Other programs may not pass them on.
                 </p>
               ) : (
                 <p className="pl-wait" data-testid="no-words-yet">
