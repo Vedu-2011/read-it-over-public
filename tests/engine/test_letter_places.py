@@ -73,6 +73,10 @@ def _with_power(left: float, up: float) -> dict:
 
 
 def _first(marks: str) -> dict:
+    return _all(marks)[0]
+
+
+def _all(marks: str) -> list:
     w = PdfWriter()
     page = w.add_blank_page(612, 792)
     s = StreamObject()
@@ -82,7 +86,7 @@ def _first(marks: str) -> dict:
         {N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N("/Helvetica")}))})})
     out = io.BytesIO()
     w.write(out)
-    return session.open_pdf(out.getvalue()).read(1)["readings"][0]
+    return session.open_pdf(out.getvalue()).read(1)["readings"]
 
 
 @pytest.mark.parametrize("left", [1.7, 2, 2.5, 3])
@@ -144,3 +148,27 @@ def test_a_typed_times_sign_is_still_read(line):
 def test_a_raised_percent_sign_over_the_last_digit_is_never_dropped_in_silence():
     end = 60 + 12 * 4 * .556 + 12 * 4 * .278 + 12 * 2 * .584
     assert _first(f"BT /F1 12 Tf 60 400 Td (8 + 5 = 13) Tj ET BT /F1 7 Tf {end - 2} 405 Td (%) Tj ET")["status"] == "cant_tell"
+
+
+@pytest.mark.parametrize("above", ["Solve for x. Show your work.", "Find the value of x", "1. 2x + 5 = 11", "What is x here?"])
+def test_a_flat_x_under_a_heading_about_x_is_asked_about(above):
+    pdf = f"BT /F1 12 Tf 60 400 Td (2. 6x2 = 24) Tj ET BT /F1 12 Tf 60 500 Td ({above}) Tj ET"
+    assert [r["status"] for r in _all(pdf) if "six multiplied" in r["speech"]] == ["cant_tell"]
+
+
+@pytest.mark.parametrize("line", ["y = 3x2", "3x2 + 2y = 12"])
+def test_a_flat_x_beside_another_letter_is_asked_about(line):
+    assert _first(f"BT /F1 12 Tf 60 400 Td ({line}) Tj ET")["status"] == "cant_tell"
+
+
+@pytest.mark.parametrize("above", ["Area is length x width.", "Solve each one.", "Extra practice: next box", "4 x ____ = 12"])
+def test_a_typed_times_sign_under_other_words_is_still_read(above):
+    pdf = f"BT /F1 12 Tf 60 400 Td (2. 6x2 = 12) Tj ET BT /F1 12 Tf 60 500 Td ({above}) Tj ET"
+    assert [r["status"] for r in _all(pdf) if "six multiplied" in r["speech"]] == ["ok"]
+
+
+@pytest.mark.parametrize("name", "fgh")
+def test_an_inverse_function_is_never_called_a_power_in_silence(name):
+    pdf = f"BT /F1 12 Tf 60 400 Td ({name}) Tj ET BT /F1 7 Tf 67 405 Td (-1) Tj ET BT /F1 12 Tf 74 400 Td (\\(x\\) = x + 2) Tj ET"
+    found = _first(pdf)
+    assert "minus one" in found["speech"] and found["status"] == "cant_tell", found

@@ -470,7 +470,7 @@ for (const [width, height] of [[375, 667], [820, 1180]])
     await context.close();
   });
 
-for (const scale of [1.8, 3.2])
+for (const scale of [1.8, 3.2, 5])
   test(`zoomed in ${scale} times, no guess is taken before its math was on the screen from its left edge to its right edge (SAMPLE: every piece can't tell)`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -482,7 +482,7 @@ for (const scale of [1.8, 3.2])
     const cdp = await context.newCDPSession(page);
     await cdp.send("Input.synthesizePinchGesture", { x: 10, y: Math.round(b.y - 10), scaleFactor: scale, relativeSpeed: 1500 });
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(1.5);
-    // for each guess, which tenths of its frame's width were in the zoomed part at some time
+    // for each guess, which 40 slices of its frame's width were whole in the zoomed part at some time
     await page.evaluate(() => {
       const w = window as unknown as { shown: Record<string, boolean[]> };
       w.shown = {};
@@ -491,9 +491,9 @@ for (const scale of [1.8, 3.2])
         const f = document.querySelector('[data-testid="quick"] .pl-need-frame')?.getBoundingClientRect();
         const v = window.visualViewport!;
         if (name && f && f.bottom > v.offsetTop && f.top < v.offsetTop + v.height)
-          for (let k = 0; k < 10; k++) {
-            const x = f.left + (f.width * (k + 0.5)) / 10;
-            if (x >= v.offsetLeft && x <= v.offsetLeft + v.width) (w.shown[name] ??= Array(10).fill(false))[k] = true;
+          for (let k = 0; k < 40; k++) {
+            const x = f.left + (f.width * k) / 40;
+            if (x >= v.offsetLeft - 1 && x + f.width / 40 <= v.offsetLeft + v.width + 1) (w.shown[name] ??= Array(40).fill(false))[k] = true;
           }
         requestAnimationFrame(look);
       };
@@ -509,9 +509,9 @@ for (const scale of [1.8, 3.2])
         await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.click());
         await page.waitForTimeout(50);
         presses++;
-      } while (presses < 15 && (await name.textContent()) === old);
-      expect(presses).toBeLessThan(15); // it always gets on
-      if (n > 1) expect(await page.evaluate((k) => (window as unknown as { shown: Record<string, boolean[]> }).shown[k], old)).toEqual(Array(10).fill(true)); // the first was seen before the zoom
+      } while (presses < 20 && (await name.textContent()) === old);
+      expect(presses).toBeLessThan(20); // it always gets on
+      if (n > 1) expect(await page.evaluate((k) => (window as unknown as { shown: Record<string, boolean[]> }).shown[k], old)).toEqual(Array(40).fill(true)); // the first was seen before the zoom
     }
     await context.close();
   });

@@ -148,29 +148,47 @@ def _mark_beside(page: PageContent, reading: dict, others: list) -> bool:
     return False
 
 
+INVERSE = re.compile(r"\b[fgh] to the power of minus one end power open parenthesis")      # said "f inverse of x", not a power
+TO_X = ("for", "find", "of", "let", "if", "when", "where", "is", "solve", "and")      # words that stand right before a letter x, not before a times sign
+
+
+def _x_word(page: PageContent, x) -> bool:
+    """Does this x stand for a number in a sentence ("Solve for x.", "x is")? Then it is next to a word, and no part of one."""
+    row = sorted((g for g in page.marks_near(x.bbox[1], x.bbox[3]) if g.visible and (g.ch or "").strip()), key=lambda g: g.bbox[0])
+    k = next((k for k, g in enumerate(row) if g.i == x.i), None)
+    if k is None:
+        return False
+    before, after = row[k - 1] if k else None, row[k + 1] if k + 1 < len(row) else None
+    for other, gap in ((before, before and x.bbox[0] - before.bbox[2]), (after, after and after.bbox[0] - x.bbox[2])):
+        if other and (other.ch.isdigit() or other.ch == "_" or (other.ch.isalpha() and gap < 0.12 * x.size)):
+            return False
+    if before and before.ch.isalpha() and after and after.ch.isalpha():      # "length x width" is a times sign
+        word = ""
+        for g in reversed(row[:k]):
+            if not g.ch.isalpha() or (word and last - g.bbox[2] >= 0.12 * x.size):
+                break
+            word, last = g.ch + word, g.bbox[0]
+        return word.lower() in TO_X
+    return any(o and o.ch.isalpha() for o in (before, after))
+
+
 def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
-    """Is a letter x read as "multiplied by" on a line where x is also a letter that stands for a number? "Solve 6x2 = 24 for x"
-    most likely lost a raised 2, and "six multiplied by two" would be wrong. Nobody can tell from flat print, so the teacher is asked."""
+    """Is a letter x read as "multiplied by" where it may be a letter that stands for a number? Under "Solve for x", 6x2 = 24 most
+    likely lost a raised 2, and "six multiplied by two" would be wrong. Nobody can tell from flat print, so the teacher is asked."""
     if "multiplied by" not in (reading["speech"] or ""):
         return False
     own = sorted((page.glyphs[g["i"]] for g in reading["glyphs"] if (page.glyphs[g["i"]].ch or "").strip()), key=lambda g: g.bbox[0])
     # with spaces, as in "7 x 45 = 21 x x", it is a times sign for sure
-    if not any(b.ch in ("x", "X") and a.ch.isdigit() and c.ch.isdigit() and max(b.bbox[0] - a.bbox[2], c.bbox[0] - b.bbox[2]) < 0.12 * b.size
-               for a, b, c in zip(own, own[1:], own[2:])):
+    flat = [(a, b) for a, b, c in zip(own, own[1:], own[2:]) if b.ch in ("x", "X") and a.ch.isdigit() and c.ch.isdigit()
+            and max(b.bbox[0] - a.bbox[2], c.bbox[0] - b.bbox[2]) < 0.12 * b.size]
+    if not flat:
         return False
-    line = [r for r in others if _on_its_line(page.glyphs[reading["glyphs"][0]["i"]], r["bbox"])]
-    if any(re.search(r"\bx\b", r["speech"] or "", re.I) for r in line):
-        return True
-    x0, y0, x1, y1 = reading["bbox"]
-    mine = {g["i"] for r in line for g in r["glyphs"]}
-    row = sorted((g for g in page.marks_near(y0, y1) if g.visible and (g.ch or "").strip()), key=lambda g: g.bbox[0])
-    for k, g in enumerate(row):
-        if g.ch in ("x", "X") and g.i not in mine:      # "for x.", "x is": next to a word, and not a part of one
-            sides = [(row[k - 1], g.bbox[0] - row[k - 1].bbox[2])] if k else []
-            sides += [(row[k + 1], row[k + 1].bbox[0] - g.bbox[2])] if k + 1 < len(row) else []
-            if any(o.ch.isalpha() for o, _ in sides) and not any(o.ch.isdigit() or o.ch == "_" or (o.ch.isalpha() and gap < 0.12 * g.size) for o, gap in sides):
-                return True
-    return False
+    if any(a.font != b.font for a, b in flat) or any(re.search(r"(?<!blank )\bx\b(?! blank)", r["speech"] or "", re.I) for r in others):
+        return True      # set in a type of its own, as letters in math are, or a letter elsewhere on the page
+    if any(g.ch.isalpha() and g.ch not in ("x", "X") for g in own):
+        return True      # "y = 3x2": the line is about letters
+    mine = {g["i"] for r in others for g in r["glyphs"]}
+    return any(g.ch in ("x", "X") and g.visible and g.i not in mine and _x_word(page, g) for g in page.glyphs)
 
 
 def _holds(box, small) -> bool:
@@ -231,6 +249,7 @@ class Session:
         page, boxes = self.content(n), [r["bbox"] for r in readings]
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"}
                     if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes) or _x_twice(page, r, readings)) else r for r in readings]
+        readings = [{**r, "status": "cant_tell", "why": "low_confidence"} if r["status"] == "ok" and INVERSE.search(r["speech"]) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

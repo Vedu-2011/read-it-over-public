@@ -54,23 +54,34 @@ const enoughShows = (el: Element, bare = false) => {
       if ([1, 3, 5].some((x) => !el.parentElement!.contains(document.elementFromPoint(left + (wide * x) / 6, top + (high * (k + 0.5)) / ROWS)))) rows--;
   return (high * rows) / ROWS >= Math.min(b.height * SEEN_PART, v.height * SEEN_SCREEN);
 };
-const PARTS = 16; // the framed math is looked at in this many rows, from its top edge to its bottom edge
-const COLS = 8; // and in this many places along each row, from its left edge to its right edge
-const SPOTS = PARTS * COLS;
-const rowAt = (b: DOMRect, k: number) => b.top + 1 + ((b.height - 2) * k) / (PARTS - 1);
-const colAt = (b: DOMRect, k: number) => b.left + 1 + ((b.width - 2) * k) / (COLS - 1);
-/** Not on the last pixel either way: the browser may call that one off the screen. */
-const onScreen = (y: number, v: { top: number; height: number }) => y >= v.top && y <= v.top + v.height - 2;
-/** Which spots of it are in sight, row by row: on the screen, with nothing else over them. */
-const spotsInSight = (el: Element) => {
+// The framed math is looked at in small tiles that touch, so no strip of it can slip through between two looks. Whether
+// something lies over it is asked once for each block of tiles, in the middle of the part of the block that shows.
+const BLOCK = { rows: 16, cols: 8 };
+const ROW_TILES = 2; // in a block, up and down
+const COL_TILES = 6; // and side to side
+const COLS = BLOCK.cols * COL_TILES;
+const TILES = BLOCK.rows * ROW_TILES * COLS;
+const rowAt = (b: DOMRect, k: number) => b.top + (b.height * k) / (BLOCK.rows * ROW_TILES);
+const colAt = (b: DOMRect, k: number) => b.left + (b.width * k) / COLS;
+/** Which tiles of it are in sight, row by row: all of the tile on the screen, with nothing else over it. */
+const tilesInSight = (el: Element) => {
   const b = el.getBoundingClientRect();
   const v = screenNow();
   const card = el.closest(".pl-need-crop") ?? el.parentElement!;
-  return Array.from({ length: SPOTS }, (_, n) => {
-    const y = rowAt(b, Math.floor(n / COLS));
-    const x = colAt(b, n % COLS);
-    return onScreen(y, v) && onScreen(x, { top: v.left, height: v.width }) && card.contains(document.elementFromPoint(x, y));
-  });
+  const [right, bottom] = [v.left + v.width, v.top + v.height];
+  const shown = Array<boolean>(TILES).fill(false);
+  for (let row = 0; row < BLOCK.rows; row++)
+    for (let col = 0; col < BLOCK.cols; col++) {
+      const [r0, c0] = [row * ROW_TILES, col * COL_TILES];
+      const [x0, x1] = [Math.max(colAt(b, c0), v.left), Math.min(colAt(b, c0 + COL_TILES), right)];
+      const [y0, y1] = [Math.max(rowAt(b, r0), v.top), Math.min(rowAt(b, r0 + ROW_TILES), bottom)];
+      if (x1 <= x0 || y1 <= y0 || !card.contains(document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2))) continue;
+      // half a pixel of room: a frame at the very edge of the screen is all there
+      for (let r = r0; r < r0 + ROW_TILES; r++)
+        for (let c = c0; c < c0 + COL_TILES; c++)
+          shown[r * COLS + c] = rowAt(b, r) >= v.top - 0.5 && rowAt(b, r + 1) <= bottom + 0.5 && colAt(b, c) >= v.left - 0.5 && colAt(b, c + 1) <= right + 0.5;
+    }
+  return shown;
 };
 const waited = (since: number) => performance.now() - since >= TOO_SOON_MS;
 
@@ -83,7 +94,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const [typed, setTyped] = useState<string | null>(null); // null = not changing it
   const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
   const [broken, setBroken] = useState(""); // the piece whose picture would not show
-  const seen = useRef({ id: "", since: [] as number[], done: [] as boolean[] }); // per spot of the math: in sight since when, and long enough once
+  const seen = useRef({ id: "", since: [] as number[], done: [] as boolean[] }); // per tile of the math: in sight since when, and long enough once
   const asked = useRef(""); // the piece whose picture was brought back once already
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
@@ -128,13 +139,15 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     return !!el && enoughShows(el, true);
   };
   const lookForPicture = () => {
-    if (!r || drawn !== r.id) return;
-    if (seen.current.id !== r.id) seen.current = { id: r.id, since: Array(SPOTS).fill(0), done: Array(SPOTS).fill(false) };
+    if (!r) return;
+    // also while its picture is not ready: going on and right back must not carry the old look over
+    if (seen.current.id !== r.id) seen.current = { id: r.id, since: Array(TILES).fill(0), done: Array(TILES).fill(false) };
+    if (drawn !== r.id) return;
     const { since, done } = seen.current;
     const el = math();
-    const shown = el ? spotsInSight(el) : [];
-    for (let k = 0; k < SPOTS; k++) {
-      if (!shown[k]) since[k] = 0; // a spot that only flew past was not seen
+    const shown = el ? tilesInSight(el) : [];
+    for (let k = 0; k < TILES; k++) {
+      if (!shown[k]) since[k] = 0; // a tile that only flew past was not seen
       else since[k] ||= performance.now();
       if (since[k] && waited(since[k])) done[k] = true;
     }
@@ -174,7 +187,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     // from the row before it, so nothing between the two is skipped
     const top = rowAt(b, Math.max(row - 1, 0));
     if (v.width >= window.innerWidth - 1) {
-      if (!onScreen(rowAt(b, row), { top: 0, height: window.innerHeight })) window.scrollBy({ top: top - EDGE_PX, behavior: "instant" });
+      if (rowAt(b, row) < 0 || rowAt(b, row + 1) > window.innerHeight) window.scrollBy({ top: top - EDGE_PX, behavior: "instant" });
       return;
     }
     // zoomed in with two fingers: only bringing a thing into view moves the zoomed part, so a screenful of the math is marked for it
@@ -234,7 +247,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     if (was !== null && right.current) window.scrollBy({ top: right.current.getBoundingClientRect().top - was, behavior: "instant" });
     const el = panel.current?.querySelector(".pl-need-crop");
     const pic = el?.getBoundingClientRect();
-    if (was === null || !el || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight || !spotsInSight(math() ?? el).every(Boolean)) showPanel(); // unless the picture went out of sight
+    if (was === null || !el || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight || !tilesInSight(math() ?? el).every(Boolean)) showPanel(); // unless the picture went out of sight
     waitsAt.current = math() ? null : window.scrollY;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, changing]);
@@ -242,7 +255,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   useLayoutEffect(() => {
     const el = math();
     if (waitsAt.current === null || !el || drawn !== r?.id) return;
-    if (window.scrollY === waitsAt.current && !spotsInSight(el).every(Boolean)) showPanel();
+    if (window.scrollY === waitsAt.current && !tilesInSight(el).every(Boolean)) showPanel();
     waitsAt.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawn]);
