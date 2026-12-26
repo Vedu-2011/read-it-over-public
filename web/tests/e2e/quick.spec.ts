@@ -509,11 +509,11 @@ const inFrame = (page: Page) =>
   });
 
 for (const width of [375, 1440]) {
-  test(`a font that does not say how wide its letters are: the frame is around the math at ${width}px, and there is no frame when nothing tells which (SAMPLE: made-up sentences)`, async ({ page }) => {
+  test(`a font that does not say how wide its letters are: the frame is around the math at ${width}px, and there is no picture when its place can't be told (SAMPLE: made-up sentences)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await cantTellAny(page, "", NO_WIDTHS);
     await page.getByTestId("finish-needs").click();
-    for (const [n, math] of ["45-27=18", "4x6=24", "12-4=8", "15x3=45"].entries()) {
+    for (const [n, math] of ["45-27=18", "4x6=24", "12-4=8", "15x3=45", "13-6=7"].entries()) {
       await at(page, n + 1);
       await ready(page);
       const { whole, cut } = await inFrame(page);
@@ -521,14 +521,29 @@ for (const width of [375, 1440]) {
       expect(cut, math).toBeLessThanOrEqual(1);
       await press(page);
     }
-    // the same math twice in a line with wide spaces: no picture, and "Right" takes nothing
-    await at(page, 5);
-    await expect(page.getByTestId("quick")).toContainText("I couldn't show this one. Look at page 1 of your file, then answer it in the list.");
+    // the reader can't follow how page 2 picks its font: no picture, and "Right" takes nothing
+    await at(page, 6);
+    await expect(page.getByTestId("quick")).toContainText("I couldn't show this one. Look at page 2 of your file, then answer it in the list.");
     await page.waitForTimeout(TOO_SOON_MS + 50);
     await press(page);
-    await at(page, 5);
+    await at(page, 6);
     expect(await doneSoFar(page)).toContain("1 piece");
     await page.getByTestId("quick-list").click();
-    await expect(page.getByTestId("needs")).toContainText("I couldn't show this one. Look at page 1 of your file.");
+    await expect(page.getByTestId("needs")).toContainText("I couldn't show this one. Look at page 2 of your file.");
   });
 }
+
+test("a font that does not say how wide its letters are: the web copy keeps every word around the math (SAMPLE: made-up sentences)", async ({ page }) => {
+  await cantTellAny(page, "", NO_WIDTHS);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-web").click()]);
+  const text = fs.readFileSync((await file.path())!, "utf8").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  const math = (marks: string) => `[Math I can't tell. A person needs to check it. The file says: ${marks}]`;
+  for (const line of [
+    `The baker wrote ${math("45 - 27 = 18")} to find how many were left.`,
+    `the total number of apples? ${math("4 x 6 = 24")}`,
+    `all the little tilted trilliums if ${math("12 - 4 = 8")} lilies are left in it, Bill?`,
+    `gets 3 cookies, so ${math("15 x 3 = 45")} cookies are needed.`,
+    `I still will fill it if ${math("13 - 6 = 7")} is in it, till`,
+  ])
+    expect(text).toContain(line);
+});

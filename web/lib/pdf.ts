@@ -150,8 +150,8 @@ async function checker(page: Awaited<ReturnType<PdfDoc["getPage"]>>) {
   const family = new Map<object, string>();
   const items = tc.items.flatMap((it) => {
     if (!("str" in it)) return [];
-    const [a, b, c, d, x, y] = it.transform as number[];
-    if (b || c || a <= 0 || d <= 0) return []; // turned or mirrored text: its letters don't run along the line
+    const [a, b, , d, x, y] = it.transform as number[];
+    if (b || a <= 0 || d <= 0) return []; // turned or mirrored text: its letters don't run along the line
     const item = { str: it.str, x, y, w: it.width, h: d };
     family.set(item, LIKE[tc.styles[it.fontName]?.fontFamily] ?? "Helvetica, Arial, sans-serif");
     return [item];

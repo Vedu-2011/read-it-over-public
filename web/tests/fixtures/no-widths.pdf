@@ -8,8 +8,8 @@ endobj
 2 0 obj
 <<
 /Type /Pages
-/Count 1
-/Kids [ 6 0 R ]
+/Count 2
+/Kids [ 6 0 R 8 0 R ]
 >>
 endobj
 3 0 obj
@@ -61,22 +61,51 @@ BT /F1 12 Tf 3 Tw 1 0 0 1 40 460 Tm (I still will fill it if 13 - 6 = 7 is in it
 
 endstream
 endobj
+8 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+>>
+/ExtGState <<
+/G1 <<
+/Font [ 4 0 R 20 ]
+>>
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 9 0 R
+>>
+endobj
+9 0 obj
+<<
+/Length 108
+>>
+stream
+BT /F1 9 Tf 40 700 Td /G1 gs (There are many apples here. ) Tj (Look: 4 x 6 = 24 apples is the total.) Tj ET
+endstream
+endobj
 xref
-0 8
+0 10
 0000000000 65535 f 
 0000000015 00000 n 
 0000000054 00000 n 
-0000000113 00000 n 
-0000000162 00000 n 
-0000000259 00000 n 
-0000000358 00000 n 
-0000000500 00000 n 
+0000000119 00000 n 
+0000000168 00000 n 
+0000000265 00000 n 
+0000000364 00000 n 
+0000000506 00000 n 
+0000001221 00000 n 
+0000001409 00000 n 
 trailer
 <<
-/Size 8
+/Size 10
 /Root 3 0 R
 /Info 1 0 R
 >>
 startxref
-1215
+1568
 %%EOF
