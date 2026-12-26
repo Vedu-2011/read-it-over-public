@@ -177,7 +177,7 @@ To run the untrained row again (it goes on from the saved replies; to start fres
 ~/Hackathons/ForgeHacks/.venv/bin/python -m bench.adaption.run_model untrained --model ~/Hackathons/_data/forge/adaption/models/Qwen3.5-4B-Q4_K_M.gguf
 ```
 
-## The machine changed (written December 25, 2026, 5:10 PM PT, before the trained model answered anything)
+## The machine changed (written December 25, 2026, 4:50 PM PT, before the trained model answered anything)
 
 - The first untrained run was on my Mac. The trained run is on a free Google Colab machine with a T4 graphics card, because the run
   keeps the Mac's fan going for over half an hour.
