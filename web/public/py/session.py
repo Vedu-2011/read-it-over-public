@@ -5,6 +5,7 @@ import io
 import math
 import re
 from dataclasses import replace
+from fractions import Fraction
 
 import engine.added
 import engine.fix
@@ -149,7 +150,7 @@ def _mark_beside(page: PageContent, reading: dict, others: list) -> bool:
     return False
 
 
-INVERSE = re.compile(r"\b[fgh] to the power of minus one end power open parenthesis")      # said "f inverse of x", not a power
+INVERSE = re.compile(r"\b[a-z] to the power of minus one end power (?:close parenthesis )?open parenthesis")      # said "f inverse of x", not a power
 TO_X = ("for", "find", "of", "let", "if", "when", "where", "is", "solve", "and")      # words that stand right before a letter x, not before a times sign
 
 
@@ -178,9 +179,10 @@ def _x_word(page: PageContent, x) -> bool:
 def _false_sum(text: str) -> bool:
     """Is it wrong as a sum when every x is a times sign? 6x2 + 3 = 27 is, so the x is more likely a letter."""
     sides = text.replace("X", "x").replace("\u2212", "-").replace("\u2013", "-").split("=")
-    if len(sides) != 2 or len(text) > 60 or not all(re.fullmatch(r"-?[0-9]{1,6}(?:[-+x][0-9]{1,6})*", side) for side in sides):
+    number = r"[0-9]{1,12}(?:\.[0-9]{1,6})?"
+    if len(sides) != 2 or len(text) > 60 or not all(re.fullmatch(rf"-?{number}(?:[-+x]{number})*", side) for side in sides):
         return False
-    left, right = (sum((-1 if sign == "-" else 1) * math.prod(int(n) for n in part.split("x")) for sign, part in re.findall(r"([-+]?)([0-9x]+)", side)) for side in sides)
+    left, right = (sum((-1 if sign == "-" else 1) * math.prod(Fraction(n) for n in part.split("x")) for sign, part in re.findall(r"([-+]?)([0-9.x]+)", side)) for side in sides)
     return left != right
 
 

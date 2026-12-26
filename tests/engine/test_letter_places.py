@@ -199,12 +199,12 @@ def test_a_number_taken_for_a_question_number_is_asked_about(math):
     assert found and all(r["status"] == "cant_tell" for r in found), found
 
 
-@pytest.mark.parametrize("lines", [["2x2 = 50", "x ="], ["6x2 + 3 = 27"], ["2x2 - 8 = 0"], ["6x3 - 4x2 = 14"]])
+@pytest.mark.parametrize("lines", [["2x2 = 50", "x ="], ["6x2 + 3 = 27"], ["2x2 - 8 = 0"], ["6x3 - 4x2 = 14"], ["3x108 = 300000000"], ["1.5x2 = 13.5"]])
 def test_a_flat_x_that_makes_a_false_sum_or_waits_for_an_answer_is_asked_about(lines):
     found = _lines("Solve each equation.", *lines)
     assert found and "ok" not in found.values(), found
 
 
-@pytest.mark.parametrize("line", ["6x2 = 12", "6x2 + 3 = 15", "20 - 3x4 = 8"])
+@pytest.mark.parametrize("line", ["6x2 = 12", "6x2 + 3 = 15", "20 - 3x4 = 8", "1.5x2 = 3"])
 def test_a_true_sum_with_a_flat_x_is_still_read(line):
     assert "ok" in _lines(line).values()
