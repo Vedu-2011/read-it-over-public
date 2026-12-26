@@ -551,9 +551,9 @@ test("a font that does not say how wide its letters are: the web copy keeps ever
 
 // Page 1: a 3 that seems to stand over the 8 of 5/8 when every letter is counted as half an em. Pages 2 and 3: nobody can say.
 test("letters without widths: the math that is printed is read, or a person is asked, and no guess about letters goes into the PDF (SAMPLE: made-up pages)", async ({ page }) => {
-  const formulas = async (bytes: Uint8Array) => {
+  const formulas = async (bytes: Buffer) => {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 });
+    const task = pdfjs.getDocument({ data: Uint8Array.from(bytes), verbosity: 0 });
     const found: string[] = [];
     const walk = (node: { role?: string; alt?: string; children?: unknown[] } | null) => {
       if (node?.role === "Formula") found.push(node.alt ?? "");
@@ -581,5 +581,5 @@ test("letters without widths: the math that is printed is read, or a person is a
   expect(await formulas(await save("download-pdf"))).toEqual(["five eighths"]);
   const web = (await save("download-web")).toString("utf8");
   expect(web).toMatch(/Lilli will fill it 2[^]*aria-label="two, then one third"/);
-  expect(web).not.toContain("one third</");
+  expect(web).not.toContain("two and one third");
 });
