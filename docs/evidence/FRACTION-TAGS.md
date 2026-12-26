@@ -63,7 +63,7 @@ Their words are in the file as before, and all 19,906 have MathML (0 before).
 ## Where it got worse
 
 - **Chrome with PdfTags on, amsi-fractions.** 143 → 132. Many words now stand inside the sentence ("For the fraction five sevenths , the
-  top number is called the numerator") and no longer as a math item of their own. 11 of them run over a line end, so the count misses
+  top number is called the numerator") and no longer as a math item of their own. 11 of them are split over two lines or items, so the count misses
   them. Only the same 4 as before are not there at all.
 - **Chrome as it ships gives words where it gave digits**, on screen the same, but in copied text and in search too: "3 8" is now "three
   eighths" there. A search for the digits of a stacked fraction no longer finds it. 5,023 formulas in 29 of the 51 files.
@@ -82,7 +82,8 @@ Their words are in the file as before, and all 19,906 have MathML (0 before).
 - Fixing a fixed file again: 6 files, same words, still one piece each. The browser's Python makes the same bytes as the Mac: 6 files.
 - Engine tests: 2,046 pass; 4 are known not to (marked so before this work).
 - A fresh Claude reviewer attacked it with 109 hand-made bad files (huge readings, broken tag trees, files that already have /AF). Four
-  faults found, all fixed and tested. Odd file names, titles, languages and typed answers (markup, line breaks, 5,000 letters) add nothing to
+  faults found, all fixed and tested. A second fresh reviewer took the last change (words inside a file's own mark) with about 70 hand-made
+  files and 1,900 random ones: no fault in it. Odd file names, titles, languages and typed answers (markup, line breaks, 5,000 letters) add nothing to
   the file but the exact words.
 
 ## What was not checked
