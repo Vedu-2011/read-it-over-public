@@ -208,7 +208,7 @@ def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
 
 
 SIGN = r"[-+\u2212\u2013]?"
-POINT = re.compile(rf"[(\[{{](?:{SIGN}[0-9./]+,)*{SIGN}[0-9./]*[0-9],[0-9]{{3}}(?:,{SIGN}[0-9./]+)*[)\]}}]")
+POINT = re.compile(rf"[(\[{{](?:{SIGN}[0-9./]+,)*{SIGN}[0-9./]*[0-9],[0-9]{{3}}(?![0-9])[0-9a-z./%\u00b0]*(?:,{SIGN}[0-9./]+)*[)\]}}]")
 
 
 def _in_order(page: PageContent, reading: dict) -> list:
@@ -217,7 +217,7 @@ def _in_order(page: PageContent, reading: dict) -> list:
 
 def _point_or_thousand(page: PageContent, reading: dict) -> bool:
     """(1,150) with no space is a point or a range as often as it is one thousand one hundred fifty."""
-    return bool(POINT.search("".join(g.ch for g in _in_order(page, reading))))
+    return bool(re.search("thousand|million", reading["speech"] or "")) and bool(POINT.search("".join(g.ch for g in _in_order(page, reading))))
 
 
 def _number_before(page: PageContent, reading: dict) -> bool:
