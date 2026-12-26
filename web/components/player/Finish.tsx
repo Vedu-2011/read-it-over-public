@@ -352,7 +352,7 @@ export function Finish(p: FinishProps) {
               {!s.inPdf ? "" : s.spoken + s.kept.length > 0 ? `I put ${s.inPdf} of the ${s.read} pieces in the fixed PDF.` : `${s.inPdf} of the ${s.read} pieces are in the fixed PDF.`} The web copy has all {s.read}.
             </li>
           )}
-          {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.read)}</li>}
+          {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.found)}</li>}
           {s.kept.length > 0 && <li data-testid="note-kept">{keptBefore(s.kept.length)}</li>}
           <LeftOut now={s} />
           {s.picture.length > 0 && (

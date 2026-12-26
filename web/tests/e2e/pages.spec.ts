@@ -593,6 +593,17 @@ test("a PDF this site already fixed, dropped again: it already has the words, so
   expect((await lines).filter((l) => l.startsWith("Fixed"))).toEqual([]);
 });
 
+test("a PDF with some words in it already: the note counts the pieces, and never says all of the math has them", async ({ page }) => {
+  await page.goto("/fix/");
+  await drop(page, "crowded.pdf"); // one piece is left for the teacher
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 90_000 });
+  const [first] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  const buffer = fs.readFileSync(await first.path());
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: "again.pdf", mimeType: "application/pdf", buffer });
+  await expect(page.getByTestId("note-spoken")).toHaveText(/^This PDF already had words for \d+ of these pieces\. I left those as they were and did not check the words\.$/, { timeout: 90_000 });
+});
+
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
   await hookReader(page, [PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };"]);
   await page.goto("/fix/");

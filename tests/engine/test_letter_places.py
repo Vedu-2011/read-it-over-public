@@ -664,3 +664,63 @@ def test_words_on_a_photo_around_the_math_are_not_words_for_it():
     again = s.read(1)["readings"]
     _, report = s.fix(again, {r["id"]: "other words" for r in again})
     assert again and {f["tag_why"] for f in report["formulas_skipped"]} == {"tag_has_its_own_words"}
+
+
+@pytest.mark.parametrize("lines", [("8 - 3 =", "9 - 3 =", "10 - 3 ="), ("11 - 5 = 6", "12 - 5 = 7", "13 - 5 = 8"), ("3. 1 x 5 = 5",), ("4. 1 m = 100 cm",), ("5. f (x) = 2x + 1",), ("7 = ___ - 2",),
+                                   ("P = R - C",), ("x = 180 - A",), ("A - 5 = 10",), ("T - 32 = 50",), ("5 + 7 = 12 L",), ("10 - 3 = 7 g",), ("90 - x = 35",)])
+def test_everyday_lines_are_read_without_a_question(lines):
+    assert "cant_tell" not in _lines(*lines).values()
+
+
+@pytest.mark.parametrize("lines", [("1 - 1/2 = 2/4", "2 - 1/3 = 2/6", "3 - 1/4 = 2/8"), ("1 - 5 + 6 = 11", "2 - 7 + 8 = 15", "3 - 2 + 2 = 4"), ("7 - 3x + 5 = 20", "12 - x = 5", "19 - 4x = 8"),
+                                   ("1 x + 5 = 9",), ("3. a x + 5 = 9",), ("5 + 6 = 11 S",), ("5 + 6 = ___ - 7 + 8 = ___",), ("3x + 5 = 20 - B",)])
+def test_lines_that_can_be_a_question_with_its_number_are_still_asked(lines):
+    assert "ok" not in _lines(*lines).values()
+
+
+@pytest.mark.parametrize("words, why", [("Equation.DSMT4", "tag_has_its_own_words"), ("image1.png", "tag_has_its_own_words"), ("Formula", "tag_has_its_own_words"), ("x plus one", "already_spoken")])
+def test_a_formula_tag_with_a_file_name_has_no_words_yet(words, why):
+    from pypdf.generic import TextStringObject
+    s = session.open_pdf(_pdf("straight", "/Helvetica"))
+    readings = s.read(1)["readings"]
+    out, _ = s.fix(readings, {r["id"]: "six of four" for r in readings})
+    w = PdfWriter(clone_from=io.BytesIO(out))
+    for o in w._objects:
+        if isinstance(o, DictionaryObject) and o.get("/S") == "/Formula":
+            for key in ("/Alt", "/ActualText"):
+                if key in o:
+                    o[N(key)] = TextStringObject(words)
+    out = io.BytesIO()
+    w.write(out)
+    s = session.open_pdf(out.getvalue())
+    again = s.read(1)["readings"]
+    _, report = s.fix(again, {r["id"]: "other words" for r in again})
+    assert again and {f["tag_why"] for f in report["formulas_skipped"]} == {why}
+
+
+@pytest.mark.parametrize("line", ["2A - 2x + 1 = 7", "1A - 3x + 5 = 20", "1i - 3x = 9", "1\\(b\\) - 5x = 30", "[ ] 5 + 6 = 11", "[_] 5 + 6 = 11", "\\(__\\) 5 + 6 = 11", "Fig. 1 - x + 5", "Sec. 4 - 5x = 30", "Hw. 4 - 5x = 30",
+                                  "Prob. 6 x + 5 = 9", "3x + 5 = 20 [1.5]", "5 + 6 = ___ [0.5]", "3x + 5 = 20 [/2]", "3x + 5 = 20 [_/1]", "3x + 5 = 20 \\(10%\\)", "3x + 5 = 20 \\(5 min\\)", "3x + 5 = 20 \\(1/2\\)", "5 + 6 = 11 \\(1/1\\)",
+                                  "x = 5 \\(-1\\)", "5 + 6 = 12 \\(-1\\)", "3x = 15 [-5]", "3x = 15 \\(*3\\)", "y = mx + b \\(2.4\\)", "2x + y = 5 \\(3-1\\)", "y = mx + b \\(4c\\)", "y = mx + b \\(ii\\)", "y = mx + b \\(c\\)", "y = mx + b \\(*\\)",
+                                  "\\(x + 1\\)\\(x - 2\\) x = 2", "2\\(x + 1\\) 3\\(x + 2\\)", "\\(2, 3\\) \\(4, 5\\)", "\\(2, 3\\) y = 2x + 1", "f\\(x\\) = 2x + 1 f\\(3\\)", "2\\(3 + 4\\) 14", "-3 + \\(-4\\) -7", "3x = 15 -5", "5 + 6 = 11 \\( \\)",
+                                  "3x + 5 = 20 [ ]", "x + 5 = 9 \\(4, 14\\)", "m = 4 \\(-2, 3\\)", "x + 3 = 8 {3, 4, 5}", "3x + 5 = 20 k", "3x + 2x 5x", "7x - 4x 3x", "2x + 5x 3 = 21", "y = 2x 5"])
+def test_print_beside_the_math_is_never_part_of_it_in_silence(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["3 * 4 = 12", "3x + 2x = 5x", "2\\(x + 1\\) = 2x + 2", "2\\(3 + 4\\) = 14", "-3 + \\(-4\\) = -7", "\\(x + 1\\)\\(x - 2\\) = 0", "f\\(x\\) = 2x + 1", "f\\(3\\) = 2\\(3\\) + 1", "\\(2, 3\\)",
+                                  "x = 5 cm", "5 cm + 3 cm = 8 cm", "\\(3 + 4\\) x 2", "y = -2x + 5", "y = 3x -2", "5 - \\(-3\\) = 8", "P = 2\\(l + w\\)", "x = {-5, 5}", "2x + 3y = 12", "y = 3\\(-2\\)",
+                                  "5 + 6 = ___", "3x - 5 > 10", "x = -3", "\\(4 + 2\\) * 3", "2 + 3 \\(4\\) = 14"])
+def test_the_plain_lines_next_to_those_are_read(line):
+    assert set(_lines(line).values()) == {"ok"}
+
+
+def test_words_in_a_mark_inside_my_formula_tag_are_words_for_it():
+    """The engine puts the words of a fraction in a span inside the Formula tag. Opened again, that math has its words. It is not "no safe place"."""
+    s = session.open_pdf(_drawn("BT /F1 12 Tf 60 400 Td (y =) Tj ET BT /F1 12 Tf 86 408 Td (3) Tj ET 84 405 11 .7 re f BT /F1 12 Tf 86 393 Td (4) Tj ET BT /F1 12 Tf 100 400 Td (+ 5) Tj ET"))
+    readings = s.read(1)["readings"]
+    out, report = s.fix(readings, {r["id"]: "four, then x bar" for r in readings})
+    assert len(report["formulas_written"]) == len(readings) == 1
+    s = session.open_pdf(out)
+    again = s.read(1)["readings"]
+    _, report = s.fix(again, {r["id"]: "other" for r in again})
+    assert again and {f["tag_why"] for f in report["formulas_skipped"]} == {"already_spoken"}

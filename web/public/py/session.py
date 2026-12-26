@@ -498,7 +498,7 @@ def _lettered(page: PageContent, reading: dict, starts: dict, taken: dict) -> bo
 
 
 NAMED = re.compile(r"(?:station|team|row|level|group|set|question|problem|card|task|box|part|step|number|no|day|exercise|example|ex|round|table|player|partner|column|item|week"
-                   r"|lesson|unit|section|stage|clue|door|room|sheet|page|puzzle|riddle|challenge|case|lane|stop|trial|version|form|test|quiz|activity|center|centre|corner|slide|poster|turn|now|up|ringer|try|solution|out|warmup)\.?#?", re.I)
+                   r"|lesson|unit|section|stage|clue|door|room|sheet|page|puzzle|riddle|challenge|case|lane|stop|trial|version|form|test|quiz|activity|center|centre|corner|slide|poster|turn|now|up|ringer|try|solution|out|warmup|hw|homework|per|gr|pt|les|vol|sect|quest|asgn|prop|thm|fig|figure|prob|ques|eqn?|ch|chap|chapter|sec|lvl|grp|wk|pg|diagram|triangle|square|rectangle|circle|angle|shape)\.?#?", re.I)
 A_NAME = re.compile(r"(?!(?:solve|simplify|evaluate|find|calculate|compute|what|whats|is|are|if|when|where|let|for|of|the|by|to|from|with|and|or|but|then|write|factor|expand|show|check|use|add|"
                     r"subtract|multiply|divide|does|do|did|why|how|since|so|as|true|false|answer|answers|solution|work|given|expression|equals|because|thus|hence|therefore|now|draw|fill|circle|compare|order|"
                     r"estimate|think|explain|complete|rewrite|plug|substitute|reduce|distribute|combine|isolate|note|remember|recall|suppose|assume|see|try|get|only|also|note|total|sum|product|difference|"
@@ -560,15 +560,17 @@ def _own_label(page: PageContent, reading: dict, taken: dict) -> bool:
     if len(own) < 3:
         return False
     text, parts = _spaced(own), _parts(reading.get("tree"))
-    if re.match(r"\( ?\)|\([0-9]{1,2}\) ?-|\[[0-9]{1,2}\] ?-|\([1-9][0-9]?[a-h]\) |i -|[1-9][0-9]?(?:st|nd|rd|th) ?-|_+ [0-9a-z(\u221a]", text) or re.match(r"(?:[1-9][0-9]?[a-h]|[a-hA-H]) (?=[0-9(\[|\u221aa-z])(?!(?:and|or)\b)", text) and not re.match("[a-hA-H] [a-z] [a-z]", text) \
-            or re.match(r"1 [a-z]\b", text) or re.match(r"[a-hA-H]/ ", text) or re.match(r"[1-9][0-9]?-[1-9a-h] [0-9a-z(\u221a]", text):
+    numbered = re.search(r"(?:^|\()[0-9]{1,3}[.)]$", _word_before(page, own, 4.0))
+    known = re.match(r"1 [xX] [0-9_]|1 [a-zA-Z]{1,3} ?= ?[0-9.,]+ ?[a-zA-Z]{1,3}$|[fgh] \([a-z0-9]\)", text)      # 1 x 5 = 5, 1 m = 100 cm, f (x) = 2x + 1
+    if not (numbered and known) and re.match(r"\( ?\)|\[ ?\]|(?:\( ?_+ ?\)|\[ ?_+ ?\]) (?![-+*x/\u00d7\u00f7=<>] )|[1-9][0-9]?\([a-h]\) (?:- )?[0-9a-z(\u221a]|\([0-9]{1,2}\) ?-|\[[0-9]{1,2}\] ?-|\([1-9][0-9]?[a-h]\) |i -|[1-9][0-9]?(?:st|nd|rd|th) ?-|_+ [0-9a-z(\u221a]", text) or re.match(r"(?:[1-9][0-9]?[a-hA-H]|[a-hA-H]) (?=[0-9(\[|\u221aa-z])(?!(?:and|or)\b)", text) and not re.match("[a-hA-H] [a-z] [a-z]", text) and not (numbered and known) \
+            or not (numbered and known) and re.match(r"1 [a-z]\b", text) or re.match(r"[a-hA-H]/ ", text) or re.match(r"[1-9][0-9]?-[1-9a-h] [0-9a-z(\u221a]", text):
         return True      # ( ) for true or false, ____ \u221a16, 1b (x + 1), a x\u00b2 = 25, 1 x + 5: nobody prints a one before x, 1-1 x + 5
     first = next((p for p in (reading.get("tree") or {}).get("c") or () if isinstance(p, dict)), {}) if (reading.get("tree") or {}).get("t") == "row" else {}
     mixed = first.get("t") == "mixed" and _apart_from_its_fraction(own, first, any(p.get("t") == "id" for p in parts)) and re.match("[1-9][0-9]?$", str((first.get("w") or {}).get("v") if isinstance(first.get("w"), dict) else first.get("w")))
     word = _word_before(page, own, 4.0)
     if re.match(r"[1-9][0-9]?/ [0-9a-z(\u221a]", text) and NAMED.fullmatch(word):
         return True      # Station 1/ 3x = 9
-    found = re.match(r"([1-9][0-9]?\.[0-9]{1,2}|[1-9][0-9]{0,2}[a-h]?|[A-Za-z]) ?- ?", text)
+    found = re.match(r"([1-9][0-9]?\.[0-9]{1,2}|[1-9][0-9]{0,2}[a-iA-H]?|[A-Za-z]) ?- ?", text)
     if not mixed and (not found or not re.search(" -|- ", found[0])):
         return False
     label = found[1] if found else ""
@@ -577,14 +579,16 @@ def _own_label(page: PageContent, reading: dict, taken: dict) -> bool:
     if label.isalpha():
         if not (label.isupper() or label in "abcdefgh" and (re.search("[xyz]", rest) or rest[:1] == "\u221a") or label in "abcdefghv" and not RELATIONS & set(rest) and any(p.get("t") == "frac" for p in parts)):
             return False
-    elif not mixed and re.fullmatch("[0-9]+[a-h]", label):
-        return re.fullmatch("1[a-h]", label) is not None or re.match("[0-9]+[a-h] -[^ ]", text) is not None or bool(re.search("[xyz\u221a]", rest)) or any(p.get("t") in ("frac", "mixed") for p in parts) \
+    elif not mixed and re.fullmatch("[0-9]+[a-iA-H]", label):
+        return re.fullmatch("1[a-i]|[0-9]+[A-H]", label) is not None or re.match("[0-9]+[a-h] -[^ ]", text) is not None or bool(re.search("[xyz\u221a]", rest)) or any(p.get("t") in ("frac", "mixed") for p in parts) \
             or bool(_holds_true(re.sub(" ", "", rest)))      # not 3a \u2013 5b, 3a \u2013 5 = 1
     elif not mixed and not (more or "." in label and (any(p.get("t") in ("frac", "mixed") for p in parts) or re.search("[*x\u00d7\u00f7]", rest) or _false_sum(re.sub(" ", "", text)))):
         return False
-    if _holds_true(re.sub(" ", "", text)) or _holds_true(re.sub("[ *\u2022]", "x", _typed(reading["tree"]))):
-        return False      # 20 - 3x4 = 8 is right
-    if len(label) == 3 and label.isdigit():
+    if _holds_true(re.sub(" ", "", re.sub(rf"(?<=[0-9]) ?(?:[gLmhs]|{UNIT.pattern})$", "", text))) or _holds_true(re.sub("[ *\u2022]", "x", _typed(reading["tree"]))):
+        return False      # 20 - 3x4 = 8 is right, 10 - 3 = 7 g too
+    if label.isalpha() and _no_question(rest):
+        return False      # A - 5 = 10
+    if label.isdigit() and int(label) >= 60:
         return False      # 180 \u2013 x = 40; a card with such a number has its word (_named)
     if taken.get(own[0].i) is None:
         return False
@@ -598,11 +602,74 @@ def _own_label(page: PageContent, reading: dict, taken: dict) -> bool:
     return not word or bool(re.fullmatch("[A-Za-z\u00c0-\u024f'\u2019-]{2,}", word)) and not SOLVES.fullmatch(word)
 
 
+def _no_question(rest: str) -> bool:
+    """What stands after the dash in "8 - 3 =", "11 - 5 = 6" or "A - 5 = 10": one number and an answer that isn't its own. Nobody asks "3 =" or "5 = 6". "1/2 = 2/4" may be asked."""
+    return bool(re.fullmatch(r"[0-9][0-9.,]*(?: ?/ ?[0-9]+)? ?[=<>] ?(?:[0-9][0-9.,]*(?: ?/ ?[0-9]+)?|_*)", rest)) and not _holds_true(rest.replace(" ", ""))
+
+
 def _apart_from_its_fraction(own: list, mixed: dict, more: bool) -> bool:
     """Is there a word's room between the whole number and its fraction? In "7 1/2" as one number there is less. more: a letter comes after it, as in "7 1/2 x"."""
     whole = [g.bbox[2] for g in own if g.i in (mixed["w"].get("g") or ())]
     rest = [g.bbox[0] for p in _parts(mixed.get("f")) for g in own if g.i in (p.get("g") or ())] + [p["bar"][0] for p in _parts(mixed.get("f")) if p.get("bar")]
     return bool(whole and rest) and min(rest) - max(whole) > (0.15 if more else 0.2) * own[0].size
+
+
+NOTE = re.compile(r"(?<=[0-9a-zA-Z)\]=_%\u00b0]) (?:\((?:[-+x*/\u00d7\u00f7\u2022]? ?[0-9_][0-9_./]*(?:-[0-9]+)?(?:[a-zA-Z]|%| ?min)?|\*+|[ivx]{2,4}|/[0-9]+)\)|\[[-+x*/\u00d7\u00f7\u2022]? ?[0-9_][0-9_./]*\]|\{[-+x*/\u00d7\u00f7\u2022]? ?[0-9_][0-9_./]*\})$")
+
+
+BESIDE = re.compile(r"(?<=[0-9a-zA-Z)\]_]) ?(?:\[ ?_* ?/ ?[0-9]+ ?\]|\[ ?_* ?\]|\( ?\))$"      # 5 + 6 = 11 [ /2], 5 + 6 ( )
+                    r"|=.*(?:[0-9)]|(?<![fgh])[a-z]) \([a-z]{1,2}\)$|=.*[0-9)] (?:EC|HW|CW|OK|ii|iii)$"      # y = mx + b (c), 5 + 6 = 11 (ok)
+                    r"|(?:[0-9]|=.*[a-z)]) [(\[{][^(){}\[\]]*,[^(){}\[\]]*[)\]}]$"      # m = 4 (-2, 3), x + 3 = 8 {3, 4, 5}
+                    r"|[0-9][^=]* = [^=]*[0-9a-z)] [-+\u00d7\u00f7][1-9][0-9]*$"      # 3x = 15 \u00f73
+                    r"|[-+] .*\) -[a-z] [-+] |\) [x\u00d7*] [0-9]+ \([^()]*\) [x\u00d7*] ")      # -(x - 3) -x + 3, (3 + 4) x 2 (3 + 2) x 4
+
+
+def _beside_the_math(page: PageContent, reading: dict) -> bool:
+    """Is something printed right beside it that belongs to no sign: the answer in "3x + 2x 5x" and "2(3 + 4) 14", the note in "3x = 15 (-5)", the score
+    in "= 20 (1/2)", the tag in "y = mx + b (2.4)", the next problem in "\u221a16 \u221a25"? Nobody prints a number after a letter to multiply them."""
+    own = _in_order(page, reading)
+    text = _spaced(own)
+    note = NOTE.search(text)
+    if note and RELATIONS & set(text[:note.start()]) and ("/" in note[0] or not _holds_true(text.replace(" ", ""))) or BESIDE.search(text):
+        return True
+    if re.search(r"\) [-+\u00d7][1-9][0-9]*$", text) and re.search(r"[0-9a-zA-Z)] [-+\u00d7\u00f7*\u2022] [0-9a-zA-Z(]", text) or re.search(r"(?:\)|=.*[0-9a-z)]) [a-z] ?=", text) or re.search(r"\([^()]*,[^()]*\) \([^()]*,[^()]*\)", text) or re.search(r"=.*[0-9a-z)] [fgh]\([0-9a-z]\)$", text) and re.match(r"[fgh]\(", text):
+        return True      # -3 + (-4) -7, (x + 1)(x - 2) x = 2, (2, 3) (4, 5)
+    size = max((g.size for g in own), default=0)
+    where = {g.i: g.bbox for g in own}
+
+    def ends(node, k):
+        """The left (0) or right (2) side of what this piece of the tree draws."""
+        at = [where[i][k] for p in _parts(node) for i in p.get("g") or () if i in where] + [p["bar"][k] for p in _parts(node) if p.get("bar")]
+        return (max if k else min)(at) if at else None
+
+    for node in _parts(reading.get("tree")):
+        row = [p for p in node.get("c") or () if isinstance(p, dict)] if node.get("t") == "row" else []
+        for k, (a, b) in enumerate(zip(row, row[1:])):
+            base = b["b"] if b.get("t") == "sup" and isinstance(b.get("b"), dict) else b
+            if not (base.get("t") in ("num", "frac", "mixed") and (a.get("t") in ("num", "id", "sup", "frac", "mixed", "root") or a.get("v") == ")") or a.get("t") == base.get("t") == "root"):
+                continue
+            left, right = ends(a, 2), ends(b, 0)
+            if left is None or right is None or right - left < 0.15 * size:
+                continue
+            if a.get("t") == "num" and (base.get("t") in ("frac", "mixed") or re.fullmatch("[0-9]{3}", str(base.get("v")))):
+                continue      # 3 1/2, 10 000
+            after = row[k + 2] if k + 2 < len(row) else {}
+            if a.get("t") == "id" and k and row[k - 1].get("t") in ("num", "mixed", "frac") and after.get("t") in ("id", "text") and (len(str(a.get("v"))) > 1 or str(a.get("v")) in "mhgLs") and (len(str(after.get("v"))) > 1 or str(after.get("v")) in "mhgLs"):
+                continue      # 2 m 35 cm, 3 h 20 min
+            return True
+        for a, b, c in zip(row, row[1:], row[2:]):
+            signs = [page.glyphs[i].ch for i in b.get("g") or ()]
+            left, x, right = ends(a, 2), (ends(b, 0), ends(b, 2)), ends(c, 0)
+            if None in (left, *x, right):
+                continue
+            if b.get("t") == "op" and signs in (["x"], ["X"]) and x[0] - left < 0.1 * size and right - x[1] > 0.18 * size:
+                return True      # 3x + 2x 5x: the x stands at its number, and what follows is something new
+            if a.get("t") == "root" and b.get("t") == "id" and c.get("v") in RELATIONS and x[0] - left > 0.15 * size:
+                return True      # \u221a16 x = 3
+            if b.get("t") == "id" and b.get("v") in ("x", "X") and "root" in (a.get("t"), c.get("t")) and all(n.get("t") in ("root", "num", "frac", "mixed") and not any(p.get("t") == "id" for p in _parts(n)) for n in (a, c)):
+                if min(x[0] - left, right - x[1]) > 0.12 * size:
+                    return True      # \u221a4 x \u221a9, with an x for times
+    return False
 
 
 def _own_marks(page: PageContent, reading: dict) -> bool:
@@ -622,7 +689,10 @@ def _own_marks(page: PageContent, reading: dict) -> bool:
     ends = re.search(r"([0-9)]) ([A-Za-z])$", text)
     if ends:
         body = text[:-2]
-        if _holds_true(re.sub(r"[ ]", "", body)) or ends[2].isupper() and re.search("[a-z=]", body) and not re.search("[A-Z]", body) or ends[2] in "abcde" and "=" in body and ends[2] not in body:
+        right = _holds_true(re.sub(r"[ ]", "", body))
+        if right and ends[2] in "gLmhs":
+            return False      # 5 + 7 = 12 L, 10 - 3 = 7 g
+        if right or ends[2].isupper() and re.search("[a-z=]", body) and not re.search("[A-Z]", body) or ends[2] in "abcdefiknov" and "=" in body and ends[2] not in body and not re.fullmatch(r"[0-9.]+ ?(?:qt|pt|gal|oz) ?= ?[0-9.]+", body):
             return True      # 5 + 6 = 11 S, 3x + 5 = 20 R, 3x = 9 c
     plain = lambda part: re.sub("[*\u2022]", "x", part.replace(" ", ""))
     ends = re.search(r" ?(?:/|[-+\u00d7]|\u2022) ?[1-9][0-9]?$", text)
@@ -632,7 +702,7 @@ def _own_marks(page: PageContent, reading: dict) -> bool:
 def _more_facts(page: PageContent, reading: dict) -> bool:
     """Two facts with a dash between them: "3x = 15 \u2013 x = 5", "5 > 3 \u2013 2 < 4", "\u221a16 = 4 \u2013 \u221a25 = 5", "... = 20 \u2013 B"."""
     text = _spaced(_in_order(page, reading))
-    if re.search("=.* - [A-Z]$", text) or re.search("= ?_+ - ", text):
+    if re.search("=.* - [A-Z]$", text) and not re.match("[A-Za-z] ?=(?!.*=)", text) or re.search("= ?_+ - .*=", text):
         return True
     ends = [k for k, c in enumerate(text) if c in RELATIONS]
     for a, b in zip(ends, ends[1:]):
@@ -650,8 +720,8 @@ def _counted(page: PageContent, reading: dict, starts: dict, taken: dict) -> boo
     """Is it one of three lines or more that start with a number and a dash and count up, one by one: "3 \u2013 \u22123 + 5", "4 \u2013 \u221a16", "5 \u2013 2 + 3"?"""
     own = _in_order(page, reading)
     found = re.match(r"([1-9][0-9]?) ?- ?[^ ]", _spaced(own)) if len(own) > 2 else None
-    if not found:
-        return False
+    if not found or _no_question(_spaced(own)[found.end() - 1:]):
+        return False      # 8 - 3 =, 9 - 3 =
     if "n" not in starts:
         starts["n"] = _starts(page, "n", taken)
     k, first = int(found[1]), own[0]
@@ -923,7 +993,7 @@ def _holds(box, small) -> bool:
 
 def _from_branch(page, key: str):
     """What this page takes from a branch above it."""
-    for _ in range(50):
+    for _ in range(101):
         page = page["/Parent"].get_object() if "/Parent" in page else None
         if not isinstance(page, DictionaryObject):
             return None
@@ -1040,7 +1110,7 @@ class Session:
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and (_other_half(page, r, bars) or _cut_short(page, r)) else r for r in readings]
         same = _big_and_small(page, readings) | _numbered(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _own_marks(page, r) or _more_facts(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _own_marks(page, r) or _beside_the_math(page, r) or _more_facts(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:
@@ -1121,12 +1191,29 @@ def _said_of_math(self, elem_ref):
     for _ in range(MAX_UP if found and found[0] == "words" else 0):
         tag = node.get_object()
         if any(str(tag.get(key, "") or "").strip() for key in ("/ActualText", "/Alt")):
-            return ("spoken", found[1]) if self.role(tag) == "/Formula" else found
+            return ("spoken", found[1]) if self.role(tag) == "/Formula" and not re.fullmatch(r"\W*(?:equation|formula|math|image|picture|graphic|object|mathtype)\W*(?:DSMT)?[0-9]*(?:\.\w+)?\W*", found[1], re.I) else found
         node = tag.get("/P")
     return found
 
 
 StructEditor.said = _said_of_math
+
+
+_says = engine.fix._says
+
+
+def _says_of_math(r, page_content, marked, ops, parents, editor, *more):
+    """The same for words I wrote around the marks inside a Formula tag of mine: that math has its words, whatever they are."""
+    why = _says(r, page_content, marked, ops, parents, editor, *more)
+    if why == "tag_has_its_own_words":
+        pieces = [marked.pieces[p] for p in {marked.piece_of[page_content.glyphs[g["i"]].op.index] for g in r["glyphs"]} if p >= 0]
+        found = [editor.said(parents[p.mcid]) for p in pieces if p.mcid is not None and p.mcid < len(parents)]
+        if found and len(found) == len(pieces) and all(f and f[0] == "spoken" for f in found):
+            return "already_spoken"
+    return why
+
+
+engine.fix._says = _says_of_math
 
 
 def open_pdf(data: bytes, name: str = "", skip=()) -> Session:
