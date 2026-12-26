@@ -191,6 +191,55 @@ def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
     return any(g.ch in ("x", "X") and g.visible and g.i not in mine and _x_word(page, g) for g in page.glyphs)
 
 
+POINT = re.compile(r"[(\[{][0-9]{1,3},[0-9]{3}[)\]}]")
+
+
+def _in_order(page: PageContent, reading: dict) -> list:
+    return sorted((page.glyphs[g["i"]] for g in reading["glyphs"] if (page.glyphs[g["i"]].ch or "").strip()), key=lambda g: g.bbox[0])
+
+
+def _point_or_thousand(page: PageContent, reading: dict) -> bool:
+    """(1,150) with no space is a point or a range as often as it is one thousand one hundred fifty."""
+    return bool(POINT.search("".join(g.ch for g in _in_order(page, reading))))
+
+
+def _number_before(page: PageContent, reading: dict) -> bool:
+    """Does a number stand right before this reading, left out of it as a question number? In "3 x 4 = 12" the 3 may be part of
+    the math, and "x four equals twelve" would be wrong."""
+    own = _in_order(page, reading)
+    if not own:
+        return False
+    first, used = own[0], {g.i for g in own}
+    row = [g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and (g.ch or "").strip() and g.i not in used and g.bbox[0] < first.bbox[0]]
+    before = max(row, key=lambda g: g.bbox[0], default=None)
+    if before is None or not before.ch.isdigit():
+        return False
+    gap = first.bbox[0] - before.bbox[2]
+    if first.ch in ("x", "X") and len(own) > 1 and own[1].ch.isdigit():
+        return gap < 2.0 * first.size
+    return first.ch in "([{" and gap < 0.5 * first.size
+
+
+def _letters(page: PageContent, reading: dict) -> set:
+    """The letters that stand alone in it, as A does in A = 40."""
+    own = _in_order(page, reading)
+    alone = set()
+    for k, g in enumerate(own):
+        near = [o for o, gap in ((own[k - 1], g.bbox[0] - own[k - 1].bbox[2]) if k else (None, 0), (own[k + 1], own[k + 1].bbox[0] - g.bbox[2]) if k + 1 < len(own) else (None, 0))
+                if o and o.ch.isalpha() and gap < 0.12 * g.size]
+        if g.ch.isalpha() and g.ch.isascii() and not near:
+            alone.add(g.ch)
+    return alone
+
+
+def _big_and_small(page: PageContent, readings: list) -> set:
+    """Readings with a letter that is on this page both big and small. My words are the same for angle A and side a."""
+    has = {r["id"]: _letters(page, r) for r in readings}
+    every = set().union(*has.values()) if has else set()
+    both = {c for c in every if c.swapcase() in every}
+    return {i for i, letters in has.items() if letters & both}
+
+
 def _holds(box, small) -> bool:
     return box[0] <= (small[0] + small[2]) / 2 <= box[2] and box[1] <= (small[1] + small[3]) / 2 <= box[3]
 
@@ -249,7 +298,9 @@ class Session:
         page, boxes = self.content(n), [r["bbox"] for r in readings]
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"}
                     if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes) or _x_twice(page, r, readings)) else r for r in readings]
-        readings = [{**r, "status": "cant_tell", "why": "low_confidence"} if r["status"] == "ok" and INVERSE.search(r["speech"]) else r for r in readings]
+        same = _big_and_small(page, readings)
+        readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

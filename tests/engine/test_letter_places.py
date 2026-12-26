@@ -172,3 +172,28 @@ def test_an_inverse_function_is_never_called_a_power_in_silence(name):
     pdf = f"BT /F1 12 Tf 60 400 Td ({name}) Tj ET BT /F1 7 Tf 67 405 Td (-1) Tj ET BT /F1 12 Tf 74 400 Td (\\(x\\) = x + 2) Tj ET"
     found = _first(pdf)
     assert "minus one" in found["speech"] and found["status"] == "cant_tell", found
+
+
+def _lines(*lines) -> dict:
+    marks = " ".join(f"BT /F1 12 Tf 60 {600 - 40 * k} Td ({line}) Tj ET" for k, line in enumerate(lines))
+    return {r["speech"]: r["status"] for r in _all(marks)}
+
+
+def test_a_big_and_a_small_letter_with_the_same_words_are_asked_about():
+    found = _lines("The angle: A = 40", "The side: a = 12", "Another: b = 9")
+    assert found["a equals forty"] == found["a equals twelve"] == "cant_tell" and found["b equals nine"] == "ok"
+
+
+@pytest.mark.parametrize("line", ["(1,150) = P", "A = (1,150)", "(3,450) + 2 = 5"])
+def test_a_point_without_a_space_is_never_a_thousand_in_silence(line):
+    assert "ok" not in _lines(line).values()
+
+
+def test_a_thousand_is_still_read():
+    assert _lines("Find it: 1,150 + 20 = 1,170") == {"one thousand one hundred fifty plus twenty equals one thousand one hundred seventy": "ok"}
+
+
+@pytest.mark.parametrize("math", ["3 x 4 = 12", "2 \\(n + 4\\) = 18"])
+def test_a_number_taken_for_a_question_number_is_asked_about(math):
+    found = _all(f"BT /F1 12 Tf 60 600 Td (1\\) Is it true or false?) Tj ET BT /F1 12 Tf 60 570 Td ({math}) Tj ET BT /F1 12 Tf 60 540 Td (2\\) Is it true or false?) Tj ET")
+    assert found and all(r["status"] == "cant_tell" for r in found), found
