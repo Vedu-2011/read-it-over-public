@@ -13,8 +13,9 @@ import engine.reader
 from engine.drawings import unread_drawings
 from engine.glyphs import PageContent, read_page, read_pages as _fresh_read_pages
 from engine.glyphnames import GLYPH_NAMES
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject
 from unread import unread_spots
 
 
@@ -160,6 +161,8 @@ def _x_word(page: PageContent, x) -> bool:
     if k is None:
         return False
     before, after = row[k - 1] if k else None, row[k + 1] if k + 1 < len(row) else None
+    if before and after and before.ch.isdigit() and after.ch in "=:" and x.bbox[0] - before.bbox[2] > x.size:      # "6x2 = 12     x ="
+        return True
     for other, gap in ((before, before and x.bbox[0] - before.bbox[2]), (after, after and after.bbox[0] - x.bbox[2])):
         if other and (other.ch.isdigit() or other.ch == "_" or (other.ch.isalpha() and gap < 0.12 * x.size)):
             return False
@@ -177,18 +180,23 @@ def _x_word(page: PageContent, x) -> bool:
 
 def _false_sum(text: str) -> bool:
     """Is it wrong as a sum when every x is a times sign? 6x2 + 3 = 27 is, so the x is more likely a letter."""
-    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", "", text)
+    return _holds_true(text) is False
+
+
+def _holds_true(text: str) -> bool | None:
+    """Is this sum right when every x is a times sign? None when it is no sum of numbers with an answer."""
+    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", "", text.replace("$", ""))
     for sign, plain in (("X", "x"), ("\u2212", "-"), ("\u2013", "-"), ("\u00d7", "x"), ("\u00f7", "/"), ("[", "("), ("]", ")")):
         text = text.replace(sign, plain)
     sides = re.split(r"([=<>])", text)
     if len(sides) < 3 or len(text) > 60 or re.search(r"[0-9]{13}", text) or not all(re.fullmatch(r"[-+x/().0-9]+", side) for side in sides[::2]):
-        return False
+        return None
     try:
         worth = [_value(side) for side in sides[::2]]
     except (ValueError, ZeroDivisionError, IndexError):
-        return False
+        return None
     holds = {"=": lambda a, b: a == b, "<": lambda a, b: a < b, ">": lambda a, b: a > b}
-    return not all(holds[sign](a, b) for a, sign, b in zip(worth, sides[1::2], worth[1:]))
+    return all(holds[sign](a, b) for a, sign, b in zip(worth, sides[1::2], worth[1:]))
 
 
 def _value(sum_: str) -> Fraction:
@@ -233,7 +241,9 @@ ALGEBRA = re.compile(r"factor(?:ing|by|each|the|these|completely|out|fully|if|an
 
 def _about_letters(page: PageContent) -> bool:
     """Does the page say it is about algebra ("Factor each expression.")? Then a flat 4x2 - 9 more likely lost a raised 2."""
-    return bool(ALGEBRA.search("".join(g.ch for g in page.glyphs if g.visible and (g.ch or "").isalpha()).lower()))
+    if "about_letters" not in page.__dict__:      # asked for every sum on the page
+        page.__dict__["about_letters"] = bool(ALGEBRA.search("".join(g.ch for g in page.glyphs if g.visible and (g.ch or "").isalpha()).lower()))
+    return page.__dict__["about_letters"]
 
 
 def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
@@ -275,33 +285,144 @@ def _parts(node) -> list:
     return found
 
 
-def _two_ways(reading: dict) -> bool:
+def _two_ways(page: PageContent, reading: dict) -> bool:
     """Shapes that are drawn alike and mean two things, where the engine takes the one that is less likely on a worksheet:
-    an underlined equation with the next step under it, read as a fraction ("x + 3 = 7 over x = 4");
+    an underlined step with the next step under it, read as a fraction ("x + 3 = 7 over x = 4");
     8 1/2 with only the 1 raised, read as a power ("eight to the power of one divided by two");
-    a times sign typed as an x in 4x10^3, read as a letter ("four x ten cubed")."""
+    a times sign typed as an x in 4x10^3 or 5x$3, read as a letter ("four x ten cubed")."""
     for node in _parts(reading.get("tree")):
-        if node.get("t") == "frac" and any(p.get("t") == "op" and p.get("v") in RELATIONS for p in _parts([node.get("n"), node.get("d")])):
+        if node.get("t") == "frac" and (_underlined(page, node) or any(p.get("t") == "op" and p.get("v") in RELATIONS for p in _parts([node.get("n"), node.get("d")]))):
             return True
         row = [p for p in node.get("c") or () if isinstance(p, dict)] if node.get("t") == "row" else []
         for k, (a, b, c) in enumerate(zip(row, row[1:], row[2:])):
             if a.get("t") == "sup" and a["b"].get("t") == a["e"].get("t") == "num" and b.get("v") in ("/", "\u2044", "\u2215") and c.get("t") == "num":
-                return True
-            if b.get("t") == "id" and b.get("v") in ("x", "X") and _is_number(a, ")]") and _is_number(c, "(["):
-                if c.get("t") != "op" or not any(p.get("t") == "id" for p in row[k + 3:]):      # 5x(x + 1) is about a letter, 5x(3 + 4) may not be
+                if not _holds_true(_typed(reading["tree"])):      # 10^2/5 = 20 is right as a power
                     return True
+            if b.get("t") == "id" and b.get("v") in ("x", "X") and _is_number(a, ")]%") and _is_number(c, "([$"):
+                if c.get("v") not in ("(", "[") or not any(p.get("t") == "id" for p in _bracket(row[k + 2:])):      # 5x(x + 1) is about a letter, 5x(3 + 4) may not be
+                    return True
+    own = "".join(g.ch for g in _in_order(page, reading))
+    if re.search(r"[0-9][xX][a-wA-W](?![a-zA-Z])", own):      # 5xn = 45 may be five times n; 5xy is about two letters
+        return True
+    low_dot = re.fullmatch(r"([0-9]{1,3})\.([0-9]{1,3})=([0-9]{1,6})", own)
+    if low_dot and int(low_dot[1]) * int(low_dot[2]) == int(low_dot[3]):      # 2.4 = 8, a times dot typed as a point
+        return True
+    if any(p.get("t") == "id" and p.get("v") in ("x", "X") for p in _parts(reading.get("tree"))):
+        # five times minus three, typed 5x-3: with room for its answer, or with the right one
+        return bool(re.fullmatch(rf"{SIGN}[0-9]+[xX][-\u2212\u2013][0-9]+=_*", own)) and _is_tight(page, reading) or bool(_holds_true(own))
     return False
 
 
+def _is_tight(page: PageContent, reading: dict) -> bool:
+    """No space on either side of the sign after its x."""
+    own = _in_order(page, reading)
+    k = next(k for k, g in enumerate(own) if g.ch in "xX")
+    return all(b.bbox[0] - a.bbox[2] < 0.12 * a.size for a, b in zip(own[k - 1:k + 2], own[k:k + 3]))
+
+
+def _underlined(page: PageContent, frac: dict) -> bool:
+    """Is its bar more likely a line under one step, with the next step below? A line under words sits right under them, and the
+    next line starts well below it. A fraction's bar stands about as far from the top as from the bottom."""
+    if not frac.get("bar"):
+        return False
+    top, low = ([page.glyphs[i] for p in _parts(frac.get(half)) for i in p.get("g") or ()] for half in ("n", "d"))
+    if not top or not low:
+        return False
+    bar, size = (frac["bar"][1] + frac["bar"][3]) / 2, max(g.size for g in top)
+    over = min(g.origin[1] for g in top if g.size > 0.8 * size) - bar
+    under = bar - max(g.origin[1] + 0.72 * g.size for g in low)
+    return over < 0.17 * size and under > 1.6 * max(over, 0.0)
+
+
+def _bracket(row: list) -> list:
+    """Everything in the bracket this row starts with."""
+    deep, found = 0, []
+    for node in row:
+        found += _parts(node)
+        deep += (node.get("v") in ("(", "[")) - (node.get("v") in (")", "]"))
+        if not deep:
+            break
+    return found
+
+
+def _typed(node) -> str:
+    """This piece of the tree as one line, a power of a number written out: 10^2/5 = 20 gives (10x10)/5=20. "?" where it is no number."""
+    kind = node.get("t")
+    if kind == "row":
+        return "".join(_typed(p) for p in node["c"])
+    if kind in ("num", "op"):
+        return str(node.get("v"))
+    if kind == "frac":
+        return f"(({_typed(node['n'])})/({_typed(node['d'])}))"
+    if kind == "sup" and node["b"].get("t") == "num" and re.fullmatch("[1-6]", str(node["e"].get("v"))):
+        return "(" + "x".join([node["b"]["v"]] * int(node["e"]["v"])) + ")"
+    return "?"
+
+
 def _is_number(node: dict, brackets: str) -> bool:
-    """A number, a power or a fraction of numbers, or one of these brackets."""
+    """A number, a fraction of numbers or a power of one, or one of these signs."""
     if node.get("t") == "op":
         return node.get("v") in tuple(brackets)
+    if node.get("t") == "sup":
+        node = node["b"]      # 10^n is a number too
     return node.get("t") in ("num", "sup", "frac") and not any(p.get("t") == "id" for p in _parts(node))
+
+
+LABEL = re.compile(r"([0-9]{1,2})(?:(\.)(?=[0-9])|([-\u2212\u2013])|([*/])|[a-h](?=[0-9])|(?=[a-zA-Z(\[|]))")      # what may be a question's number, stuck to the math
+
+
+def _stands_before(page: PageContent, own: list) -> bool:
+    """Is something printed on the same line, right before these glyphs?"""
+    first, used = own[0], {g.i for g in own}
+    return any(g.visible and (g.ch or "").strip() and g.i not in used and first.bbox[0] - 6 * first.size < g.bbox[0] < first.bbox[0] for g in page.marks_near(first.bbox[1], first.bbox[3]))
+
+
+def _label(page: PageContent, reading: dict) -> tuple | None:
+    """(number, kind of sign after it, its left side, its line, sure) when this reading starts its line with what may be a question's number:
+    "1.3x + 5 = 20" is number 1 or one point three x, "2 y = 3x" is number 2 or two y."""
+    own = _in_order(page, reading)
+    tree = reading.get("tree") or {}
+    start = (tree.get("c") or [tree])[0] if tree.get("t") == "row" else tree
+    if isinstance(start, dict) and start.get("t") == "mixed" and own and re.fullmatch("[1-9][0-9]?", str((start.get("w") or {}).get("v"))) and own[0].i in (start["w"].get("g") or ()):
+        first = own[0]
+        return None if _stands_before(page, own) else (int(start["w"]["v"]), "m", first.bbox[0], first.origin[1], False, first.size)      # 1 and then 1/2 x, or one and a half x
+    found = LABEL.match("".join(g.ch if len(g.ch) == 1 else "?" for g in own))
+    if not found:
+        return None
+    first, k = own[0], found.end()
+    kind = found[2] or found[3] and "-" or found[4] and "*" or " "
+    before, after = own[k - 1], own[k]
+    space = after.bbox[0] - before.bbox[2]
+    if kind == " " and space < 0.18 * first.size or kind == "*" and space < 0.18 * first.size:
+        return None
+    if _stands_before(page, own):
+        return None      # so its number is somewhere else
+    sure = kind == "*" and before.bbox[0] - own[k - 2].bbox[2] < 0.1 * first.size or kind == " " and found[1] == "1" and after.ch.isalpha() \
+        or kind == "." and own[k - 2].font != after.font or kind == " " and after.ch.isdigit()
+    return int(found[1]), kind, first.bbox[0], first.origin[1], sure, first.size
+
+
+def _numbered(page: PageContent, readings: list) -> set:
+    """Readings that start with what is likely the question's own number: they count up down the page or along a line."""
+    labels = {r["id"]: found for r in readings if (found := _label(page, r))}
+    by_id = {r["id"]: r for r in readings}
+    out = set()
+    for i, (k, kind, left, line, sure, size) in labels.items():
+        text = "".join(g.ch for g in _in_order(page, by_id[i]))
+        if kind != "*" and _holds_true(text) or kind == "-" and not (re.search("[a-zA-Z]", text) or _false_sum(text)):
+            continue      # right as it stands, or a plain 5 - 3 = __
+        step = 1 if kind in "-m" else 3
+        if sure or any(o != i and kind2 == kind and 0 < abs(k2 - k) <= step and (k2 > k) == (line2 < line) and abs(left2 - left) < 0.7 * size
+                       or o != i and kind2 == kind and abs(line2 - line) < 0.3 * size and k2 - k == (1 if left2 > left else -1)
+                       for o, (k2, kind2, left2, line2, _, _) in labels.items()):
+            out.add(i)
+    return out
 
 
 SIGN = r"[-+\u2212\u2013]?"
 POINT = re.compile(rf"[(\[{{](?:{SIGN}[0-9./]+,)*{SIGN}[0-9./]*[0-9],[0-9]{{3}}(?![0-9])[0-9a-z./%\u00b0]*(?:,{SIGN}[0-9./]+)*[)\]}}]")
+
+POINT_LETTER = re.compile(r"[(\[{][^()\[\]{}=,]*[a-zA-Z][^()\[\]{}=,]*,[0-9]{3}(?![0-9])")      # (x + 1,150)
 
 
 def _in_order(page: PageContent, reading: dict) -> list:
@@ -310,7 +431,8 @@ def _in_order(page: PageContent, reading: dict) -> list:
 
 def _point_or_thousand(page: PageContent, reading: dict) -> bool:
     """(1,150) with no space is a point or a range as often as it is one thousand one hundred fifty."""
-    return bool(re.search("thousand|million", reading["speech"] or "")) and bool(POINT.search("".join(g.ch for g in _in_order(page, reading))))
+    own = "".join(g.ch for g in _in_order(page, reading))
+    return bool(re.search("thousand|million", reading["speech"] or "")) and bool(POINT.search(own) or POINT_LETTER.search(own))
 
 
 def _number_before(page: PageContent, reading: dict) -> bool:
@@ -325,13 +447,13 @@ def _number_before(page: PageContent, reading: dict) -> bool:
     if before is None or not before.ch.isdigit():
         return False
     gap = first.bbox[0] - before.bbox[2]
-    if first.ch in ("x", "X") and len(own) > 1 and own[1].ch.isdigit():
+    if first.ch in ("x", "X") and len(own) > 1 and (own[1].ch.isdigit() or own[1].ch in "(["):
         return gap < 2.0 * first.size
-    return first.ch in "([{" and gap < 0.5 * first.size
+    return (first.ch in "([{|" or first.ch.isalpha()) and gap < 0.5 * first.size
 
 
 def _letters(page: PageContent, reading: dict) -> set:
-    """The letters that stand alone in it, as A does in A = 40."""
+    """The letters that stand for something in it, as A does in A = 40 and in A = bh."""
     own = _in_order(page, reading)
     alone = set()
     for k, g in enumerate(own):
@@ -339,7 +461,10 @@ def _letters(page: PageContent, reading: dict) -> set:
                 if o and o.ch.isalpha() and gap < 0.12 * g.size]
         if g.ch.isalpha() and g.ch.isascii() and not near:
             alone.add(g.ch)
-    return alone
+    parts = _parts(reading.get("tree"))
+    if not any(p.get("t") == "op" and p.get("v") in RELATIONS for p in parts):      # "(CC BY-NC)" is no math
+        return alone
+    return alone | {p["v"] for p in parts if p.get("t") == "id" and len(p.get("v") or "") == 1 and p["v"].isascii() and p["v"].isalpha()}
 
 
 def _big_and_small(page: PageContent, readings: list) -> set:
@@ -354,9 +479,43 @@ def _holds(box, small) -> bool:
     return box[0] <= (small[0] + small[2]) / 2 <= box[2] and box[1] <= (small[1] + small[3]) / 2 <= box[3]
 
 
+def _each_page_once(data: bytes) -> bytes:
+    """The same file, where a page that is listed twice is two pages. The engine writes into each page of its list, and the second
+    copy of one page would write over the marks of the first."""
+    reader = PdfReader(io.BytesIO(data))
+    refs = [p.indirect_reference and (p.indirect_reference.idnum, p.indirect_reference.generation) for p in reader.pages]
+    if len(set(refs)) == len(refs):
+        return data
+    writer = PdfWriter(clone_from=reader)
+    writer.pdf_header = reader.pdf_header
+    seen, todo = set(), [writer._root_object["/Pages"]]
+    while todo:
+        branch = todo.pop()
+        kids = branch["/Kids"].get_object()
+        fresh = ArrayObject()
+        for kid in kids:
+            ref, page = getattr(kid, "indirect_reference", None) or kid, kid.get_object()
+            if "/Kids" in page:
+                todo.append(page)
+            elif ref.idnum in seen:
+                copy = DictionaryObject({k: v for k, v in dict.items(page) if k not in ("/StructParents", "/B")})
+                copy[NameObject("/Parent")] = getattr(branch, "indirect_reference", None) or page.raw_get("/Parent")
+                ref = writer._add_object(copy)
+            seen.add(ref.idnum)
+            fresh.append(ref)
+        branch[NameObject("/Kids")] = fresh
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
 class Session:
     def __init__(self, data: bytes, name: str = "", skip=()):
         """skip: 1-based pages that stopped the reader before. They are never parsed again and never changed."""
+        try:
+            data = _each_page_once(data)
+        except Exception as err:  # noqa: BLE001 (a page list nobody can walk: the reader below says what is wrong with it)
+            print("Could not look for pages listed twice", repr(err))
         self.data = data
         self.name = name
         self.reader = PdfReader(io.BytesIO(data))
@@ -408,9 +567,9 @@ class Session:
         page, boxes = self.content(n), [r["bbox"] for r in readings]
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"}
                     if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes) or _x_twice(page, r, readings)) else r for r in readings]
-        same = _big_and_small(page, readings)
+        same = _big_and_small(page, readings) | _numbered(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

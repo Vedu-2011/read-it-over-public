@@ -271,3 +271,114 @@ def test_a_false_sum(sum_, wrong):
 
 def test_an_inverse_without_brackets_is_asked_about():
     assert "ok" not in [r["status"] for r in _all(_raised("f", "^-1", " = 2"))]
+
+
+@pytest.mark.parametrize("top, under", [("2 + 3", "5 x 4"), ("2 + 3 + 4", "5 + 4"), ("3x + 4x", "7x"), ("5\\(x + 2\\) - 3", "5x + 10 - 3"), ("20 / 5", "4 + 9")])
+def test_a_line_right_under_a_step_is_not_a_fraction_bar_in_silence(top, under):
+    found = _all(f"BT /F1 12 Tf 60 400 Td ({top}) Tj ET 60 398.4 {6 * len(top)} .7 re f BT /F1 12 Tf 60 384 Td ({under}) Tj ET")
+    assert found and not [r for r in found if r["status"] == "ok" and "over" in r["speech"]], found
+
+
+def _rows(*lines, left=60) -> list:
+    return _all(" ".join(f"BT /F1 12 Tf {left} {700 - 40 * k} Td ({line}) Tj ET" for k, line in enumerate(lines)))
+
+
+@pytest.mark.parametrize("lines", [("1.3x + 5 = 20", "2.4x - 1 = 15", "3.2x + 7 = 9"), ("1 y = 3x + 2", "2 y = 2x - 1"), ("5 \\(x + 3\\) = 10", "6 \\(x - 1\\) = 12"),
+                                   ("1 - 3x + 4 = 7", "2 - 5x - 4 = 9", "3 - 2x + 1 = 7"), ("1 y = 3x + 2",), ("4* 5x + 3 = 8",), ("1.5 + 4 = 9", "2.7 - 4 = 2")])
+def test_a_question_number_stuck_to_its_math_is_never_read_as_part_of_it_in_silence(lines):
+    found = _rows(*lines)
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("lines", [("1.3x + 5 = 20", "7.4x - 1 = 15"), ("1.5 + 2.5 = 4", "2.5 + 2.5 = 5"), ("2.4x - 1 = 15", "1.3x + 5 = 20"), ("3x + 5 = 20", "4x - 1 = 15"),
+                                   ("5 - 3 = 2", "6 - 3 = 3"), ("5\\(x + 3\\) = 10", "6\\(x - 1\\) = 12"), ("3 + 4 = 7", "4 + 4 = 8")])
+def test_numbers_that_do_not_count_up_or_belong_to_the_math_are_read(lines):
+    assert [r["status"] for r in _rows(*lines)] == ["ok"] * len(lines)
+
+
+@pytest.mark.parametrize("line", ["5x-3 = ____", "-4x-2 =", "5x-3 = -15", "50%x8 = 4", "5x$3 = $15", "5x\\(3 + 4\\) = y"])
+def test_an_x_that_may_be_a_times_sign_beside_a_sign_is_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["5x - 3 = 12", "5x-3 = 12", "-4x - 2 = 10", "5x\\(x + 4\\) = 0"])
+def test_an_x_beside_a_sign_in_an_equation_is_still_read(line):
+    assert [r["status"] for r in _all(_raised(line))] == ["ok"]
+
+
+@pytest.mark.parametrize("bits", [("10", "^2", "/5 = 20"), ("4", "^2", "/2 = 8"), ("20 - 4", "^2", "/8 = 18")])
+def test_a_power_over_a_number_that_comes_out_right_is_read(bits):
+    assert [r["status"] for r in _all(_raised(*bits))] == ["ok"]
+
+
+@pytest.mark.parametrize("bits", [("4x10", "^n", " = 4")])
+def test_a_times_sign_before_a_power_with_a_letter_is_asked_about(bits):
+    assert "ok" not in [r["status"] for r in _all(_raised(*bits))]
+
+
+@pytest.mark.parametrize("first, line", [("1\\) Solve for n.", "3 n + 6 = 21"), ("1\\) Solve for x.", "2 x + 4 = 10"), ("1\\) Simplify.", "2 |n + 4| = 18"), ("1\\) Find x.", "2 x \\(6 + 1\\) = 14")])
+def test_a_number_with_a_space_before_a_letter_is_never_dropped_in_silence(first, line):
+    found = _rows(first, line)
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("lines", [("V = Bh", "b = 3"), ("A = bh", "B = 7")])
+def test_a_big_and_a_small_letter_in_a_product_are_asked_about(lines):
+    assert [r["status"] for r in _rows(*lines)] == ["cant_tell"] * 2
+
+
+@pytest.mark.parametrize("line", ["A = \\(x+1,150\\)", "B = \\(x-1,150\\)"])
+def test_a_point_with_a_letter_before_the_comma_is_asked_about(line):
+    assert "ok" not in [r["status"] for r in _rows(line)]
+
+
+@pytest.mark.parametrize("letter", ["f", "h", "p"])
+def test_the_inverse_of_any_letter_is_asked_about(letter):
+    assert "ok" not in [r["status"] for r in _all(_raised(letter, "^-1", "\\(x\\) = 2x + 1"))]
+
+
+def test_room_for_x_makes_a_flat_x_a_letter():
+    assert [status for words, status in _lines("6x2 = 12     x =").items() if "multiplied" in words] == ["cant_tell"]
+
+
+def test_a_page_that_is_listed_twice_gets_its_words_both_times():
+    from pypdf import PdfReader
+    from pypdf.generic import ArrayObject
+    w = PdfWriter(clone_from=io.BytesIO(_pdf("straight", "/Helvetica")))
+    tree = w._root_object["/Pages"]
+    tree[N("/Kids")] = ArrayObject([tree["/Kids"][0].indirect_reference] * 3)
+    tree[N("/Count")] = NumberObject(3)
+    out = io.BytesIO()
+    w.write(out)
+    s = session.open_pdf(out.getvalue())
+    readings = [r for n in (1, 2, 3) for r in s.read(n)["readings"]]
+    fixed, report = s.fix(readings, {r["id"]: "words" for r in readings})
+    pages = PdfReader(io.BytesIO(fixed)).pages
+    marks = [p.get_contents().get_data().count(b"/Formula") for p in pages]
+    assert s.count == len(pages) == 3 and len(report["formulas_written"]) == len(readings) and marks[0] and marks == [marks[0]] * 3
+    assert len({p.indirect_reference.idnum for p in pages}) == 3
+
+
+@pytest.mark.parametrize("line", ["5xn = 45", "8xm = 64", "2.4 = 8", "1/ 3x + 5 = 20", "1b 6 + 7 = 13"])
+def test_a_times_sign_or_a_question_number_typed_tight_is_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["5xy = 20", "2.5 = x", "1/3x + 5 = 20", "2.4 = 2.4"])
+def test_two_letters_and_a_plain_decimal_are_still_read(line):
+    assert [r["status"] for r in _all(_raised(line))] == ["ok"]
+
+
+def _mixed(*wholes) -> list:
+    """Each whole number with a drawn 1/2 after it and then x = 5, one under the other."""
+    return _all(" ".join(f"BT /F1 12 Tf 60 {600 - 60 * k} Td ({n}) Tj ET BT /F1 8 Tf 69 {606 - 60 * k} Td (1) Tj ET BT /F1 8 Tf 69 {595 - 60 * k} Td (2) Tj ET "
+                         f"68 {603.5 - 60 * k} m 75 {603.5 - 60 * k} l S BT /F1 12 Tf 77 {600 - 60 * k} Td (x = 5) Tj ET" for k, n in enumerate(wholes)))
+
+
+def test_whole_numbers_that_count_up_before_a_fraction_are_asked_about():
+    found = _mixed(1, 2, 3)
+    assert len(found) == 3 and {r["status"] for r in found} == {"cant_tell"}, found
+    found = _mixed(4, 2, 7)
+    assert [r["speech"] for r in found if r["status"] == "ok"] == ["four and one half x equals five", "two and one half x equals five", "seven and one half x equals five"], found
