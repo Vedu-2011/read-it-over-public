@@ -119,6 +119,8 @@ export interface PageFacts {
   /** its drawing commands are damaged, so the engine leaves it alone */
   broken: boolean;
   drawings: { bbox: [number, number, number, number]; kind: string }[];
+  /** a font on it does not say how wide its letters are, so the engine's boxes can stand beside the math */
+  loose?: boolean;
   /** spots that look like math or words but hold no letters, so the reader can't read them */
   unread: { bbox: [number, number, number, number]; kind: "drawn" | "picture" }[];
 }

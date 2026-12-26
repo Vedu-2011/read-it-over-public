@@ -1,0 +1,82 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 6 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Times-Roman
+/Encoding /WinAnsiEncoding
+>>
+endobj
+6 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 7 0 R
+>>
+endobj
+7 0 obj
+<<
+/Length 664
+>>
+stream
+BT /F1 12 Tf 0 Tw 1 0 0 1 40 700 Tm (A baker made 45 rolls and sold 27 of them. The baker wrote 45 - 27 = 18 to find how many were left.) Tj ET
+BT /F1 12 Tf 0 Tw 1 0 0 1 40 640 Tm (Which number sentence can be used to find the total number of apples? 4 x 6 = 24) Tj ET
+BT /F2 12 Tf 0 Tw 1 0 0 1 40 580 Tm (Will Jill still fill all the little tilted trilliums if 12 - 4 = 8 lilies are left in it, Bill?) Tj ET
+BT /F2 12 Tf 0 Tw 1 0 0 1 40 520 Tm (There are 15 students at the table. Each one gets 3 cookies, so 15 x 3 = 45 cookies are needed.) Tj ET
+BT /F1 12 Tf 3 Tw 1 0 0 1 40 460 Tm (I still will fill it if 13 - 6 = 7 is in it, till 13 - 6 = 7 is in it.) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000113 00000 n 
+0000000162 00000 n 
+0000000259 00000 n 
+0000000358 00000 n 
+0000000500 00000 n 
+trailer
+<<
+/Size 8
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1215
+%%EOF

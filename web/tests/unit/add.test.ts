@@ -109,6 +109,8 @@ describe("the big line on the finish", () => {
     const wrote = (ids: string[]) => ({ formulas_written: ids, formulas_skipped: [] }) as unknown as Report;
     const open = standing(file([maybe]), {}, null);
     expect(finishSay(open, { ...on, fixReady: false })).toBe("No words are in the PDF yet. I can't tell one piece of math yet."); // true before the PDF is written too
+    const again = [{ readings: [maybe], facts: { ...facts, tagged: true } }] as unknown as Parameters<typeof standing>[0]; // it may hold words from before
+    expect(finishSay(standing(again, {}, wrote([])), on)).toBe("I put no new words in the PDF yet. I can't tell one piece of math yet.");
     expect(finishSay(standing(file([sampleReading(), maybe]), {}, wrote([])), { ...on, noPdf: true })).toBe("No words are in the PDF yet. I can't tell one piece of math yet.");
     expect(finishSay(standing(file([sampleReading(), maybe]), {}, wrote(["p1-e1"])), on)).toBe("I can't tell one piece of math yet.");
     expect(finishSay(standing(file([sampleReading()]), {}, wrote([])), { ...on, noPdf: true })).toBe("No words are in the PDF. The one piece of math I found is in words in the web copy.");

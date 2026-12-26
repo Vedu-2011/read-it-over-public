@@ -78,7 +78,8 @@ export function addedStatement(added: number, check: number, webOnly: boolean): 
 export function finishSay(s: Standing, on: SayOn): string {
   const say = whatIsDone(s, on);
   if (on.reading || on.fixError || s.pending || s.found + s.added === 0 || wordsInPdf(s)) return say;
-  return `No words are in the PDF${s.left > 0 ? " yet" : ""}. ${say}`;
+  // a page with its own tags can hold words from before (a file I fixed once already): then I only speak for what I put in
+  return `${s.tagged.length ? "I put no new words" : "No words are"} in the PDF${s.left > 0 ? " yet" : ""}. ${say}`;
 }
 
 type SayOn = { reading: boolean; fixReady: boolean; fixError: string | null; count: number; check: number; noPdf: boolean };

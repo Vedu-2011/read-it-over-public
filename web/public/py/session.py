@@ -12,6 +12,34 @@ from pypdf import PdfReader
 from unread import unread_spots
 
 
+def no_widths(pdf_page, most: int = 400) -> bool:
+    """A font on the page does not list how wide its letters are (allowed for Helvetica, Times and their kin). The engine
+    then counts half an em for each, so its boxes can drift along a line. When in doubt: True, and the page looks again."""
+    try:
+        todo, seen = [pdf_page.get("/Resources")], set()
+        while todo:
+            res = todo.pop()
+            res = res.get_object() if res is not None else {}
+            if id(res) in seen:
+                continue
+            seen.add(id(res))
+            if len(seen) > most:
+                return True
+            for font in res["/Font"].get_object().values() if res.get("/Font") else ():
+                font = font.get_object()
+                if font.get("/Subtype") != "/Type0" and font.get("/Widths") is None:
+                    return True
+                if font.get("/Subtype") == "/Type3" and font.get("/Resources"):
+                    todo.append(font.get("/Resources"))
+            for form in res["/XObject"].get_object().values() if res.get("/XObject") else ():
+                form = form.get_object()
+                if form.get("/Subtype") == "/Form" and form.get("/Resources"):
+                    todo.append(form.get("/Resources"))
+        return False
+    except Exception:  # noqa: BLE001
+        return True
+
+
 class Session:
     def __init__(self, data: bytes, name: str = "", skip=()):
         """skip: 1-based pages that stopped the reader before. They are never parsed again and never changed."""
@@ -49,7 +77,7 @@ class Session:
         painted = bool(page.images or page.drawn or page.lines)
         drawings = [] if tagged or page.broken else unread_drawings(page, readings)
         return {"picture": not visible and painted, "blank": not visible and not painted, "tagged": tagged,
-                "broken": bool(page.broken), "drawings": drawings,
+                "broken": bool(page.broken), "drawings": drawings, "loose": no_widths(self.reader.pages[n - 1]),
                 "unread": self.unread(n, readings, None if tagged else drawings)}
 
     def unread(self, n: int, readings: list, drawings) -> list:

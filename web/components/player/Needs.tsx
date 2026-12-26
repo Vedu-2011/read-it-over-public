@@ -88,7 +88,7 @@ export function Needs({ items, answers, crops, noPicture, webOnlyIds, keptIds, o
           )}
           <ol className="pl-need-list">
             {items.map((r) => (
-              <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} kept={keptIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
+              <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} noShow={!crops[r.id] && noPicture.includes(r.id)} webOnly={webOnlyIds.includes(r.id)} kept={keptIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
             ))}
           </ol>
         </>
@@ -99,7 +99,7 @@ export function Needs({ items, answers, crops, noPicture, webOnlyIds, keptIds, o
 
 const HEADER_PX = 96; // the site header covers this much of the top of the screen
 
-function Need({ r, answer, crop, webOnly, kept, onHear, onAnswer }: { r: Reading; answer?: string; crop?: Crop; webOnly: boolean; kept: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
+function Need({ r, answer, crop, noShow, webOnly, kept, onHear, onAnswer }: { r: Reading; answer?: string; crop?: Crop; noShow: boolean; webOnly: boolean; kept: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
   const [typed, setTyped] = useState("");
   const inputId = `pl-type-${r.id}`;
   const card = useRef<HTMLLIElement>(null);
@@ -136,7 +136,7 @@ function Need({ r, answer, crop, webOnly, kept, onHear, onAnswer }: { r: Reading
         {crop ? (
           <Marks crop={crop} page={r.page} />
         ) : (
-          <span>Page {r.page}</span>
+          <span>{noShow ? `I couldn't show this one. Look at page ${r.page} of your file.` : `Page ${r.page}`}</span>
         )}
       </div>
       {answer ? (

@@ -8,7 +8,7 @@ import { stubSpeech, tabTo, test } from "./helpers";
 const MIXED = path.resolve(__dirname, "../fixtures/mixed.pdf");
 const TOO_SOON_MS = 300; // the same as Quick.tsx
 
-async function cantTellAny(page: Page, change = "") {
+async function cantTellAny(page: Page, change = "", file = MIXED) {
   await stubSpeech(page);
   await page.route("**/engine-worker.js", async (route) => {
     const res = await route.fetch();
@@ -18,7 +18,7 @@ async function cantTellAny(page: Page, change = "") {
     await route.fulfill({ response: res, body: code.replace(find, `const was = JSON.parse(out); return { ...was, readings: was.readings.map((r, i) => ({ ...r, status: 'cant_tell' ${change} })), page: msg.page, engineSha };`) });
   });
   await page.goto("/fix/");
-  await page.getByTestId("file-input").setInputFiles(MIXED);
+  await page.getByTestId("file-input").setInputFiles(file);
   await expect(page.getByTestId("finish-needs")).toBeVisible({ timeout: 90_000 });
 }
 const at = (page: Page, n: number) => expect(page.getByTestId("quick-at")).toHaveText(new RegExp(`^Guess ${n} of `));
@@ -487,3 +487,48 @@ test("half-typed words are never thrown away by Check my guesses (SAMPLE: every 
   await at(page, 1);
   await expect(page.locator(".pl-add")).toHaveCount(0);
 });
+
+// Standard Helvetica and Times do not list how wide their letters are. The reader's boxes then drift along a sentence, and the
+// frame used to land on the words after the math.
+const NO_WIDTHS = path.resolve(__dirname, "../fixtures/no-widths.pdf");
+/** The separate marks that stand whole inside the frame, and how many the frame's own edges cut through (a word a space away). */
+const inFrame = (page: Page) =>
+  page.getByTestId("quick").locator(".pl-need-marks").evaluate(async (box) => {
+    const img = box.querySelector("img")!;
+    const f = box.querySelector<HTMLElement>(".pl-need-frame")!.style;
+    await img.decode();
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [img.naturalWidth, img.naturalHeight];
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const [x, y, w, h] = [parseFloat(f.left) * c.width, parseFloat(f.top) * c.height, parseFloat(f.width) * c.width, parseFloat(f.height) * c.height].map((v) => Math.round(v / 100));
+    const { data } = ctx.getImageData(x, y, w, h);
+    const dark = Array.from({ length: w }, (_, a) => Array.from({ length: h }, (_, b) => data[(b * w + a) * 4]).some((v) => v < 128));
+    const cut = Number(dark[0]) + Number(dark[w - 1]);
+    return { whole: dark.filter((d, a) => d && !dark[a - 1]).length - cut, cut };
+  });
+
+for (const width of [375, 1440]) {
+  test(`a font that does not say how wide its letters are: the frame is around the math at ${width}px, and there is no frame when nothing tells which (SAMPLE: made-up sentences)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await cantTellAny(page, "", NO_WIDTHS);
+    await page.getByTestId("finish-needs").click();
+    for (const [n, math] of ["45-27=18", "4x6=24", "12-4=8", "15x3=45"].entries()) {
+      await at(page, n + 1);
+      await ready(page);
+      const { whole, cut } = await inFrame(page);
+      expect(whole, math).toBe(math.length);
+      expect(cut, math).toBeLessThanOrEqual(1);
+      await press(page);
+    }
+    // the same math twice in a line with wide spaces: no picture, and "Right" takes nothing
+    await at(page, 5);
+    await expect(page.getByTestId("quick")).toContainText("I couldn't show this one. Look at page 1 of your file, then answer it in the list.");
+    await page.waitForTimeout(TOO_SOON_MS + 50);
+    await press(page);
+    await at(page, 5);
+    expect(await doneSoFar(page)).toContain("1 piece");
+    await page.getByTestId("quick-list").click();
+    await expect(page.getByTestId("needs")).toContainText("I couldn't show this one. Look at page 1 of your file.");
+  });
+}

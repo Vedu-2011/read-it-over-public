@@ -857,7 +857,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const missing = unsure.filter((r) => !mine.ids.has(r.id));
     if (!missing.length) return;
     missing.forEach((r) => mine.ids.add(r.id));
-    cropReadings(doc.pdf, missing, window.matchMedia("(max-width: 699px)").matches ? AROUND_PHONE_PT : AROUND_PT)
+    const looseOn = pages.flatMap((p, i) => (p?.facts.loose ? [i + 1] : []));
+    cropReadings(doc.pdf, missing, window.matchMedia("(max-width: 699px)").matches ? AROUND_PHONE_PT : AROUND_PT, looseOn)
       .then((c) => {
         if (cropped.current !== mine) return;
         setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
