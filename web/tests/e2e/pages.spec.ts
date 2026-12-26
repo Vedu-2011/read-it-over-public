@@ -543,6 +543,51 @@ test("the PDF could not be written: the finish says so and leads with the web co
   expect(web.suggestedFilename()).toContain("web copy");
 });
 
+test("I can't tell any of the math: the PDF is never called fixed until one is answered (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await hookReader(page, [PAGE_RESULT, "const was = JSON.parse(out); return { ...was, readings: was.readings.map((r) => ({ ...r, status: 'cant_tell' })), page: msg.page, engineSha };"]);
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("no-words-yet")).toHaveText("I put no new math words in this PDF. The pieces you answer go in where they fit.", { timeout: 90_000 });
+  await expect(page.getByTestId("not-every-program")).toHaveCount(0);
+  await expect(page.getByTestId("download-pdf")).toHaveText("Download the PDF"); // nothing in it is fixed
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads."); // heard, not only seen
+  await page.getByTestId("type-answer").first().fill("zebra words");
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("no-words-yet")).toHaveCount(0);
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("Fixed PDF saved. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("Fixed PDF saved: 1 math piece tagged. Check your downloads.");
+});
+
+test("a PDF this site already fixed, dropped again: it already has the words, so it is not called fixed a second time", async ({ page }) => {
+  await page.goto("/fix/");
+  await drop(page, "mixed.pdf");
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 90_000 });
+  const [first] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("Fixed PDF saved. Check your downloads.");
+  const buffer = fs.readFileSync(await first.path());
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: "again.pdf", mimeType: "application/pdf", buffer });
+  await expect(page.getByTestId("note-spoken")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("download-pdf")).toHaveText("Download the PDF"); // nothing in it is fixed
+  await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  await expect(page.getByTestId("saved")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
+  await expect(page.getByTestId("status")).toHaveText("PDF saved, but I put no new math words in it. Check your downloads.");
+  // the other fraction style and back: the saved line may come back, but never as "Fixed"
+  const lines = page.evaluate(() => new Promise<string[]>((done) => {
+    const seen = new Set<string>();
+    const look = setInterval(() => seen.add(document.querySelector('[data-testid="saved"]')?.textContent ?? ""), 5);
+    setTimeout(() => { clearInterval(look); done([...seen]); }, 12_000);
+  }));
+  await page.getByTestId("style-over").check();
+  await expect(page.getByTestId("fix-wait")).toHaveCount(0, { timeout: 60_000 });
+  await page.getByTestId("style-teacher").check();
+  expect((await lines).filter((l) => l.startsWith("Fixed"))).toEqual([]);
+});
+
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
   await hookReader(page, [PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };"]);
   await page.goto("/fix/");
@@ -591,7 +636,8 @@ test("the keyboard is on the first-math button when reading ends: it goes on fro
 const BAD: [file: string, says: RegExp, todo: RegExp][] = [
   ["scan.pdf", /can't find any text/, /save that as a PDF and drop it here/],
   ["password.pdf", /locked with a password/, /save a copy without one/],
-  ["protected.pdf", /protected against changes/, /print it to a new PDF/],
+  ["protected.pdf", /This PDF is encrypted, so I can't fix it/, /print it to a new PDF/],
+  ["protected-new.pdf", /This PDF is encrypted, so I can't fix it/, /print it to a new PDF/],
   ["empty.pdf", /That file is empty/, /save the worksheet again/],
   ["word-renamed.pdf", /Word or Office file, not a PDF/, /choose Save as PDF/],
   ["cut-off.pdf", /couldn't open this PDF/, /Save it again/],

@@ -24,7 +24,7 @@ import { Controls } from "./Controls";
 import { Steps } from "./Steps";
 import { Needs } from "./Needs";
 import { PageMap, PagesButton, pageInView, pageMarks } from "./PageMap";
-import { Finish, unreadSpots } from "./Finish";
+import { Finish, savedSay, unreadSpots } from "./Finish";
 import { AddMath } from "./AddMath";
 import { AddedList } from "./Added";
 import { asReading, cutText, forEngine, fromPdf, isAdded, nextId, NOT_WRITTEN, overDrawing, stoodInFor, whyNot, type Added, type Spot as AddSpot } from "./add";
@@ -316,7 +316,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [failedKey, setFailedKey] = useState("");
   const [opening, setOpening] = useState<Opening>(null);
   const [several, setSeveral] = useState(false); // files came in together, and I took the first PDF
-  const [saved, setSaved] = useState<{ key: string; what: "pdf" | "web" } | null>(null);
+  const [saved, setSaved] = useState<{ key: string; say: string } | null>(null);
   const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
   const unsaved = useRef(""); // what to ask before leaving, while there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
@@ -894,15 +894,13 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       "application/pdf",
       saveName(doc.name, " - read it over.pdf"),
     );
-    setSaved({ key: pdfNow.key, what: "pdf" });
+    setSaved({ key: pdfNow.key, say: savedSay("pdf", stands) });
     // an answer the PDF could not take is still only on this page, so it counts as kept only once the web copy is saved
     const wrote = new Set([...(pdfNow.report.formulas_written ?? []), ...(pdfNow.report.added_written ?? [])]);
     if ([...Object.keys(picks), ...added.map((a) => a.id)].every((id) => wrote.has(id))) setKept(workKey);
     const n = (pdfNow.report.formulas_written?.length ?? 0) + (pdfNow.report.added_written?.length ?? 0);
-    setLive(
-      `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.`,
-    );
-  }, [doc, pdfNow, workKey, picks, added]);
+    setLive(n ? `Fixed PDF saved: ${n} math ${n === 1 ? "piece" : "pieces"} tagged. Check your downloads.` : savedSay("pdf", stands));
+  }, [doc, pdfNow, workKey, picks, added, stands]);
 
   const onWeb = useCallback(() => {
     if (!doc) return;
@@ -913,10 +911,10 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     });
     const html = buildWebCopy(baseName(doc.name), texts, shown, answers, notes);
     download(html, "text/html", saveName(doc.name, " - web copy.html"));
-    setSaved({ key: fixKey, what: "web" });
+    setSaved({ key: fixKey, say: savedSay("web", stands) });
     setKept(workKey);
     setLive("Web copy saved. Check your downloads.");
-  }, [doc, pages, texts, shown, answers, fixKey, workKey]);
+  }, [doc, pages, texts, shown, answers, fixKey, workKey, stands]);
 
   const onStyle = useCallback(
     (s: FractionStyle) => {
@@ -1410,7 +1408,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       fixError={failedKey === fixKey ? fixError : noReader ? NO_READER_HERE : null}
       style={style}
       onStyle={onStyle}
-      saved={saved?.key === fixKey ? saved.what : null}
+      saved={saved?.key === fixKey ? saved.say : null}
       onPdf={onPdf}
       onWeb={onWeb}
       onAgain={again}

@@ -80,13 +80,13 @@ export function openProblem(raw: string): Problem {
   return DAMAGED;
 }
 
-/** The reader's own error, turned into something a teacher can act on. */
+/** The reader's own error, turned into something a teacher can act on. The page library opened this file before the reader
+ *  got it, so it needs no password. All I know is that it is encrypted, not whether changes are allowed. */
 export function engineProblem(raw: string): Problem {
   if (/fetch|network|import|Failed to load|Load failed|Could not load|NetworkError/i.test(raw) && !/ImportError|ModuleNotFound/.test(raw)) return NO_READER;
-  if (/password|not been decrypted/i.test(raw)) return LOCKED;
-  if (/cryptography|PyCryptodome|AES|encrypt/i.test(raw)) {
+  if (/password|decrypt|cryptography|PyCryptodome|AES|encrypt/i.test(raw)) {
     return {
-      message: "This PDF is protected against changes, so I can't fix it.",
+      message: "This PDF is encrypted, so I can't fix it.",
       hint: "Open it, print it to a new PDF, and drop the new file here.",
       offerSample: true,
     };

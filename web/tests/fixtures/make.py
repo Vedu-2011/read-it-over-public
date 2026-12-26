@@ -39,6 +39,7 @@ write("scan.pdf", scan(2).pages)
 write("mixed.pdf", [page, scan(1).pages[0], page])  # page 2 of 3 is a picture
 write("password.pdf", [page], user_password="teacher", algorithm="AES-256")
 write("protected.pdf", [page], user_password="", owner_password="owner", algorithm="AES-128")
+write("protected-new.pdf", [page], user_password="", owner_password="owner", algorithm="AES-256")  # the newer lock
 (here / "empty.pdf").write_bytes(b"")
 with zipfile.ZipFile(here / "word-renamed.pdf", "w") as z:
     z.writestr("[Content_Types].xml", "<Types/>")

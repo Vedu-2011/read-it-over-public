@@ -26,8 +26,8 @@ export interface FinishProps {
   example: Example | null;
   style: FractionStyle;
   onStyle: (s: FractionStyle) => void;
-  /** the file that was just saved, as it is on the screen now */
-  saved: "pdf" | "web" | null;
+  /** what was said when this file was saved, while it is still the one on the screen */
+  saved: string | null;
   onPdf: () => void;
   onWeb: () => void;
   onAgain: () => void;
@@ -83,6 +83,18 @@ export function finishSay(s: Standing, on: { reading: boolean; fixReady: boolean
   // a piece I could not tell is only in the PDF if the added one that stands in for it is
   const web = on.noPdf || s.inPdf < s.read || (s.replaced > 0 && someAddedWebOnly);
   return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined, unreadSpots(s));
+}
+
+/** Has the PDF any math words in it? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
+const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
+
+/** Did I put any words in it myself? Ones the file already had don't count. */
+const wroteAny = (s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">) => s.inPdf - s.spoken + s.addedInPdf > 0;
+
+/** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it. */
+export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">): string {
+  const file = what === "web" ? "Web copy saved." : wroteAny(s) ? "Fixed PDF saved." : "PDF saved, but I put no new math words in it.";
+  return `${file} Check your downloads.`;
 }
 
 /** "a drawing, a drawing and a table" said once each: "2 drawings and a table" */
@@ -256,7 +268,7 @@ export function Finish(p: FinishProps) {
           ) : (
             <>
               <button type="button" className="btn light" onClick={p.fixReady ? p.onPdf : undefined} aria-disabled={!p.fixReady || undefined} aria-describedby={p.fixReady ? undefined : "pl-fix-wait"} data-testid="download-pdf">
-                Download the fixed PDF
+                {p.fixReady && !wroteAny(s) ? "Download the PDF" : "Download the fixed PDF"}
                 <ButtonIcon name="down" />
               </button>
               <button type="button" className="pl-btn-quiet pl-btn-big" onClick={p.onWeb} disabled={p.reading || p.rereading} data-testid="download-web">
@@ -267,18 +279,20 @@ export function Finish(p: FinishProps) {
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
                   {p.writing ? "Writing the fixed PDF…" : `The fixed PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
+              ) : wordsInPdf(s) ? (
+                <p className="pl-wait" data-testid="not-every-program">
+                  The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
+                </p>
               ) : (
-                s.inPdf + s.addedInPdf > 0 && (
-                  <p className="pl-wait" data-testid="not-every-program">
-                    The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
-                  </p>
-                )
+                <p className="pl-wait" data-testid="no-words-yet">
+                  I put no new math words in this PDF. The pieces you answer go in where they fit.
+                </p>
               )}
             </>
           )}
           {p.saved && (
             <p className="pl-saved" data-testid="saved">
-              {p.saved === "pdf" ? "Fixed PDF saved." : "Web copy saved."} Check your downloads.
+              {p.saved}
             </p>
           )}
         </div>
