@@ -27,6 +27,11 @@ async function ready(page: Page) {
   await expect(page.getByTestId("quick-right")).not.toHaveAttribute("aria-disabled", "true");
   await page.waitForTimeout(TOO_SOON_MS + 50);
 }
+/** A mouse press where the button is. Playwright's own click() may first scroll the page, and then the picture is half gone. */
+async function press(page: Page) {
+  const b = (await page.getByTestId("quick-right").boundingBox())!;
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+}
 const doneSoFar = (page: Page) => page.locator("#pl-needs-title").innerText();
 
 for (const width of [375, 1440]) {
@@ -133,7 +138,7 @@ test("a guess taken here is the same answer as one taken from the list (SAMPLE: 
   for (let n = 1; n <= 10; n++) {
     await at(page, n);
     await ready(page);
-    await page.getByTestId("quick-right").click();
+    await press(page);
   }
   await expect(page.locator("#pl-finish-title")).toBeFocused(); // nothing left, so the way out is next
   await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 60_000 });
@@ -286,10 +291,14 @@ for (const [width, height] of [[320, 256], [426, 240]]) {
     await ready(page);
 
     // started again while a guess is open, with the picture under the bar: the next press only brings the picture back
-    await page.getByTestId("quick-skip").click();
+    await page.evaluate(async () => {
+      // all at once, so the bar is up before the next picture is
+      document.querySelector<HTMLElement>('[data-testid="quick-skip"]')!.click();
+      document.querySelector<HTMLElement>(".pl-dock button")!.click();
+      await new Promise(requestAnimationFrame);
+      window.scrollBy(0, 1); // the bar looks where it belongs on a scroll
+    });
     await at(page, 2);
-    await play.evaluate((el: HTMLButtonElement) => el.click());
-    await page.evaluate(() => window.scrollBy(0, 1)); // the bar looks where it belongs on a scroll
     await expect(bar).toHaveCount(1);
     await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.focus({ preventScroll: true }));
     await page.keyboard.press("Enter");
@@ -302,3 +311,114 @@ for (const [width, height] of [[320, 256], [426, 240]]) {
     await at(page, 3);
   });
 }
+
+test("a picture that only flew past was not seen (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await cantTellAny(page);
+  await page.getByTestId("quick-start").click();
+  await at(page, 1);
+  await ready(page);
+  await page.evaluate(async () => {
+    const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+    find("quick-skip").click();
+    while (find("quick-at").textContent!.startsWith("Guess 1 ") || find("quick-right").getAttribute("aria-disabled") === "true") await new Promise(requestAnimationFrame);
+    find("quick-list").scrollIntoView({ block: "end" }); // gone again within a moment
+  });
+  await expect(page.getByTestId("quick").locator("img")).not.toBeInViewport();
+  await page.waitForTimeout(TOO_SOON_MS + 100);
+  await page.keyboard.press("Enter");
+  await at(page, 2);
+  await expect(page.getByTestId("status")).toHaveText("Look at the picture first. Then press again.");
+  await ready(page);
+  await page.keyboard.press("Enter");
+  await at(page, 3);
+});
+
+test("zoomed in so far that 121 px of the page show: the picture comes up and Right counts (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.setViewportSize({ width: 273, height: 121 });
+  await cantTellAny(page);
+  await page.getByTestId("quick-start").focus();
+  await page.keyboard.press("Enter");
+  for (let n = 1; n <= 4; n++) {
+    await at(page, n);
+    await ready(page);
+    await expect(page.getByTestId("quick").locator("img")).toBeInViewport();
+    await page.keyboard.press("Enter");
+  }
+  await at(page, 5);
+});
+
+test("half of a broken emoji and control characters in my words: the PDF is still written (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await cantTellAny(page);
+  await page.getByTestId("quick-start").click();
+  await ready(page);
+  await page.getByTestId("quick-change").click();
+  await page.getByTestId("quick-words").evaluate((el: HTMLTextAreaElement) => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(el, "one\u0000 half\u001b \ud83d");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.getByTestId("quick-use").click();
+  await at(page, 2);
+  await expect(page.getByTestId("status")).toContainText("Done. It will say: one half \ufffd. Guess 2 of");
+  await page.getByTestId("quick-list").click();
+  await expect(page.getByTestId("download-pdf")).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator("#pl-finish-title")).not.toContainText(/No words are in the PDF yet|couldn.t write/i);
+});
+
+test("the panel for math I missed never lies over the picture of a guess that gets taken (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await cantTellAny(page);
+  await page.locator("#pl-add-finish").click();
+  await expect(page.locator(".pl-add")).toBeVisible();
+  await page.getByTestId("finish-needs").focus();
+  await page.keyboard.press("Enter");
+  await at(page, 1);
+  await expect(page.locator(".pl-add")).toHaveCount(0); // going through my guesses closes it
+  await expect(page.getByTestId("quick-right")).toBeFocused();
+  await expect(page.getByTestId("quick").locator("img")).toBeInViewport({ ratio: 0.3 });
+
+  // whatever else lies over the picture: it does not count as seen
+  await page.addStyleTag({ content: "body::after { content: ''; position: fixed; inset: 0; z-index: 99; background: #fff; }" });
+  await page.keyboard.press("s");
+  await at(page, 2);
+  await ready(page);
+  for (let k = 0; k < 3; k++) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(TOO_SOON_MS + 50);
+  }
+  await at(page, 2);
+  expect(await doneSoFar(page)).toContain("10 pieces");
+});
+
+test("zoomed in with two fingers onto Right: the picture has to come into the zoomed part first (SAMPLE: every piece can't tell)", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await cantTellAny(page);
+  await page.getByTestId("finish-needs").tap();
+  await at(page, 1);
+  await ready(page);
+  const b = (await page.getByTestId("quick-right").boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.synthesizePinchGesture", { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height - 4), scaleFactor: 3.2, relativeSpeed: 1500 });
+  expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(2);
+  const inZoom = () => page.evaluate(() => {
+    const v = window.visualViewport!;
+    const p = document.querySelector('[data-testid="quick"] img')!.getBoundingClientRect();
+    return (Math.min(p.bottom, v.offsetTop + v.height) - Math.max(p.top, v.offsetTop)) / Math.min(p.height, v.height);
+  });
+  let last = 1;
+  for (let k = 0; k < 6; k++) {
+    // whenever a press takes a guess, its picture was in the zoomed part since it came up
+    const now = Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
+    if (now > last) last = now;
+    let best = await inZoom();
+    await page.waitForTimeout(TOO_SOON_MS + 50);
+    best = Math.max(best, await inZoom());
+    await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.click());
+    await page.waitForTimeout(100);
+    const after = Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
+    if (after > now && now > 1) expect(best).toBeGreaterThan(0.25);
+  }
+  expect(last).toBeGreaterThan(1); // and nobody gets stuck
+  await context.close();
+});

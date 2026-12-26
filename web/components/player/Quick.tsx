@@ -4,6 +4,7 @@ import type { Crop } from "@/lib/pdf";
 import type { Reading } from "@/lib/types";
 import { guessOf, whyText } from "@/lib/readings";
 import { Marks } from "./Marks";
+import { plain } from "./plain";
 import type { NeedsProps } from "./Needs";
 
 /** From this many guesses on, going through them one at a time beats a long list. */
@@ -31,7 +32,27 @@ interface QuickProps {
   onClose: (why: "list" | "end", took: boolean) => void;
 }
 
-const plain = (s: string) => s.replace(/\s+/g, " ").trim();
+/** The part of the page on the screen right now, also when it is zoomed in with two fingers. */
+const screenNow = () => {
+  const v = window.visualViewport;
+  return v ? { left: v.offsetLeft, top: v.offsetTop, width: v.width, height: v.height } : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+};
+const ROWS = 8;
+/** Half of it, or a good part of a small screen. With `bare`, only the rows of it that nothing else lies over count. */
+const enoughShows = (el: Element, bare = false) => {
+  const b = el.getBoundingClientRect();
+  const v = screenNow();
+  const left = Math.max(b.left, v.left);
+  const wide = Math.min(b.right, v.left + v.width) - left;
+  const top = Math.max(b.top, v.top);
+  const high = Math.min(b.bottom, v.top + v.height) - top;
+  if (high <= 0 || wide < Math.min(b.width, v.width) / 2) return false;
+  let rows = ROWS;
+  if (bare)
+    for (let k = 0; k < ROWS; k++)
+      if ([1, 3, 5].some((x) => !el.parentElement!.contains(document.elementFromPoint(left + (wide * x) / 6, top + (high * (k + 0.5)) / ROWS)))) rows--;
+  return (high * rows) / ROWS >= Math.min(b.height / 2, v.height * SEEN_SCREEN);
+};
 const waited = (since: number) => performance.now() - since >= TOO_SOON_MS;
 
 /** My guesses, one at a time: the picture, what I think it says, and one press for "Right". Each one has to be on the screen
@@ -80,11 +101,8 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
 
   /** The picture is what the guess is checked against, so it has to be in sight, not only on the page. */
   const pictureInSight = () => {
-    const b = panel.current?.querySelector("img")?.getBoundingClientRect();
-    if (!b) return false;
-    const bar = document.querySelector(".pl-dock[data-floats]")?.getBoundingClientRect().top; // the voice's own bar, over the page while it reads
-    const shows = Math.min(b.bottom, bar ?? window.innerHeight) - Math.max(b.top, HEADER_PX);
-    return shows >= Math.min(b.height / 2, window.innerHeight * SEEN_SCREEN);
+    const pic = panel.current?.querySelector("img");
+    return !!pic && enoughShows(pic, true);
   };
   const lookForPicture = () => {
     if (!r || drawn !== r.id) return;
@@ -95,7 +113,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   /** On a very small screen the picture and the button never show together: there, having seen the picture is enough. */
   const bothFit = () => {
     const [pic, btn] = [".pl-need-crop", ".pl-btn"].map((q) => panel.current?.querySelector(q)?.getBoundingClientRect());
-    return !!pic && !!btn && btn.bottom - pic.top <= window.innerHeight - HEADER_PX - EDGE_PX;
+    return !!pic && !!btn && btn.bottom - pic.top <= screenNow().height - HEADER_PX - EDGE_PX;
   };
   /** Nobody can have checked my guess before its picture was in sight, or in the first moment after. */
   const looked = () => {
@@ -117,6 +135,8 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     panel.current?.scrollIntoView({ block: "start", behavior: "instant" });
     const [pic, btn] = [panel.current?.querySelector(".pl-need-crop"), right.current].map((el) => el?.getBoundingClientRect());
     if (pic && btn && btn.bottom > window.innerHeight - EDGE_PX) window.scrollBy({ top: Math.min(btn.bottom - window.innerHeight + EDGE_PX, pic.top - HEADER_PX), behavior: "instant" });
+    const frame = panel.current?.querySelector(".pl-need-crop");
+    if (frame && !enoughShows(frame)) frame.scrollIntoView({ block: "start", behavior: "instant" }); // zoomed in very far
   };
 
   const takeIt = () => {
@@ -161,14 +181,15 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [typed]);
+  // looked at on every frame until the picture has been in sight long enough: one look at a bad moment must not cost a press
   useEffect(() => {
-    lookForPicture();
-    window.addEventListener("scroll", lookForPicture, { passive: true });
-    window.addEventListener("resize", lookForPicture);
-    return () => {
-      window.removeEventListener("scroll", lookForPicture);
-      window.removeEventListener("resize", lookForPicture);
+    let frame = 0;
+    const look = () => {
+      lookForPicture();
+      if (r && drawn === r.id && (seen.current.id !== r.id || !waited(seen.current.at))) frame = requestAnimationFrame(look);
     };
+    look();
+    return () => cancelAnimationFrame(frame);
   });
   useEffect(() => {
     if (round.length) onLive(`Checking my guesses, one at a time. ${wordsAt(0)}`);

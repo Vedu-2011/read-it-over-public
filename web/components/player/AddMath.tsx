@@ -8,6 +8,7 @@ import type { PageText } from "@/lib/webcopy";
 import { asReading, fromPdf, moved, spotAt, textLines, toPdf, whyNot, type Added, type Spot } from "./add";
 import type { PageInfo, PdfDoc } from "./pages";
 import type { Rect } from "./script";
+import { plain } from "./plain";
 
 /** After the box stops moving for this long I look under it. */
 const SETTLE_MS = 220;
@@ -86,8 +87,6 @@ function Choose({ first, options, use, onChoose, id }: { first: string; options:
   );
 }
 
-const clean = (s: string) => s.toWellFormed().replace(/\s+/g, " ").trim();
-
 export function AddMath(p: AddMathProps) {
   const { editing, spot, page } = p;
   const info = p.infos[page - 1];
@@ -142,7 +141,7 @@ export function AddMath(p: AddMathProps) {
   const look = ready ? seen.look : null;
   const guess = look?.guess ?? "";
   const isGuess = !own && !!guess && words === guess;
-  const said = clean(words);
+  const said = plain(words);
   const covered = !!look && look.why === "already_read";
   const moves = moved(editing, look);
   const webOnly = ready && (!look || !!look.why);
@@ -152,7 +151,7 @@ export function AddMath(p: AddMathProps) {
     const el = area.current;
     const fresh = isGuess || !said || !el;
     const [from, to] = fresh ? [0, words.length] : [el.selectionStart, el.selectionEnd];
-    const next = clean(`${words.slice(0, from)} ${text} ${words.slice(to)}`);
+    const next = plain(`${words.slice(0, from)} ${text} ${words.slice(to)}`);
     setWords(next);
     setOwn(true);
     setShort(null);

@@ -5,6 +5,7 @@ import type { Reading } from "@/lib/types";
 import { guessOf, whyText } from "@/lib/readings";
 import { TAGGED_NEED } from "./copy";
 import { Marks } from "./Marks";
+import { plain } from "./plain";
 import { Quick, QUICK_FROM } from "./Quick";
 
 export interface NeedsProps {
@@ -122,7 +123,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
     justAnswered.current = true;
     onAnswer(r.id, text, guess);
   };
-  const words = typed.replace(/\s+/g, " ").trim();
+  const words = plain(typed);
   // I am not sure of my guess, so nothing is pushed until you type: then your words are the main button
   const guess = guessOf(r);
   const useMine = !words && !!guess;
