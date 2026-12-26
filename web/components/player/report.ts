@@ -40,10 +40,12 @@ export interface Standing {
   /** readings with words: the engine was sure, or the teacher answered */
   read: number;
   left: number;
-  /** of `read`, how many are in the fixed PDF: written by the engine, or already said by the file's own tags */
+  /** of `read`, how many the engine put into the fixed PDF */
   inPdf: number;
-  /** of `inPdf`, how many the file's own tags already said, so the engine left them as they were */
+  /** of `read`, how many the file came with words for, so the engine left them. Nobody checked that those words are the right ones. */
   spoken: number;
+  /** the same for pieces a person answered: the file keeps its old words, so theirs are not in the PDF. Also in `tagLeft`. */
+  kept: string[];
   /** the PDF is not written yet and some of its math sits in tags that came with the file: only the writer knows if it fits */
   pending: boolean;
   /** nothing went into the PDF, and the only reason is tags that came with the file */
@@ -62,7 +64,7 @@ export interface Standing {
 }
 
 export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null, added: Added[] = []): Standing {
-  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], unread: [], notFixed: [] };
+  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, kept: [], pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], unread: [], notFixed: [] };
   const written = new Set(report?.formulas_written ?? []);
   const skipped = report?.formulas_skipped ?? [];
   const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
@@ -78,8 +80,10 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     if (!p.facts.broken) s.inPdf += read.length; // until the PDF is written; then the report's own count, below
     if (p.facts.tagged && !p.facts.broken && !report && read.length) s.pending = true;
     if (p.facts.tagged && !p.facts.broken && report) {
-      s.spoken += read.filter((r) => spoken.has(r.id)).length;
-      const ids = read.filter((r) => !written.has(r.id) && !spoken.has(r.id)).map((r) => r.id);
+      const had = read.filter((r) => !written.has(r.id) && spoken.has(r.id));
+      s.kept.push(...had.filter((r) => answers[r.id]).map((r) => r.id));
+      s.spoken += had.filter((r) => !answers[r.id]).length;
+      const ids = read.filter((r) => !written.has(r.id) && (!spoken.has(r.id) || answers[r.id])).map((r) => r.id);
       if (ids.length) s.tagLeft.push({ page, pieces: ids.length, ids });
     }
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
@@ -90,8 +94,8 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
   s.left = s.found - s.read - s.replaced;
   // until the PDF is written I count on every piece going in; then the report says which ones did
   s.addedInPdf = added.length - (report?.added_skipped ?? []).filter((x) => added.some((a) => a.id === x.id)).length;
-  if (report?.formulas_written) s.inPdf = report.formulas_written.length + s.spoken;
-  s.allTagged = s.read > 0 && s.inPdf === 0 && s.tagLeft.reduce((n, t) => n + t.pieces, 0) === s.read;
+  if (report?.formulas_written) s.inPdf = report.formulas_written.length;
+  s.allTagged = s.read > 0 && s.inPdf === 0 && !s.kept.length && s.tagLeft.reduce((n, t) => n + t.pieces, 0) === s.read;
   s.notFixed = (report?.pages_not_fixed ?? [])
     .filter((n) => n.formulas.length > 0)
     .map((n) => ({ page: n.page, pieces: n.formulas.length }));

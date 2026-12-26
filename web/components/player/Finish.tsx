@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 import { ButtonIcon } from "@/components/Icon";
 import type { FractionStyle } from "@/lib/types";
-import { spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
+import { keptBefore, spokenBefore, STAYS, taggedPage, taggedWords } from "./copy";
 import { pageList } from "./reading";
 import type { Standing } from "./report";
 import { unreadNote } from "./unread";
@@ -98,14 +98,14 @@ function whatIsDone(s: Standing, on: SayOn): string {
   return statement(s.found, s.left, on.count, on.check, web ? "in the web copy" : undefined, unreadSpots(s));
 }
 
-/** Has the PDF any math words in it? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
-const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
-
 /** Did I put any words in it myself? Ones the file already had don't count. */
-const wroteAny = (s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">) => s.inPdf - s.spoken + s.addedInPdf > 0;
+const wroteAny = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
+
+/** Has the PDF any words for the math in it, mine or its own? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
+const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf" | "spoken" | "kept">) => wroteAny(s) || s.spoken + s.kept.length > 0;
 
 /** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it. */
-export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "spoken" | "addedInPdf">): string {
+export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "addedInPdf">): string {
   const file = what === "web" ? "Web copy saved." : wroteAny(s) ? "Fixed PDF saved." : "PDF saved, but I put no new math words in it.";
   return `${file} Check your downloads.`;
 }
@@ -122,9 +122,11 @@ export function drawingWords(kinds: string[]): string {
 }
 
 /** Math that went into the web copy only, page by page. More than one page folds into one line with the pages behind it. */
-function LeftOut({ now }: { now: Pick<Standing, "allTagged" | "tagLeft" | "notFixed"> }) {
+function LeftOut({ now }: { now: Pick<Standing, "allTagged" | "tagLeft" | "kept" | "notFixed"> }) {
+  // the ones that keep their old words have their own line
+  const left = now.allTagged ? [] : now.tagLeft.map((t) => ({ page: t.page, pieces: t.ids.filter((id) => !now.kept.includes(id)).length })).filter((t) => t.pieces > 0);
   const rows = [
-    ...(now.allTagged ? [] : now.tagLeft).map((t) => ({ page: t.page, pieces: t.pieces, id: "note-tagged", say: taggedPage(t.page, t.pieces) })),
+    ...left.map((t) => ({ page: t.page, pieces: t.pieces, id: "note-tagged", say: taggedPage(t.page, t.pieces) })),
     ...now.notFixed.map((n) => ({ page: n.page, pieces: n.pieces, id: "note-not-fixed", say: `Page ${n.page}: I could not put ${n.pieces} ${n.pieces === 1 ? "piece" : "pieces"} of math into the PDF. The web copy still has ${them(n.pieces)}.` })),
   ].sort((a, b) => a.page - b.page);
   const list = rows.map((r) => (
@@ -184,10 +186,10 @@ function Sentence({ label, parts, now }: { label: string; parts: Part[]; now?: b
 export function Finish(p: FinishProps) {
   const s = p.now;
   // Nothing could go into the PDF (for one: its own reading tags had no safe place for it). Then the words live in the web copy only.
-  const webOnly = s.read + s.added > 0 && s.inPdf + s.addedInPdf === 0;
+  const webOnly = s.read + s.added > 0 && !wroteAny(s) && s.spoken === 0;
   const none = !p.reading && s.found + s.added === 0;
   const noPdf = webOnly || (!p.reading && !!p.fixError); // the web copy is all there is to save
-  const someWebOnly = !noPdf && !s.allTagged && s.inPdf < s.read; // allTagged says it in its own words
+  const someWebOnly = !noPdf && !s.allTagged && s.inPdf + s.spoken < s.read; // allTagged says it in its own words
   const check = p.reading ? [] : pagesToCheck(s);
   // nothing in the PDF and pieces still open: the way on is to answer them, so that is the main button and the downloads step back
   const answerFirst = !p.reading && !p.fixError && !s.pending && s.left > 0 && !wordsInPdf(s);
@@ -198,7 +200,7 @@ export function Finish(p: FinishProps) {
   // once the PDF is written its own report says how many went in
   const showInPdf = !p.reading && !s.pending && s.read > 0;
   const x = p.reading ? null : p.example;
-  const inWebOnly = !!x && (noPdf || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
+  const inWebOnly = !!x && (noPdf || s.spoken > 0 || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
   const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.unread.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
@@ -239,7 +241,7 @@ export function Finish(p: FinishProps) {
               <>
                 {" "}
                 <span className="pl-stat" data-testid="count-pdf">
-                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> in the {noPdf ? "PDF" : "fixed PDF"}<span className="pl-sep">{check.length ? "," : "."}</span>
+                  <span className="pl-count-n tnum">{noPdf ? 0 : s.inPdf}</span> {s.spoken + s.kept.length > 0 ? "new " : ""}in the {noPdf ? "PDF" : "fixed PDF"}<span className="pl-sep">{check.length ? "," : "."}</span>
                 </span>
               </>
             )}
@@ -300,13 +302,13 @@ export function Finish(p: FinishProps) {
                 <p id="pl-fix-wait" className="pl-wait" data-testid="fix-wait">
                   {p.writing ? (answerFirst ? "Writing the PDF…" : "Writing the fixed PDF…") : `The ${answerFirst ? "" : "fixed "}PDF is ready soon after I finish reading.${p.coming && ` Getting the reader${p.coming}.`}`}
                 </p>
-              ) : wordsInPdf(s) ? (
+              ) : wroteAny(s) ? (
                 <p className="pl-wait" data-testid="not-every-program">
                   The words are in the PDF, but some programs, like Google&apos;s test build of Chrome, don&apos;t pass them on to a screen reader.
                 </p>
               ) : (
                 <p className="pl-wait" data-testid="no-words-yet">
-                  I put no new math words in this PDF. The pieces you answer go in where they fit.
+                  I put no new math words in this PDF.{s.left > 0 && " The pieces you answer go in where they fit."}
                 </p>
               )}
             </>
@@ -346,10 +348,11 @@ export function Finish(p: FinishProps) {
         <ul className="pl-notes" data-testid="report-notes">
           {someWebOnly && (
             <li data-testid="note-partly">
-              {s.inPdf} of the {s.read} pieces are in the fixed PDF. The web copy has all {s.read}.
+              {!s.inPdf ? "" : s.spoken + s.kept.length > 0 ? `I put ${s.inPdf} of the ${s.read} pieces in the fixed PDF.` : `${s.inPdf} of the ${s.read} pieces are in the fixed PDF.`} The web copy has all {s.read}.
             </li>
           )}
           {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.read)}</li>}
+          {s.kept.length > 0 && <li data-testid="note-kept">{keptBefore(s.kept.length)}</li>}
           <LeftOut now={s} />
           {s.picture.length > 0 && (
             <li data-testid="note-picture">

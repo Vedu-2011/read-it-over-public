@@ -321,6 +321,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [saved, setSaved] = useState<{ key: string; say: string } | null>(null);
   const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
   const [quick, setQuick] = useState(false); // my guesses are being gone through one at a time
+  const [saveFirst, setSaveFirst] = useState(false); // my guesses were asked for over half-typed words
   const [quickRun, setQuickRun] = useState(0);
   const [quickNote, setQuickNote] = useState(""); // the result line as it was when that started
   const [noPicture, setNoPicture] = useState<string[]>([]); // pieces whose picture could not be cut out
@@ -1091,6 +1092,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     const left = adding.asked;
     if (left) setPassed((was) => [...was.filter((k) => k !== left), left]);
     setAdding(null);
+    setSaveFirst(false);
   });
   const onAddHere = useStable((page: number) => openAdd(page, `pl-add-page-${page}`, null));
   // the spots I can't read on one page, each with its turn among those the teacher left as they are (-1: not looked at yet)
@@ -1181,6 +1183,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setUndo({ added, words: there ? "Undo the change" : "Undo the last one" });
     setAdded(there ? added.map((a) => (a.id === id ? next : a)) : [...added, next]);
     awaited.current = id;
+    setSaveFirst(false);
     setLive(`${there ? "Changed" : "Added"}. It will say: ${piece.words}.`);
     if (edit) closeAdd();
     else setAdding((a) => a && { ...a, spot: null, lastId: id, asked: null });
@@ -1277,6 +1280,16 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
 
   const goQuick = useStable((on: boolean) => {
     if (on) {
+      // half-typed words would be gone for good: back to them instead. A wide screen has room for the panel, so it stays open there.
+      const typing = [...document.querySelectorAll<HTMLElement>("[data-typed]")].find((el) => window.innerWidth < WIDE_PX || !el.closest(".pl-add"));
+      if (typing) {
+        const inPanel = !!typing.closest(".pl-add");
+        setSaveFirst(inPanel);
+        typing.scrollIntoView({ block: inPanel ? "nearest" : "center", behavior: "auto" });
+        typing.focus({ preventScroll: true });
+        setLive(inPanel ? "Add these words or press Cancel first. Then you can check my guesses." : "You typed words here. Use them or clear them first. Then you can check my guesses.");
+        return;
+      }
       stop(); // on a small screen the voice's bar would lie over the pictures, and so would the panel for math I missed
       if (adding && window.innerWidth < WIDE_PX) {
         closeAdd();
@@ -1413,6 +1426,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       crops={crops}
       noPicture={noPicture}
       webOnlyIds={stands.tagLeft.flatMap((t) => t.ids)}
+      keptIds={stands.kept}
       onHear={say}
       onHush={stop}
       onAnswer={onAnswer}
@@ -1506,6 +1520,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
                 onHear={say}
                 onSave={onSavePiece}
                 onUndo={undo ? onUndo : null}
+                saveFirst={saveFirst}
                 onClose={closeAdd}
                 onLive={setLive}
               />

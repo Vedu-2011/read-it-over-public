@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Crop } from "@/lib/pdf";
 import type { Reading } from "@/lib/types";
 import { guessOf, whyText } from "@/lib/readings";
-import { TAGGED_NEED } from "./copy";
+import { KEPT_NEED, TAGGED_NEED } from "./copy";
 import { Marks } from "./Marks";
 import { plain } from "./plain";
 import { Quick, QUICK_FROM } from "./Quick";
@@ -14,6 +14,8 @@ export interface NeedsProps {
   crops: Record<string, Crop>;
   /** answered pieces the engine found no safe place for in the page's own tags: those words are in the web copy only */
   webOnlyIds: string[];
+  /** of those, the ones the file already had words for */
+  keptIds: string[];
   /** pieces whose picture could not be cut out */
   noPicture: string[];
   onHear: (text: string) => void;
@@ -33,7 +35,7 @@ export interface NeedsProps {
 export const openGuesses = (items: Reading[], answers: Record<string, string>) => items.filter((r) => !answers[r.id] && guessOf(r)).length;
 
 /** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
-export function Needs({ items, answers, crops, noPicture, webOnlyIds, onHear, onHush, onAnswer, quick, quickRun, onQuick, onLive, onJump }: NeedsProps) {
+export function Needs({ items, answers, crops, noPicture, webOnlyIds, keptIds, onHear, onHush, onAnswer, quick, quickRun, onQuick, onLive, onJump }: NeedsProps) {
   // where the keyboard goes once the list is back: the button it was on is gone by then
   const goTo = useRef("");
   useEffect(() => {
@@ -86,7 +88,7 @@ export function Needs({ items, answers, crops, noPicture, webOnlyIds, onHear, on
           )}
           <ol className="pl-need-list">
             {items.map((r) => (
-              <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
+              <Need key={r.id} r={r} answer={answers[r.id]} crop={crops[r.id]} webOnly={webOnlyIds.includes(r.id)} kept={keptIds.includes(r.id)} onHear={onHear} onAnswer={onAnswer} />
             ))}
           </ol>
         </>
@@ -97,7 +99,7 @@ export function Needs({ items, answers, crops, noPicture, webOnlyIds, onHear, on
 
 const HEADER_PX = 96; // the site header covers this much of the top of the screen
 
-function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answer?: string; crop?: Crop; webOnly: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
+function Need({ r, answer, crop, webOnly, kept, onHear, onAnswer }: { r: Reading; answer?: string; crop?: Crop; webOnly: boolean; kept: boolean; onHear: (t: string) => void; onAnswer: NeedsProps["onAnswer"] }) {
   const [typed, setTyped] = useState("");
   const inputId = `pl-type-${r.id}`;
   const card = useRef<HTMLLIElement>(null);
@@ -142,7 +144,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
           <p ref={said} className="pl-need-words">
             <span>It will say:</span> <strong>{answer}</strong>
           </p>
-          {webOnly && <p className="pl-need-why">{TAGGED_NEED}</p>}
+          {webOnly && <p className="pl-need-why">{kept ? KEPT_NEED : TAGGED_NEED}</p>}
           <div className="pl-need-actions">
             <button type="button" className="pl-btn-quiet" onClick={() => onHear(answer)} data-testid="hear-answer">
               Hear it
@@ -182,6 +184,7 @@ function Need({ r, answer, crop, webOnly, onHear, onAnswer }: { r: Reading; answ
                 autoComplete="off"
                 spellCheck={false} // some spell checkers send what is typed to a company
                 enterKeyHint="done"
+                data-typed={words ? true : undefined}
                 data-testid="type-answer"
               />
               <button type="button" className="pl-btn-quiet" disabled={!words && !guess} onClick={() => onHear(words || guess)} data-testid={useMine ? "hear-guess" : "hear-typed"}>

@@ -13,8 +13,12 @@ export const taggedPage = (page: number, pieces: number) =>
 /** the file's own tags already had words for the math: nothing of it was changed */
 export const spokenBefore = (n: number, all: boolean) =>
   all
-    ? "This PDF already had words for the math I found, so I left it as it was."
-    : `This PDF already had words for ${n} of these pieces. I left ${n === 1 ? "that one" : "those"} as ${n === 1 ? "it was" : "they were"}.`;
+    ? "This PDF already had words for the math I found, so I left it as it was. I did not check those words."
+    : `This PDF already had words for ${n} of these pieces. I left ${n === 1 ? "that one as it was" : "those as they were"} and did not check the words.`;
+/** the same, for pieces the teacher answered: a file I fixed before keeps the words it got then */
+export const keptBefore = (n: number) =>
+  `This PDF already had words for ${n === 1 ? "one piece" : `${n} pieces`} you answered, and I left the old words in. Yours are in the web copy only. To put yours in a PDF, start from the original file.`;
+export const KEPT_NEED = "This PDF already had words here, and I left them in. Yours go in the web copy only. To put yours in a PDF, start from the original file.";
 
 /** Why a PDF with its own reading tags gets the web copy only. `added`: pieces a person added that did fit in the PDF.
  *  `unread`: spots I can't read, so "all of it" would be too much to say. */

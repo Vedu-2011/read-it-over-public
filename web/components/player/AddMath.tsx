@@ -45,6 +45,8 @@ export interface AddMathProps {
   onHear: (text: string) => void;
   onSave: (piece: Omit<Added, "id">) => void;
   onUndo: (() => void) | null;
+  /** another button would have closed this over half-typed words */
+  saveFirst: boolean;
   onClose: () => void;
   onLive: (text: string) => void;
 }
@@ -336,8 +338,14 @@ export function AddMath(p: AddMathProps) {
                 placeholder="Type the words here"
                 autoComplete="off"
                 enterKeyHint="done"
+                data-typed={own && said && said !== plain(editing?.words ?? "") ? true : undefined}
                 data-testid="add-words"
               />
+              {p.saveFirst && (
+                <p className="pl-add-note" data-testid="add-first">
+                  Add these words or press Cancel first. Then you can check my guesses.
+                </p>
+              )}
               <div className="pl-add-shorts" role="group" aria-label="Shortcuts for the words">
                 {SHORTCUTS.map((s) => (
                   <button key={s.kind} type="button" className="pl-btn-quiet" aria-expanded={short?.kind === s.kind} onClick={() => setShort(short?.kind === s.kind ? null : s)} data-testid={`short-${s.kind}`}>
@@ -414,6 +422,7 @@ function Shortcut({ short, phrase, onWords }: { short: (typeof SHORTCUTS)[number
             autoComplete="off"
             spellCheck={false}
             autoCapitalize="off"
+            data-typed={parts[i].trim() ? true : undefined}
             data-testid={`short-field-${i}`}
           />
         </label>

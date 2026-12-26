@@ -13,7 +13,8 @@ export const QUICK_FROM = 3;
 const TOO_SOON_MS = 300;
 const HEADER_PX = 96; // the site header covers this much of the top of the screen
 const EDGE_PX = 12; // room under the buttons
-const SEEN_SCREEN = 0.3; // a picture taller than a small screen counts as seen when it fills this much of it
+const SEEN_PART = 0.75; // this much of the framed math has to show
+const SEEN_SCREEN = 0.3; // math taller than a small screen counts as seen when it fills this much of it
 const LOOK_FIRST = "Look at the picture first. Then press again.";
 
 interface QuickProps {
@@ -38,7 +39,7 @@ const screenNow = () => {
   return v ? { left: v.offsetLeft, top: v.offsetTop, width: v.width, height: v.height } : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 };
 const ROWS = 8;
-/** Half of it, or a good part of a small screen. With `bare`, only the rows of it that nothing else lies over count. */
+/** Most of it, or a good part of a small screen. With `bare`, only the rows of it that nothing else lies over count. */
 const enoughShows = (el: Element, bare = false) => {
   const b = el.getBoundingClientRect();
   const v = screenNow();
@@ -46,12 +47,12 @@ const enoughShows = (el: Element, bare = false) => {
   const wide = Math.min(b.right, v.left + v.width) - left;
   const top = Math.max(b.top, v.top);
   const high = Math.min(b.bottom, v.top + v.height) - top;
-  if (high <= 0 || wide < Math.min(b.width, v.width) / 2) return false;
+  if (high <= 0 || wide < Math.min(b.width * SEEN_PART, v.width / 2)) return false;
   let rows = ROWS;
   if (bare)
     for (let k = 0; k < ROWS; k++)
       if ([1, 3, 5].some((x) => !el.parentElement!.contains(document.elementFromPoint(left + (wide * x) / 6, top + (high * (k + 0.5)) / ROWS)))) rows--;
-  return (high * rows) / ROWS >= Math.min(b.height / 2, v.height * SEEN_SCREEN);
+  return (high * rows) / ROWS >= Math.min(b.height * SEEN_PART, v.height * SEEN_SCREEN);
 };
 const waited = (since: number) => performance.now() - since >= TOO_SOON_MS;
 
@@ -65,6 +66,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
   const [broken, setBroken] = useState(""); // the piece whose picture would not show
   const seen = useRef({ id: "", at: 0 }); // the last piece whose picture was in sight, and since when
+  const asked = useRef(""); // the piece whose picture was brought back once already
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -99,10 +101,12 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     onLive(`${did} ${wordsAt(k)}`);
   };
 
-  /** The picture is what the guess is checked against, so it has to be in sight, not only on the page. */
+  /** The math the guess is about: the frame in the picture, or all of the picture when it has none. */
+  const math = () => panel.current?.querySelector(".pl-need-frame") ?? panel.current?.querySelector("img");
+  /** It is what the guess is checked against, so it has to be in sight, not only on the page. */
   const pictureInSight = () => {
-    const pic = panel.current?.querySelector("img");
-    return !!pic && enoughShows(pic, true);
+    const el = math();
+    return !!el && enoughShows(el, true);
   };
   const lookForPicture = () => {
     if (!r || drawn !== r.id) return;
@@ -121,7 +125,8 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
       if (noShow) onLive(noShowSay);
       return false;
     }
-    if (seen.current.id !== r.id || (!pictureInSight() && bothFit())) {
+    if (seen.current.id !== r.id || (!pictureInSight() && bothFit() && asked.current !== r.id)) {
+      if (seen.current.id === r.id) asked.current = r.id; // seen, and shown again now: the next press counts at any size
       onHush(); // its bar may be what hides the picture
       showPanel();
       lookForPicture();
@@ -133,10 +138,11 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   /** The card from its top, or, when a long guess would leave "Right" below a small screen, as far down as shows both. */
   const showPanel = () => {
     panel.current?.scrollIntoView({ block: "start", behavior: "instant" });
-    const [pic, btn] = [panel.current?.querySelector(".pl-need-crop"), right.current].map((el) => el?.getBoundingClientRect());
-    if (pic && btn && btn.bottom > window.innerHeight - EDGE_PX) window.scrollBy({ top: Math.min(btn.bottom - window.innerHeight + EDGE_PX, pic.top - HEADER_PX), behavior: "instant" });
-    const frame = panel.current?.querySelector(".pl-need-crop");
-    if (frame && !enoughShows(frame)) frame.scrollIntoView({ block: "start", behavior: "instant" }); // zoomed in very far
+    const pic = panel.current?.querySelector(".pl-need-crop");
+    const [box, btn] = [pic, right.current].map((el) => el?.getBoundingClientRect());
+    if (box && btn && btn.bottom > window.innerHeight - EDGE_PX) window.scrollBy({ top: Math.min(btn.bottom - window.innerHeight + EDGE_PX, box.top - HEADER_PX), behavior: "instant" });
+    const look = math() ?? pic;
+    if (look && !enoughShows(look)) look.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); // a tiny screen, or zoomed in far
   };
 
   const takeIt = () => {
@@ -171,8 +177,10 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     right.current?.focus({ preventScroll: true });
     // a longer guess would push the buttons down: the page moves instead, so they stay under the finger
     if (was !== null && right.current) window.scrollBy({ top: right.current.getBoundingClientRect().top - was, behavior: "instant" });
-    const pic = panel.current?.querySelector(".pl-need-crop")?.getBoundingClientRect();
-    if (was === null || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight) showPanel(); // unless the picture went out of sight
+    const el = panel.current?.querySelector(".pl-need-crop");
+    const pic = el?.getBoundingClientRect();
+    if (was === null || !el || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight || !enoughShows(math() ?? el)) showPanel(); // unless the picture went out of sight
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, changing]);
   // the box grows with the words, so a long sentence is never cut off
   useLayoutEffect(() => {
@@ -256,6 +264,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
               autoComplete="off"
               spellCheck={false} // some spell checkers send what is typed to a company
               enterKeyHint="next"
+              data-typed={mine && mine !== plain(words) ? true : undefined}
               data-testid="quick-words"
             />
             <button type="submit" className="pl-btn" disabled={!mine} data-testid="quick-use">

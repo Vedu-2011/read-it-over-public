@@ -134,12 +134,11 @@ describe("the big line on the finish", () => {
 describe("what the saved line says", () => {
   it("calls the PDF fixed only when I put words in it", () => {
     const none = "PDF saved, but I put no new math words in it. Check your downloads.";
-    expect(savedSay("pdf", { inPdf: 3, spoken: 0, addedInPdf: 0 })).toBe("Fixed PDF saved. Check your downloads.");
-    expect(savedSay("pdf", { inPdf: 0, spoken: 0, addedInPdf: 1 })).toBe("Fixed PDF saved. Check your downloads.");
-    expect(savedSay("pdf", { inPdf: 5, spoken: 4, addedInPdf: 0 })).toBe("Fixed PDF saved. Check your downloads.");
-    expect(savedSay("pdf", { inPdf: 0, spoken: 0, addedInPdf: 0 })).toBe(none);
-    expect(savedSay("pdf", { inPdf: 5, spoken: 5, addedInPdf: 0 })).toBe(none); // the file already had words for all of it
-    expect(savedSay("web", { inPdf: 0, spoken: 0, addedInPdf: 0 })).toBe("Web copy saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 3, addedInPdf: 0 })).toBe("Fixed PDF saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 0, addedInPdf: 1 })).toBe("Fixed PDF saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 1, addedInPdf: 0 })).toBe("Fixed PDF saved. Check your downloads.");
+    expect(savedSay("pdf", { inPdf: 0, addedInPdf: 0 })).toBe(none);
+    expect(savedSay("web", { inPdf: 0, addedInPdf: 0 })).toBe("Web copy saved. Check your downloads.");
   });
 });
 

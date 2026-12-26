@@ -390,35 +390,98 @@ test("the panel for math I missed never lies over the picture of a guess that ge
   expect(await doneSoFar(page)).toContain("10 pieces");
 });
 
-test("zoomed in with two fingers onto Right: the picture has to come into the zoomed part first (SAMPLE: every piece can't tell)", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
-  const page = await context.newPage();
+for (const [width, height] of [[375, 667], [820, 1180]])
+  test(`zoomed in with two fingers onto Right, ${width}x${height}: the math has to come into the zoomed part first, and it does (SAMPLE: every piece can't tell)`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await cantTellAny(page);
+    await page.getByTestId("finish-needs").tap();
+    await at(page, 1);
+    await ready(page);
+    const b = (await page.getByTestId("quick-right").boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.synthesizePinchGesture", { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height - 4), scaleFactor: 3.2, relativeSpeed: 1500 });
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(2);
+    // how much of the framed math is in the zoomed part, the smaller of up-and-down and side to side
+    const inZoom = () => page.evaluate(() => {
+      const v = window.visualViewport!;
+      const p = document.querySelector('[data-testid="quick"] .pl-need-frame')!.getBoundingClientRect();
+      const part = (from: number, to: number, start: number, size: number) => (Math.min(to, start + size) - Math.max(from, start)) / Math.min(to - from, size);
+      return Math.min(part(p.top, p.bottom, v.offsetTop, v.height), part(p.left, p.right, v.offsetLeft, v.width));
+    });
+    const now = async () => Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
+    let checked = 0;
+    for (let k = 0; k < 8 && (await now()) < 5; k++) {
+      const was = await now();
+      let best = await inZoom();
+      await page.waitForTimeout(TOO_SOON_MS + 50);
+      best = Math.max(best, await inZoom());
+      await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.click());
+      await page.waitForTimeout(100);
+      if ((await now()) === was || was === 1) continue; // the first picture was seen before the zoom
+      expect(best).toBeGreaterThan(0.25); // whenever a press takes a guess, its math was in the zoomed part since it came up
+      checked++;
+    }
+    expect(checked).toBeGreaterThanOrEqual(3); // and nobody gets stuck
+    await context.close();
+  });
+
+for (const [width, height] of [[256, 144], [1280, 200]])
+  test(`Enter on Right goes on at ${width}x${height}, a very big zoom (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page);
+    await page.getByTestId("finish-needs").focus();
+    await page.keyboard.press("Enter");
+    for (let n = 1; n <= 4; n++) {
+      await at(page, n);
+      await expect(async () => {
+        await ready(page);
+        if ((await page.getByTestId("quick-at").innerText()).startsWith(`Guess ${n} `)) await page.keyboard.press("Enter");
+        await at(page, n + 1);
+      }).toPass({ timeout: 6_000 });
+    }
+  });
+
+test("half-typed words are never thrown away by Check my guesses (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   await cantTellAny(page);
-  await page.getByTestId("finish-needs").tap();
+  const start = page.getByTestId("finish-needs");
+  const go = () => start.evaluate((el: HTMLButtonElement) => el.click());
+
+  // typed in the list
+  const typed = page.getByTestId("type-answer").nth(3);
+  await typed.fill("half of it");
+  await go();
+  await expect(typed).toBeFocused();
+  await expect(typed).toHaveValue("half of it");
+  await expect(page.getByTestId("quick")).toHaveCount(0);
+  await typed.fill("");
+
+  // changing one of my guesses
+  await go();
   await at(page, 1);
   await ready(page);
-  const b = (await page.getByTestId("quick-right").boundingBox())!;
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Input.synthesizePinchGesture", { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height - 4), scaleFactor: 3.2, relativeSpeed: 1500 });
-  expect(await page.evaluate(() => window.visualViewport!.scale)).toBeGreaterThan(2);
-  const inZoom = () => page.evaluate(() => {
-    const v = window.visualViewport!;
-    const p = document.querySelector('[data-testid="quick"] img')!.getBoundingClientRect();
-    return (Math.min(p.bottom, v.offsetTop + v.height) - Math.max(p.top, v.offsetTop)) / Math.min(p.height, v.height);
-  });
-  let last = 1;
-  for (let k = 0; k < 6; k++) {
-    // whenever a press takes a guess, its picture was in the zoomed part since it came up
-    const now = Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
-    if (now > last) last = now;
-    let best = await inZoom();
-    await page.waitForTimeout(TOO_SOON_MS + 50);
-    best = Math.max(best, await inZoom());
-    await page.getByTestId("quick-right").evaluate((el: HTMLButtonElement) => el.click());
-    await page.waitForTimeout(100);
-    const after = Number((await page.getByTestId("quick-at").innerText()).match(/\d+/)![0]);
-    if (after > now && now > 1) expect(best).toBeGreaterThan(0.25);
-  }
-  expect(last).toBeGreaterThan(1); // and nobody gets stuck
-  await context.close();
+  await page.getByTestId("quick-change").click();
+  const mine = page.getByTestId("quick-words");
+  await mine.fill("not done yet");
+  await go();
+  await expect(mine).toBeFocused();
+  await expect(mine).toHaveValue("not done yet");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("quick-list").click();
+
+  // in the panel for math I missed, which would close
+  await page.locator("#pl-add-finish").click();
+  await page.getByTestId("add-keys").click();
+  const missed = page.getByTestId("add-words");
+  await missed.fill("words that took a while");
+  await go();
+  await expect(missed).toBeFocused();
+  await expect(missed).toHaveValue("words that took a while");
+  await expect(page.getByTestId("add-first")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("quick")).toHaveCount(0);
+  await page.getByTestId("add-close").click();
+  await go();
+  await at(page, 1);
+  await expect(page.locator(".pl-add")).toHaveCount(0);
 });

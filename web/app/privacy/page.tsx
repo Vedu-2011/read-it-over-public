@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       <Part id="students" title="Students’ papers">
         <p>
           Nobody has to say who they are or how old they are. If a paper has a student&rsquo;s name on it, the name stays on your computer with the rest of the
-          file. It will also be in the fixed PDF and the web copy. If it is in the file&rsquo;s name, it is in the web copy&rsquo;s title too.
+          file. It stays in the fixed PDF, and it can be in the web copy too. If it is in the file&rsquo;s name, it is in the web copy&rsquo;s title too.
         </p>
       </Part>
 

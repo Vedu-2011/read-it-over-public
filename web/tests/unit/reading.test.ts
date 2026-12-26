@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DAMAGED, engineProblem, fileProblem, LOCKED, NO_FACTS, NO_READER, openProblem, pageLines, pageList, readyPages, TRIPPED, type PageRead } from "../../components/player/reading";
-import { drawingNote, drawingWords, statement } from "../../components/player/Finish";
+import { drawingNote, drawingWords, finishSay, statement } from "../../components/player/Finish";
 import { standing } from "../../components/player/report";
 import { readFrom } from "../../components/player/voice";
 import type { Line } from "../../components/player/script";
@@ -102,7 +102,18 @@ describe("standing", () => {
     ];
     const skip = (id: string, tag_why: string) => ({ id, why: "page_already_tagged", tag_why });
     expect(standing(pages, {}, { formulas_written: ["a"], formulas_skipped: [skip("b", "already_spoken"), skip("c", "tag_kind_not_known")] }))
-      .toMatchObject({ read: 3, inPdf: 2, spoken: 1, allTagged: false, pending: false, tagLeft: [{ page: 2, pieces: 1, ids: ["c"] }] });
+      .toMatchObject({ read: 3, inPdf: 1, spoken: 1, kept: [], allTagged: false, pending: false, tagLeft: [{ page: 2, pieces: 1, ids: ["c"] }] });
+  });
+  it("never counts an answer as in the PDF when the file kept its old words", () => {
+    const pages = [read({ readings: [sampleReading({ id: "a" }), unsure], facts: tagged })];
+    const had = (id: string) => ({ id, why: "page_already_tagged", tag_why: "already_spoken" });
+    const s = standing(pages, { u: "nine tenths" }, { formulas_written: [], formulas_skipped: [had("a"), had("u")] });
+    expect(s).toMatchObject({ read: 2, inPdf: 0, spoken: 1, kept: ["u"], allTagged: false, tagLeft: [{ page: 1, pieces: 1, ids: ["u"] }] });
+    const all = standing([read({ readings: [unsure], facts: tagged })], { u: "nine tenths" }, { formulas_written: [], formulas_skipped: [had("u")] });
+    expect(all).toMatchObject({ inPdf: 0, spoken: 0, kept: ["u"], allTagged: false }); // "the math is not in this PDF" would hide the old words
+    const on = { reading: false, fixReady: true, fixError: null, count: 1, check: 0, noPdf: true };
+    expect(finishSay(all, on)).toBe("The one piece of math I found is in words in the web copy.");
+    expect(finishSay(s, { ...on, noPdf: false })).toBe("Every piece of math I found is in words in the web copy.");
   });
   it("never says math is in the PDF when none of it fit into the file's own tags", () => {
     const s = standing([read({ readings: [sampleReading()], facts: tagged })], {}, { formulas_written: [] });
