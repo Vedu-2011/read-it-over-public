@@ -552,3 +552,115 @@ def test_letters_that_name_the_questions_are_asked_about_and_letters_that_are_ad
 def test_a_bullet_is_never_said_as_a_times_sign_with_nothing_before_it(line):
     found = _all(_raised(line))
     assert found and not any(r["status"] == "ok" and r["speech"].startswith("multiplied") for r in found), found
+
+
+@pytest.mark.parametrize("line", ["1.1 - 3x = 9", "1.6 -3x = 9", "1.3 -4 + 1 = -3", "2.1 - 5 + 6 = 11", "1b - 3x + 5 = 9", "2b -3x = 9", "4b \\(x + 1\\)", "A - 2x + 3 = 9", "N - 5x = 30", "7 - 3x + 5 = 20", "12 - x = 5", "\\(9\\) - 5x = 30",
+                                  "Your turn 1 - 3x + 5 = 20", "Try 1 - 3x = 9", "Solution 2 - 5x = 30", "Station 1a - 3x + 5 = 20", "Station 1/ 3x = 9", "Station: 1 - 3x = 9", "Your turn 2 \\(x + 1\\)\\(x + 2\\)", "1-1 x + 5 = 9",
+                                  "\\( \\) 5 + 6 = 11", "\\(1a\\) 3x = 9", "2nd - x = 5", "a - 3x = 9", "a/ 3x + 5 = 20"])
+def test_a_questions_own_name_before_the_math_is_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["3x + 5 = 20 \\(+2\\)", "2x + 3 \\(1.5\\)", "2x + 3 \\(1+1\\)", "4x + 3y \\(2m\\)", "5 + 6 = 11 / 1", "5 + 6 = 11 S", "3x + 5 = 20 R", "3x = 9 c", "A = lw T", "5 + 6 = 11 \\( /2\\)", "2x + 3y -1",
+                                  "5 + 6 = 11 +1", "5 * 6 = 30 / 2", "2x + 3 - 2 Pts", "2x + 3 - 3 stars", "3x = 15 - x = 5", "3x + 5 = 20 - 5x = 30", "5 > 3 - 2 < 4", "x > 3 - x < 5", "2x + 1 = 5 - y = 5", "3x + 5 = 20 - A", "x = 3 * y = 5",
+                                  "x = 3 * x = 5", "2 + 3 = 5 * 4 + 1 = 5"])
+def test_points_scores_answer_letters_and_second_facts_are_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["Solve 5 - 3x = 2", "What is 5 - 3x", "1. 5 - 3x = 2", "3a - 2b", "3a - 5 = 1", "x - 3y = 9", "a - 5 = b", "5 - 3 = 2", "12.5 - 3.2", "4 - 1 = 3", "x = 5 - 2 = 3", "2 < x - 1 < 5", "180 - x = 40",
+                                  "A = b * h = 5 * 3 = 15", "V = l * w * h = 5 * 4 * 3 = 60", "d = r * t = 60 * 2 = 120", "r = d / t = 120 / 2 = 60", "x = 20 / 3 = 6.67", "2x + 3 = 9", "3x - 4 = 11",
+                                  "3x - 4 + 2"])
+def test_plain_subtractions_and_formulas_with_their_numbers_are_still_read(line):
+    found = _all(_raised(line))
+    assert found and found[0]["status"] == "ok", found
+
+
+def test_lines_that_count_up_with_a_dash_are_asked_about_whatever_comes_after_it():
+    assert "ok" not in [r["status"] for r in _rows("3 - 4 + 5", "4 - 2 + 3", "5 - 8 + 1")]
+    assert [r["status"] for r in _rows("9 - 4 + 5", "3 - 2 + 3", "7 - 5 + 1")] == ["ok"] * 3
+
+
+@pytest.mark.parametrize("line", ["Model 12 - 5 =", "Circumference 3.14 * 10 =", "Cost 2.50 + 3.75 =", "Perimeter 2 (8 + 5) =", "2.5 (4) = 10", "Solving 5 - 3x = 2"])
+def test_a_word_before_the_math_that_is_no_name(line):
+    assert set(_lines(line).values()) == {"ok"}
+
+
+def test_equations_with_one_letter_each_are_not_a_list_of_letters():
+    assert list(_lines("a - 4 = 5", "b - 3 = 2", "c - 8 = 1").values()) == ["ok"] * 3
+
+
+@pytest.mark.parametrize("own", [{}, {"/Rotate": 90}])
+def test_a_page_listed_under_a_turned_and_cropped_branch_too_looks_the_same(own):
+    """One page under two branches, and a whole branch listed twice: only the second branch turns and crops what hangs from it."""
+    from pypdf import PdfReader
+    from pypdf.generic import ArrayObject
+    for whole in (False, True):
+        w = PdfWriter(clone_from=io.BytesIO(_pdf("straight", "/Helvetica")))
+        tree = w._root_object["/Pages"]
+        page = tree["/Kids"][0].get_object()
+        size = [float(v) for v in page["/MediaBox"]]
+        for key, value in own.items():
+            page[N(key)] = NumberObject(value)
+        first = w._add_object(DictionaryObject({N("/Type"): N("/Pages"), N("/Count"): NumberObject(1), N("/Kids"): ArrayObject([page.indirect_reference]), N("/Parent"): tree.indirect_reference}))
+        page[N("/Parent")] = first
+        second = w._add_object(DictionaryObject({N("/Type"): N("/Pages"), N("/Count"): NumberObject(1), N("/Kids"): ArrayObject([first if whole else page.indirect_reference]), N("/Parent"): tree.indirect_reference,
+                                                 N("/Rotate"): NumberObject(180), N("/CropBox"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(50), NumberObject(50)])}))
+        tree[N("/Kids")] = ArrayObject([first, second])
+        tree[N("/Count")] = NumberObject(2)
+        out = io.BytesIO()
+        w.write(out)
+        s = session.open_pdf(out.getvalue())
+        readings = [r for n in (1, 2) for r in s.read(n)["readings"]]
+        assert len(readings) >= 2
+        fixed, report = s.fix(readings, {r["id"]: "words" for r in readings})
+        assert not report["pages_not_fixed"]
+        pages = PdfReader(io.BytesIO(fixed)).pages
+        assert [(p.rotation % 360, [float(v) for v in p.cropbox]) for p in pages] == [(own.get("/Rotate", 0), size)] * 2
+
+
+def test_a_page_whose_parent_is_nothing_still_opens():
+    from pypdf.generic import NullObject
+    w = PdfWriter(clone_from=io.BytesIO(_pdf("straight", "/Helvetica")))
+    tree = w._root_object["/Pages"]
+    page = tree["/Kids"][0].get_object()
+    page[N("/Parent")] = NullObject()
+    tree[N("/Kids")].append(page.indirect_reference)
+    tree[N("/Count")] = NumberObject(2)
+    out = io.BytesIO()
+    w.write(out)
+    s = session.open_pdf(out.getvalue())
+    assert s.count == 2 and [r for n in (1, 2) for r in s.read(n)["readings"]]
+
+
+def test_a_file_i_fixed_before_already_has_words_for_all_its_math():
+    """Also where its words have no math word in them."""
+    s = session.open_pdf(_pdf("straight", "/Helvetica"))
+    readings = s.read(1)["readings"]
+    out, report = s.fix(readings, {r["id"]: "six of four" for r in readings})
+    assert len(report["formulas_written"]) == len(readings) > 0
+    s = session.open_pdf(out)
+    again = s.read(1)["readings"]
+    assert len(again) == len(readings)
+    same, report = s.fix(again, {r["id"]: "other words" for r in again})
+    assert [f["tag_why"] for f in report["formulas_skipped"]] == ["already_spoken"] * len(again)
+    assert b"other words" not in same
+
+
+def test_words_on_a_photo_around_the_math_are_not_words_for_it():
+    from pypdf.generic import TextStringObject
+    s = session.open_pdf(_pdf("straight", "/Helvetica"))
+    readings = s.read(1)["readings"]
+    out, _ = s.fix(readings, {r["id"]: "six of four" for r in readings})
+    w = PdfWriter(clone_from=io.BytesIO(out))
+    for o in w._objects:
+        if isinstance(o, DictionaryObject) and o.get("/S") == "/Formula":
+            o[N("/S")], o[N("/Alt")] = N("/Figure"), TextStringObject("a photo")
+    out = io.BytesIO()
+    w.write(out)
+    s = session.open_pdf(out.getvalue())
+    again = s.read(1)["readings"]
+    _, report = s.fix(again, {r["id"]: "other words" for r in again})
+    assert again and {f["tag_why"] for f in report["formulas_skipped"]} == {"tag_has_its_own_words"}

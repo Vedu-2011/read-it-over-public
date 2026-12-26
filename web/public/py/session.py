@@ -13,9 +13,10 @@ import engine.reader
 from engine.drawings import unread_drawings
 from engine.glyphs import PageContent, read_page, read_pages as _fresh_read_pages
 from engine.glyphnames import GLYPH_NAMES
+from engine.structure import MAX_UP, StructEditor
 from pypdf import PdfReader, PdfWriter
 from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
-from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
+from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, NumberObject
 from unread import unread_spots
 
 
@@ -435,6 +436,7 @@ UNIT = re.compile(r"in|ft|yd|mi|mm|cm|dm|km|oz|lbs?|mg|kg|m[lL]|k[lL]|c[lL]|pt|q
 STARTS = {".": re.compile(r"([1-9][0-9]?)(?: ?[.)] |[.)][^0-9 ])"), "-": re.compile(r"([1-9][0-9]?) ?[-\u2212\u2013] ?[A-Za-z(]")}      # a question's number that is sure to be one
 STARTS[" "] = STARTS["m"] = re.compile(r"([1-9][0-9]?) (?![-\u2212\u2013] |[+\u00d7\u00f7=<>\u2264\u2265\u2260*/.,:)%])")      # 2 5 + 6 = 11, with only room after the number
 STARTS["a"] = re.compile(r"([a-h])(?: ?[-\u2212\u2013.):] ?| (?![-+\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260*/]))")      # b \u2013 3x = 9, c y + 6
+STARTS["n"] = re.compile(r"([1-9][0-9]?) ?[-\u2212\u2013] ?[^ ]")      # 4 \u2013 \u221a16, 5 \u2013 2 + 3
 STARTS["+"] = re.compile(r"([a-h]) ?[+\u00d7\u00f7=<>\u2264\u2265*/]")      # letters of the math: a + 3 = 5
 
 
@@ -467,6 +469,9 @@ def _starts(page: PageContent, kind: str, taken: dict) -> list:
         for o in sorted((o for o in page.marks_near(g.bbox[1], g.bbox[3]) if o.visible and (o.ch or "").strip() and o.bbox[0] >= g.bbox[0] and abs(o.origin[1] - g.origin[1]) < 0.2 * g.size), key=lambda o: o.bbox[0])[:6]:
             text += (" " if end is not None and o.bbox[0] - end > 0.12 * g.size else "") + o.ch
             end = o.bbox[2]
+        near = page.glyphs[g.i - 1] if g.i else None
+        if kind in "a+" and near and (near.ch or "").isalpha() and abs(near.origin[1] - g.origin[1]) < 1 and abs(near.bbox[2] - g.bbox[0]) < 0.1 * g.size:
+            continue      # inside a word
         if match := STARTS[kind].match(text):
             found.append((int(match[1]) if match[1].isdigit() else ord(match[1]), g.bbox[0], g.origin[1]))
     return found
@@ -478,6 +483,8 @@ def _lettered(page: PageContent, reading: dict, starts: dict, taken: dict) -> bo
     own = _in_order(page, reading)
     if len(own) < 2 or own[0].ch not in "abcdefgh" or own[1].ch not in "-\u2212\u2013" and own[1].bbox[0] - own[0].bbox[2] < 0.18 * own[0].size or own[1].ch in "+=<>\u00d7\u00f7*/":
         return False
+    if own[1].ch in "-\u2212\u2013" and re.fullmatch("[0-9./]+=[0-9./]*", "".join(g.ch for g in own[2:])):
+        return False      # a \u2013 4 = 5
     first = own[0]
     for kind in "a+":
         if kind not in starts:
@@ -491,12 +498,14 @@ def _lettered(page: PageContent, reading: dict, starts: dict, taken: dict) -> bo
 
 
 NAMED = re.compile(r"(?:station|team|row|level|group|set|question|problem|card|task|box|part|step|number|no|day|exercise|example|ex|round|table|player|partner|column|item|week"
-                   r"|lesson|unit|section|stage|clue|door|room|sheet|page|puzzle|riddle|challenge|case|lane|stop|trial|version|form|test|quiz|activity|center|centre|corner|slide|poster)\.?#?", re.I)
+                   r"|lesson|unit|section|stage|clue|door|room|sheet|page|puzzle|riddle|challenge|case|lane|stop|trial|version|form|test|quiz|activity|center|centre|corner|slide|poster|turn|now|up|ringer|try|solution|out|warmup)\.?#?", re.I)
 A_NAME = re.compile(r"(?!(?:solve|simplify|evaluate|find|calculate|compute|what|whats|is|are|if|when|where|let|for|of|the|by|to|from|with|and|or|but|then|write|factor|expand|show|check|use|add|"
                     r"subtract|multiply|divide|does|do|did|why|how|since|so|as|true|false|answer|answers|solution|work|given|expression|equals|because|thus|hence|therefore|now|draw|fill|circle|compare|order|"
                     r"estimate|think|explain|complete|rewrite|plug|substitute|reduce|distribute|combine|isolate|note|remember|recall|suppose|assume|see|try|get|only|also|note|total|sum|product|difference|"
-                    r"first|next|last|finally|on|in|at|it|we|you|this|that|take|start|begin|convert|round|change|express|determine|prove|verify|notice|between|than|not|yes)$)"
-                    r"[A-Z](?:[A-Za-z-]*[A-Za-z])", re.I)      # Homework 7, Warm-up 1, but not "Solve 5 \u2013 3x = 2"
+                    r"first|next|last|finally|on|in|at|it|we|you|this|that|take|start|begin|convert|round|change|express|determine|prove|verify|notice|between|than|not|yes|plot|locate|shade|label|mark|place|model|represent|regroup|regrouping|rearrange|break|decompose|choose|select|pick|apply|make|build|sketch|identify|describe|justify|"
+                    r"again|which|can|could|should|would|will|using|hint|area|perimeter|volume|circumference|cost|solving|simplifying|evaluating|finding|adding|subtracting|multiplying|dividing|factoring|expanding|"
+                    r"distributing|rearranging)$)"
+                    r"[A-Z\u00c0-\u024f](?:[A-Za-z\u00c0-\u024f-]*[A-Za-z\u00c0-\u024f])", re.I)      # Homework 7, Warm-up 1, but not "Solve 5 \u2013 3x = 2"
 
 
 def _named(page: PageContent, reading: dict) -> bool:
@@ -509,14 +518,145 @@ def _named(page: PageContent, reading: dict) -> bool:
         return False
     if own[count].ch in "+=<>\u2264\u2265\u00d7\u00f7/%" or _holds_true("".join(g.ch for g in own)):
         return False
+    for p in _parts(reading.get("tree")):
+        if p.get("t") == "mixed" and own[0].i in ((p.get("w") or {}).get("g") or ()):
+            bar = next((q["bar"] for q in _parts(p) if q.get("bar")), None)
+            if bar and bar[0] - own[count - 1].bbox[2] < 0.2 * own[0].size:
+                return False      # Plot 2 1/2, with the fraction close to its whole number
+    word = _word_before(page, own, 0.8)
+    return bool(NAMED.fullmatch(word) or own[count].ch != "." and word[:1].isupper() and A_NAME.fullmatch(word))
+
+
+def _word_before(page: PageContent, own: list, reach: float) -> str:
+    """The word that ends at most this many ems before these glyphs, on their line."""
     first, used = own[0], {g.i for g in own}
     word, at = "", first.bbox[0]
     for g in sorted((g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and (g.ch or "").strip() and g.i not in used and g.bbox[2] <= first.bbox[0] + 1
                      and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size), key=lambda g: -g.bbox[2]):
-        if at - g.bbox[2] > (0.12 if word else 0.8) * first.size:
+        if at - g.bbox[2] > (0.12 if word else reach) * first.size:
             break
         word, at = g.ch + word, g.bbox[0]
-    return bool(NAMED.fullmatch(word) or word[:1].isupper() and A_NAME.fullmatch(word))
+    return word
+
+
+def _spaced(own: list) -> str:
+    """These glyphs as one line, with a space where the print leaves room, every dash a "-" and every dot for times a "\u2022"."""
+    text = ""
+    for before, g in zip([None, *own], own):
+        text += (" " if before and g.bbox[0] - before.bbox[2] > 0.13 * g.size else "") + (g.ch if len(g.ch) == 1 else "?")
+    return re.sub(f"[{DOT}]", "\u2022", re.sub("[\u2212\u2013\u2014]", "-", text))
+
+
+SOLVES = re.compile(r"(?:solve|simplify|evaluate|find|calculate|compute|what|whats|is|are|if|when|where|let|for|of|the|by|to|from|with|and|or|but|then|write|factor|expand|show|use|add|subtract|multiply|"
+                    r"divide|does|do|did|why|how|since|so|as|given|expression|equation|expressions|equals|because|thus|hence|therefore|graph|than|that|this|like|inequality|function|value|a|an|in|on|at|get|gives|have|has|"
+                    r"plot|locate|shade|label|mark|place|model|represent|regroup|regrouping|rearrange|choose|select|pick|apply|make|identify|describe|justify|again|can|could|should|would|will|using|which|"
+                    r"solving|simplifying|evaluating|finding|adding|subtracting|multiplying|dividing|factoring|expanding|distributing|rearranging|area|perimeter|volume|circumference|cost)", re.I)
+
+
+def _own_label(page: PageContent, reading: dict, taken: dict) -> bool:
+    """Does it start with what is likely the question's own name: "7 \u2013 3x = 9", "A \u2013 5x = 30", "1.2 \u2013 \u221a16", "1b (x + 1)", "(9) \u2013 5x"? A
+    subtraction that starts like that looks the same, so the teacher is asked, unless the question's number stands before it, or "Solve"."""
+    own = _in_order(page, reading)
+    if len(own) < 3:
+        return False
+    text, parts = _spaced(own), _parts(reading.get("tree"))
+    if re.match(r"\( ?\)|\([0-9]{1,2}\) ?-|\[[0-9]{1,2}\] ?-|\([1-9][0-9]?[a-h]\) |i -|[1-9][0-9]?(?:st|nd|rd|th) ?-|_+ [0-9a-z(\u221a]", text) or re.match(r"(?:[1-9][0-9]?[a-h]|[a-hA-H]) (?=[0-9(\[|\u221aa-z])(?!(?:and|or)\b)", text) and not re.match("[a-hA-H] [a-z] [a-z]", text) \
+            or re.match(r"1 [a-z]\b", text) or re.match(r"[a-hA-H]/ ", text) or re.match(r"[1-9][0-9]?-[1-9a-h] [0-9a-z(\u221a]", text):
+        return True      # ( ) for true or false, ____ \u221a16, 1b (x + 1), a x\u00b2 = 25, 1 x + 5: nobody prints a one before x, 1-1 x + 5
+    first = next((p for p in (reading.get("tree") or {}).get("c") or () if isinstance(p, dict)), {}) if (reading.get("tree") or {}).get("t") == "row" else {}
+    mixed = first.get("t") == "mixed" and _apart_from_its_fraction(own, first, any(p.get("t") == "id" for p in parts)) and re.match("[1-9][0-9]?$", str((first.get("w") or {}).get("v") if isinstance(first.get("w"), dict) else first.get("w")))
+    word = _word_before(page, own, 4.0)
+    if re.match(r"[1-9][0-9]?/ [0-9a-z(\u221a]", text) and NAMED.fullmatch(word):
+        return True      # Station 1/ 3x = 9
+    found = re.match(r"([1-9][0-9]?\.[0-9]{1,2}|[1-9][0-9]{0,2}[a-h]?|[A-Za-z]) ?- ?", text)
+    if not mixed and (not found or not re.search(" -|- ", found[0])):
+        return False
+    label = found[1] if found else ""
+    rest = text[found.end():] if found else ""
+    more = bool(re.search("[a-zA-Z\u221a]", rest)) or any(p.get("t") in ("root", "sup") for p in parts)
+    if label.isalpha():
+        if not (label.isupper() or label in "abcdefgh" and (re.search("[xyz]", rest) or rest[:1] == "\u221a") or label in "abcdefghv" and not RELATIONS & set(rest) and any(p.get("t") == "frac" for p in parts)):
+            return False
+    elif not mixed and re.fullmatch("[0-9]+[a-h]", label):
+        return re.fullmatch("1[a-h]", label) is not None or re.match("[0-9]+[a-h] -[^ ]", text) is not None or bool(re.search("[xyz\u221a]", rest)) or any(p.get("t") in ("frac", "mixed") for p in parts) \
+            or bool(_holds_true(re.sub(" ", "", rest)))      # not 3a \u2013 5b, 3a \u2013 5 = 1
+    elif not mixed and not (more or "." in label and (any(p.get("t") in ("frac", "mixed") for p in parts) or re.search("[*x\u00d7\u00f7]", rest) or _false_sum(re.sub(" ", "", text)))):
+        return False
+    if _holds_true(re.sub(" ", "", text)) or _holds_true(re.sub("[ *\u2022]", "x", _typed(reading["tree"]))):
+        return False      # 20 - 3x4 = 8 is right
+    if len(label) == 3 and label.isdigit():
+        return False      # 180 \u2013 x = 40; a card with such a number has its word (_named)
+    if taken.get(own[0].i) is None:
+        return False
+    before = [g for g in page.marks_near(own[0].bbox[1], own[0].bbox[3]) if g.visible and (g.ch or "").strip() and own[0].bbox[0] - 4.0 * own[0].size < g.bbox[2] <= own[0].bbox[0] + 1
+              and abs(g.origin[1] - own[0].origin[1]) < 0.2 * own[0].size]
+    near = max(before, key=lambda g: g.bbox[2], default=None)
+    if near is not None and near.i in taken:
+        return True      # the question beside it, or the one before it on the line
+    if word.endswith(";") or NAMED.fullmatch(word.rstrip(".:")) or word.lower() in ("ch.", "p.", "pg.", "pp."):
+        return True      # "1 \u2013 3x = 9; 2 \u2013 5x = 30", "Station: 1 \u2013"
+    return not word or bool(re.fullmatch("[A-Za-z\u00c0-\u024f'\u2019-]{2,}", word)) and not SOLVES.fullmatch(word)
+
+
+def _apart_from_its_fraction(own: list, mixed: dict, more: bool) -> bool:
+    """Is there a word's room between the whole number and its fraction? In "7 1/2" as one number there is less. more: a letter comes after it, as in "7 1/2 x"."""
+    whole = [g.bbox[2] for g in own if g.i in (mixed["w"].get("g") or ())]
+    rest = [g.bbox[0] for p in _parts(mixed.get("f")) for g in own if g.i in (p.get("g") or ())] + [p["bar"][0] for p in _parts(mixed.get("f")) if p.get("bar")]
+    return bool(whole and rest) and min(rest) - max(whole) > (0.15 if more else 0.2) * own[0].size
+
+
+def _own_marks(page: PageContent, reading: dict) -> bool:
+    """Does it end in what a teacher prints after a question: the points, a score, the letter of the answer?"""
+    own = _in_order(page, reading)
+    if len(own) < 4:
+        return False
+    text = _spaced(own)
+    if re.search(r"[0-9a-zA-Z)\]=_%\u00b0\u25a1] \((?:\+ ?[0-9]{1,2}|[0-9]{1,2}\.5|[0-9] ?\+ ?[0-9]|\+?[0-9]{1,2} ?(?:m|p|pts?))\)$", text) and re.search("[-+=\u00d7\u00f7]", text[:-5]):
+        return True      # 3x + 5 = 20 (+2), 2x + 3 (1.5), 4x + 3y (2m)
+    if re.search(r"\( ?/ ?[0-9]+ ?\)", text) or re.search(r"[0-9a-zA-Z)] ?_+ ?/ ?[0-9]+$", text) or re.search(r"_ ?/ ?[0-9]+$", text) and not re.search("/.*/", text) and not any(p.get("t") == "frac" and p.get("bar") for p in _parts(reading.get("tree"))):
+        return True      # ( /2), 3x + 5 = 20 ___/2, 5 + 6 = ____ / 2
+    if re.search(r"[_\u25a1\u2610] ?\([1-9][0-9]?\)$|=.* / 1$| (?:pts?|marks?)$|[xyz].* - [0-9]+ ?min$|\u221a.* - [A-Z]$|\u00f7[0-9]+ \u00f7[0-9]+$|=.*[a-z)] T$", text):
+        return True      # 3 + ___ (1), 5 + 6 = 11 / 1, 3x = 15 \u00f73 \u00f73
+    if re.search(r"[0-9a-zA-Z)] [-+\u00d7][1-9][0-9]?$", text) and re.search(r"[0-9a-zA-Z)] [-+\u00d7\u00f7*\u2022] [0-9a-zA-Z(]", text) and re.search("[a-zA-Z=]", text):
+        return True      # 3x + 5 = 20 +2: every other sign in it has room on both sides
+    ends = re.search(r"([0-9)]) ([A-Za-z])$", text)
+    if ends:
+        body = text[:-2]
+        if _holds_true(re.sub(r"[ ]", "", body)) or ends[2].isupper() and re.search("[a-z=]", body) and not re.search("[A-Z]", body) or ends[2] in "abcde" and "=" in body and ends[2] not in body:
+            return True      # 5 + 6 = 11 S, 3x + 5 = 20 R, 3x = 9 c
+    plain = lambda part: re.sub("[*\u2022]", "x", part.replace(" ", ""))
+    ends = re.search(r" ?(?:/|[-+\u00d7]|\u2022) ?[1-9][0-9]?$", text)
+    return bool(ends and "=" in text[:ends.start()] and _holds_true(plain(text)) is False and _holds_true(plain(text[:ends.start()])))      # 5 \u00d7 6 = 30 / 2
+
+
+def _more_facts(page: PageContent, reading: dict) -> bool:
+    """Two facts with a dash between them: "3x = 15 \u2013 x = 5", "5 > 3 \u2013 2 < 4", "\u221a16 = 4 \u2013 \u221a25 = 5", "... = 20 \u2013 B"."""
+    text = _spaced(_in_order(page, reading))
+    if re.search("=.* - [A-Z]$", text) or re.search("= ?_+ - ", text):
+        return True
+    ends = [k for k, c in enumerate(text) if c in RELATIONS]
+    for a, b in zip(ends, ends[1:]):
+        middle = text[a + 1:b].strip()
+        for dash in re.finditer("(?<=[0-9a-zA-Z)_]) - (?=[0-9a-zA-Z(\u221a_])", middle):
+            up, down = "<\u2264", ">\u2265"
+            if text[a] in up and text[b] in down or text[a] in down and text[b] in up:
+                return True
+            if re.search("[a-zA-Z\u221a]", middle[dash.end():]) and not text[b + 1:].strip().startswith(middle[:dash.end()].strip()):
+                return True      # y = 5 \u2013 x = 5 \u2013 2 = 3 is one fact
+    return False
+
+
+def _counted(page: PageContent, reading: dict, starts: dict, taken: dict) -> bool:
+    """Is it one of three lines or more that start with a number and a dash and count up, one by one: "3 \u2013 \u22123 + 5", "4 \u2013 \u221a16", "5 \u2013 2 + 3"?"""
+    own = _in_order(page, reading)
+    found = re.match(r"([1-9][0-9]?) ?- ?[^ ]", _spaced(own)) if len(own) > 2 else None
+    if not found:
+        return False
+    if "n" not in starts:
+        starts["n"] = _starts(page, "n", taken)
+    k, first = int(found[1]), own[0]
+    beside = {(k2 - k, (line < first.origin[1] - 1) - (line > first.origin[1] + 1)) for k2, left, line in starts["n"] if abs(left - first.bbox[0]) < 0.7 * first.size}
+    return {(1, 1), (2, 1)} <= beside or {(-1, -1), (-2, -1)} <= beside or {(1, 1), (-1, -1)} <= beside
 
 
 def _section(page: PageContent, reading: dict) -> bool:
@@ -531,6 +671,8 @@ def _section(page: PageContent, reading: dict) -> bool:
     rest = [page.glyphs[i].bbox[0] for p in _parts(after) for i in p.get("g") or ()] + ([after["bar"][0]] if after.get("bar") else [])
     if not start or not rest or min(rest) - max(g.bbox[2] for g in start) < 0.15 * start[0].size:
         return False
+    if _holds_true("".join(g.ch for g in _in_order(page, reading))):
+        return False      # 2.5 (4) = 10
     name = str(after.get("v") if after.get("t") == "id" else (after.get("b") or {}).get("v") if after.get("t") == "sup" else "")
     return not (UNIT.fullmatch(name) or name in ("m", "g", "L", "l", "h", "s"))
 
@@ -586,7 +728,7 @@ def _worth_after(page: PageContent, own: list) -> bool:
             break
         word, at = word + g.ch, g.bbox[2]
     tail = "".join(g.ch for g in own[-6:] if len(g.ch) == 1)
-    return bool(re.fullmatch(r"(?:pts?|points?|marks?)[.)]?", word) or re.search("[0-9]pts?$|[0-9]p$", tail) and (word in ("", "t", "ts", "ts.", "t.") and not tail.endswith("p") or word[:1] == "t"))
+    return bool(re.fullmatch(r"(?:pts?|points?|marks?|credits?|stars?|extra)[.)]?", word, re.I) or re.search("[0-9]pts?$|[0-9]p$", tail) and (word in ("", "t", "ts", "ts.", "t.") and not tail.endswith("p") or word[:1] == "t"))
 
 
 def _marks_after(page: PageContent, reading: dict) -> bool:
@@ -633,7 +775,7 @@ def _two_facts(page: PageContent, reading: dict) -> bool:
         between = [text[a + 1:b] for a, b in zip([-1, *alone], [*alone, len(text)])]
         if len(alone) > 2 and text[alone[0]] == "/" or all(re.search("[0-9a-zA-Z)][-+\u2212\u2013]", part) for part in between):
             return True      # 1/2 / 2/4 / 3/6, 4 + 5 \u2022 3 + 6 \u2022 2 + 7
-    if re.match(rf"[a-zA-Z](?:\([a-z]\))?=[^=]+[-\u2212\u2013{DOT}][a-zA-Z](?:\([a-z]\))?=", text) or _two_sums(reading):      # x = 3 \u2013 y = 5
+    if re.match(r"[a-zA-Z](?:\([a-z]\))?=[^=]+[-\u2212\u2013][a-zA-Z](?:\([a-z]\))?=", text) or re.match(rf"[a-zA-Z]=[0-9.,/]+[{DOT}][a-zA-Z]=", text) or _two_sums(reading):      # x = 3 \u2013 y = 5
         return True
     ends = [k for k, c in enumerate(text) if c in RELATIONS]
     for a, b in zip(ends, ends[1:]):
@@ -642,6 +784,11 @@ def _two_facts(page: PageContent, reading: dict) -> bool:
                 left, mid = text[:a].split("=")[-1], text[a + 1:b]
                 right = re.split("[^0-9a-zA-Z.,()+/*x\u00d7\u00f7\u2212-]", re.sub(f"[{DOT}*]", "x", text[b + 1:]))[0]
                 mid = re.sub(f"[{DOT}*]", "x", mid)
+                count = lambda part, sign="/" if text[k] == "/" else "x": len(re.findall(sign, part))
+                after = re.sub(f"[{DOT}*]", "x", text[k + 1:b])
+                if right and count(right) == count(mid) and not re.search("[a-zA-Z]", re.split("[^0-9a-zA-Z.,()+/*\u00d7\u00f7\u2212" + DOT + "-]", text[b + 1:])[0]) and not re.search("[-+]", mid + right) and not (_holds_true(f"{mid}={right}") is False and _holds_true(f"{after}={right}") is None) \
+                        or re.fullmatch("[0-9.,]+", after) and _holds_true(f"{after}={right}") is False:
+                    continue      # b x h and then 5 x 3; or "20 / 3 = 6.67", where "3 = 6.67" is no fact
                 if not (_holds_true(f"{mid}={right}") or _holds_true(f"{left}={mid}")):
                     return True
     return False
@@ -663,7 +810,7 @@ def _label(page: PageContent, reading: dict, taken: dict) -> tuple | None:
     kind = found[2] or found[3] and "-" or found[4] and "*" or " "
     before, after = own[k - 1], own[k]
     space = after.bbox[0] - before.bbox[2]
-    if kind == " " and space < 0.18 * first.size or kind == "*" and (space < 0.18 * first.size or before.bbox[0] - own[k - 2].bbox[2] > 0.1 * first.size):
+    if kind == " " and space < 0.15 * first.size or kind == "*" and (space < 0.18 * first.size or before.bbox[0] - own[k - 2].bbox[2] > 0.1 * first.size):
         return None      # 2y, or 12 / 3 with room on both sides
     if kind == " ":
         word = after.ch
@@ -695,7 +842,7 @@ def _numbered(page: PageContent, readings: list) -> set:
     labels = {r["id"]: found for r in readings if (found := _label(page, r, taken))}
     by_id = {r["id"]: r for r in readings}
     out, starts = set(), {}
-    out |= {r["id"] for r in readings if _lettered(page, r, starts, taken)}
+    out |= {r["id"] for r in readings if _lettered(page, r, starts, taken) or _counted(page, r, starts, taken) or _own_label(page, r, taken)}
     for i, (k, kind, left, line, sure, size) in labels.items():
         if kind in STARTS and kind not in starts:
             starts[kind] = _starts(page, kind, taken)
@@ -778,7 +925,7 @@ def _from_branch(page, key: str):
     """What this page takes from a branch above it."""
     for _ in range(50):
         page = page["/Parent"].get_object() if "/Parent" in page else None
-        if page is None:
+        if not isinstance(page, DictionaryObject):
             return None
         if key in page:
             return page.raw_get(key)
@@ -795,7 +942,14 @@ def _each_page_once(data: bytes) -> bytes:
     for ref in set(refs) - {None}:      # before pypdf takes the page list apart: what a page has from its own branch goes on the page
         page = reader.get_object(IndirectObject(*ref, reader))
         for key in ("/Resources", "/MediaBox", "/CropBox", "/Rotate"):
-            if key not in page and (kept := _from_branch(page, key)) is not None:
+            if key in page:
+                continue
+            kept = _from_branch(page, key)
+            if kept is None and key == "/CropBox":
+                kept = page.get("/MediaBox")
+            if kept is None and key == "/Rotate":
+                kept = NumberObject(0)      # said out loud, so the other branch it is listed in cannot turn it
+            if kept is not None:
                 page[NameObject(key)] = kept
     writer = PdfWriter(clone_from=reader)
     writer.pdf_header = reader.pdf_header
@@ -807,6 +961,10 @@ def _each_page_once(data: bytes) -> bytes:
         for kid in kids:
             ref, page = getattr(kid, "indirect_reference", None) or kid, kid.get_object()
             if "/Kids" in page:
+                if ref.idnum in seen:      # a whole branch listed twice
+                    page = DictionaryObject({**dict(dict.items(page)), NameObject("/Kids"): ArrayObject(page["/Kids"].get_object())})
+                    page[NameObject("/Parent")] = getattr(branch, "indirect_reference", None) or page.raw_get("/Parent")
+                    ref = writer._add_object(page)
                 todo.append(page)
             elif ref.idnum in seen:
                 copy = DictionaryObject({k: v for k, v in dict.items(page) if k not in ("/StructParents", "/B")})
@@ -882,7 +1040,7 @@ class Session:
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and (_other_half(page, r, bars) or _cut_short(page, r)) else r for r in readings]
         same = _big_and_small(page, readings) | _numbered(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _own_marks(page, r) or _more_facts(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:
@@ -951,6 +1109,24 @@ def _read_pages(pdf_bytes: bytes, pages=None):
 
 engine.reader.read_pages = _read_pages
 engine.fix.read_pages = _read_pages
+
+
+_said = StructEditor.said
+
+
+def _said_of_math(self, elem_ref):
+    """The engine looks for a math word ("plus", "over") to tell that a tag already speaks its math. The words of a Formula tag are about its
+    math whatever they are: a file I fixed before says "six multiplied by four" there, or what the teacher typed. It is left alone either way."""
+    found, node = _said(self, elem_ref), elem_ref
+    for _ in range(MAX_UP if found and found[0] == "words" else 0):
+        tag = node.get_object()
+        if any(str(tag.get(key, "") or "").strip() for key in ("/ActualText", "/Alt")):
+            return ("spoken", found[1]) if self.role(tag) == "/Formula" else found
+        node = tag.get("/P")
+    return found
+
+
+StructEditor.said = _said_of_math
 
 
 def open_pdf(data: bytes, name: str = "", skip=()) -> Session:
