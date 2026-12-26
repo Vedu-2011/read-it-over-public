@@ -14,6 +14,7 @@ heading 3: 3. It puts the marks back.
 heading 3: 4. It checks, then writes the words.
 region: What it can’t do yet
 heading 2: What it can’t do yet
+link: How I checked (the NASA page was with the build before)
 region: How well it does
 heading 2: How well it does
 region: What experts told me, and what I changed
@@ -27,6 +28,7 @@ heading 2: New York’s missing letters
 region: Use it in Chrome
 heading 2: Use it in Chrome
 link: Download the extension
+link: See all the code
 region: Sources
 heading 2: Sources
 link: nysedregents.org/ei/ei-math.html
@@ -39,3 +41,4 @@ link: How it works
 link: What it can’t do
 link: Chrome extension
 link: Privacy
+link: Code
