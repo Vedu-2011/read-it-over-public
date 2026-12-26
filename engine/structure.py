@@ -5,12 +5,13 @@ import re
 
 from pypdf import PdfWriter
 from pypdf.generic import (ArrayObject, DictionaryObject, IndirectObject, NameObject, NullObject, NumberObject,
-                           TextStringObject)
+                           StreamObject, TextStringObject)
 
-from .marking import WORDS, Segment, Unit
+from .marking import WORDS, Joined, Segment, Unit
 
 MAX_SEARCH = 4000   # struct elements visited when looking for where a page belongs
 MAX_UP = 64         # parents followed from an element up to the root
+MATHML_NAME = "formula.mml"   # never a name from the file
 MAX_LIFTS = 16      # tags a formula may be gathered up through
 # Tags whose place in a table, list, contents or ruby is fixed: one is never moved under a Formula (a TD under a
 # Formula is no longer a cell of its row), and a Formula is never put straight into one that may hold only set kinds.
@@ -30,6 +31,7 @@ class StructEditor:
         self.w = writer
         self.catalog = writer._root_object
         self.created_tree = False
+        self._attached: dict[str, IndirectObject] = {}      # MathML -> its file in the PDF, written once
         root = self.catalog.get("/StructTreeRoot")
         if root is None:
             root = self._add(DictionaryObject({
@@ -115,7 +117,7 @@ class StructEditor:
 
     # ------------------------------------------------------------------ main
     def add_page(self, page_number: int, page_ref: IndirectObject, units: list[Unit],
-                 formula_alts: dict[int, str]) -> dict:
+                 formula_alts: dict[int, str], mathml: dict[int, str] | None = None) -> dict:
         """Make a Div for the page with one P per text block. A Formula goes right after its host text (the words
         just left of it on the same line), even when it is drawn later; with no host, into the P where its first
         piece is drawn."""
@@ -125,7 +127,7 @@ class StructEditor:
             NameObject("/P"): self.container_ref, NameObject("/Pg"): page_ref, NameObject("/K"): ArrayObject()}))
         div = div_ref.get_object()
         hosted = {f for unit in units for f in unit.then}
-        formulas = {f: self._new_elem("/Formula", None, page_ref, alt=formula_alts[f])
+        formulas = {f: self._new_elem("/Formula", None, page_ref, alt=formula_alts[f], mathml=(mathml or {}).get(f))
                     for f in sorted({u.owner[1] for u in units if u.owner[0] == "f"})}
         attached: set[int] = set()
         paragraphs: dict[tuple, IndirectObject] = {}
@@ -183,7 +185,8 @@ class StructEditor:
         return {"struct_parents": key, "paragraphs": len(paragraphs), "formulas": len(formulas),
                 "formulas_after_host_text": len(hosted & attached), "mcids": len(mcid_owner)}
 
-    def _new_elem(self, role: str, parent: IndirectObject | None, page_ref: IndirectObject, alt: str | None = None):
+    def _new_elem(self, role: str, parent: IndirectObject | None, page_ref: IndirectObject, alt: str | None = None,
+                  mathml: str | None = None):
         d = DictionaryObject({
             NameObject("/Type"): NameObject("/StructElem"), NameObject("/S"): NameObject(role),
             NameObject("/Pg"): page_ref, NameObject("/K"): ArrayObject()})
@@ -191,7 +194,30 @@ class StructEditor:
             d[NameObject("/P")] = parent
         if alt is not None:
             d[NameObject("/Alt")] = TextStringObject(alt)
+        if mathml:
+            self.attach_mathml(d, mathml)
         return self._add(d)
+
+    def attach_mathml(self, tag: DictionaryObject, mathml: str) -> None:
+        """Associate MathML with a tag (ISO 32000-2, 14.13), the way Firefox's pdf.js reads it. Without it pdf.js drops
+        the words of a Formula that is one marked piece. A file the tag already has is kept."""
+        if mathml not in self._attached:
+            data = mathml.encode("utf-8")
+            stream = StreamObject()
+            stream.set_data(data)
+            stream[NameObject("/Type")] = NameObject("/EmbeddedFile")
+            stream[NameObject("/Subtype")] = NameObject("/application/mathml+xml")
+            stream[NameObject("/Params")] = DictionaryObject({NameObject("/Size"): NumberObject(len(data))})
+            ref = self._add(stream)
+            self._attached[mathml] = self._add(DictionaryObject({
+                NameObject("/Type"): NameObject("/Filespec"), NameObject("/F"): TextStringObject(MATHML_NAME),
+                NameObject("/UF"): TextStringObject(MATHML_NAME), NameObject("/AFRelationship"): NameObject("/Supplement"),
+                NameObject("/Desc"): TextStringObject("The math of this formula, as MathML"),
+                NameObject("/EF"): DictionaryObject({NameObject("/F"): ref, NameObject("/UF"): ref})}))
+        had = tag.get("/AF")
+        had = had.get_object() if had is not None else None
+        kept = list(had) if isinstance(had, ArrayObject) else [tag.raw_get("/AF")] if isinstance(had, DictionaryObject) else []
+        tag[NameObject("/AF")] = ArrayObject([self._attached[mathml]] + kept)
 
     def _register_parents(self, page_ref: IndirectObject, mcid_owner: dict[int, IndirectObject]) -> int:
         tree = self.root["/ParentTree"].get_object()
@@ -343,21 +369,62 @@ class StructEditor:
                 holder[f] = where
         return {"lists": lists, "refs": refs, "holder": holder}, failed
 
-    def apply_into_tags(self, page_ref, parents, plan: dict, alts: dict[int, str]) -> None:
+    def pieces_to_join(self, plan: dict) -> dict[int, list[int]]:
+        """{formula: the MCIDs of its pieces} for each formula that may become one marked piece. The file's own tags in
+        the math (a Span round a small 2, say) stay where they are and may hold a piece. When one of them has words of its
+        own or holds anything but pieces of this page, the formula is left in its pieces."""
+        out = {f: self._pieces([e for e in plan["lists"][idnum] if _is(e, f)], plan["lists"])
+               for f, idnum in plan["holder"].items()}
+        return {f: mcids for f, mcids in out.items() if mcids}
+
+    def _pieces(self, entries: list, lists: dict) -> list | None:
+        mcids = []
+        for e in entries:
+            if e[0] in ("f", "w"):
+                mcids.append(_mcid(e))
+                continue
+            ref = e[2] if e[0] == "lift" else e[1]
+            if not isinstance(ref, IndirectObject) or ref.idnum not in lists \
+                    or any(key in ref.get_object() for key in ("/Alt", "/ActualText", "/E")):
+                return None
+            inner = self._pieces(lists[ref.idnum], lists)
+            if inner is None:
+                return None
+            mcids += inner
+        return mcids
+
+    def apply_into_tags(self, page_ref, parents, plan: dict, alts: dict[int, str], mathml: dict[int, str] | None = None,
+                        joined: dict[int, Joined] | None = None) -> None:
         lists, refs = plan["lists"], plan["refs"]
         mcid_parent: dict[int, IndirectObject] = {}
+        gone = {m for how in (joined or {}).values() for m in how.gone}     # these pieces are inside another one now
+        for idnum in lists:
+            lists[idnum] = [e for e in lists[idnum] if e[0] not in ("f", "w") or _mcid(e) not in gone]
+        # A tag of the file that held only joined pieces is empty now. PDFKit hands over nothing for a Formula with an empty
+        # tag in it, so such a tag stands right after the Formula: every tag the file had is still there.
+        empty: set[int] = set()
+        while gone:
+            more = {idnum for idnum, entries in lists.items() if idnum not in empty
+                    and all(_tag_in(e) in empty for e in entries)}
+            if not more:
+                break
+            empty |= more
         for f, idnum in sorted(plan["holder"].items()):
             entries = lists[idnum]
             mine = [n for n, e in enumerate(entries) if _is(e, f)]
-            formula = self._new_elem("/Formula", refs[idnum], page_ref, alt=alts[f])
+            formula = self._new_elem("/Formula", refs[idnum], page_ref, alt=alts[f], mathml=(mathml or {}).get(f))
             kids = formula.get_object()["/K"]
+            after = []
             for e in entries[mine[0]:mine[-1] + 1]:
+                if e[0] == "lift" and e[2].idnum in empty:
+                    after.append(("keep", e[2]))
+                    continue
                 kids.append(e[2])
                 if e[0] == "f":
                     mcid_parent[e[3]] = formula
                 else:                                   # a tag that holds only this math goes inside the Formula
                     e[2].get_object()[NameObject("/P")] = formula
-            lists[idnum] = entries[:mine[0]] + [("keep", formula)] + entries[mine[-1] + 1:]
+            lists[idnum] = entries[:mine[0]] + [("keep", formula)] + after + entries[mine[-1] + 1:]
         for idnum, entries in lists.items():
             k = ArrayObject()
             for e in entries:
@@ -369,6 +436,9 @@ class StructEditor:
             parents.append(NullObject())
         for m, ref in mcid_parent.items():
             parents[m] = ref
+        for m in gone:
+            if m < len(parents):
+                parents[m] = NullObject()
 
     def _split_kids(self, ref, page_ref, segments, olds) -> tuple[list, dict[int, int]]:
         elem = ref.get_object()
@@ -438,6 +508,16 @@ class StructEditor:
         lists[idnum] = [("w", e[2], e[3]) if e[0] == "f" else ("keep", e[2]) if e[0] == "lift" else e
                         for e in lists[idnum]]
         return None
+
+
+def _mcid(entry) -> int:
+    return entry[3] if entry[0] == "f" else entry[2]
+
+
+def _tag_in(entry: tuple) -> int | None:
+    """The object number of the tag this entry of a kid list is, if it is one."""
+    ref = entry[2] if entry[0] == "lift" else entry[1] if entry[0] == "keep" else None
+    return ref.idnum if isinstance(ref, IndirectObject) else None
 
 
 def _is(entry, f: int) -> bool:

@@ -12,7 +12,7 @@ from pypdf.generic import (ArrayObject, BooleanObject, DictionaryObject, NameObj
 
 import engine
 from engine.dev.compare_pixels import compare as compare_pixels
-from engine.dev.tag_walk import compare as compare_tags, walk
+from engine.dev.tag_walk import _reached_text, compare as compare_tags, walk
 from engine.fix import fix
 
 from .pdfmaker import make_pdf
@@ -61,15 +61,39 @@ def tagged_pdf(content: bytes, tree: list, fonts=FONTS) -> bytes:
     return out.getvalue()
 
 
-def run(tmp_path, content: bytes, tree: list, fonts=FONTS):
+def crossings(path: str) -> list[str]:
+    """Where a mark opens in a text block and closes out of it, or the other way round (ISO 32000-2, 14.6)."""
+    out, pair = [], {"ET": ("BT",), "EMC": ("BDC", "BMC")}
+    with pikepdf.open(path) as pdf:
+        for n, page in enumerate(pdf.pages, 1):
+            open_ = []
+            for _, op in pikepdf.parse_content_stream(page, "BT ET BDC BMC EMC"):
+                op = str(op)
+                if op not in pair:
+                    open_.append(op)
+                elif not open_ or open_.pop() not in pair[op]:
+                    out.append(f"page {n}: {op}")
+            out.extend(f"page {n}: {op} never closed" for op in open_)
+    return out
+
+
+def run(tmp_path, content: bytes, tree: list, fonts=FONTS, line_moves_in: bool = False):
+    """line_moves_in: the file drew the line of the fraction as decoration; it is in the Formula now, and that is all."""
     pdf = tagged_pdf(content, tree, fonts)
     readings = engine.read(pdf, "t")
     out, report = fix(pdf, readings)
     a, b = tmp_path / "a.pdf", tmp_path / "b.pdf"
     a.write_bytes(pdf)
     b.write_bytes(out)
-    assert compare_tags(walk(str(a)), walk(str(b))) == []
+    if line_moves_in:
+        was, now = (_reached_text(walk(str(p))) for p in (a, b))
+        assert b"\x00f\x00" not in was and now.count(b"\x00f\x00") == 1 and now.replace(b"\x00f\x00", b"") == was
+        assert [p.split(" changed")[0] for p in compare_tags(walk(str(a)), walk(str(b)))] == [
+            "text reached through the tags", "page 1: what is drawn outside every tag"]
+    else:
+        assert compare_tags(walk(str(a)), walk(str(b))) == []
     assert compare_pixels(str(a), str(b))["same"]
+    assert crossings(str(b)) == [] or crossings(str(a)) != []
     return out, report, readings, str(b)
 
 
@@ -111,7 +135,7 @@ def test_word_style_piece_is_cut_around_the_math(tmp_path):
     assert report["pages_already_tagged"] == []
     (f,) = formulas(path)
     assert f["alt"] == "three eighths" and f["parent"] == "/P" and len(f["mcids"]) == 1
-    assert ops_of(path).count("BDC") == 3          # words, math, words
+    assert ops_of(path).count("BDC") == 4          # words, math and its words (/Span /ActualText) round the same marks, words
 
 
 def test_clip_runs_around_every_block_are_not_cut_in_half(tmp_path):
@@ -164,8 +188,9 @@ def test_math_in_its_own_span_gets_a_formula_inside_that_span(tmp_path):
     assert report["formulas_written"] == ["p1-e1"]
     (f,) = formulas(path)
     assert f["parent"] == "/Span" and f["mcids"] == [1]          # the Span keeps its place and holds the Formula
-    with pikepdf.open(tmp_path / "a.pdf") as a, pikepdf.open(path) as b:
-        assert a.pages[0].Contents.read_bytes() == b.pages[0].Contents.read_bytes()   # nothing cut: same content
+    marks = ("BDC", "BMC", "EMC")
+    assert [op for op in ops_of(tmp_path / "a.pdf") if op not in marks] == [op for op in ops_of(path) if op not in marks]
+    assert ops_of(path).count("BDC") == 4                         # nothing cut: only the words were put round the marks
 
 
 def test_math_over_several_pieces_in_one_parent(tmp_path):
@@ -178,7 +203,12 @@ def test_math_over_several_pieces_in_one_parent(tmp_path):
                                                           ("Span", [3]), ("Span", [4])])])
     assert report["formulas_written"] == ["p1-e1"]
     (f,) = formulas(path)
-    assert f["parent"] == "/P" and f["under"] == ["/Span", "/Span", "/Span"]
+    # one piece holds the math now, in the tag that held its first part; the two tags left empty stand after the Formula
+    assert f["parent"] == "/P" and f["under"] == ["/Span"]
+    with pikepdf.open(path) as pdf:
+        kids = pdf.Root.StructTreeRoot.K[0].K[0].K
+        assert [str(k.S) for k in kids] == ["/Span", "/Formula", "/Span", "/Span", "/Span"]
+        assert [len(k.K) if isinstance(k.K, pikepdf.Array) else 1 for k in kids] == [1, 1, 0, 0, 1]
 
 
 def test_figure_that_is_only_the_math_goes_inside_the_formula(tmp_path):
@@ -241,7 +271,7 @@ def test_named_group_inside_a_piece_is_kept_whole(tmp_path):
     out, report, _, path = run(tmp_path, content, [("P", [0])])
     assert report["formulas_written"] == ["p1-e1"]
     ops = ops_of(path)
-    assert ops.count("BDC") == 4                   # words, math (holding the named group), words
+    assert ops.count("BDC") == 5                   # words, math and its words (holding the named group), words
 
 
 def test_fixing_twice_writes_nothing_the_second_time(tmp_path):

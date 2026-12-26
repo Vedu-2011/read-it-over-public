@@ -24,11 +24,14 @@ PAGES = {"ny2023g3": (8, 9), "ny2023g4": (10, 15), "ny2023g5": (9, 10), "ny2023g
 
 
 def same_page(a: bytes, b: bytes, n: int) -> bool:
-    """compare_pixels and same_text for one page: only the pages in the list were written on."""
+    """compare_pixels and same_text for one page: only the pages in the list were written on. A letter's place may differ
+    in the last bits: a text block cut at a formula writes its place again in single precision, as viewers do, and this
+    reader counts in double (engine/marking.py, _text_cuts; at most 0.00006 points on 49 of 51 practice files, 0.00056 on the two
+    big books). The pixels of the pages tested here may not."""
     one, two = (pdfium.PdfDocument(x)[n - 1].render(scale=150 / 72).to_numpy() for x in (a, b))
     p, q = read_pages(a, pages=[n])[0], read_pages(b, pages=[n])[0]
     return one.shape == two.shape and bool((one == two).all()) and p.text() == q.text() \
-        and [g.bbox for g in p.glyphs] == [g.bbox for g in q.glyphs]
+        and all(abs(x - y) < 1e-4 for g, h in zip(p.glyphs, q.glyphs) for x, y in zip(g.bbox, h.bbox))
 
 
 def order(pdf: bytes, n: int) -> list[str]:

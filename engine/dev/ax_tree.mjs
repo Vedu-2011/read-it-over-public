@@ -3,7 +3,8 @@
 // reader is turned on. Every browser is one Playwright installs, headless, opened through the site's silent launcher.
 //
 //   node engine/dev/ax_tree.mjs pdf OUT_DIR a.pdf b.pdf ...     each PDF three times: Chrome as it ships, Chrome with its own
-//                                                               switch PdfTags on, and Firefox
+//                                                               switch PdfTags on, and Firefox (firefox or chromium in
+//                                                               place of pdf: only that one)
 //   node engine/dev/ax_tree.mjs site http://localhost:3125/fix/ OUT_DIR   click the sample, save the web copy, read both trees
 //
 // Chrome DevTools (CDP) cannot see inside the PDF viewer, so the PDF trees come from Chromium's own chrome://accessibility
@@ -56,20 +57,24 @@ async function readPdf(browser, file) {
     const cdp = (await cdpNodes(page)).map((n) => n.name?.value ?? "").filter(Boolean);
     const inside = await context.newPage();
     await inside.goto("chrome://accessibility");
-    let last = "", dump = "";
-    for (let i = 0; i < 12; i++) { // the PDF's tree is filled in page by page: read until two readings in a row agree
+    let last = "", dump = "", settled = false;
+    for (let i = 0; i < 40 && !settled; i++) { // the PDF's tree is filled in page by page: read until two readings in a row agree
       await inside.waitForTimeout(500);
       await inside.evaluate((url) => {
-        const row = [...document.querySelectorAll("#pages .row")].find((r) => r.querySelector(".url")?.innerText.trim() === url);
+        const row = [...document.querySelectorAll("#pages .row")].find((r) => { // a long address is cut there and ends in a "…"
+          const shown = r.querySelector(".url")?.innerText.trim() ?? "";
+          return shown === url || (shown.endsWith("…") && url.startsWith(shown.slice(0, -1)));
+        });
         [...(row?.querySelectorAll("button") ?? [])].find((b) => /(show|refresh).*accessibility tree/i.test(b.textContent))?.click();
       }, url);
       await inside.waitForTimeout(1200);
       dump = await inside.evaluate(() => [...document.querySelectorAll("pre")].map((p) => p.innerText).sort((a, b) => b.length - a.length)[0] ?? "");
-      if (/pdfRoot/.test(dump) && dump === last) break;
+      settled = pdfNodes(dump).length > 0 && dump === last; // two empty readings that agree are not a reading
       last = dump;
-      await inside.reload();
+      if (!settled) await inside.reload();
     }
-    return { version: browser.version(), cdp, nodes: pdfNodes(dump), settled: dump === last };
+    if (!settled) throw new Error(`${file}: Chromium's tree never held still, so nothing is counted from it`);
+    return { version: browser.version(), cdp, nodes: pdfNodes(dump), settled };
   } finally { await context.close(); }
 }
 
@@ -93,6 +98,7 @@ async function readFirefox(browser, file) {
         const out = [];
         (function walk(e, d) {
           out.push({ depth: d, role: e.getAttribute("role") ?? e.tagName.toLowerCase(), name: e.getAttribute("aria-label") ?? undefined, description: e.getAttribute("aria-description") ?? undefined, text: own(e) || (e.closest(".textLayer") && !e.children.length && e.textContent) || undefined });
+          if (e.localName === "math") out.at(-1).mathml = new XMLSerializer().serializeToString(e); // the math itself, whole
           for (const c of e.children) walk(c, d + 1);
         })(el.querySelector(".structTree") ?? el.querySelector(".textLayer"), 1);
         // some picture words sit on the text layer instead
@@ -104,7 +110,7 @@ async function readFirefox(browser, file) {
   } finally { await context.close(); }
 }
 
-async function pdfs(outDir, files) {
+async function pdfs(outDir, files, browsers = ["chromium", "chromium", "chromium-pdftags", "chromium-pdftags", "firefox"]) {
   fs.mkdirSync(outDir, { recursive: true });
   const kinds = {
     chromium: [() => open(), readPdf],
@@ -113,12 +119,24 @@ async function pdfs(outDir, files) {
   };
   const left = Object.fromEntries(Object.keys(kinds).map((k) => [k, [...files]]));
   // five browsers for the whole run, each reading one file after another: opening one per file took most of the time
-  await Promise.all(["chromium", "chromium", "chromium-pdftags", "chromium-pdftags", "firefox"].map(async (kind) => {
-    const browser = await kinds[kind][0]();
+  await Promise.all(browsers.map(async (kind) => {
+    let browser = await kinds[kind][0]();
     try {
       for (let file; (file = left[kind].shift()); ) {
         const name = `${path.basename(file, ".pdf")}.${kind}`;
-        const r = await kinds[kind][1](browser, file);
+        let r;
+        for (let go = 1; !r; go++) { // Chromium with PdfTags can stop answering on a long file: a fresh browser, twice, then say so
+          let clock;
+          const late = new Promise((_, no) => { clock = setTimeout(() => no(new Error("no answer in 100 seconds")), 100_000); });
+          const reading = kinds[kind][1](browser, file);
+          reading.catch(() => {});
+          try { r = await Promise.race([reading, late]); } catch (e) {
+            console.log(`${name}: try ${go}: ${e.message.split("\n")[0]}`);
+            if (go === 2) r = { version: browser.version(), nodes: [], error: e.message.split("\n")[0] };
+            await browser.close();
+            browser = await kinds[kind][0]();
+          } finally { clearTimeout(clock); }
+        }
         fs.writeFileSync(path.join(outDir, `${name}.txt`), show(r.nodes));
         fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(r, null, 1));
         console.log(`${name}: ${r.version}, ${r.nodes.length} nodes` + (r.cdp ? `, settled ${r.settled}, CDP saw ${r.cdp.length} named nodes` : ""));
@@ -164,6 +182,8 @@ async function site(url, outDir) {
 }
 
 if (mode === "pdf" && rest.length > 1) await pdfs(rest[0], rest.slice(1));
+else if (mode === "firefox" && rest.length > 1) await pdfs(rest[0], rest.slice(1), ["firefox", "firefox", "firefox"]);
+else if (mode === "chromium" && rest.length > 1) await pdfs(rest[0], rest.slice(1), ["chromium", "chromium-pdftags", "chromium", "chromium-pdftags"]);
 else if (mode === "site" && rest.length === 2) await site(rest[0], rest[1]);
-else { console.error("usage: ax_tree.mjs pdf OUT_DIR file.pdf ... | site URL OUT_DIR"); process.exitCode = 2; }
+else { console.error("usage: ax_tree.mjs pdf|firefox|chromium OUT_DIR file.pdf ... | site URL OUT_DIR"); process.exitCode = 2; }
 process.exit(); // every file is written and every browser closed; a leftover timer would hold this open

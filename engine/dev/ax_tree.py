@@ -3,6 +3,9 @@
     .venv/bin/python engine/dev/ax_tree.py WORK_DIR            controls, both readers, table (one to two minutes)
     .venv/bin/python engine/dev/ax_tree.py WORK_DIR --table    only count again from the saved trees
 
+    .venv/bin/python engine/dev/ax_tree.py WORK_DIR --compare [--table]   the same files fixed two ways: WORK_DIR/before/*.pdf
+                                                               against WORK_DIR/after/*.pdf (fh2 job 230)
+
 It reads the accessibility tree, the layer a screen reader reads from. It is NOT a screen reader test.
 WORK_DIR needs orig/NAME.pdf and fixed/NAME.pdf for the three practice worksheets (python -m engine fix ...); the New York page
 comes from web/public/samples. Results go to WORK_DIR/out. Not one file here is read from the frozen set.
@@ -21,6 +24,7 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pikepdf
 from pikepdf import Array, Dictionary, Name, String
@@ -167,8 +171,81 @@ def read(work: Path, out: Path) -> None:
         sys.exit(f"a reader failed: chromium {chrome.returncode}, pdfkit {bad}")
 
 
+def shape(xml: str | bytes) -> tuple:
+    """MathML without its spacing and namespaces: the tags and what is in them."""
+    def of(e):
+        return (e.tag.split("}")[-1], flat(e.text), *map(of, e))
+    return of(ElementTree.fromstring(xml))
+
+
+def handed_over(pdf: Path, out: Path) -> dict:
+    """For every Formula tag with words: does each program hand over those words (or, in Firefox, the math that is in the
+    file), and how many of the tags are one marked piece."""
+    with pikepdf.open(pdf) as doc:
+        tags = [(flat(str(f.Alt)), [shape(a.EF.F.read_bytes()) for a in f.get("/AF", [])]) for f in formulas(doc)]
+        row, pages = {"math": len(tags)}, len(doc.pages)
+    for key in ("firefox", "chromium", "chromium-pdftags"):
+        said = json.loads((out / f"{pdf.stem}.{key}.json").read_text())
+        if said.get("error"):               # it never answered: no number, not a zero
+            row[key] = None
+            continue
+        nodes = said["nodes"]
+        shown = sum(n["role"] == "region" and re.fullmatch(r"Page \d+", n.get("name") or "") is not None for n in nodes)
+        assert shown == pages, f"{pdf}: {key} showed {shown} of {pages} pages"
+        said = Counter(t for n in nodes for t in {flat(n.get("name")), flat(n.get("description"))} if t)
+        maths = Counter(shape(n["mathml"]) for n in nodes if n.get("mathml"))
+        row[key] = 0
+        if key == "firefox":
+            row["firefox math"] = 0         # math it can walk through, not only words
+        for words, files in tags:
+            found = next((m for m in files if maths[m]), None)
+            if found is not None:
+                maths[found] -= 1
+                row[key] += 1
+                row["firefox math"] += any(tag != "mtext" for tag, *_ in found[2:])
+            elif said[words]:
+                said[words] -= 1
+                row[key] += 1
+            elif key != "firefox":          # Chrome puts the words inside a longer line of text
+                row[key] += (where := next((t for t in said if said[t] and f" {words} " in f" {t} "), None)) is not None
+                if where is not None:
+                    said[where] -= 1
+                    said[f" {where} ".replace(f" {words} ", " ", 1).strip()] += 1
+    lines = (out / f"{pdf.stem}.pdfkit.txt").read_text().splitlines()
+    assert sum(x.strip().startswith("AXPage") for x in lines) == pages, f"{pdf}: PDFKit did not show every page"
+    labels = Counter(flat(m[1]) for x in lines if (m := re.search(r' label="([^"]*)"', x)))
+    row["pdfkit"] = sum((Counter(w for w, _ in tags) & labels).values())
+    return row
+
+
+def compare(work: Path, table_only: bool) -> None:
+    sides = {side: sorted((work / side).glob("*.pdf")) for side in ("before", "after")}
+    if not table_only:
+        if not (work / "ax_tree_pdfkit").exists():
+            subprocess.run(["swiftc", "-o", str(work / "ax_tree_pdfkit"), str(ROOT / "engine/dev/ax_tree.swift")], check=True)
+        for side, pdfs in sides.items():        # one side after the other: both at once is too much for this computer
+            out = work / f"out-{side}"
+            out.mkdir(exist_ok=True)
+            jobs = [subprocess.Popen(["node", str(ROOT / "engine/dev/ax_tree.mjs"), kind, str(out), *map(str, pdfs)]) for kind in ("firefox", "chromium")]
+            jobs += [subprocess.Popen([str(work / "ax_tree_pdfkit"), str(p)], stdout=open(out / f"{p.stem}.pdfkit.txt", "w"), stderr=subprocess.DEVNULL) for p in pdfs]
+            if any([j.wait() for j in jobs]):
+                sys.exit("a reader failed")
+    rows = {p.stem: {side: handed_over(work / side / p.name, work / f"out-{side}") for side in sides} for p in sides["before"]}
+    (work / "compare.json").write_text(json.dumps(rows, indent=1) + "\n")
+    none = lambda n: "-" if n is None else n        # noqa: E731
+    keys = ("pdfkit", "firefox", "firefox math", "chromium", "chromium-pdftags")
+    print(f"{'file':24}{'math':>6}" + "".join(f"{k:>20}" for k in keys) + "      (before > after)")
+    for name, row in [*rows.items(), ("ALL", {side: Counter() for side in sides})]:
+        if name == "ALL":
+            row = {side: {k: sum(r[side][k] for r in rows.values() if None not in (r["before"][k], r["after"][k])) for k in ("math", *keys)} for side in sides}
+        assert row["before"]["math"] == row["after"]["math"], name
+        print(f"{name:24}{row['after']['math']:>6}" + "".join(f"{none(row['before'][k]):>12} >{none(row['after'][k]):>6}" for k in keys))
+
+
 def main() -> None:
     work = Path(sys.argv[1]).expanduser()
+    if "--compare" in sys.argv:
+        return compare(work, "--table" in sys.argv)
     out, links, named = work / "out", work / "in", files(work)
     if "--table" not in sys.argv:
         read(work, out)

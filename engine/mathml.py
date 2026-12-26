@@ -1,6 +1,8 @@
 """Tree -> Presentation MathML (the <math> string in each Reading)."""
 from __future__ import annotations
 
+import re
+
 from xml.sax.saxutils import escape
 
 from .tree import OP_CANON
@@ -10,6 +12,25 @@ INVISIBLE_PLUS = "&#x2064;"   # between the whole number and the fraction of a m
 
 def to_mathml(node: dict) -> str:
     return f'<math xmlns="http://www.w3.org/1998/Math/MathML">{_ml(node)}</math>'
+
+
+NOT_IN_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
+def for_tag(reading: dict, words: str) -> str | None:
+    """The MathML that goes with a Formula tag that says `words`. The math itself only when these are the engine's own
+    words for a reading that passed its checks: then both come from the same tree. Words a person typed or confirmed
+    have no checked tree behind them, so they are given as plain words, never as math. None when there is nothing to
+    write. The text of a file can never add markup: every piece of it is escaped, and it is made again here."""
+    if reading.get("status") == "ok" and not reading.get("added") and words == reading.get("speech"):
+        try:
+            made = to_mathml(reading["tree"])
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            made = ""
+        if made and not NOT_IN_XML.search(made):
+            return made
+    words = NOT_IN_XML.sub(" ", words).strip()
+    return to_mathml({"t": "text", "v": words}) if words else None
 
 
 def _ml(node: dict) -> str:
