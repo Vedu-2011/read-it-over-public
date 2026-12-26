@@ -1,48 +1,47 @@
 import { describe, expect, test } from "vitest";
-import { placeOf, type Measure } from "@/lib/place";
+import { standsThere, type Measure } from "@/lib/place";
 import type { Glyph } from "@/lib/types";
 import type { TextItem } from "@/lib/webcopy";
 
-// a made-up font: i, l and spaces are 3 wide at size 12, everything else 7. The reader takes every letter to be 6 wide.
+// a made-up font: i, l and spaces are 3 wide at size 12, everything else 7
 const wide = (s: string) => [...s].reduce((n, ch) => n + (" il".includes(ch) ? 3 : 7), 0);
 const measure: Measure = (s) => wide(s);
 const item = (str: string, x = 40, y = 700): TextItem => ({ str, x, y, w: wide(str), h: 12 });
-/** the reader's own boxes for `math` inside `str`, half a letter size for each letter */
-const read = (str: string, math: string, x = 40, y = 700, at = str.indexOf(math)) => {
-  const glyphs: Glyph[] = [...math].flatMap((ch, k) => (ch.trim() ? [{ i: at + k, ch, bbox: [x + 6 * (at + k), y - 3, x + 6 * (at + k + 1), y + 9], size: 12, font: "Helvetica" } as Glyph] : []));
-  return { glyphs, bbox: [glyphs[0].bbox[0], y, glyphs.at(-1)!.bbox[2], y + 8.4] as [number, number, number, number] };
-};
+/** the reader's boxes for `math` inside `str`, moved `off` to the right */
+const read = (str: string, math: string, off = 0, x = 40, y = 700, at = str.indexOf(math)) => ({
+  glyphs: [...math].flatMap((ch, k) => {
+    const x0 = x + off + wide(str.slice(0, at + k));
+    return ch.trim() ? [{ i: at + k, ch, bbox: [x0, y - 3, x0 + wide(ch), y + 9], size: 12, font: "Helvetica" } as Glyph] : [];
+  }),
+});
 
-describe("placeOf", () => {
+describe("standsThere", () => {
   const long = "all will fill it till 12 - 4 = 8 lilies are left";
-  test("finds the math where it really stands, not where the reader counted it", () => {
-    const from = 40 + wide("all will fill it till ");
-    expect(read(long, "12 - 4 = 8").bbox[0]).toBeGreaterThan(from + 30);
-    expect(placeOf(read(long, "12 - 4 = 8"), [item(long)], measure)).toEqual([from, 700, from + wide("12 - 4 = 8"), 708.4]);
+  test("a box on its math, or a hair beside it, is good", () => {
+    expect(standsThere(read(long, "12 - 4 = 8"), [item(long)], measure)).toBe(true);
+    expect(standsThere(read(long, "12 - 4 = 8", 3), [item(long)], measure)).toBe(true);
   });
-  test("the same math twice in one line: the letters before it tell which", () => {
+  test("a box beside its math is not", () => {
+    for (const off of [-60, -40, -20, 20, 40, 60]) expect(standsThere(read(long, "12 - 4 = 8", off), [item(long)], measure), `${off}`).toBe(false);
+  });
+  test("the same math twice in one line: both boxes are good", () => {
     const two = "it is 4 + 4 = 8 or, still, 4 + 4 = 8";
-    const second = two.lastIndexOf("4 + 4");
-    expect(placeOf(read(two, "4 + 4 = 8", 40, 700, second), [item(two)], measure)![0]).toBeCloseTo(40 + wide(two.slice(0, second)));
+    for (const at of [two.indexOf("4 + 4"), two.lastIndexOf("4 + 4")]) expect(standsThere(read(two, "4 + 4 = 8", 0, 40, 700, at), [item(two)], measure)).toBe(true);
   });
-  test("twice, and nothing tells which: no place", () => {
-    const two = "it is 4 + 4 = 8 or, still, 4 + 4 = 8";
-    const r = read(two, "4 + 4 = 8", 90); // neither of them starts there
-    expect(placeOf(r, [item(two)], measure)).toBeNull();
+  test("letters in another style are the same letters, and every minus is one sign", () => {
+    const line = "all will fill it till x - 4 = 8 lilies";
+    const r = read(line, "x - 4 = 8");
+    expect(standsThere(r, [item(line.replace("x", "\u{1d465}").replace("-", "\u2212"))], measure)).toBe(true);
   });
-  test("not on the page, on another line, or a mark with no letter: no place", () => {
-    expect(placeOf(read(long, "12 - 4 = 8"), [item(long.replace("8", "9"))], measure)).toBeNull();
-    expect(placeOf(read(long, "12 - 4 = 8"), [item(long, 40, 690)], measure)).toBeNull();
-    const r = read(long, "12 - 4 = 8");
-    r.glyphs[2].ch = null;
-    expect(placeOf(r, [item(long)], measure)).toBeNull();
-    expect(placeOf(r, [], measure)).toBeNull();
+  test("a page that names its letters another way, or no letters at all, says nothing against the box", () => {
+    expect(standsThere(read(long, "12 - 4 = 8"), [item(long.replace("12 - 4 = 8", "## # # # #"))], measure)).toBe(true);
+    expect(standsThere(read(long, "12 - 4 = 8", 40), [], measure)).toBe(true);
+    expect(standsThere({ glyphs: [] }, [item(long)], measure)).toBe(true);
   });
-  test("a stacked fraction in its place keeps its bar", () => {
-    const top = read("3", "3", 100, 708);
-    const low = read("4", "4", 100, 692);
-    const r = { glyphs: [...top.glyphs, ...low.glyphs], bbox: [98, 692, 109, 716.4] as [number, number, number, number] };
-    const others = [item("1", 60, 708), item("4", 60, 692)];
-    expect(placeOf(r, [item("3", 100, 708), item("4", 100, 692), ...others], measure)).toEqual([98, 692, 109, 716.4]);
+  test("a stacked fraction is looked at row by row", () => {
+    const both = (off: number) => ({ glyphs: [...read("3 of", "3", off, 100, 708).glyphs, ...read("4 of", "4", 0, 100, 692).glyphs] });
+    const items = [item("3 of", 100, 708), item("4 of", 100, 692)];
+    expect(standsThere(both(0), items, measure)).toBe(true);
+    expect(standsThere(both(40), items, measure)).toBe(false);
   });
 });

@@ -2,42 +2,92 @@
 unchanged engine: each page is parsed once and kept, so reading page 12 does not parse pages 1 to 11 again and
 writing the fixed PDF does not parse the file again."""
 import io
+import re
+from dataclasses import replace
 
 import engine.added
 import engine.fix
+import engine.glyphs
 import engine.reader
 from engine.drawings import unread_drawings
 from engine.glyphs import PageContent, read_page, read_pages as _fresh_read_pages
+from engine.glyphnames import GLYPH_NAMES
 from pypdf import PdfReader
+from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
 from unread import unread_spots
 
 
-def no_widths(pdf_page, most: int = 400) -> bool:
-    """A font on the page does not list how wide its letters are (allowed for Helvetica, Times and their kin). The engine
-    then counts half an em for each, so its boxes can drift along a line. When in doubt: True, and the page looks again."""
+_load_font = engine.glyphs.load_font
+_STANDARD = {k: k for k in CORE_FONT_METRICS if "," not in k}
+
+
+def _standard(name: str) -> str | None:
+    """Which of the 14 standard fonts a font name stands for ("ArialMT", "Times New Roman,Bold"), as the page library has it."""
+    name = "".join(name.lstrip("/").split()).replace(",", "-").replace("_", "-")
+    if name in _STANDARD:
+        return name
+    for family, plain in (("Arial", "Helvetica"), ("Helvetica", "Helvetica"), ("CourierNew", "Courier"), ("Courier", "Courier"),
+                          ("TimesNewRoman", "Times"), ("Times", "Times"), ("Symbol", "Symbol")):
+        rest = name[len(family):]
+        if name.startswith(family) and re.fullmatch(r"(PS)?(MT)?(-?(Bold)?(Italic|Oblique)?(MT)?)?", rest):
+            if plain == "Symbol":
+                return plain
+            bold, slanted = "Bold" in rest, "Italic" in rest or "Oblique" in rest
+            style = ("Bold" if bold else "") + (("Italic" if plain == "Times" else "Oblique") if slanted else "")
+            return f"{plain}-{style}" if style else ("Times-Roman" if plain == "Times" else plain)
+    return None
+
+
+def _with_widths(font, font_obj, unknown: set):
+    """The engine's font, with the letter widths a viewer uses when the file gives none. unknown gets the names it can't help."""
+    listed = font_obj.get("/Widths") is not None
+    if font.kind in ("Type0", "Type3") or listed and font_obj.get("/FontDescriptor") is not None:
+        return font
+    name = _standard(str(font_obj.get("/BaseFont", "")))
+    if name is None:
+        if not listed:
+            unknown.add(font.name)
+        return font
+    rest = 0.6 if name.startswith("Courier") else 0.0
+    if listed:
+        return replace(font, default_width=rest) if rest else font
+    of = CORE_FONT_METRICS[name].character_widths
+    wide = {}
+    for code, glyph in font.encoding.items():
+        ch = GLYPH_NAMES.get(glyph)
+        ch = {"\u00a0": " ", "\u00ad": "-"}.get(ch, ch)
+        if ch in of:
+            wide[code] = of[ch] / 1000
+    return replace(font, widths=wide, default_width=rest)
+
+
+def _read_with(load, reader, n: int) -> PageContent:
+    """The engine's own page reader, with load() standing in for the function that gives it a font."""
+    engine.glyphs.load_font = load
     try:
-        todo, seen = [pdf_page.get("/Resources")], set()
-        while todo:
-            res = todo.pop()
-            res = res.get_object() if res is not None else {}
-            if id(res) in seen:
-                continue
-            seen.add(id(res))
-            if len(seen) > most:
-                return True
-            for font in res["/Font"].get_object().values() if res.get("/Font") else ():
-                font = font.get_object()
-                if font.get("/Subtype") != "/Type0" and font.get("/Widths") is None:
-                    return True
-                if font.get("/Subtype") == "/Type3" and font.get("/Resources"):
-                    todo.append(font.get("/Resources"))
-            for form in res["/XObject"].get_object().values() if res.get("/XObject") else ():
-                form = form.get_object()
-                if form.get("/Subtype") == "/Form" and form.get("/Resources"):
-                    todo.append(form.get("/Resources"))
-        return False
-    except Exception:  # noqa: BLE001
-        return True
+        return read_page(reader, reader.pages[n - 1], n)
+    finally:
+        engine.glyphs.load_font = _load_font
+
+
+def _across(boxes) -> list[float]:
+    return [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
+
+
+def in_place(reading: dict, page: PageContent, real: PageContent) -> dict:
+    """The reading with its box and its marks where a viewer prints them. A drawn line (a fraction bar) never moves."""
+    marks = [g["i"] for g in reading["glyphs"]]
+    if not marks:
+        return reading
+    was, now = _across([page.glyphs[i].bbox for i in marks]), _across([real.glyphs[i].bbox for i in marks])
+    if all(abs(a - b) < 0.05 for a, b in zip(was, now)) and all(
+            abs(a - b) < 0.05 for i in marks for a, b in zip(page.glyphs[i].bbox, real.glyphs[i].bbox)):
+        return reading
+    box = list(reading["bbox"])
+    for k in (0, 1):                      # an edge past the letters' own is a drawn line's
+        box[k] = min(box[k], now[k]) if box[k] < was[k] - 0.5 else now[k] + box[k] - was[k]
+        box[k + 2] = max(box[k + 2], now[k + 2]) if box[k + 2] > was[k + 2] + 0.5 else now[k + 2] + box[k + 2] - was[k + 2]
+    return {**reading, "bbox": [round(v, 2) for v in box], "glyphs": [real.glyphs[i].to_contract() for i in marks]}
 
 
 class Session:
@@ -49,6 +99,8 @@ class Session:
         self.count = len(self.reader.pages)
         self.skip = set(skip)
         self.contents: dict[int, PageContent] = {}
+        self.loose: set[int] = set()          # pages with a font that does not say how wide its letters are
+        self.given: dict[str, dict] = {}      # readings whose box was moved for the page, as the engine gave them
 
     def content(self, n: int) -> PageContent:
         if n not in self.contents:
@@ -56,7 +108,17 @@ class Session:
                 # broken > 0 is the engine's own mark for "do not trust and do not rewrite this page"
                 self.contents[n] = PageContent(page=n, mediabox=(0.0, 0.0, 0.0, 0.0), broken=1)
             else:
-                self.contents[n] = read_page(self.reader, self.reader.pages[n - 1], n)
+                loose: set[str] = set()
+
+                def load(resource, font_obj):
+                    font = _load_font(resource, font_obj)
+                    if _with_widths(font, font_obj, loose) is not font:
+                        loose.add(font.name)
+                    return font
+
+                self.contents[n] = _read_with(load, self.reader, n)
+                if loose:
+                    self.loose.add(n)
         return self.contents[n]
 
     def read(self, n: int, style: str = "teacher") -> dict:
@@ -67,7 +129,44 @@ class Session:
             self.skip.add(n)
             self.contents.pop(n, None)
             raise
-        return {"readings": readings, "facts": self.facts(n, readings)}
+        facts = self.facts(n, readings)
+        placed, facts["lost"] = self.place(n, readings)
+        return {"readings": placed, "facts": facts}
+
+    def place(self, n: int, readings: list) -> tuple[list, list]:
+        """(the readings with their boxes where a viewer prints them, the ids of those whose place nobody knows).
+
+        Helvetica, Times, Courier and Symbol may come without a list of letter widths. The engine then counts half an em for
+        each letter, which is enough to read by, but its boxes drift along a line. So the page is walked once more with the
+        real widths, and only the boxes are taken from that. The engine gets its own boxes back in fix() and look()."""
+        page = self.content(n)
+        if not readings or n not in self.loose:
+            return readings, []
+        unknown: set[str] = set()
+        try:
+            real = _read_with(lambda name, font: _with_widths(_load_font(name, font), font, unknown), self.reader, n)
+            if [(g.code, g.op) for g in real.glyphs] != [(g.code, g.op) for g in page.glyphs]:
+                return readings, [r["id"] for r in readings]
+            blind = [g for g in page.glyphs if g.font in unknown]
+            out, lost = [], []
+            for r in readings:
+                moved = in_place(r, page, real)
+                if moved is not r:
+                    self.given[r["id"]] = {"bbox": r["bbox"], "glyphs": r["glyphs"]}
+                if any(self._shares_a_line(g, moved) for g in blind):
+                    lost.append(r["id"])
+                out.append(moved)
+            return out, lost
+        except Exception as err:  # noqa: BLE001 (the reading itself is fine: only the pictures of this page are left out)
+            print("Could not find where the marks stand on page", n, repr(err))
+            return readings, [r["id"] for r in readings]
+
+    @staticmethod
+    def _shares_a_line(g, reading: dict) -> bool:
+        return g.bbox[1] < reading["bbox"][3] and g.bbox[3] > reading["bbox"][1]
+
+    def _as_given(self, readings: list) -> list:
+        return [{**r, **self.given[r["id"]]} if r["id"] in self.given else r for r in readings]
 
     def facts(self, n: int, readings: list) -> dict:
         page = self.content(n)
@@ -77,7 +176,7 @@ class Session:
         painted = bool(page.images or page.drawn or page.lines)
         drawings = [] if tagged or page.broken else unread_drawings(page, readings)
         return {"picture": not visible and painted, "blank": not visible and not painted, "tagged": tagged,
-                "broken": bool(page.broken), "drawings": drawings, "loose": no_widths(self.reader.pages[n - 1]),
+                "broken": bool(page.broken), "drawings": drawings,
                 "unread": self.unread(n, readings, None if tagged else drawings)}
 
     def unread(self, n: int, readings: list, drawings) -> list:
@@ -90,7 +189,7 @@ class Session:
 
     def look(self, n: int, box, readings: list, answers: dict, added: list, style: str = "teacher") -> dict:
         """What is under a box the teacher put on page n (engine/added.py)."""
-        return engine.added.look(self.content(n), self.reader.pages[n - 1], self.reader, box, readings, answers, added, style)
+        return engine.added.look(self.content(n), self.reader.pages[n - 1], self.reader, box, self._as_given(readings), answers, added, style)
 
     def phrase(self, kind: str, parts: list, style: str = "teacher") -> str:
         return engine.added.phrase(kind, parts, style)
@@ -101,7 +200,7 @@ class Session:
         for n in set(skip) - self.skip:
             self.skip.add(n)
             self.contents.pop(n, None)
-        return engine.fix.fix(self.data, readings, answers, list(added))
+        return engine.fix.fix(self.data, self._as_given(readings), answers, list(added))
 
 
 _open: Session | None = None

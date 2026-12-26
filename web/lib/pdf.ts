@@ -1,5 +1,5 @@
 "use client";
-import { placeOf, type Measure } from "./place";
+import { standsThere, type Measure } from "./place";
 import type { Reading } from "./types";
 import type { PageText } from "./webcopy";
 
@@ -143,8 +143,8 @@ function rowsAndColumns(ctx: CanvasRenderingContext2D, w: number, h: number) {
 /** The same letters the page library draws when a font brings none of its own. */
 const LIKE: Record<string, string> = { serif: "Times, 'Times New Roman', serif", monospace: "Courier, 'Courier New', monospace" };
 
-/** Finds where pieces really stand on one page, from its own text. */
-async function placer(page: Awaited<ReturnType<PdfDoc["getPage"]>>) {
+/** Tells whether the reader's boxes on one page are on their math, by the page's own text. */
+async function checker(page: Awaited<ReturnType<PdfDoc["getPage"]>>) {
   const tc = await page.getTextContent();
   const ctx = document.createElement("canvas").getContext("2d");
   const family = new Map<object, string>();
@@ -156,33 +156,36 @@ async function placer(page: Awaited<ReturnType<PdfDoc["getPage"]>>) {
     family.set(item, LIKE[tc.styles[it.fontName]?.fontFamily] ?? "Helvetica, Arial, sans-serif");
     return [item];
   });
+  const known = new Map<string, number>();
   const measure: Measure = (text, item) => {
-    if (!ctx) return 0;
-    ctx.font = `100px ${family.get(item)}`;
-    return ctx.measureText(text).width;
+    const font = `100px ${family.get(item)}`;
+    let w = known.get(font + text);
+    if (w === undefined && ctx) {
+      ctx.font = font;
+      known.set(font + text, (w = ctx.measureText(text).width));
+    }
+    return w ?? 0;
   };
-  return (r: Reading) => placeOf(r, items, measure);
+  return (r: Reading) => standsThere(r, items, measure);
 }
 
 // One picture per expression, cut from the page as drawn (so the teacher sees exactly what was read).
 // `aroundPt` also shows that much of the page on both sides, and says where the marks that were read are, for a frame. Someone who has
 // to say the math needs what is printed next to it, like the blank in "__?__ x 3/6 = 15 x 1/6".
-// `looseOn` are the pages with a font that does not say how wide its letters are: there each piece is looked up in the page's own
-// text first, and one that can't be found gets no picture at all.
-export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 0, looseOn: number[] = []): Promise<Record<string, Crop>> {
+// A piece whose box is not on its math gets no picture at all.
+export async function cropReadings(doc: PdfDoc, readings: Reading[], aroundPt = 0): Promise<Record<string, Crop>> {
   const crops: Record<string, Crop> = {};
   const pages = [...new Set(readings.map((r) => r.page))];
   const sharp = SHOW_PX_PER_PT * Math.min(2, window.devicePixelRatio || 1);
   for (const n of pages) {
     if (n < 1 || n > doc.numPages) continue;
     const page = await doc.getPage(n);
-    const place = looseOn.includes(n) ? await placer(page) : null;
+    const isThere = await checker(page).catch(() => null);
     for (const r of readings.filter((x) => x.page === n)) {
-      const bbox = place ? place(r) : r.bbox;
-      if (!bbox) continue;
+      if (r.glyphs.length && isThere && !isThere(r)) continue;
       const cutAt = (scale: number) => {
         const viewport = page.getViewport({ scale });
-        const [x0, y0, x1, y1] = bbox;
+        const [x0, y0, x1, y1] = r.bbox;
         const marks = [...viewport.convertToViewportPoint(x0, y0), ...viewport.convertToViewportPoint(x1, y1)] as number[];
         return { viewport, box: cropBox(marks, Math.ceil(viewport.width), Math.ceil(viewport.height), aroundPt, viewport.rotation % 360 !== 0, scale) };
       };
