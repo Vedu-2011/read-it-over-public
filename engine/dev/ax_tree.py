@@ -206,7 +206,7 @@ def handed_over(pdf: Path, out: Path) -> dict:
             elif said[words]:
                 said[words] -= 1
                 row[key] += 1
-            elif key == "chromium":         # Chrome puts the words inside a longer line of text
+            elif key != "firefox":          # Chrome puts the words inside a longer line of text
                 row[key] += (where := next((t for t in said if said[t] and f" {words} " in f" {t} "), None)) is not None
                 if where is not None:
                     said[where] -= 1
