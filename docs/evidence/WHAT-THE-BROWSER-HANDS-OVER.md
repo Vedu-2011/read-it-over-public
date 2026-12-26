@@ -1,5 +1,8 @@
 # What the browser hands over
 
+*This is the file as it was written before the change to stacked fractions. The counts with the new way of writing them are in
+`FRACTION-TAGS.md`.*
+
 **Chrome's PDF viewer ignores the words my fix adds: 0 of the 41 I looked for.** I read Google's test build of Chrome. On the
 New York sample page, Apple's PDFKit (what Preview uses) does not hand them over either, and Firefox does. Over all 41 it is
 the other way round: PDFKit 30, Firefox 11.

@@ -157,3 +157,116 @@ test("no guess at all: the finish leads to the boxes to type in, not to a quick 
   await expect(page.locator("#pl-needs-title")).toBeFocused();
   await tabTo(page, "type-answer", 3);
 });
+
+test("C and then Enter is no way around looking, and my guess sent back as it was is still my guess (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await cantTellAny(page);
+  await page.getByTestId("quick-start").click();
+  for (let n = 0; n < 9; n++) {
+    await page.keyboard.press("c");
+    await page.keyboard.press("Enter"); // too soon, or the picture isn't there yet
+    expect(await page.getByTestId("quick-at").innerText()).toMatch(/^Guess 1 of 10/);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("s"); // a new piece each time, so none of them has been up for long
+    await page.keyboard.press("b");
+  }
+  await at(page, 1);
+  expect(await doneSoFar(page)).toContain("10 pieces");
+  // after a look it counts, and it follows the fraction setting like every guess of mine
+  while (!/fourths|thirds|halves|eighths/.test(await page.getByTestId("quick-guess").innerText())) await page.keyboard.press("s");
+  const words = await page.getByTestId("quick-guess").innerText();
+  await ready(page);
+  await page.keyboard.press("c");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("status")).toContainText(`Done. It will say: ${words}.`);
+  await page.getByTestId("quick-list").click();
+  const mine = page.locator('.pl-need[data-done] .pl-need-words strong');
+  await expect(mine).toHaveText(words);
+  await page.getByTestId("style-over").check();
+  await expect(mine).toContainText(" over ");
+});
+
+test("a picture that can't be drawn: it says so, and nothing is taken (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.toDataURL = () => {
+      throw new Error("no picture");
+    };
+  });
+  await cantTellAny(page);
+  await page.getByTestId("quick-start").click();
+  await expect(page.getByTestId("quick")).toContainText("I couldn't show this one. Look at page 1 of your file, then answer it in the list.");
+  await page.waitForTimeout(TOO_SOON_MS + 50);
+  for (const key of ["Enter", "c", "Enter"]) await page.keyboard.press(key);
+  await at(page, 1);
+  expect(await doneSoFar(page)).toContain("10 pieces");
+  await expect(page.getByTestId("status")).toContainText("I couldn't show this one.");
+});
+
+test("one press says one thing, the voice stops with its piece, and the finish leads back in (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await cantTellAny(page);
+  const result = page.getByTestId("result-status");
+  await expect(result).toContainText("10 need your choice.");
+  const before = await result.innerText();
+  await page.getByTestId("quick-start").click();
+  await ready(page);
+  await page.keyboard.press("s");
+  await at(page, 2);
+  // the main button of the finish, while the guesses are open: it goes to them, from the first one still open
+  await page.getByTestId("finish-needs").click();
+  await at(page, 1);
+  await expect(page.getByTestId("quick-right")).toBeFocused();
+  await expect(page.getByTestId("quick-right")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("quick").locator("img")).toBeInViewport({ ratio: 1 });
+  await ready(page);
+  await page.keyboard.press("Enter");
+  await at(page, 2);
+  expect(await doneSoFar(page)).toContain("9 pieces");
+  expect(await result.innerText()).toBe(before); // the count would talk over the next guess
+
+  const speaking = () => page.evaluate(() => speechSynthesis.speaking);
+  await page.getByTestId("quick-hear").click();
+  expect(await speaking()).toBe(true);
+  await page.keyboard.press("s");
+  await at(page, 3);
+  expect(await speaking()).toBe(false);
+
+  await page.getByTestId("quick-list").click();
+  await expect(result).toContainText("9 need your choice.");
+});
+
+test("the next file opens on its own headline, not in the guesses of the old one (SAMPLE: every piece can't tell)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = File.prototype.arrayBuffer;
+    let n = 0;
+    File.prototype.arrayBuffer = async function () {
+      if (n++ > 0) await new Promise((r) => setTimeout(r, 3000));
+      return real.call(this);
+    };
+  });
+  await cantTellAny(page);
+  const old = await page.locator("#pl-needs-title").elementHandle();
+  await page.getByTestId("file-input").setInputFiles(MIXED);
+  await page.getByTestId("quick-start").click();
+  await expect(page.getByTestId("quick")).toBeVisible();
+  await page.waitForFunction((el) => !el!.isConnected, old, { timeout: 30_000 });
+  await expect(page.getByTestId("quick-start")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("quick")).toHaveCount(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+for (const [width, height] of [[320, 256], [667, 375]]) {
+  test(`a very small screen, ${width}x${height}: scroll down to Right, one click takes it (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page);
+    await page.getByTestId("quick-start").click();
+    const right = page.getByTestId("quick-right");
+    for (let n = 1; n <= 4; n++) {
+      await at(page, n);
+      await ready(page);
+      await right.scrollIntoViewIfNeeded();
+      const b = (await right.boundingBox())!;
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await at(page, n + 1);
+    }
+    expect(await doneSoFar(page)).toContain("6 pieces");
+  });
+}

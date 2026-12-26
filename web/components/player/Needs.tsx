@@ -13,11 +13,16 @@ export interface NeedsProps {
   crops: Record<string, Crop>;
   /** answered pieces the engine found no safe place for in the page's own tags: those words are in the web copy only */
   webOnlyIds: string[];
+  /** pieces whose picture could not be cut out */
+  noPicture: string[];
   onHear: (text: string) => void;
+  onHush: () => void;
   /** `guess` = my own guess was taken as it is, so it still follows the fraction setting */
   onAnswer: (id: string, text: string | null, guess?: boolean) => void;
   /** my guesses are being gone through one at a time, in the place of the list */
   quick: boolean;
+  /** a new number starts the round again from the first open guess */
+  quickRun: number;
   onQuick: (on: boolean) => void;
   onLive: (text: string) => void;
   onJump: (id: string) => void;
@@ -27,7 +32,7 @@ export interface NeedsProps {
 export const openGuesses = (items: Reading[], answers: Record<string, string>) => items.filter((r) => !answers[r.id] && guessOf(r)).length;
 
 /** Every "Can't tell": shown, never hidden, never guessed silently. The teacher hears the guess, then picks or types. */
-export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer, quick, onQuick, onLive, onJump }: NeedsProps) {
+export function Needs({ items, answers, crops, noPicture, webOnlyIds, onHear, onHush, onAnswer, quick, quickRun, onQuick, onLive, onJump }: NeedsProps) {
   // where the keyboard goes once the list is back: the button it was on is gone by then
   const goTo = useRef("");
   useEffect(() => {
@@ -49,13 +54,17 @@ export function Needs({ items, answers, crops, webOnlyIds, onHear, onAnswer, qui
       </p>
       {quick ? (
         <Quick
+          key={quickRun}
           items={items}
           answers={answers}
           crops={crops}
+          noPicture={noPicture}
           onHear={onHear}
+          onHush={onHush}
           onAnswer={onAnswer}
           onLive={onLive}
           onClose={(why, took) => {
+            onHush();
             const open = left - Number(took); // the answer just given is not in `left` yet
             goTo.current = open === 0 ? "pl-finish-title" : "pl-needs-title";
             if (why === "end") onLive(`${took ? "Done. " : ""}That was my last guess.${open ? ` ${open} ${open === 1 ? "piece" : "pieces"} still open.` : ""}`);

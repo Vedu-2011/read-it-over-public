@@ -259,8 +259,8 @@ browser, with nothing uploaded and no cost per page, and it says "can't tell" wh
   app's words for 25 of 34 pieces of math, and stacked fractions came out as loose numbers (`docs/evidence/VOICEOVER.md`). The way stacked
   fractions are written has changed since then, and the new way has not been tried in VoiceOver. NVDA and JAWS have not been tried.
 - The reading order in `docs/evidence/` comes from a program walking the tag tree. What Chrome, Apple's PDFKit and Firefox offer to a
-  screen reader was read by a script, and it differs: with the new way of writing fractions the words came through for 5, 41 and 41 of
-  41 pieces of math, and before it for 0, 30 and 11 (`docs/evidence/FRACTION-TAGS.md`, `docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).
+  screen reader was read by a script, and it differs: with the new way of writing fractions the words, or in Firefox the math itself,
+  came through for 5, 41 and 41 of 41 pieces of math, and before it the words came through for 0, 30 and 11 (`docs/evidence/FRACTION-TAGS.md`, `docs/evidence/WHAT-THE-BROWSER-HANDS-OVER.md`).
 - Known edge case: when every glyph lands exactly on a half pixel, splitting one text-show operator in two can
   move a glyph by one pixel in PDFium. I have only seen this with a made-up test font. The real NY file
   shows 0 changed pixels.

@@ -27,6 +27,7 @@ heading 2: New York’s missing letters
 region: Use it in Chrome
 heading 2: Use it in Chrome
 link: Download the extension
+link: See all the code
 region: Sources
 heading 2: Sources
 link: nysedregents.org/ei/ei-math.html
@@ -39,3 +40,4 @@ link: How it works
 link: What it can’t do
 link: Chrome extension
 link: Privacy
+link: Code

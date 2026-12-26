@@ -12,12 +12,18 @@ export const QUICK_FROM = 3;
 const TOO_SOON_MS = 300;
 const HEADER_PX = 96; // the site header covers this much of the top of the screen
 const EDGE_PX = 12; // room under the buttons
+const SEEN_SCREEN = 0.3; // a picture taller than a small screen counts as seen when it fills this much of it
+const LOOK_FIRST = "Look at the picture first. Then press again.";
 
 interface QuickProps {
   items: Reading[];
   answers: Record<string, string>;
   crops: Record<string, Crop>;
+  /** pieces whose picture could not be cut out */
+  noPicture: string[];
   onHear: (text: string) => void;
+  /** stops what "Hear it" is saying */
+  onHush: () => void;
   onAnswer: NeedsProps["onAnswer"];
   /** said politely to a screen reader */
   onLive: (text: string) => void;
@@ -25,15 +31,19 @@ interface QuickProps {
   onClose: (why: "list" | "end", took: boolean) => void;
 }
 
+const plain = (s: string) => s.replace(/\s+/g, " ").trim();
+const waited = (since: number) => performance.now() - since >= TOO_SOON_MS;
+
 /** My guesses, one at a time: the picture, what I think it says, and one press for "Right". Each one has to be on the screen
  *  before it can be taken, one press takes one, and there is no way to take them all. */
-export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose }: QuickProps) {
+export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnswer, onLive, onClose }: QuickProps) {
   // the round is fixed when it starts, so "3 of 80" never moves under the teacher
   const [round] = useState(() => items.filter((r) => !answers[r.id] && guessOf(r)).map((r) => r.id));
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState<string | null>(null); // null = not changing it
-  const [drawn, setDrawn] = useState(""); // the piece whose picture is on the screen
-  const drawnAt = useRef(0);
+  const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
+  const [broken, setBroken] = useState(""); // the piece whose picture would not show
+  const seen = useRef({ id: "", at: 0 }); // the last piece whose picture was in sight, and since when
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -45,8 +55,10 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
   const words = r ? answer || guessOf(r) : "";
   const crop = r && crops[r.id];
   const canTake = !!r && !!words && drawn === r.id;
+  const noShow = !!r && (broken === r.id || (!crop && noPicture.includes(r.id)));
+  const noShowSay = r ? `I couldn't show this one. Look at page ${r.page} of your file, then answer it in the list.` : "";
   const changing = typed !== null;
-  const mine = (typed ?? "").replace(/\s+/g, " ").trim();
+  const mine = plain(typed ?? "");
 
   const wordsAt = (k: number) => {
     const next = byId.get(round[k])!;
@@ -58,6 +70,7 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
     let k = at + by;
     while (k >= 0 && k < round.length && !byId.has(round[k])) k += by;
     if (k < 0) return;
+    onHush(); // it was saying the piece that is going away
     if (k >= round.length) return onClose("end", took);
     buttonsWere.current = changing ? null : (right.current?.getBoundingClientRect().top ?? null);
     setTyped(null);
@@ -68,7 +81,30 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
   /** The picture is what the guess is checked against, so it has to be in sight, not only on the page. */
   const pictureInSight = () => {
     const b = panel.current?.querySelector("img")?.getBoundingClientRect();
-    return !!b && b.top + b.height / 2 > HEADER_PX && b.top + b.height / 2 < window.innerHeight;
+    if (!b) return false;
+    const shows = Math.min(b.bottom, window.innerHeight) - Math.max(b.top, HEADER_PX);
+    return shows >= Math.min(b.height / 2, window.innerHeight * SEEN_SCREEN);
+  };
+  const lookForPicture = () => {
+    if (r && drawn === r.id && seen.current.id !== r.id && pictureInSight()) seen.current = { id: r.id, at: performance.now() };
+  };
+  /** On a very small screen the picture and the button never show together: there, having seen the picture is enough. */
+  const bothFit = () => {
+    const [pic, btn] = [".pl-need-crop", ".pl-btn"].map((q) => panel.current?.querySelector(q)?.getBoundingClientRect());
+    return !!pic && !!btn && btn.bottom - pic.top <= window.innerHeight - HEADER_PX - EDGE_PX;
+  };
+  /** Nobody can have checked my guess before its picture was in sight, or in the first moment after. */
+  const looked = () => {
+    if (!r || !canTake) {
+      if (noShow) onLive(noShowSay);
+      return false;
+    }
+    if (seen.current.id !== r.id || (!pictureInSight() && bothFit())) {
+      showPanel();
+      onLive(LOOK_FIRST);
+      return false;
+    }
+    return waited(seen.current.at);
   };
   /** The card from its top, or, when a long guess would leave "Right" below a small screen, as far down as shows both. */
   const showPanel = () => {
@@ -78,8 +114,7 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
   };
 
   const takeIt = () => {
-    if (!r || !canTake || performance.now() - drawnAt.current < TOO_SOON_MS) return;
-    if (!pictureInSight()) return showPanel();
+    if (!r || !looked()) return;
     if (answer) return go(1, "Kept.");
     onAnswer(r.id, words, true);
     go(1, "Right.", true);
@@ -90,7 +125,11 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
   };
   const takeMine = () => {
     if (!r || !mine) return;
-    onAnswer(r.id, mine);
+    // my own words, sent back as they were, are still my guess: the same rules as for "Right"
+    const same = mine === plain(words);
+    if (same && !looked()) return;
+    if (same && answer) return go(1, "Kept.");
+    onAnswer(r.id, mine, mine === plain(guessOf(r)));
     go(1, `Done. It will say: ${mine}.`, !answer);
   };
 
@@ -107,7 +146,7 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
     // a longer guess would push the buttons down: the page moves instead, so they stay under the finger
     if (was !== null && right.current) window.scrollBy({ top: right.current.getBoundingClientRect().top - was, behavior: "instant" });
     const pic = panel.current?.querySelector(".pl-need-crop")?.getBoundingClientRect();
-    if (was === null || !pic || pic.top < 0 || pic.bottom > window.innerHeight) showPanel(); // unless the picture went out of sight
+    if (was === null || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight) showPanel(); // unless the picture went out of sight
   }, [at, changing]);
   // the box grows with the words, so a long sentence is never cut off
   useLayoutEffect(() => {
@@ -116,6 +155,15 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [typed]);
+  useEffect(() => {
+    lookForPicture();
+    window.addEventListener("scroll", lookForPicture, { passive: true });
+    window.addEventListener("resize", lookForPicture);
+    return () => {
+      window.removeEventListener("scroll", lookForPicture);
+      window.removeEventListener("resize", lookForPicture);
+    };
+  });
   useEffect(() => {
     if (round.length) onLive(`Checking my guesses, one at a time. ${wordsAt(0)}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,18 +193,16 @@ export function Quick({ items, answers, crops, onHear, onAnswer, onLive, onClose
         {r ? `, page ${r.page}` : ""}
       </h3>
       <div className="pl-need-crop">
-        {crop && r ? (
+        {crop && r && !noShow ? (
           <Marks
             key={r.id}
             crop={crop}
             page={r.page}
-            onDrawn={() => {
-              drawnAt.current = performance.now();
-              setDrawn(r.id);
-            }}
+            onDrawn={() => setDrawn(r.id)}
+            onBroken={() => setBroken(r.id)}
           />
         ) : (
-          <span>{r ? `Getting the picture from page ${r.page}…` : "You put this one into words already."}</span>
+          <span>{noShow ? noShowSay : r ? `Getting the picture from page ${r.page}…` : "You put this one into words already."}</span>
         )}
       </div>
       {changing ? (

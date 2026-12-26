@@ -321,6 +321,9 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   const [saved, setSaved] = useState<{ key: string; say: string } | null>(null);
   const [kept, setKept] = useState(""); // the answers as they were when a file with every one of them was saved
   const [quick, setQuick] = useState(false); // my guesses are being gone through one at a time
+  const [quickRun, setQuickRun] = useState(0);
+  const [quickNote, setQuickNote] = useState(""); // the result line as it was when that started
+  const [noPicture, setNoPicture] = useState<string[]>([]); // pieces whose picture could not be cut out
   const unsaved = useRef(""); // what to ask before leaving, while there are answers that are in no saved file
   const [cropState, setCropState] = useState<{
     doc: number;
@@ -718,6 +721,8 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     setAdded(NO_ADDED);
     setUndo(null);
     setAdding(null);
+    setQuick(false);
+    setNoPicture([]);
     setPassed([]);
     setFixed(null);
     setFixError(null);
@@ -853,11 +858,14 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     missing.forEach((r) => mine.ids.add(r.id));
     cropReadings(doc.pdf, missing, window.matchMedia("(max-width: 699px)").matches ? AROUND_PHONE_PT : AROUND_PT)
       .then((c) => {
-        if (cropped.current === mine) setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
+        if (cropped.current !== mine) return;
+        setCropState((old) => ({ doc: mine.doc, crops: old.doc === mine.doc ? { ...old.crops, ...c } : c }));
+        setNoPicture((old) => [...old.filter((id) => !c[id]), ...missing.flatMap((r) => (c[r.id] ? [] : [r.id]))]);
       })
       .catch((err) => {
         if (cropped.current !== mine) return;
         missing.forEach((r) => mine.ids.delete(r.id));
+        setNoPicture((old) => [...new Set([...old, ...missing.map((r) => r.id)])]);
         console.error("Could not cut out the marks", err);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1267,9 +1275,18 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     [reduced],
   );
 
+  const goQuick = useStable((on: boolean) => {
+    if (on) {
+      setQuickNote(resultNote); // one press changes two spoken lines otherwise, and the count would talk over each new guess
+      setQuickRun((n) => n + 1);
+    }
+    setQuick(on);
+  });
+
   /** From the finish to what is still open: straight into my guesses when there are enough of them to go through. */
   const checkGuesses = useStable(() => {
-    if (openGuesses(unsure, answers) >= QUICK_FROM) setQuick(true);
+    // already open, maybe far up the page: it starts again at the first guess still open, in sight
+    if (openGuesses(unsure, answers) >= (quick ? 1 : QUICK_FROM)) goQuick(true);
     else jump("pl-needs-title");
   });
 
@@ -1318,7 +1335,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         aria-atomic="false" // an answer changes the first part only, so the second is not said again each time
         data-testid="result-status"
       >
-        <span>{resultNote}</span>
+        <span>{quick ? quickNote : resultNote}</span>
         {resultNote && !reading && all.length > 0 && <span> {MISS}</span>}
       </div>
     </>
@@ -1388,12 +1405,15 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       items={unsure}
       answers={answers}
       crops={crops}
+      noPicture={noPicture}
       webOnlyIds={stands.tagLeft.flatMap((t) => t.ids)}
       onHear={say}
+      onHush={stop}
       onAnswer={onAnswer}
       key={docKey}
       quick={quick}
-      onQuick={setQuick}
+      quickRun={quickRun}
+      onQuick={goQuick}
       onLive={setLive}
       onJump={jump}
     />

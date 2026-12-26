@@ -116,8 +116,8 @@ export default function HowPage() {
             your browser&rsquo;s own computer voice.
           </li>
           <li>
-            <b>Not every program passes the words on.</b> With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple&rsquo;s PDFKit and
-            from Firefox&rsquo;s page, but only 5 of 41 from Google&rsquo;s test build of Chrome.
+            <b>Not every program passes the words on.</b> With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple&rsquo;s PDFKit, and
+            the math itself from Firefox&rsquo;s page, but the words of only 5 of 41 from Google&rsquo;s test build of Chrome.
           </li>
           <li><b>Only public practice PDFs.</b> States also make separate accessible editions of their live tests.</li>
         </ul>

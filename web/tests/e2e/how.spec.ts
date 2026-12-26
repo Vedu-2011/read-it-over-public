@@ -85,8 +85,8 @@ test("the limits say what one screen reader gave and that a program may not pass
       "I have since changed how the app writes those, and nobody has tried the new way in VoiceOver. No blind person has tried any of it yet. The sound on this site is your browser’s own computer voice.",
   );
   await expect(page.locator("#limits li").filter({ hasText: "Not every program" })).toHaveText(
-    "Not every program passes the words on. With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple’s PDFKit and from Firefox’s page, " +
-      "but only 5 of 41 from Google’s test build of Chrome.",
+    "Not every program passes the words on. With the new way of writing them, a script got the words of all 41 pieces of math in three practice files and one New York page from Apple’s PDFKit, and the math itself from Firefox’s page, " +
+      "but the words of only 5 of 41 from Google’s test build of Chrome.",
   );
   const doc = (name: string) => fs.readFileSync(path.resolve(__dirname, "../../../docs/evidence", name), "utf8");
   expect(doc("VOICEOVER.md")).toContain("| **All** | **34** | **25** |");
