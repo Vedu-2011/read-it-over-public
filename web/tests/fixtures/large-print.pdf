@@ -1,0 +1,115 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 2
+/Kids [ 5 0 R 7 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+5 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 306
+>>
+stream
+BT /F1 60 Tf 1 0 0 1 121 606 Tm (3) Tj ET
+BT /F1 60 Tf 1 0 0 1 121 543 Tm (4) Tj ET
+BT /F1 50 Tf 1 0 0 1 170 600 Tm (+) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 606 Tm (1) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 543 Tm (8) Tj ET
+BT /F1 50 Tf 1 0 0 1 270 600 Tm (=) Tj ET
+0.7 w 120 603 m 155.6 603 l S
+215 603 m 250.6 603 l S
+
+endstream
+endobj
+7 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 8 0 R
+/Rotate 90
+>>
+endobj
+8 0 obj
+<<
+/Length 612
+>>
+stream
+BT /F1 60 Tf 1 0 0 1 121 606 Tm (2) Tj ET
+BT /F1 60 Tf 1 0 0 1 121 543 Tm (5) Tj ET
+BT /F1 50 Tf 1 0 0 1 170 600 Tm (+) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 606 Tm (1) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 543 Tm (3) Tj ET
+BT /F1 50 Tf 1 0 0 1 270 600 Tm (=) Tj ET
+0.7 w 120 603 m 155.6 603 l S
+215 603 m 250.6 603 l S
+BT /F1 60 Tf 1 0 0 1 121 306 Tm (5) Tj ET
+BT /F1 60 Tf 1 0 0 1 121 243 Tm (6) Tj ET
+BT /F1 50 Tf 1 0 0 1 170 300 Tm (+) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 306 Tm (2) Tj ET
+BT /F1 60 Tf 1 0 0 1 216 243 Tm (9) Tj ET
+BT /F1 50 Tf 1 0 0 1 270 300 Tm (=) Tj ET
+0.7 w 120 303 m 155.6 303 l S
+215 303 m 250.6 303 l S
+
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000119 00000 n 
+0000000168 00000 n 
+0000000265 00000 n 
+0000000397 00000 n 
+0000000754 00000 n 
+0000000897 00000 n 
+trailer
+<<
+/Size 9
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+1560
+%%EOF

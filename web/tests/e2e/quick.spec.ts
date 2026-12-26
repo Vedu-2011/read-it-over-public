@@ -312,6 +312,44 @@ for (const [width, height] of [[320, 256], [426, 240]]) {
   });
 }
 
+for (const [width, height] of [[667, 375], [375, 667], [320, 256], [844, 390]]) {
+  test(`no guess is taken before every part of its math was on the screen, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page, "", path.resolve(__dirname, "../fixtures/large-print.pdf"));
+    // for each guess, which tenths of its frame were on the screen at some time
+    await page.evaluate(() => {
+      const w = window as unknown as { shown: Record<string, boolean[]> };
+      w.shown = {};
+      const look = () => {
+        const name = document.querySelector('[data-testid="quick-at"]')?.textContent;
+        const b = document.querySelector('[data-testid="quick"] .pl-need-frame')?.getBoundingClientRect();
+        if (name && b)
+          for (let k = 0; k < 10; k++) {
+            const y = b.top + (b.height * (k + 0.5)) / 10;
+            if (y >= 0 && y <= innerHeight) (w.shown[name] ??= Array(10).fill(false))[k] = true;
+          }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByTestId("quick-start").click();
+    const name = page.getByTestId("quick-at");
+    for (let n = 1; n <= 3; n++) {
+      await at(page, n);
+      const old = (await name.textContent())!;
+      let presses = 0;
+      do {
+        await ready(page);
+        await page.keyboard.press("Enter");
+        presses++;
+      } while (presses < 6 && (await name.count()) && (await name.textContent()) === old);
+      expect(presses).toBeLessThan(6); // it always gets on
+      expect(await page.evaluate((k) => (window as unknown as { shown: Record<string, boolean[]> }).shown[k], old)).toEqual(Array(10).fill(true));
+    }
+    await expect(page.getByTestId("quick")).toHaveCount(0);
+  });
+}
+
 test("a picture that only flew past was not seen (SAMPLE: every piece can't tell)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await cantTellAny(page);
@@ -344,6 +382,12 @@ test("zoomed in so far that 121 px of the page show: the picture comes up and Ri
     await ready(page);
     await expect(page.getByTestId("quick").locator("img")).toBeInViewport();
     await page.keyboard.press("Enter");
+    if (((await page.getByTestId("quick-at").textContent()) ?? "").startsWith(`Guess ${n} `)) {
+      // the math is a little taller than this screen: the first press shows the rest of it, the next one counts
+      await expect(page.getByTestId("status")).toHaveText("Look at the picture first. Then press again.");
+      await ready(page);
+      await page.keyboard.press("Enter");
+    }
   }
   await at(page, 5);
 });

@@ -64,3 +64,29 @@ def test_known_letters_are_found_whichever_way_they_run(turn):
     text = "".join(g.ch for g in s.content(1).glyphs)
     found = _looks(s, range(text.index("5 x 6"), text.index("5 x 6") + 10))
     assert found["kind"] == "marks" and "5x6=30" in found["text"].replace(" ", ""), turn
+
+
+def _with_power(left: float, up: float) -> dict:
+    """8 + 5 = 13 with a small 2 at its end, `left` points back over the 3 and `up` points up."""
+    w = PdfWriter()
+    page = w.add_blank_page(612, 792)
+    s = StreamObject()
+    end = 60 + 12 * 4 * .556 + 12 * 4 * .278 + 12 * 2 * .584      # where "8 + 5 = 13" ends in 12 pt Helvetica
+    s.set_data(f"BT /F1 12 Tf 60 400 Td (8 + 5 = 13) Tj ET BT /F1 7 Tf {end - left} {400 + up} Td (2) Tj ET".encode())
+    page[N("/Contents")] = w._add_object(s)
+    page[N("/Resources")] = DictionaryObject({N("/Font"): DictionaryObject({N("/F1"): w._add_object(DictionaryObject(
+        {N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N("/Helvetica")}))})})
+    out = io.BytesIO()
+    w.write(out)
+    return session.open_pdf(out.getvalue()).read(1)["readings"][0]
+
+
+@pytest.mark.parametrize("left", [1.7, 2, 2.5, 3])
+@pytest.mark.parametrize("up", [4, 5, 5.5, 6, 6.5])
+def test_a_power_printed_over_the_last_digit_is_never_dropped_in_silence(left, up):
+    found = _with_power(left, up)
+    assert found["status"] == "cant_tell" or "squared" in found["speech"], found
+
+
+def test_a_power_beside_the_last_digit_is_read_as_before():
+    assert "squared" in _with_power(0, 5)["speech"]

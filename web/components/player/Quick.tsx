@@ -54,6 +54,22 @@ const enoughShows = (el: Element, bare = false) => {
       if ([1, 3, 5].some((x) => !el.parentElement!.contains(document.elementFromPoint(left + (wide * x) / 6, top + (high * (k + 0.5)) / ROWS)))) rows--;
   return (high * rows) / ROWS >= Math.min(b.height * SEEN_PART, v.height * SEEN_SCREEN);
 };
+const PARTS = 16; // the framed math is looked at in this many rows, from its top edge to its bottom edge
+const rowAt = (b: DOMRect, k: number) => b.top + 1 + ((b.height - 2) * k) / (PARTS - 1);
+/** Not on the last pixel either way: the browser may call that one off the screen. */
+const onScreen = (y: number, v: { top: number; height: number }) => y >= v.top && y <= v.top + v.height - 2;
+/** Which rows of it are in sight: on the screen, with nothing else over them. */
+const rowsInSight = (el: Element) => {
+  const b = el.getBoundingClientRect();
+  const v = screenNow();
+  const left = Math.max(b.left, v.left);
+  const wide = Math.min(b.right, v.left + v.width) - left;
+  const fits = wide >= Math.min(b.width * SEEN_PART, v.width / 2);
+  return Array.from({ length: PARTS }, (_, k) => {
+    const y = rowAt(b, k);
+    return fits && onScreen(y, v) && [1, 3, 5].every((x) => el.parentElement!.contains(document.elementFromPoint(left + (wide * x) / 6, y)));
+  });
+};
 const waited = (since: number) => performance.now() - since >= TOO_SOON_MS;
 
 /** My guesses, one at a time: the picture, what I think it says, and one press for "Right". Each one has to be on the screen
@@ -65,12 +81,13 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   const [typed, setTyped] = useState<string | null>(null); // null = not changing it
   const [drawn, setDrawn] = useState(""); // the piece whose picture is ready
   const [broken, setBroken] = useState(""); // the piece whose picture would not show
-  const seen = useRef({ id: "", at: 0 }); // the last piece whose picture was in sight, and since when
+  const seen = useRef({ id: "", since: [] as number[], done: [] as boolean[] }); // per row of the math: in sight since when, and long enough once
   const asked = useRef(""); // the piece whose picture was brought back once already
   const panel = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const buttonsWere = useRef<number | null>(null);
+  const waitsAt = useRef<number | null>(null); // where the page stood when a piece came up before its picture did
 
   const byId = new Map(items.map((r) => [r.id, r]));
   const r = byId.get(round[at]); // gone if a person put this math into words another way meanwhile
@@ -110,10 +127,17 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
   };
   const lookForPicture = () => {
     if (!r || drawn !== r.id) return;
-    if (seen.current.id !== r.id) {
-      if (pictureInSight()) seen.current = { id: r.id, at: performance.now() };
-    } else if (!waited(seen.current.at) && !pictureInSight()) seen.current = { id: "", at: 0 }; // it only flew past
+    if (seen.current.id !== r.id) seen.current = { id: r.id, since: Array(PARTS).fill(0), done: Array(PARTS).fill(false) };
+    const { since, done } = seen.current;
+    const el = math();
+    const shown = el ? rowsInSight(el) : [];
+    for (let k = 0; k < PARTS; k++) {
+      if (!shown[k]) since[k] = 0; // a row that only flew past was not seen
+      else since[k] ||= performance.now();
+      if (since[k] && waited(since[k])) done[k] = true;
+    }
   };
+  const allSeen = () => !!r && seen.current.id === r.id && seen.current.done.every(Boolean);
   /** On a very small screen the picture and the button never show together: there, having seen the picture is enough. */
   const bothFit = () => {
     const [pic, btn] = [".pl-need-crop", ".pl-btn"].map((q) => panel.current?.querySelector(q)?.getBoundingClientRect());
@@ -125,15 +149,27 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
       if (noShow) onLive(noShowSay);
       return false;
     }
-    if (seen.current.id !== r.id || (!pictureInSight() && bothFit() && asked.current !== r.id)) {
-      if (seen.current.id === r.id) asked.current = r.id; // seen, and shown again now: the next press counts at any size
-      onHush(); // its bar may be what hides the picture
-      showPanel();
-      lookForPicture();
-      onLive(LOOK_FIRST);
-      return false;
-    }
-    return waited(seen.current.at);
+    lookForPicture();
+    const { since, done } = seen.current;
+    if (allSeen() && (pictureInSight() || !bothFit() || asked.current === r.id)) return true;
+    if (!allSeen() && done.every((was, k) => was || since[k])) return false; // all in sight, but only just
+    if (allSeen()) asked.current = r.id; // seen, and shown again now: the next press counts at any size
+    onHush(); // its bar may be what hides the picture
+    showPanel();
+    showRest();
+    lookForPicture();
+    onLive(LOOK_FIRST);
+    return false;
+  };
+  /** Math taller than the screen: on to the first part of it that was not in sight yet. */
+  const showRest = () => {
+    const el = math();
+    const k = seen.current.done.indexOf(false);
+    if (!el || k < 0) return;
+    const b = el.getBoundingClientRect();
+    const y = rowAt(b, k);
+    // from the row before it, so nothing between the two is skipped
+    if (!onScreen(y, { top: 0, height: window.innerHeight })) window.scrollBy({ top: rowAt(b, Math.max(k - 1, 0)) - EDGE_PX, behavior: "instant" });
   };
   /** The card from its top, or, when a long guess would leave "Right" below a small screen, as far down as shows both. */
   const showPanel = () => {
@@ -142,6 +178,10 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     const [box, btn] = [pic, right.current].map((el) => el?.getBoundingClientRect());
     if (box && btn && btn.bottom > window.innerHeight - EDGE_PX) window.scrollBy({ top: Math.min(btn.bottom - window.innerHeight + EDGE_PX, box.top - HEADER_PX), behavior: "instant" });
     const look = math() ?? pic;
+    const b = look?.getBoundingClientRect();
+    // all of the framed math, or its top when it is taller than the screen
+    const edge = b ? Math.max(0, Math.min(EDGE_PX, (window.innerHeight - b.height) / 2)) : 0; // all of it, when it just fits
+    if (b && (b.bottom > window.innerHeight - edge || b.top < edge)) window.scrollBy({ top: Math.min(b.bottom - window.innerHeight + edge, b.top - edge), behavior: "instant" });
     if (look && !enoughShows(look)) look.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); // a tiny screen, or zoomed in far
   };
 
@@ -179,9 +219,18 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     if (was !== null && right.current) window.scrollBy({ top: right.current.getBoundingClientRect().top - was, behavior: "instant" });
     const el = panel.current?.querySelector(".pl-need-crop");
     const pic = el?.getBoundingClientRect();
-    if (was === null || !el || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight || !enoughShows(math() ?? el)) showPanel(); // unless the picture went out of sight
+    if (was === null || !el || !pic || pic.top < 0 || pic.top + pic.height / 2 < HEADER_PX || pic.bottom > window.innerHeight || !rowsInSight(math() ?? el).every(Boolean)) showPanel(); // unless the picture went out of sight
+    waitsAt.current = math() ? null : window.scrollY;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, changing]);
+  // a picture that came late is put in sight then, unless the page was scrolled meanwhile
+  useLayoutEffect(() => {
+    const el = math();
+    if (waitsAt.current === null || !el || drawn !== r?.id) return;
+    if (window.scrollY === waitsAt.current && !rowsInSight(el).every(Boolean)) showPanel();
+    waitsAt.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawn]);
   // the box grows with the words, so a long sentence is never cut off
   useLayoutEffect(() => {
     const el = box.current;
@@ -194,7 +243,7 @@ export function Quick({ items, answers, crops, noPicture, onHear, onHush, onAnsw
     let frame = 0;
     const look = () => {
       lookForPicture();
-      if (r && drawn === r.id && (seen.current.id !== r.id || !waited(seen.current.at))) frame = requestAnimationFrame(look);
+      if (r && drawn === r.id && !allSeen()) frame = requestAnimationFrame(look);
     };
     look();
     return () => cancelAnimationFrame(frame);
