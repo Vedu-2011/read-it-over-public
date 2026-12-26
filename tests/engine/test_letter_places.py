@@ -527,3 +527,28 @@ def test_a_page_listed_in_two_branches_keeps_the_letters_of_its_branch():
     assert len(pages) == 2
     for p in pages:
         assert str(p["/Resources"]["/Font"].get_object().keys()) == fonts and [float(v) for v in p.mediabox] == size
+
+
+@pytest.mark.parametrize("line", ["Station 12 - 3x + 5 = 20", "Homework 7 - 3x = 9", "Equation 1 - 3x + 5 = 20", "Station 1 (3x + 5 = 20)", "Team 3 (4 + 1) * 2", "Station 1.3x + 5 = 20", "Station 1 * 3x + 5 = 20", "Card 101 - 5x = 30",
+                                  "1.2 x + 5 = 9", "3 + 4 = 7 - 4 + 3 = 7", "x = 3 - y = 5", "5 + 6 = 11 T", "3x + 5 = 20 A", "2x + 3y A", "2x + 3 - 2 pts", "x + 5 = 9 \\(x2\\)", "Graph 3 - y = 2x"])
+def test_a_card_number_or_an_answer_letter_in_the_math_is_asked_about(line):
+    found = _all(_raised(line))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("line", ["Solve 5 - 3x = 2", "Find 12 - 3x if x = 2", "Station 4 + 5 = 9", "1.2 m = 120 cm", "1.2x + 5 = 9", "5 = 8 - 3 = 5", "x + 5 = 9 - 2", "A = 3 B", "P = 2l + 2w", "2x + 3 - 2 parts", "V = 12 L",
+                                  "Because 5 - 3 = 2", "Note 9 - 4 = 5"])
+def test_sums_after_a_word_and_with_letters_are_still_read(line):
+    found = _all(_raised(line))
+    assert found and found[0]["status"] == "ok", found
+
+
+def test_letters_that_name_the_questions_are_asked_about_and_letters_that_are_added_to_are_not():
+    assert "ok" not in [r["status"] for r in _rows("a 5\\262 + 1 = 26", "b 3 + 4 = 7", "c 9 - 2 = 7")]
+    assert [r["status"] for r in _rows("a + 3 = 5", "b - 4 = 2", "c - 7 = 1")] == ["ok"] * 3
+
+
+@pytest.mark.parametrize("line", ["\\267 -3 + 5 = 2", "\\267 -2x = 8", "* -7 + 2 = -5"])
+def test_a_bullet_is_never_said_as_a_times_sign_with_nothing_before_it(line):
+    found = _all(_raised(line))
+    assert found and not any(r["status"] == "ok" and r["speech"].startswith("multiplied") for r in found), found
