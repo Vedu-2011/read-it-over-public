@@ -2,7 +2,6 @@
 unchanged engine: each page is parsed once and kept, so reading page 12 does not parse pages 1 to 11 again and
 writing the fixed PDF does not parse the file again."""
 import io
-import math
 import re
 from dataclasses import replace
 from fractions import Fraction
@@ -150,7 +149,7 @@ def _mark_beside(page: PageContent, reading: dict, others: list) -> bool:
     return False
 
 
-INVERSE = re.compile(r"\b[a-z] to the power of minus one end power (?:close parenthesis )?open parenthesis")      # said "f inverse of x", not a power
+INVERSE = re.compile(r"\b(?:[a-z] to the power of minus one end power (?:close parenthesis )?open parenthesis|[fgh] to the power of minus one\b)")      # said "f inverse of x", not a power
 TO_X = ("for", "find", "of", "let", "if", "when", "where", "is", "solve", "and")      # words that stand right before a letter x, not before a times sign
 
 
@@ -178,12 +177,63 @@ def _x_word(page: PageContent, x) -> bool:
 
 def _false_sum(text: str) -> bool:
     """Is it wrong as a sum when every x is a times sign? 6x2 + 3 = 27 is, so the x is more likely a letter."""
-    sides = text.replace("X", "x").replace("\u2212", "-").replace("\u2013", "-").split("=")
-    number = r"[0-9]{1,12}(?:\.[0-9]{1,6})?"
-    if len(sides) != 2 or len(text) > 60 or not all(re.fullmatch(rf"-?{number}(?:[-+x]{number})*", side) for side in sides):
+    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3}(?![0-9]))", "", text)
+    for sign, plain in (("X", "x"), ("\u2212", "-"), ("\u2013", "-"), ("\u00d7", "x"), ("\u00f7", "/"), ("[", "("), ("]", ")")):
+        text = text.replace(sign, plain)
+    sides = re.split(r"([=<>])", text)
+    if len(sides) < 3 or len(text) > 60 or re.search(r"[0-9]{13}", text) or not all(re.fullmatch(r"[-+x/().0-9]+", side) for side in sides[::2]):
         return False
-    left, right = (sum((-1 if sign == "-" else 1) * math.prod(Fraction(n) for n in part.split("x")) for sign, part in re.findall(r"([-+]?)([0-9.x]+)", side)) for side in sides)
-    return left != right
+    try:
+        worth = [_value(side) for side in sides[::2]]
+    except (ValueError, ZeroDivisionError, IndexError):
+        return False
+    holds = {"=": lambda a, b: a == b, "<": lambda a, b: a < b, ">": lambda a, b: a > b}
+    return not all(holds[sign](a, b) for a, sign, b in zip(worth, sides[1::2], worth[1:]))
+
+
+def _value(sum_: str) -> Fraction:
+    """What a sum of numbers, + - x / and brackets comes to. Two things side by side, as in 4(3), are multiplied."""
+    bits = re.findall(r"[0-9]+(?:\.[0-9]+)?|[-+x/()]", sum_)
+    if "".join(bits) != sum_:
+        raise ValueError(sum_)
+
+    def one() -> Fraction:
+        bit = bits.pop(0)
+        if bit == "-":
+            return -one()
+        if bit != "(":
+            return Fraction(bit)      # a sign with no number after it is a ValueError
+        inside = plus()
+        if bits.pop(0) != ")":
+            raise ValueError(sum_)
+        return inside
+
+    def times() -> Fraction:
+        worth = one()
+        while bits and bits[0] not in "+-)":
+            sign = bits.pop(0) if bits[0] in "x/" else "x"
+            worth = worth / one() if sign == "/" else worth * one()
+        return worth
+
+    def plus() -> Fraction:
+        worth = times()
+        while bits and bits[0] in "+-":
+            worth = worth + times() if bits.pop(0) == "+" else worth - times()
+        return worth
+
+    worth = plus()
+    if bits:
+        raise ValueError(sum_)
+    return worth
+
+
+ALGEBRA = re.compile(r"factor(?:ing|by|each|the|these|completely|out|fully|if|and|every)|simplif|expand(?:each|the|these|and|ing)|(?:poly|mono|bi|tri)nomial"
+                     r"|quadratic|variable|algebra|exponent|liketerms|coefficient|function|parabola|derivative|differentiate")
+
+
+def _about_letters(page: PageContent) -> bool:
+    """Does the page say it is about algebra ("Factor each expression.")? Then a flat 4x2 - 9 more likely lost a raised 2."""
+    return bool(ALGEBRA.search("".join(g.ch for g in page.glyphs if g.visible and (g.ch or "").isalpha()).lower()))
 
 
 def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
@@ -203,8 +253,51 @@ def _x_twice(page: PageContent, reading: dict, others: list) -> bool:
         return True      # "y = 3x2": the line is about letters
     if _false_sum("".join(g.ch for g in own)):
         return True
+    if not any(g.ch in "=<>" for g in own) and _about_letters(page):      # a true sum like 3x4 = 12 is a sum on any page
+        return True
     mine = {g["i"] for r in others for g in r["glyphs"]}
     return any(g.ch in ("x", "X") and g.visible and g.i not in mine and _x_word(page, g) for g in page.glyphs)
+
+
+RELATIONS = set("=<>\u2260\u2264\u2265\u2248\u2261\u2245\u223c\u221d")
+
+
+def _parts(node) -> list:
+    """This piece of the engine's tree and every piece in it."""
+    found, todo = [], [node]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, dict):
+            found.append(node)
+            todo += node.values()
+        elif isinstance(node, list):
+            todo += node
+    return found
+
+
+def _two_ways(reading: dict) -> bool:
+    """Shapes that are drawn alike and mean two things, where the engine takes the one that is less likely on a worksheet:
+    an underlined equation with the next step under it, read as a fraction ("x + 3 = 7 over x = 4");
+    8 1/2 with only the 1 raised, read as a power ("eight to the power of one divided by two");
+    a times sign typed as an x in 4x10^3, read as a letter ("four x ten cubed")."""
+    for node in _parts(reading.get("tree")):
+        if node.get("t") == "frac" and any(p.get("t") == "op" and p.get("v") in RELATIONS for p in _parts([node.get("n"), node.get("d")])):
+            return True
+        row = [p for p in node.get("c") or () if isinstance(p, dict)] if node.get("t") == "row" else []
+        for k, (a, b, c) in enumerate(zip(row, row[1:], row[2:])):
+            if a.get("t") == "sup" and a["b"].get("t") == a["e"].get("t") == "num" and b.get("v") in ("/", "\u2044", "\u2215") and c.get("t") == "num":
+                return True
+            if b.get("t") == "id" and b.get("v") in ("x", "X") and _is_number(a, ")]") and _is_number(c, "(["):
+                if c.get("t") != "op" or not any(p.get("t") == "id" for p in row[k + 3:]):      # 5x(x + 1) is about a letter, 5x(3 + 4) may not be
+                    return True
+    return False
+
+
+def _is_number(node: dict, brackets: str) -> bool:
+    """A number, a power or a fraction of numbers, or one of these brackets."""
+    if node.get("t") == "op":
+        return node.get("v") in tuple(brackets)
+    return node.get("t") in ("num", "sup", "frac") and not any(p.get("t") == "id" for p in _parts(node))
 
 
 SIGN = r"[-+\u2212\u2013]?"
@@ -317,7 +410,7 @@ class Session:
                     if r["status"] == "ok" and (_printed_over(page, r) or _mark_beside(page, r, boxes) or _x_twice(page, r, readings)) else r for r in readings]
         same = _big_and_small(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

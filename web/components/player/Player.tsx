@@ -393,6 +393,11 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
     stopVoice.current = null;
     setPlaying(false);
   }, []);
+  /** Stops the voice and the glide to its next word too, for a guess that has to stay in sight. */
+  const hush = useCallback(() => {
+    stop();
+    window.scrollTo({ top: window.scrollY, behavior: "instant" });
+  }, [stop]);
 
   const onSilent = useCallback(() => setNoVoice(true), []);
 
@@ -556,6 +561,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
   // keep the lit word in view
   useEffect(() => {
     if (!now || !cursor) return; // a press is already where the person is looking
+    if (!stopVoice.current) return; // the voice was stopped after this word: the page stays where it is
     const el = document.querySelector<HTMLElement>(
       `.pl-leaf[data-leaf="${now.page}"] ${now.note ? ".pl-picture" : now.mathId ? `[data-box="${now.mathId}"]` : ".pl-now"}`,
     );
@@ -1294,7 +1300,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
         setLive(inPanel ? "Add these words or press Cancel first. Then you can check my guesses." : "You typed words here. Use them or clear them first. Then you can check my guesses.");
         return;
       }
-      stop(); // on a small screen the voice's bar would lie over the pictures, and so would the panel for math I missed
+      hush(); // on a small screen the voice's bar would lie over the pictures, and so would the panel for math I missed
       if (adding && window.innerWidth < WIDE_PX) {
         closeAdd();
         held.current = null; // the page and the keyboard go to my guesses, not back to where the panel was opened
@@ -1432,7 +1438,7 @@ function Fixer({ takeRef, onChoose }: FixerProps) {
       webOnlyIds={stands.tagLeft.flatMap((t) => t.ids)}
       keptIds={stands.kept}
       onHear={say}
-      onHush={stop}
+      onHush={hush}
       onAnswer={onAnswer}
       key={docKey}
       quick={quick}

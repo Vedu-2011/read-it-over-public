@@ -213,3 +213,61 @@ def test_a_true_sum_with_a_flat_x_is_still_read(line):
 @pytest.mark.parametrize("line", ["A = (-10, 100)", "A = (-40, 250)", "(1,000 - 250) + 3 = 753"])
 def test_a_point_with_a_space_is_still_read(line):
     assert "ok" in _lines(line).values()
+
+
+@pytest.mark.parametrize("top, under", [("x + 3 = 7", "x = 4"), ("x + 5", "x = 3"), ("x > 3", "x < 5"), ("2x = 10", "x = 5"), ("6 + 4 = 10", "10 - 4 = 6")])
+def test_an_underlined_step_with_the_next_one_under_it_is_never_a_fraction_in_silence(top, under):
+    found = _all(f"BT /F1 12 Tf 60 400 Td ({top}) Tj ET 60 397.5 {6 * len(top)} .7 re f BT /F1 12 Tf 60 385 Td ({under}) Tj ET")
+    assert found and not [r for r in found if r["status"] == "ok" and "over" in r["speech"]], found
+
+
+def test_a_fraction_of_two_sums_is_still_read():
+    assert _first("BT /F1 12 Tf 60 400 Td (x + 3) Tj ET 60 397.5 30 .7 re f BT /F1 12 Tf 60 385 Td (x - 4) Tj ET")["status"] == "ok"
+
+
+def _raised(*bits) -> str:
+    """Bits of 12 pt Helvetica one after the other; the ones that start with ^ are small and raised."""
+    x, out = 60.0, ""
+    for bit in bits:
+        size, up, text = (7, 5, bit[1:]) if bit[0] == "^" else (12, 0, bit)
+        out += f"BT /F1 {size} Tf {x:.2f} {400 + up} Td ({text}) Tj ET "
+        x += size * sum({" ": .278, ".": .278, "/": .278, "x": .5, "=": .584, "+": .584, "-": .333 if up else .584, "\\": 0, "(": .333, ")": .333}.get(c, .556) for c in text)
+    return out
+
+
+@pytest.mark.parametrize("bits", [("8", "^1", "/2 + 2 = 10.5"), ("5", "^3", "/4 - 2 = 3.75"), ("6 - 1", "^1", "/3 = 4")])
+def test_a_mixed_number_with_only_the_top_raised_is_never_a_power_in_silence(bits):
+    found = _all(_raised(*bits))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("bits", [("4x10", "^3", " = 4000"), ("3.2x10", "^4", " = 32000"), ("1.5x10", "^-2", " = 0.015"), ("2", "^3", "x5 = 40"),
+                                  ("\\(3 + 4\\)x5 = 35",), ("5x\\(3 + 4\\) = 35",)])
+def test_a_times_sign_typed_as_an_x_is_never_a_letter_in_silence(bits):
+    found = _all(_raised(*bits))
+    assert found and "ok" not in [r["status"] for r in found], found
+
+
+@pytest.mark.parametrize("bits", [("4x", "^2", " - 9 = 0"), ("5x\\(x + 1\\) = 10",), ("2x + 5 = 11",), ("10", "^3", " + 5 = 1005"), ("x", "^2", "/4 + 1 = 5")])
+def test_a_letter_x_and_a_power_are_still_read(bits):
+    assert [r["status"] for r in _all(_raised(*bits))] == ["ok"]
+
+
+@pytest.mark.parametrize("above", ["Factor each expression.", "Simplify.", "Expand and simplify", "Factoring Practice", "Adding polynomials"])
+def test_a_flat_x_on_a_page_about_algebra_is_asked_about(above):
+    assert [status for words, status in _lines(above, "4x2 - 9").items() if "multiplied" in words] == ["cant_tell"]
+
+
+@pytest.mark.parametrize("above, line", [("Find each answer.", "4x2 - 3"), ("Factor pairs", "4x2 - 3"), ("Simplify.", "3x4 = 12")])
+def test_a_flat_x_on_a_page_about_numbers_is_still_read(above, line):
+    assert [status for words, status in _lines(above, line).items() if "multiplied" in words] == ["ok"]
+
+
+@pytest.mark.parametrize("sum_, wrong", [("5x2=5,000", True), ("4(2x2)=32", True), ("2x2>8", True), ("2x2=4=0", True), ("5x2=10", False), ("4(2x2)=16", False),
+                                         ("2x500=1,000", False), ("6x2/3=4", False), ("3x4", False), ("3x4=", False), ("6/(2x0)=1", False), ("-2x3=-6", False), ("3+-=2", False), ("(2x3=6", False)])
+def test_a_false_sum(sum_, wrong):
+    assert session._false_sum(sum_) is wrong
+
+
+def test_an_inverse_without_brackets_is_asked_about():
+    assert "ok" not in [r["status"] for r in _all(_raised("f", "^-1", " = 2"))]

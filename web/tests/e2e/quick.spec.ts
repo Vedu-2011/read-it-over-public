@@ -312,6 +312,31 @@ for (const [width, height] of [[320, 256], [426, 240]]) {
   });
 }
 
+for (const [width, height] of [[426, 240], [1440, 800]]) {
+  test(`a voice that is stopped never carries the page away from an open guess, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await cantTellAny(page);
+    await page.getByTestId("quick-start").focus();
+    await page.keyboard.press("Enter");
+    await at(page, 1);
+    await ready(page);
+    // Play starts a glide to the word being read, and each new word may start one. Back stops the voice a little later each
+    // time, so it also lands just when a glide starts.
+    for (let frames = 1; frames <= 12; frames++) {
+      await page.evaluate(async (wait) => {
+        const press = (q: string) => document.querySelector<HTMLElement>(q)!.click();
+        press('[data-testid="quick-skip"]');
+        press(".pl-dock button, [data-testid^=play]");
+        for (let k = 0; k < wait; k++) await new Promise(requestAnimationFrame);
+        press('[data-testid="quick-back"]');
+      }, frames);
+      await page.waitForTimeout(700); // longer than a glide
+      await at(page, 1);
+      await expect(page.getByTestId("quick").locator("img"), `Back ${frames} frames after Play`).toBeInViewport({ ratio: 0.3 });
+    }
+  });
+}
+
 for (const [width, height] of [[667, 375], [375, 667], [320, 256], [844, 390]]) {
   test(`no guess is taken before every part of its math was on the screen, ${width}x${height} (SAMPLE: every piece can't tell)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
