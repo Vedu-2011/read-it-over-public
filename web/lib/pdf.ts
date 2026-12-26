@@ -1,5 +1,6 @@
 "use client";
 import { standsThere, type Measure } from "./place";
+import { turnOf } from "./turn";
 import type { Reading } from "./types";
 import type { PageText } from "./webcopy";
 
@@ -50,7 +51,8 @@ export async function pageText(doc: PdfDoc, n: number): Promise<PageText> {
   for (const it of tc.items) {
     if (!("str" in it)) continue;
     const [, , , d, e, f] = it.transform as number[];
-    items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d) });
+    const turn = turnOf(it.transform as number[]);
+    items.push({ str: it.str, x: e, y: f, w: it.width, h: it.height || Math.abs(d), ...(turn ? { turn } : {}) });
   }
   return { page: n, items };
 }

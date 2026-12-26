@@ -1,4 +1,5 @@
 // The math a teacher adds by hand: box geometry, the list of text lines, and plain words for why a PDF can't take a piece.
+import { back, pageTurn, turnBox, turnItems } from "@/lib/turn";
 import type { AddedMath, Look, Reading } from "@/lib/types";
 import type { PageText, TextItem } from "@/lib/webcopy";
 import type { PageInfo } from "./pages";
@@ -120,6 +121,7 @@ function cutItem(it: TextItem, a: Added): TextItem[] {
   const mid = (r[1] + r[3]) / 2;
   if (mid < a.bbox[1] || mid > a.bbox[3] || r[2] <= a.bbox[0] || r[0] >= a.bbox[2] || !it.w) return [it];
   if (r[0] >= a.bbox[0] - 1 && r[2] <= a.bbox[2] + 1) return [it];
+  if (it.turn) return [it]; // it runs another way than its page: its letters are not side by side here
   const places = [...it.str].flatMap((ch, k) => (ch.trim() ? [{ ch, k }] : []));
   const share = (x: number) => ((x - r[0]) / it.w) * places.length;
   const run = commonRun(places.map((p) => p.ch).join(""), a.text.replace(/\s+/g, ""), Math.max(0, share(a.bbox[0])), Math.min(places.length, share(a.bbox[2])));
@@ -135,7 +137,10 @@ function cutItem(it: TextItem, a: Added): TextItem[] {
 /** The page's text with the added spots cut free, so the voice and the web copy say each one once and lose no words. */
 export function cutText(text: PageText, added: Added[]): PageText {
   const here = added.filter((a) => a.page === text.page && a.text);
-  return here.length ? { ...text, items: here.reduce((items, a) => items.flatMap((it) => cutItem(it, a)), text.items) } : text;
+  if (!here.length) return text;
+  const turn = pageTurn(text.items);
+  const cut = here.reduce((items, a) => items.flatMap((it) => cutItem(it, { ...a, bbox: turnBox(a.bbox, turn) })), turnItems(text.items, turn));
+  return { ...text, items: turnItems(cut, back(turn)) };
 }
 
 /** An added piece in the shape of a reading, so the page, the voice and the web copy treat it like any other math. */

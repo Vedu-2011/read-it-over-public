@@ -1,6 +1,7 @@
 import { safeMathml } from "./mathml";
 import { ownText, type OwnedItem } from "./mathtext";
 import { hasNoPlace } from "./readings";
+import { pageTurn, turnItems, turnReadings, type Turn } from "./turn";
 import type { Reading } from "./types";
 
 export interface TextItem {
@@ -9,6 +10,8 @@ export interface TextItem {
   y: number;
   w: number;
   h: number;
+  /** which way it runs, in quarter turns to the left; nothing = left to right */
+  turn?: Turn;
 }
 
 export interface PageText {
@@ -47,10 +50,11 @@ const notSure = (marks?: string[]) => `[Math I can't tell. A person needs to che
 export function buildWebCopy(title: string, pages: PageText[], readings: Reading[], answers: Record<string, string>, notes: Record<number, string> = {}): string {
   const body: string[] = [];
   for (const pg of pages) {
-    const rs = readings.filter((r) => r.page === pg.page);
+    const turn = pageTurn(pg.items);
+    const rs = turnReadings(readings.filter((r) => r.page === pg.page), turn);
     const own = new Map<string, string[]>();
     const pieces: Piece[] = [];
-    for (const item of ownText(pg.items, rs)) {
+    for (const item of ownText(turnItems(pg.items, turn), rs)) {
       if (!item.str.trim()) continue;
       if (item.math) own.set(item.math, [...(own.get(item.math) ?? []), item.str.trim()]);
       else pieces.push({ kind: "text", item });

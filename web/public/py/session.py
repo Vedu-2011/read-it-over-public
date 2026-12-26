@@ -98,6 +98,32 @@ def _sets_a_font_apart(resources, seen: set, deep: int = 0) -> bool:
         if hasattr(x, "get") and x.get("/Subtype") == "/Form")
 
 
+def _on_its_line(g, box) -> bool:
+    """Does this box touch the line the letter is on? The line runs the way the text does: up or down a page that is turned."""
+    a, b = g.matrix[0], g.matrix[1]
+    if not a and not b:
+        a = 1.0
+
+    def across(r):      # how far to the side of the line the four corners are
+        return [a * y - b * x for x in (r[0], r[2]) for y in (r[1], r[3])]
+
+    mine, its = across(box), across(g.bbox)
+    return min(its) < max(mine) and max(its) > min(mine)
+
+
+def _printed_over(page: PageContent, reading: dict) -> bool:
+    """Is a letter that is not in this reading printed partly over it? A small 2 set over the corner of the 3 in 13 is one
+    the engine's own check can miss: it stands too high to be inside and too low to be on top."""
+    x0, y0, x1, y1 = reading["bbox"]
+    used = {g["i"] for g in reading["glyphs"]} | set(page.labels)
+    for g in page.marks_near(y0, y1):
+        if g.i not in used and g.visible and g.ch and g.ch.isalnum():
+            b, least = engine.check.vbox(g), 0.08 * g.size
+            if min(b.x1, x1) - max(b.x0, x0) > least and min(b.y1, y1) - max(b.y0, y0) > least:
+                return True
+    return False
+
+
 class Session:
     def __init__(self, data: bytes, name: str = "", skip=()):
         """skip: 1-based pages that stopped the reader before. They are never parsed again and never changed."""
@@ -135,8 +161,7 @@ class Session:
     def _unsure(self, n: int, box) -> bool:
         """Can nobody say which letters stand in this box? True when a letter nobody can place is on a line with it."""
         self.content(n)
-        low, high = min(box[1], box[3]), max(box[1], box[3])
-        return any(g.bbox[1] < high and g.bbox[3] > low for g in self.blind.get(n, []))
+        return any(_on_its_line(g, box) for g in self.blind.get(n, []))
 
     def read(self, n: int, style: str = "teacher") -> dict:
         """The readings of one page, plus the plain facts the player shows about it."""
@@ -150,6 +175,8 @@ class Session:
         # my own places may be wrong there, so what I read is only a guess: the teacher is asked, and gets no picture of the wrong spot
         facts["lost"] = [r["id"] for r in readings if self._unsure(n, r["bbox"])]
         readings = [{**r, "status": "cant_tell", "why": NOT_SURE} if r["id"] in facts["lost"] else r for r in readings]
+        readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and _printed_over(self.content(n), r) else r
+                    for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:

@@ -2,6 +2,7 @@
 // "today" = the file's own text in the order it is stored.
 // "fixed" = top to bottom, left to right, with each math expression replaced by the engine's reading.
 import type { Reading } from "@/lib/types";
+import { back, more, pageTurn, turnBox, turnItems, turnReadings, type Turn } from "@/lib/turn";
 import { ownText } from "@/lib/mathtext";
 import { hasNoPlace } from "@/lib/readings";
 import { LINE_END, type PageText, type TextItem } from "@/lib/webcopy";
@@ -17,6 +18,8 @@ export interface Piece {
   mathId?: string;
   /** true when the math is a "Can't tell" nobody has answered yet: the file keeps its own text there */
   unsure?: boolean;
+  /** which way its words run, when not left to right */
+  turn?: Turn;
   /** character offset of this piece inside its line's spoken text */
   start: number;
 }
@@ -32,7 +35,9 @@ export interface Line {
 const LINE_TOLERANCE = 0.6; // share of the text height two items can differ by and still be one line
 
 export function itemRect(it: TextItem): Rect {
-  return [it.x, it.y, it.x + it.w, it.y + (it.h || 10)];
+  const turn = it.turn ?? 0;
+  const [x, y] = turnBox([it.x, it.y, it.x, it.y], turn);
+  return turnBox([x, y, x + it.w, y + (it.h || 10)], back(turn));
 }
 
 function center(r: Rect): [number, number] {
@@ -50,14 +55,16 @@ export function union(a: Rect, b: Rect): Rect {
 
 type RawPiece = Omit<Piece, "start"> & { /** a full stop or comma right up against the math before it */ glued?: boolean };
 
-function finishLine(page: number, raw: RawPiece[]): Line {
+/** `turn` = how the page was turned to put its lines together; the boxes are turned back here. */
+function finishLine(page: number, turn: Turn, raw: RawPiece[]): Line {
   let text = "";
   const pieces: Piece[] = [];
-  for (const { glued, ...p } of raw) {
+  for (const { glued, turn: own = 0, ...p } of raw) {
     const t = p.text.replace(/\s+/g, " ").trim();
     if (!t) continue;
     if (text && !(glued && pieces[pieces.length - 1].mathId)) text += " ";
-    pieces.push({ ...p, text: t, start: text.length });
+    const runs = more(turn, own);
+    pieces.push({ ...p, rect: turnBox(p.rect, back(turn)), ...(runs ? { turn: runs } : {}), text: t, start: text.length });
     text += t;
   }
   return { page, text, pieces };
@@ -75,16 +82,17 @@ export function fixedWords(r: Reading, answers: Record<string, string>, ownText:
 export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
   const lines: Line[] = [];
   for (const pg of pages) {
-    const rs = readings.filter((r) => r.page === pg.page);
+    const turn = pageTurn(pg.items);
+    const rs = turnReadings(readings.filter((r) => r.page === pg.page), turn);
     let cur: RawPiece[] = [];
     let curY: number | null = null;
     let curH = 10;
     const flush = () => {
-      if (cur.length) lines.push(finishLine(pg.page, cur));
+      if (cur.length) lines.push(finishLine(pg.page, turn, cur));
       cur = [];
       curY = null;
     };
-    for (const it of ownText(pg.items, rs)) {
+    for (const it of ownText(turnItems(pg.items, turn), rs)) {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
       const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
@@ -102,7 +110,7 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
         curY = y;
         curH = h;
       }
-      cur.push({ text: it.str, page: pg.page, rect, mathId: r?.id, unsure: r ? r.status !== "ok" : undefined, glued: it.glued });
+      cur.push({ text: it.str, page: pg.page, rect, mathId: r?.id, unsure: r ? r.status !== "ok" : undefined, turn: it.turn, glued: it.glued });
     }
     flush();
   }
@@ -113,11 +121,12 @@ export function todayScript(pages: PageText[], readings: Reading[]): Line[] {
 export function fixedScript(pages: PageText[], readings: Reading[], answers: Record<string, string> = {}): Line[] {
   const lines: Line[] = [];
   for (const pg of pages) {
-    const rs = readings.filter((r) => r.page === pg.page);
+    const turn = pageTurn(pg.items);
+    const rs = turnReadings(readings.filter((r) => r.page === pg.page), turn);
     const own = new Map<string, string[]>();
-    const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean; glued?: boolean }[] = [];
+    const raw: { text: string; rect: Rect; mathId?: string; unsure?: boolean; turn?: Turn; glued?: boolean }[] = [];
     const noPlace = new Set(rs.flatMap((r) => (hasNoPlace(r) ? r.id : [])));
-    for (const it of ownText(pg.items, rs)) {
+    for (const it of ownText(turnItems(pg.items, turn), rs)) {
       if (!it.str.trim()) continue;
       const rect = itemRect(it);
       const r = it.math ? rs.find((x) => x.id === it.math) : undefined;
@@ -125,7 +134,7 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
         own.set(r.id, [...(own.get(r.id) ?? []), it.str]);
         continue;
       }
-      raw.push({ text: it.str, rect, glued: it.glued });
+      raw.push({ text: it.str, rect, turn: it.turn, glued: it.glued });
     }
     for (const r of rs) {
       const w = fixedWords(r, answers, (own.get(r.id) ?? []).join(" "));
@@ -142,7 +151,7 @@ export function fixedScript(pages: PageText[], readings: Reading[], answers: Rec
     for (const g of groups) {
       const xOf = (p: (typeof raw)[number]) => p.rect[0] + (p.mathId && noPlace.has(p.mathId) ? LINE_END : 0);
       const sorted = g.ps.sort((a, b) => xOf(a) - xOf(b));
-      lines.push(finishLine(pg.page, sorted.map((p) => ({ ...p, page: pg.page }))));
+      lines.push(finishLine(pg.page, turn, sorted.map((p) => ({ ...p, page: pg.page }))));
     }
   }
   return lines.filter((l) => l.pieces.length);
@@ -320,10 +329,12 @@ const countChars: Measure = (s) => s.length;
 export function wordRect(p: Piece, from: number, to: number, measure: Measure = countChars): Rect {
   if (p.mathId || !p.text.length) return p.rect;
   const total = measure(p.text) || p.text.length;
-  const w = p.rect[2] - p.rect[0];
+  const turn = p.turn ?? 0;
+  const [x0, y0, x1, y1] = turnBox(p.rect, turn);
+  const w = x1 - x0;
   const a = Math.max(0, Math.min(1, measure(p.text.slice(0, from)) / total));
   const b = Math.max(a, Math.min(1, measure(p.text.slice(0, to)) / total));
-  return [p.rect[0] + w * a, p.rect[1], p.rect[0] + w * b, p.rect[3]];
+  return turnBox([x0 + w * a, y0, x0 + w * b, y1], back(turn));
 }
 
 /** How much room (PDF points) the "Press to hear" cue needs to the right of the math. */
