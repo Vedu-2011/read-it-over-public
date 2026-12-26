@@ -77,7 +77,9 @@ Their words are in the file as before, and all 19,906 have MathML (0 before).
 
 - Pixels: every page of all 51 files draws the same as the original at 150 dpi, but for page 324 of orcca-p1 (106 pixels) and page 172 of
   wallace-algebra (95 pixels). Those two pages come out exactly the same from the `origin/live` build, so it is not this change.
-- Letters: on every page Chrome's PDF code gives every letter it gave before, or the words in their place. No letters were lost.
+- Letters: on every page Chrome's PDF code gives every letter it gave before, or the words in their place. No letters were lost
+  against the `origin/live` build. Against the originals there is an older loss, the same in both builds and not fixed here: in siy-gr7a,
+  siy-gr8a and siy-gr9a the page footer loses 6 letters in Chrome's text ("Grade 7: Term 1" comes out as "G d 7: T 1") on about 600 pages.
 - Marks: none opens in one text block and closes in another. The qpdf library (inside pikepdf 10.19.0) finds no fault in any fixed file.
 - Fixing a fixed file again: 6 files, same words, still one piece each. The browser's Python makes the same bytes as the Mac: 6 files.
 - Engine tests: 2,046 pass; 4 are known not to (marked so before this work).
