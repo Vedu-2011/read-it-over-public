@@ -144,7 +144,7 @@ NY 2023 tests, grades 3 to 8, 198 pages, 0 pages look different (`docs/evidence/
 engine also reads 58 question numbers on those tests before their questions instead of after them. The pages still look the same (`docs/evidence/ENGINE-FREEZE-080.md`).
 
 Proof is in `docs/evidence/`. To run the tests: `.venv/bin/pip install -r requirements-dev.txt`, then
-`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (with the PDFs below, 2,021 passed when I locked the engine, `docs/evidence/ENGINE-FREEZE-080.md`, 2,794 on December 26 with the new way of writing fractions, `docs/evidence/RELEASE-CHECK.md`; 4 known failures are marked xfail). Some tests, and the score commands below, need the states'
+`.venv/bin/python -m pytest tests/engine bench --ignore=bench/test_snap_boxes.py` (with the PDFs below, 2,021 passed when I locked the engine, `docs/evidence/ENGINE-FREEZE-080.md`, 2,826 on December 26 with the new way of writing fractions, `docs/evidence/RELEASE-CHECK.md`; 4 known failures are marked xfail). Some tests, and the score commands below, need the states'
 own PDFs: `.venv/bin/pip install -r data/requirements.txt && .venv/bin/python -m data.fetch` downloads them (up to 300 MB) into
 `~/Hackathons/_data/forge`. The scores also need the Massachusetts answer key taken from its PDFs
 (`python -m data.labels_ma`) and the worksheets (`python -m data.worksheets fetch`).

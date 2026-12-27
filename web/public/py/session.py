@@ -374,7 +374,7 @@ def _ratio_goes_on(own: list, beside: list, way: int) -> bool:
     colon = beside[0] if beside else None
     end = own[-1] if way > 0 else own[0]
     gap = lambda a, b: max(a.bbox[0], b.bbox[0]) - min(a.bbox[2], b.bbox[2])
-    if not colon or colon.ch != ":" or gap(end, colon) > 1.1 * end.size:
+    if not colon or colon.ch != ":" or not any(g.ch == ":" for g in own) or gap(end, colon) > 1.1 * end.size:
         return False
     more = beside[1] if len(beside) > 1 and gap(colon, beside[1]) < 1.5 * end.size else None
     return not more.ch.isalnum() if more else any(g.ch == ":" for g in own)
@@ -739,10 +739,15 @@ def _side_by_side(page: PageContent, reading: dict) -> bool:
     if own and re.match(r"-?\$?[0-9./]+ (?:[A-Za-z]{1,12}(?:\([^()]*\))? ?=|[-+\u00d7\u00f7] ?[0-9])", text):      # 8, 11 d = 3 is read from the 11 on
         first = own[0]
         left = [g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and g.ch and g.ch in ",;" and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and -0.1 * first.size < first.bbox[0] - g.bbox[2] < 0.6 * first.size]
-        if left:
+        before = "".join(g.ch or "?" for g in sorted((g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and g.bbox[2] <= first.bbox[0] + 1), key=lambda g: g.bbox[0]))
+        if left and re.search(r"(?:^|[^-+\u00d7\u00f7*/=0-9.])-?[0-9./]+[,;]$", before):
             return True
     if re.search(r"[0-9], ?[0-9]+, ?[0-9]+ [-+\u00d7\u00f7] ?[0-9]+$", text):
         return True      # 3, 9, 27, 81 \u00d73
+    if re.search(rf"^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? [A-Z][a-zA-Z]{{0,12}} ?=|=.*[0-9)%\u00b0!] (?!{A_UNIT} ?=)[A-Z][a-zA-Z]{{0,12}} ?=|^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? (?!{A_UNIT} ?=)[a-z]{{2,12}} ?=", text):
+        return True      # A = 8 \u00d7 5 A = 40, Area = 9 \u00d7 2 Perimeter = 22
+    if own and re.match(r"\$?[0-9.,]+ ?= ?\$?[0-9.,]+$", text) and _holds_true(text.replace(" ", "")) is False and _word_before(page, own, 0.6):
+        return True      # 6% tax on $25 = $1.50 is read from the $25 on
     given = re.search(r"([0-9a-z)]) ([a-z]) ?= ?(?:[-+]?[0-9./]+|_+)$", text)
     if given and given[2] in text[:given.start(2)] and not re.search("[0-9] [a-z]", text[:given.start(2) - 2]) and re.search("[-+\u00d7\u00f7/*\u2022=]", text[:given.start(2)]):
         return True      # x + 3 x = 4
@@ -760,6 +765,11 @@ def _side_by_side(page: PageContent, reading: dict) -> bool:
     letter = lambda p: str(p.get("v")) if p.get("t") == "id" and len(str(p.get("v"))) == 1 else None
     tree = reading.get("tree") or {}
     side = [p for p in tree.get("c") or () if isinstance(p, dict)] if tree.get("t") == "row" else []
+    if len(side) > 3 and side[0].get("t") in ("frac", "mixed") and letter(side[1]) and side[2].get("v") == "=":
+        whole = side[0].get("w") if side[0].get("t") == "mixed" else None
+        part = f"({_typed(whole)}+{_typed(side[0].get('f') or {})})" if isinstance(whole, dict) else _typed(side[0])
+        if _holds_true(f"{part}={''.join(map(_typed, side[3:]))}") or text.endswith("%") and _holds_true(f"100x{part}={''.join(map(_typed, side[3:])).rstrip('%')}"):
+            return True      # 12/4 x = 3, stacked: what the fraction comes to, not twelve fourths of x
     side = side[:next((k for k, p in enumerate(side) if p.get("v") in RELATIONS), 0)]
     if len(side) > 1 and letter(side[-1]) and None not in (ends(side[-2], 2), ends(side[-1], 0)) and ends(side[-1], 0) - ends(side[-2], 2) > 0.18 * size \
             and (side[-2].get("t") != "op" or side[-2].get("v") in (")", "|")) and not any(p.get("t") in ("id", "text") for q in side[:-1] for p in _parts(q)) \
@@ -821,23 +831,39 @@ def _hangs(page: PageContent, sign, run: list, top: list) -> bool:
     if len(run) < 2 or not (run[1].ch.isalnum() or run[1].ch in "($_\u221a[|") or run[1].bbox[0] - sign.bbox[2] > 1.1 * sign.size:
         return False
     word = "".join(g.ch for g in run[1:5] if len(g.ch) == 1)
-    if re.match("[A-Za-z]{3}", word) or len(top) < 3 or not re.match(r"[0-9a-zA-Z)\]_%|]", top[-1].ch or "?"):
+    left = "".join(g.ch or "?" for g in sorted((g for g in page.marks_near(sign.bbox[1], sign.bbox[3]) if g.visible and abs(g.origin[1] - sign.origin[1]) < 0.2 * sign.size and 0 < sign.bbox[0] - g.bbox[2] < 3 * sign.size), key=lambda g: g.bbox[0]))
+    if re.search(r"(?:^|[^-+\u2212\u2013\u00d7\u00f7*/=0-9a-zA-Z])(?:[0-9]{1,2}|[a-zA-Z])[.)]$", left):
+        return False
+    if re.match("[A-Za-z]{3}", word) or len(top) < 3 or not re.match(r"[0-9a-zA-Z)\]_%|\u00b0!]", top[-1].ch or "?"):
         return False
     said = "".join(g.ch if len(g.ch) == 1 else "?" for g in top)
-    if RELATIONS & set(said) and RELATIONS & {g.ch for g in run} or not re.search(r"[0-9a-z)\]][-+\u2212\u2013x\u00d7\u00f7*/=<>]\$?[0-9a-z(\u221a]", said):
+    if RELATIONS & set(said) and RELATIONS & {g.ch for g in run} and not (sign.ch == "=" or sign.ch in "\u00d7\u00f7" and run[1].bbox[0] - sign.bbox[2] > 0.12 * sign.size) or not re.search(rf"[0-9a-z)\]%|\u00b0!][-+\u2212\u2013x\u00d7\u00f7*/=<>{DOT}]\$?[0-9a-z(|\u221a]", said) or sign.ch in DOT and said[0] in DOT:
         return False
+    low, high = sign.origin[1] + 0.8 * sign.size, min(g.origin[1] for g in top) - 0.8 * sign.size
+    if min(g.bbox[1] for g in top) - sign.origin[1] > 1.7 * sign.size and (sign.ch != "(" and run[1].bbox[0] - sign.bbox[2] < 0.12 * sign.size
+                                                                        or any(g.visible and (g.ch or "").strip() and low < g.origin[1] < high and top[0].bbox[0] < g.bbox[2] and g.bbox[0] < top[-1].bbox[2] for g in page.marks_near(low, high))):
+        return False      # two lines down, and another line in between
     label = re.match(r"\(?(?:[0-9]{1,2}|[a-zA-Z])[.)]", said)      # "6. 3a + 4b" with "-5" under the 3, not under the 6
+    if not label and sign.bbox[0] > top[0].bbox[0] - 0.3 * sign.size:
+        ahead = [g for g in page.marks_near(top[0].origin[1] - sign.size, top[0].origin[1] + 1.5 * sign.size) if g.visible and (g.ch or "").strip() and abs(g.origin[1] - top[0].origin[1]) < 0.8 * sign.size and 0 < top[0].bbox[0] - g.bbox[2] < 3.5 * sign.size]
+        if re.search(r"(?:^|[^0-9a-zA-Z])(?:[0-9]{1,2}|[a-zA-Z])[.)]$", "".join(g.ch if len(g.ch) == 1 else "?" for g in sorted(ahead, key=lambda g: g.bbox[0]))):
+            return True      # the number of the problem stands a tab before it
+    if sign.ch == "(":      # under a problem with a number and with none of its own, or under one that ends in a fraction, 1/2(4x - 6) = 1/3
+        line = max({round(g.origin[1], 1) for g in top}, key=[round(g.origin[1], 1) for g in top].count)
+        return bool(label) or any(line - g.origin[1] > 0.2 * sign.size and g.ch.isalnum() for g in top[-2:])
     return sign.ch not in "-\u2212\u2013" or run[1].bbox[0] - sign.bbox[2] > 0.12 * sign.size or bool(label) and sign.bbox[0] > top[label.end()].bbox[0] - 0.3 * sign.size
 
 
-def _run(page: PageContent, g, way: int) -> list:
-    """The marks of g's line that stand to its right (way 1) or left (-1), up to a gap as wide as between two columns, left to right."""
-    line = sorted((h for h in page.marks_near(g.origin[1] - 0.2 * g.size, g.origin[1] + 0.8 * g.size) if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) < 0.35 * g.size), key=lambda h: h.bbox[0])
+def _run(page: PageContent, g, way: int, size: float = 0) -> list:
+    """The marks of g's line that stand to its right (way 1) or left (-1), up to a gap as wide as between two columns, left to right. Powers and
+    the two parts of a stacked fraction stand a little higher or lower and are on the line too."""
+    size = max(size, g.size)
+    line = sorted((h for h in page.marks_near(g.origin[1] - 0.8 * size, g.origin[1] + 1.4 * size) if h.visible and (h.ch or "").strip() and abs(h.origin[1] - g.origin[1]) < 0.8 * size), key=lambda h: h.bbox[0])
     out, at = [], g
     for h in line if way > 0 else line[::-1]:
         if (h.bbox[0] - g.bbox[0]) * way < 0:
             continue
-        if (h.bbox[0] - at.bbox[2] if way > 0 else at.bbox[0] - h.bbox[2]) > 0.7 * g.size:
+        if (h.bbox[0] - at.bbox[2] if way > 0 else at.bbox[0] - h.bbox[2]) > 0.7 * size:
             break
         out, at = [*out, h], h
     return out[::way]
@@ -850,31 +876,31 @@ def _wraps(page: PageContent, reading: dict) -> bool:
         return False
     first, last, used = own[0], own[-1], {g.i for g in own}
     size = max(g.size for g in own)
-    signs = "+-\u2212\u2013\u00d7\u00f7*/\u2022\u00b7="
+    signs = "+-\u2212\u2013\u00d7\u00f7*/=(" + DOT
     main = max((g for g in own if g.size > 0.9 * size), key=lambda g: g.bbox[2])
     if first.ch in signs:      # the second line, read on its own
-        for g in page.marks_near(first.origin[1] + 0.8 * size, first.origin[1] + 3 * size):
-            if g.visible and (g.ch or "").strip() and g.i not in used and g.bbox[2] > first.bbox[0] and _run(page, g, 1) == [g]:
-                top = _run(page, g, -1)
-                if top[0].bbox[0] - 2.5 * size < first.bbox[0] and first.origin[1] > min(h.bbox[1] for h in top) - 1.7 * size and _run(page, first, -1) == [first] and _hangs(page, first, _run(page, first, 1), top):
+        for g in page.marks_near(first.origin[1] + 0.8 * size, first.origin[1] + 3.4 * size):
+            if g.visible and (g.ch or "").strip() and g.i not in used and g.bbox[2] > first.bbox[0] and _run(page, g, 1, size) == [g]:
+                top = _run(page, g, -1, size)
+                if top[0].bbox[0] - 2.5 * size < first.bbox[0] and first.origin[1] > min(h.bbox[1] for h in top) - 2.3 * size and _run(page, first, -1, size) == [first] and _hangs(page, first, _run(page, first, 1, size), top):
                     return True
-    if _run(page, first, -1) == [first]:      # "2a + 7b + 5" under a line that stops at a sign
-        for g in page.marks_near(first.origin[1] + 0.8 * size, first.origin[1] + 2 * size):
-            if g.i not in used and g.ch and g.ch in "+-\u2212\u00d7\u00f7=" and 0.8 * size < g.origin[1] - first.origin[1] < 1.9 * size and first.bbox[0] < g.bbox[0]:
+    if _run(page, first, -1, size) == [first]:      # "2a + 7b + 5" under a line that stops at a sign
+        for g in page.marks_near(first.origin[1] + 0.8 * size, first.origin[1] + 3.4 * size):
+            if g.i not in used and g.ch and g.ch in "+-\u2212\u00d7\u00f7=" and 0.8 * size < g.origin[1] - first.origin[1] < 2.7 * size and first.bbox[0] < g.bbox[0]:
                 if any(h.i != g.i and abs(h.origin[1] - g.origin[1]) < 0.9 * size and -0.1 * size < h.bbox[0] - g.bbox[2] < 0.35 * size for h in page.marks_near(g.origin[1] - size, g.origin[1] + size)):
                     continue      # the line goes on after this sign
-                top, on = _run(page, g, -1), "".join(h.ch or "?" for h in _run(page, g, 1)[1:])
+                top, on = _run(page, g, -1, size), "".join(h.ch or "?" for h in _run(page, g, 1, size)[1:])
                 if len(top) > 2 and abs(top[0].bbox[0] - first.bbox[0]) < 2.5 * size and re.match(r"[0-9a-zA-Z)\]]", top[-2].ch or "?") and (not on or re.match(r"\(?(?:[1-9][0-9]?|[a-zA-Z])[.)]", on)) and not (g.ch == "=" and "=" in {h.ch for h in own}):
                     return True
-    alone = lambda g: _run(page, g, -1) == [g] and not any(h.i != g.i and abs(h.origin[1] - g.origin[1]) < 0.9 * size and g.bbox[0] - 0.7 * size < h.bbox[2] <= g.bbox[0] + 0.1 * size for h in page.marks_near(g.origin[1] - size, g.origin[1] + size))
-    beside = "".join(g.ch or "?" for g in _run(page, main, 1) if g.i not in used)
+    alone = lambda g: _run(page, g, -1, size) == [g] and not any(h.i != g.i and abs(h.origin[1] - g.origin[1]) < 0.9 * size and g.bbox[0] - 0.7 * size < h.bbox[2] <= g.bbox[0] + 0.1 * size for h in page.marks_near(g.origin[1] - size, g.origin[1] + size))
+    beside = "".join(g.ch or "?" for g in _run(page, main, 1, size) if g.i not in used)
     if beside and not re.match(r"\(?(?:[1-9][0-9]?|[a-zA-Z])[.)]", beside):      # the number of the problem in the next column may stand close
         return False
-    top = _run(page, main, -1)
+    top = _run(page, main, -1, size)
     low = min(g.bbox[1] for g in own)
-    for g in page.marks_near(low - 1.9 * size, low):
-        if g.visible and g.i not in used and g.ch and g.ch in signs and low - 1.7 * size < g.origin[1] < low - 0.2 * size and top[0].bbox[0] - 2.5 * size < g.bbox[0] < last.bbox[2] and alone(g) \
-                and _hangs(page, g, _run(page, g, 1), top):
+    for g in page.marks_near(low - 2.6 * size, low):
+        if g.visible and g.i not in used and g.ch and g.ch in signs and low - 2.3 * size < g.origin[1] < low - 0.2 * size and top[0].bbox[0] - 2.5 * size < g.bbox[0] < last.bbox[2] and alone(g) \
+                and _hangs(page, g, _run(page, g, 1, size), top):
             return True
     return False
 

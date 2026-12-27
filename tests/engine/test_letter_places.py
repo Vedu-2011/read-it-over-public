@@ -835,3 +835,54 @@ def test_two_things_with_a_stroke_or_a_note_between_are_asked_about(line):
 @pytest.mark.parametrize("line", ["20% of 50 = 10", "What is 20% of 50?", "15% of x = 30", "12/3/2 = 2", "5 cm + 3 cm = 8 cm", "126.5 mm x 2840 km/mm = 359,000 km"])
 def test_percent_of_and_units_are_read(line):
     assert "ok" in _lines(line).values()
+
+
+@pytest.mark.parametrize("above, below, right", [("90 + 35 + 40", "+ 15", 0), ("12% + 35% + 18%", "+ 20%", 0), ("3 \\225 4 \\225 5", "\\225 6", 0), ("7. 2\\(x + 3\\) + 4", "\\(9x + 3\\) + 5", 13), ("40 * 1.25 = 50 * 2 = 100", "= 25 * 4", 0),
+                                                 ("6. 4 + \\(3x + 2x - 5\\)", "+ \\(5x - 4x + 7\\)", 13)])
+def test_more_problems_that_go_on_below_are_never_half_read(above, below, right):
+    assert "ok" not in _two(above, below, right).values()
+
+
+def test_a_problem_at_double_spacing_is_never_half_read():
+    assert "ok" not in _two("3a + 4b - 2a + 7b", "+ 5", 0, 24).values()
+
+
+@pytest.mark.parametrize("above", ["BT /F1 12 Tf 60 700 Td (3x) Tj ET BT /F1 7 Tf 72.7 705 Td (2) Tj ET BT /F1 12 Tf 80 700 Td (- 5x + 2x) Tj ET BT /F1 7 Tf 130 705 Td (2) Tj ET BT /F1 12 Tf 137 700 Td (+ 8x) Tj ET"])
+def test_a_problem_with_powers_that_goes_on_below_is_never_half_read(above):
+    said = {r["speech"]: r["status"] for r in _all(above + " BT /F1 12 Tf 60 684 Td (- 4) Tj ET")}
+    assert "ok" not in said.values()
+    assert "ok" in {r["status"] for r in _all(above)}
+
+
+@pytest.mark.parametrize("line", ["A = 8 * 5 A = 40", "Area = 3 * 4 Area = 12", "Mean = 24 / 6 Mean = 4", "Area = 9 * 2 Perimeter = 22", "GCF = 4 LCM = 24", "rate = 120 / 2 rate = 60", "Mean = 5 Median = 4 Mode = 3"])
+def test_two_named_answers_on_one_line_are_asked_about(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["6% tax on $25 = $1.50", "mean of 2, 4, 6 = 4"])
+def test_the_end_of_a_line_that_is_wrong_on_its_own_is_asked_about(line):
+    assert not [s for s, status in _lines(line).items() if status == "ok" and "equals" in s]
+
+
+@pytest.mark.parametrize("line", ["V = 3 cm = 30 mm", "P = 2L + 2W", "3 ft = 36 in = 1 yd", "1 mile = 5,280 feet", "A = 12", "y = 12 + 5x"])
+def test_one_name_and_units_are_read(line):
+    assert "ok" in _lines(line).values()
+
+
+STACKED = "BT /F1 9 Tf 62 706 Td (%s) Tj ET BT /F1 9 Tf 62 694 Td (%s) Tj ET 0.7 w 60 703 m 74 703 l S BT /F1 12 Tf 77.5 700 Td (%s) Tj ET"
+
+
+@pytest.mark.parametrize("top, bottom, rest, read", [("12", "4", "x = 3", False), ("3", "4", "n = 75%", False), ("48", "6", "n = 8", False), ("2", "3", "x = 6", True)])
+def test_a_stacked_fraction_and_what_it_comes_to(top, bottom, rest, read):
+    assert ("ok" in {r["status"] for r in _all(STACKED % (top, bottom, rest))}) is read
+
+
+@pytest.mark.parametrize("line", ["First, 3 + 4 = 7", "5 + 5, 6 + 4, 7 + 3", "Solve \\(show steps\\): 3x + 5 = 20"])
+def test_plain_lines_are_read_without_a_question(line):
+    assert "ok" in _lines(line).values()
+
+
+@pytest.mark.parametrize("above, below, step", [("3x + 2y = 16", "+ 3x - 2y = 8", 16), ("2. -3 + 5 = ___", "-4", 24)])
+def test_a_line_of_its_own_below_does_not_make_the_one_above_unsure(above, below, step):
+    said = _two(above, below, 0, step)
+    assert [s for s, status in said.items() if status == "ok" and "equals" in s]
