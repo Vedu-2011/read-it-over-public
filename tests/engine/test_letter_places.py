@@ -724,3 +724,26 @@ def test_words_in_a_mark_inside_my_formula_tag_are_words_for_it():
     again = s.read(1)["readings"]
     _, report = s.fix(again, {r["id"]: "other" for r in again})
     assert again and {f["tag_why"] for f in report["formulas_skipped"]} == {"already_spoken"}
+
+
+@pytest.mark.parametrize("line", ["[1] 5 + 6 = 11", "[2] 12 / 4", "|-8| = 8 |5| = 5", "-2\\(x + 4\\) -2x - 8", "x^2 - 9 \\(x + 3\\)\\(x - 3\\)", "a + b b + a", "2\\(x + 1\\) x + 1",
+                                  "2x + 3 \\(x = 4\\)", "2x + 3 x = 4", "3x + 5 = 20 [0.5 pt]", "3x + 5 = 20 \\(0.5 pt\\)", "3x = 15 \\(L4\\)", "5 + 6 = 11 -0.5", "7 x 8 \\(1/2\\)", "3 y = 2x", "1 -4x = 12", "x = 5 - B"])
+def test_the_next_thing_on_the_line_is_never_read_into_the_math(line):
+    """An answer, the next problem, points in brackets, or what the letter is, one space after the math."""
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["A = l w", "\\(3 + 4\\) cm", "1 yd = 3 ft", "y = 2x - 1", "x = 5 - 0.5", "2x + 3x = 10", "|-8| = 8", "a + b = b + a", "x = 180 - A", "17 / 5 = 3 R2"])
+def test_the_plain_lines_next_to_these_are_read(line):
+    assert set(_lines(line).values()) == {"ok"}
+
+
+@pytest.mark.parametrize("line, false", [("1. 5+6= 2. 7+8= 3. 9-4=", "equals two"), ("1. 5 + 6 = 2. 7 + 8 =", "equals two"), ("10. 12 / 3 = 11. 24 / 6 =", "equals eleven"), ("13. -3 + 5 = 14. 2 + 2 =", "equals fourteen"),
+                                         ("1. 5 + 6 = ___ 2. 7 + 8 = ___", "blank two"), ("a. 5 + 6 = b. 7 + 8 =", "equals b"), ("5. x + 3 = 6. y - 4 =", "equals six")])
+def test_the_next_question_number_is_never_the_answer(line, false):
+    said = {r["speech"]: r["status"] for r in _all(f"BT /F1 12 Tf 60 700 Td ({line}) Tj ET")}
+    assert not [s for s, status in said.items() if status == "ok" and s.endswith(false)]
+
+
+def test_an_answer_at_the_end_of_a_sentence_is_still_the_answer():
+    assert "ok" in {r["status"] for r in _all("BT /F1 12 Tf 60 700 Td (5 + 6 = 11. Then add 3.) Tj ET")}
