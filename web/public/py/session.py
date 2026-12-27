@@ -745,6 +745,7 @@ def _side_by_side(page: PageContent, reading: dict) -> bool:
         left = [g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and g.ch and g.ch in ",;" and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and -0.1 * first.size < first.bbox[0] - g.bbox[2] < 0.6 * first.size]
         before = "".join(g.ch or "?" for g in sorted((g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and g.bbox[2] <= first.bbox[0] + 1), key=lambda g: g.bbox[0]))
         item = re.sub(UNIT_WORD, "", re.split("[,;]", re.sub("[,;]$", "", before))[-1])
+        item = re.sub("^.*(?::|[A-Za-z]{3})(?=[-\u2212\u2013]?[$]?[0-9.]+$)", "", item)      # Legs: 6, 8 c = 10
         if left and item and not re.search(r"[-+\u2212\u2013\u00d7\u00f7*=<>]|[A-Za-z]{3}", item[1:] if item[0] in "-\u2212\u2013" else item):      # one thing of a list, not a sum of its own or a word
             return True
     if re.search(r"[0-9], ?[0-9]+, ?[0-9]+ [-+\u00d7\u00f7] ?[0-9]+$", text):
@@ -913,10 +914,15 @@ def _unit_below(page: PageContent, own: list, top: list, low: float, size: float
     if re.match("[Rr] ?[0-9]", below) and re.search("[/\u00f7]", text) or text.endswith("%") and below.startswith("of "):
         return True
     word = rf"(?:{UNIT_WORD}|(?:one|ten|hundred|thousand|million|tenth|hundredth|thousandth|penn(?:y|ie)|nickel|dime|quarter)s?)"
-    unit = re.match(rf"({A_UNIT}|{word})(?![a-zA-Z(.)])", below)
+    unit = re.match(rf"({A_UNIT}|{word})(?![a-zA-Z(])", below)
+    after = below[unit.end():] if unit else ""
+    if unit and len(unit[1]) == 1 and re.match(r"[.)] ?(?:[-+(\u2212\u2013$|\u221a]|[0-9]|[a-zA-Z](?![a-zA-Z]))", after):
+        return False      # "m. 4 + 5", the label of the next problem
+    if unit and re.search(rf"[0-9]{unit[1]}(?![a-zA-Z])", text) and re.match(r"[.,;?)]*$", after):
+        return True      # 5m + 8m + 3 and then m
     if not unit or not re.search(rf"[0-9] (?:{A_UNIT}|[a-z]{{3,}})(?![a-zA-Z])|[0-9](?:{A_UNIT})(?<=[a-zA-Z][a-zA-Z])(?![a-zA-Z])", text):
         return False      # "3m + 5 = 20" with "m + 4 = 9" below, "f) 2g + 5" with "g) 3h" below
-    return len(unit[1]) > 1 or not re.match(" ?=", below[unit.end():]) or bool(re.match(rf" ?= ?[0-9.,]+ ?{unit[1]}(?![a-zA-Z])", below[unit.end():]))      # 1.5 L + 0.5 and then L = 2 L
+    return len(unit[1]) > 1 or not re.match(" ?=", after) or bool(re.match(rf" ?= ?[0-9.,]+ ?{unit[1]}(?![a-zA-Z])", after))      # 1.5 L + 0.5 and then L = 2 L
 
 
 def _wraps(page: PageContent, reading: dict) -> bool:

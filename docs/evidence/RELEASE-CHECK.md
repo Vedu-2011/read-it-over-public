@@ -20,7 +20,7 @@ note at the foot of five pages, which is not math. The Chrome extension does not
 
 | Check | Result |
 |---|---|
-| Engine and scoring tests | 2,881 pass, 4 known edge cases are marked xfail |
+| Engine and scoring tests | 2,892 pass, 4 known edge cases are marked xfail |
 | Types and lint | pass |
 | Unit tests of the site | 200 pass |
 | Website build | pass |
