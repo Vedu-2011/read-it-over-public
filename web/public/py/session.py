@@ -916,13 +916,13 @@ def _unit_below(page: PageContent, own: list, top: list, low: float, size: float
     word = rf"(?:{UNIT_WORD}|(?:one|ten|hundred|thousand|million|tenth|hundredth|thousandth|penn(?:y|ie)|nickel|dime|quarter)s?)"
     unit = re.match(rf"({A_UNIT}|{word})(?![a-zA-Z(])", below)
     after = below[unit.end():] if unit else ""
-    if unit and len(unit[1]) == 1 and re.match(r"[.)] ?(?:[-+(\u2212\u2013$|\u221a]|[0-9]|[a-zA-Z](?![a-zA-Z]))", after):
-        return False      # "m. 4 + 5", the label of the next problem
-    if unit and re.search(rf"[0-9]{unit[1]}(?![a-zA-Z])", text) and re.match(r"[.,;?)]*$", after):
+    if unit and len(unit[1]) == 1 and re.match(r"[.)] ?(?:[-+(\u2212\u2013$|\u221a]|[0-9]|[a-zA-Z](?![a-zA-Z]))", after) and not re.search("[A-Za-z]{3}", after):
+        return False      # "m. 4 + 5", the label of the next problem, not "m. A second rug"
+    if unit and re.search(rf"[0-9]{unit[1]}(?![a-zA-Z])", text) and re.match(r"[.,;?)]*$|[.,;?)]+ ?.*[A-Za-z]{3}| [a-z]{2}", after):
         return True      # 5m + 8m + 3 and then m
     if not unit or not re.search(rf"[0-9] (?:{A_UNIT}|[a-z]{{3,}})(?![a-zA-Z])|[0-9](?:{A_UNIT})(?<=[a-zA-Z][a-zA-Z])(?![a-zA-Z])", text):
         return False      # "3m + 5 = 20" with "m + 4 = 9" below, "f) 2g + 5" with "g) 3h" below
-    return len(unit[1]) > 1 or not re.match(" ?=", after) or bool(re.match(rf" ?= ?[0-9.,]+ ?{unit[1]}(?![a-zA-Z])", after))      # 1.5 L + 0.5 and then L = 2 L
+    return len(unit[1]) > 1 or not re.match(" ?=", after) or bool(re.match(rf" ?= ?(?:[0-9.,]+|_+) ?{unit[1]}(?![a-zA-Z])", after))      # 1.5 L + 0.5 and then L = 2 L
 
 
 def _wraps(page: PageContent, reading: dict) -> bool:

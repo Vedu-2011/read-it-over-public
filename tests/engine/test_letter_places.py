@@ -934,7 +934,7 @@ def test_a_damaged_page_is_not_called_an_empty_one():
         doc.read(1)
 
 
-@pytest.mark.parametrize("above, below", [("7 \\327 12 = 7 \\327 10 + 7", "\\327 2 = 84"), ("60% of 45 = 0.6", "\\327 45 = 27"), ("2 X 10,000 + 6 X", "1,000"), ("12 cm + 8 cm + 15", "cm = 35 cm"), ("10 cm x 5 cm x 2", "cm."), ("12 cm - 8", "cm. Find the rest."), ("12 feet x 9", "feet."), ("8 m + 5 m + 3", "m."), ("8 m + 5 m + 3", "m\\)"), ("3 ft = 36", "in."), ("5m + 8m + 3", "m"), ("5 hundreds + 2", "hundreds = 700"),
+@pytest.mark.parametrize("above, below", [("7 \\327 12 = 7 \\327 10 + 7", "\\327 2 = 84"), ("60% of 45 = 0.6", "\\327 45 = 27"), ("2 X 10,000 + 6 X", "1,000"), ("12 cm + 8 cm + 15", "cm = 35 cm"), ("10 cm x 5 cm x 2", "cm."), ("12 cm - 8", "cm. Find the rest."), ("12 feet x 9", "feet."), ("8 m + 5 m + 3", "m."), ("8 m + 5 m + 3", "m\\)"), ("3 ft = 36", "in."), ("5m + 8m + 3", "m"), ("4 m x 3", "m. A second rug is 5 m by 2 m."), ("4 m x 3 m x 2", "m. I want to cover half."), ("2 L + 3", "L. $5 each."), ("5 m x 3", "m. 4 friends share it."), ("5m x 3m x 2", "m. Find its volume."), ("8 m + 5 m + 3", "m = ____ m"), ("5 hundreds + 2", "hundreds = 700"),
                                           ("240 miles \\367 4", "hours = 60 mph"), ("1.5 L + 0.75 L + 0.5", "L = 2.75 L"), ("8,300 \\367 9 = 922 r", "2"), ("245 \\367 12 = 20", "r 5"), ("\\(-10\\)\\(-5\\)\\(2\\)", "+ 5"), ("90 + 35", "- -6")])
 def test_the_second_line_of_a_sum_or_a_measure_is_never_dropped(above, below):
     data = _drawn(" ".join(f"BT /F1 12 Tf 60 {y} Td ({t}) Tj ET" for y, t in ((700, above), (685, below))))
