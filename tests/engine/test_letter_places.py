@@ -747,3 +747,35 @@ def test_the_next_question_number_is_never_the_answer(line, false):
 
 def test_an_answer_at_the_end_of_a_sentence_is_still_the_answer():
     assert "ok" in {r["status"] for r in _all("BT /F1 12 Tf 60 700 Td (5 + 6 = 11. Then add 3.) Tj ET")}
+
+
+@pytest.mark.parametrize("line", ["1.\\) 5 + 6 = 2.\\) 7 + 8 =", "1. 3 ft = 4. 5 yd = 7. 2 mi =", "10.\\) 3 ft = 11.\\) 5 yd =", "1. x = 5. y =", "1b. 7 + 8 = 1c. 9 + 4 ="])
+def test_a_question_number_is_not_the_answer_however_it_is_printed(line):
+    said = [(r["speech"], r["status"]) for r in _all(f"BT /F1 12 Tf 60 700 Td ({line}) Tj ET")]
+    assert not [s for s, status in said if status == "ok" and s.endswith(("equals two", "equals four", "equals eleven", "equals five", "equals one c", "equals seven"))]
+
+
+@pytest.mark.parametrize("line", ["-4 * 5 -20", "-2\\(3\\) -6", "x = 5 -1", "5 + 6 = 11 -1/2", "3x + 5 = 20 \\(0.5 ea\\)", "[1.5] -3 + 8", "___ -4 + 6 = 2", "24 = 3 * ___ 8", "x + 3 x = 4",
+                                  "x = 5 x + 7", "x = 50 y = 130", "25% + 10% 35%", "x = 10% 2x = 20%", "5 |-5|", "[1] $5 + $3", "1 yd = 3 ft 1 mi = 5,280 ft", "5 cm + 3 cm = 8 cm 6 cm + 2 cm = 8 cm",
+                                  "9m + 4n - 2m 7m + 4n", "n + 3 n - 2", "2 + 3 * 4 \\(2 + 3\\) * 4", "-20 + 16 Add -20 + 16", "Max 5 + 3"])
+def test_two_things_side_by_side_are_never_one(line):
+    """The answer, the next problem, a score or a word, one space after the math."""
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["2\\(x + 1\\) = 8", "2 ft > 1 ft", "y = -2 \\(x + 1\\)\\(x - 3\\)", "25% + 10% = 35%", "|-7| = 7", "-4 * 5 = -20", "x = -5", "y = -3x + 7",
+                                  "5 cm + 3 cm = 8 cm", "$5 + $3 = $8", "\\(x + 3\\)\\(x - 2\\) = 0", "9m + 4n - 2m", "n + 3n - 2", "-2x - 3x = -5x", "4 + ___ = 10"])
+def test_the_plain_lines_next_to_two_things_are_read(line):
+    assert set(_lines(line).values()) == {"ok"}
+
+
+@pytest.mark.parametrize("room, sure", [(1, True), (5, False)])
+def test_a_whole_number_a_space_before_a_fraction_may_be_the_answer_beside_it(room, sure):
+    """4x = 3 and then 3 over 4 with a word's room between them: three and three fourths, or the answer three fourths?"""
+    at = 94 + room
+    said = {r["status"] for r in _all(f"BT /F1 12 Tf 60 700 Td (4x = 3) Tj ET BT /F1 12 Tf {at} 708 Td (3) Tj ET {at - 1} 705 9 .7 re f BT /F1 12 Tf {at} 693 Td (4) Tj ET")}
+    assert ("ok" in said) is sure
+
+
+def test_by_and_my_in_a_line_with_letters_are_not_words():
+    assert not session.A_WORD.search("Ax + By = C") and session.A_WORD.search("5x = 10 By -2") and session.A_WORD.search("x + 5 = 12 Add -5")

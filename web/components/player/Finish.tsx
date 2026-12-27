@@ -103,7 +103,7 @@ function whatIsDone(s: Standing, on: SayOn): string {
 const wroteAny = (s: Pick<Standing, "inPdf" | "addedInPdf">) => s.inPdf + s.addedInPdf > 0;
 
 /** Has the PDF any words for the math in it, mine or its own? Not while every piece is one I can't tell: then it is the same file with nothing new to hear. */
-const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf" | "spoken" | "kept">) => wroteAny(s) || s.spoken + s.kept.length > 0;
+const wordsInPdf = (s: Pick<Standing, "inPdf" | "addedInPdf" | "spoken" | "openSpoken" | "kept">) => wroteAny(s) || s.spoken + s.openSpoken + s.kept.length > 0;
 
 /** What was just saved, on the screen and for a screen reader. "Fixed" only when I put words in it. */
 export function savedSay(what: "pdf" | "web", s: Pick<Standing, "inPdf" | "addedInPdf">): string {
@@ -202,7 +202,7 @@ export function Finish(p: FinishProps) {
   const showInPdf = !p.reading && !s.pending && s.read > 0;
   const x = p.reading ? null : p.example;
   const inWebOnly = !!x && (noPdf || s.spoken > 0 || s.tagLeft.some((n) => n.page === x.page) || s.notFixed.some((n) => n.page === x.page));
-  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.unread.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken > 0 || someWebOnly;
+  const notes = s.picture.length + s.failed.length + s.notFixed.length + s.drawings.length + s.unread.length + (s.allTagged ? 0 : s.tagLeft.length) + s.spoken + s.openSpoken > 0 || someWebOnly;
   return (
     <section className="pl-finish" aria-labelledby="pl-finish-title" data-testid="finish">
       <div className="pl-band on-deep">
@@ -309,7 +309,7 @@ export function Finish(p: FinishProps) {
                 </p>
               ) : (
                 <p className="pl-wait" data-testid="no-words-yet">
-                  I put no new math words in this PDF.{s.left > 0 && " The pieces you answer go in where they fit."}
+                  I put no new math words in this PDF.{s.left > s.openSpoken && " The pieces you answer go in where they fit."}
                 </p>
               )}
             </>
@@ -352,7 +352,7 @@ export function Finish(p: FinishProps) {
               {!s.inPdf ? "" : s.spoken + s.kept.length > 0 ? `I put ${s.inPdf} of the ${s.read} pieces in the fixed PDF.` : `${s.inPdf} of the ${s.read} pieces are in the fixed PDF.`} The web copy has all {s.read}.
             </li>
           )}
-          {s.spoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken, s.spoken === s.found)}</li>}
+          {s.spoken + s.openSpoken > 0 && <li data-testid="note-spoken">{spokenBefore(s.spoken + s.openSpoken, s.spoken + s.openSpoken === s.found, s.openSpoken)}</li>}
           {s.kept.length > 0 && <li data-testid="note-kept">{keptBefore(s.kept.length)}</li>}
           <LeftOut now={s} />
           {s.picture.length > 0 && (

@@ -604,6 +604,22 @@ test("a PDF with some words in it already: the note counts the pieces, and never
   await expect(page.getByTestId("note-spoken")).toHaveText(/^This PDF already had words for \d+ of these pieces\. I left those as they were and did not check the words\.$/, { timeout: 90_000 });
 });
 
+test("a fixed PDF opened again counts the pieces a teacher answered, and never says an answer goes in where it fits", async ({ page }) => {
+  await page.goto("/fix/");
+  await drop(page, "crowded.pdf");
+  await expect(page.getByTestId("not-every-program")).toBeVisible({ timeout: 90_000 });
+  await page.getByTestId("type-answer").first().fill("zebra words");
+  await page.getByTestId("done-typed").first().click();
+  await expect(page.getByTestId("finish")).toContainText(/7\s*in the fixed PDF/, { timeout: 60_000 }); // all of them
+  await expect(page.getByTestId("fix-wait")).toHaveCount(0, { timeout: 60_000 });
+  const [first] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-pdf").click()]);
+  const buffer = fs.readFileSync(await first.path());
+  await page.goto("/fix/");
+  await page.getByTestId("file-input").setInputFiles({ name: "again.pdf", mimeType: "application/pdf", buffer });
+  await expect(page.getByTestId("note-spoken")).toHaveText("This PDF already had words for the math I found, so I left it as it was. I did not check those words. That counts one I can't tell. If you answer it, your words go in the web copy only.", { timeout: 90_000 });
+  await expect(page.getByTestId("no-words-yet")).toHaveText("I put no new math words in this PDF.");
+});
+
 test("no math in the file: the next worksheet is the one thing to do (SAMPLE: nothing found)", async ({ page }) => {
   await hookReader(page, [PAGE_RESULT, "return { ...JSON.parse(out), readings: [], page: msg.page, engineSha };"]);
   await page.goto("/fix/");

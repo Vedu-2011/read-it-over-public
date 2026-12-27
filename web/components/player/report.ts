@@ -44,6 +44,8 @@ export interface Standing {
   inPdf: number;
   /** of `read`, how many the file came with words for, so the engine left them. Nobody checked that those words are the right ones. */
   spoken: number;
+  /** pieces nobody has answered that the file came with words for all the same (a file I fixed before): an answer to one goes in the web copy only */
+  openSpoken: number;
   /** the same for pieces a person answered: the file keeps its old words, so theirs are not in the PDF. Also in `tagLeft`. */
   kept: string[];
   /** the PDF is not written yet and some of its math sits in tags that came with the file: only the writer knows if it fits */
@@ -64,10 +66,11 @@ export interface Standing {
 }
 
 export function standing(pages: (PageRead | null)[], answers: Record<string, string>, report: FullReport | null, added: Added[] = []): Standing {
-  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, kept: [], pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], unread: [], notFixed: [] };
+  const s: Standing = { found: 0, replaced: 0, added: added.length, addedInPdf: 0, read: 0, left: 0, inPdf: 0, spoken: 0, openSpoken: 0, kept: [], pending: false, allTagged: false, tagged: [], tagLeft: [], picture: [], failed: [], drawings: [], unread: [], notFixed: [] };
   const written = new Set(report?.formulas_written ?? []);
   const skipped = report?.formulas_skipped ?? [];
   const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
+  const hasWords = new Set(skipped.filter((f) => f.tag_why === "already_spoken").map((f) => f.id));
   pages.forEach((p, i) => {
     if (!p) return;
     const page = i + 1;
@@ -80,6 +83,7 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     if (!p.facts.broken) s.inPdf += read.length; // until the PDF is written; then the report's own count, below
     if (p.facts.tagged && !p.facts.broken && !report && read.length) s.pending = true;
     if (p.facts.tagged && !p.facts.broken && report) {
+      s.openSpoken += p.readings.filter((r) => r.status !== "ok" && !answers[r.id] && hasWords.has(r.id)).length;
       const had = read.filter((r) => !written.has(r.id) && spoken.has(r.id));
       s.kept.push(...had.filter((r) => answers[r.id]).map((r) => r.id));
       s.spoken += had.filter((r) => !answers[r.id]).length;

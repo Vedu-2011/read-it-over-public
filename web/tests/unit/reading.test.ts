@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DAMAGED, engineProblem, fileProblem, LOCKED, NO_FACTS, NO_READER, openProblem, pageLines, pageList, readyPages, TRIPPED, type PageRead } from "../../components/player/reading";
 import { drawingNote, drawingWords, finishSay, statement } from "../../components/player/Finish";
+import { spokenBefore } from "../../components/player/copy";
 import { standing } from "../../components/player/report";
 import { readFrom } from "../../components/player/voice";
 import type { Line } from "../../components/player/script";
@@ -109,6 +110,10 @@ describe("standing", () => {
     const had = (id: string) => ({ id, why: "page_already_tagged", tag_why: "already_spoken" });
     const s = standing(pages, { u: "nine tenths" }, { formulas_written: [], formulas_skipped: [had("a"), had("u")] });
     expect(s).toMatchObject({ read: 2, inPdf: 0, spoken: 1, kept: ["u"], allTagged: false, tagLeft: [{ page: 1, pieces: 1, ids: ["u"] }] });
+    // not answered: the file has words for it all the same, so the note counts it and never says an answer goes in
+    const open = standing(pages, {}, { formulas_written: [], formulas_skipped: [had("a"), { id: "u", why: "cant_tell", tag_why: "already_spoken" }] });
+    expect(open).toMatchObject({ found: 2, read: 1, left: 1, spoken: 1, openSpoken: 1, kept: [] });
+    expect(spokenBefore(2, true, 1)).toBe("This PDF already had words for the math I found, so I left it as it was. I did not check those words. That counts one I can't tell. If you answer it, your words go in the web copy only.");
     const all = standing([read({ readings: [unsure], facts: tagged })], { u: "nine tenths" }, { formulas_written: [], formulas_skipped: [had("u")] });
     expect(all).toMatchObject({ inPdf: 0, spoken: 0, kept: ["u"], allTagged: false }); // "the math is not in this PDF" would hide the old words
     const on = { reading: false, fixReady: true, fixError: null, count: 1, check: 0, noPdf: true };

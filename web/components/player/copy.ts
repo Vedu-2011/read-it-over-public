@@ -11,10 +11,11 @@ export const TAGGED_NEED = "I found no safe place for this in the page's own rea
 export const taggedPage = (page: number, pieces: number) =>
   `Page ${page} came with its own reading tags. I found no safe place in them for ${pieces} ${pieces === 1 ? "piece" : "pieces"} of math, so ${pieces === 1 ? "it is" : "they are"} in the web copy only.`;
 /** the file's own tags already had words for the math: nothing of it was changed */
-export const spokenBefore = (n: number, all: boolean) =>
-  all
+export const spokenBefore = (n: number, all: boolean, open = 0) =>
+  (all
     ? "This PDF already had words for the math I found, so I left it as it was. I did not check those words."
-    : `This PDF already had words for ${n} of these pieces. I left ${n === 1 ? "that one as it was" : "those as they were"} and did not check the words.`;
+    : `This PDF already had words for ${n} of these pieces. I left ${n === 1 ? "that one as it was" : "those as they were"} and did not check the words.`) +
+  (open ? ` That counts ${open === 1 ? "one" : open} I can't tell. If you answer ${open === 1 ? "it" : "those"}, your words go in the web copy only.` : "");
 /** the same, for pieces the teacher answered: a file I fixed before keeps the words it got then */
 export const keptBefore = (n: number) =>
   `This PDF already had words for ${n === 1 ? "one piece" : `${n} pieces`} you answered, and I left the old words in. Yours are in the web copy only. To put yours in a PDF, start from the original file.`;

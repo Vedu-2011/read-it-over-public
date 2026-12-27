@@ -635,7 +635,7 @@ def _beside_the_math(page: PageContent, reading: dict) -> bool:
         return True
     if re.search(r"\) [-+\u00d7][1-9][0-9]*$", text) and re.search(r"[0-9a-zA-Z)] [-+\u00d7\u00f7*\u2022] [0-9a-zA-Z(]", text) or re.search(r"(?:\)|=.*[0-9a-z)]) [a-z] ?=", text) or re.search(r"\([^()]*,[^()]*\) \([^()]*,[^()]*\)", text) or re.search(r"=.*[0-9a-z)] [fgh]\([0-9a-z]\)$", text) and re.match(r"[fgh]\(", text):
         return True      # -3 + (-4) -7, (x + 1)(x - 2) x = 2, (2, 3) (4, 5)
-    if re.search(r"[0-9a-zA-Z)] \([a-z] ?= ?[^()]*\)$|[\[(][-+0-9. ]*(?:pts?|points?|marks?)[\])]|=.* \([A-Z][0-9]\)$|[0-9)] \([0-9]+(?:\.[0-9]|/[0-9]+)\)$|^[1-9][0-9]? -[0-9]*[a-z]|^1 (?:[ny](?![a-z])|x(?! ?[0-9(] ))", text) or re.search("^[1-9][0-9]? [a-z] ?[-+=].*[0-9][a-z]", text):
+    if re.search(r"[0-9a-zA-Z)] \([a-z] ?= ?[^()]*\)$|[\[(][-+0-9. ]*(?:pts?|points?|marks?)[\])]|=.* \([A-Z][0-9]\)$|[0-9)] \([0-9]+(?:\.[0-9]|/[0-9]+)\)$|^[1-9][0-9]? -[0-9]*[a-z]|^1 (?:[ny](?![a-z])|x(?! ?[0-9(] | [0-9(_]))", text) or re.search("^[1-9][0-9]? [a-z] ?[-+=].*[0-9][a-z]", text):
         return True      # 2x + 3 (x = 4), [0.5 pt] 3x + 5 = 20, 1 -4x = 12, 1 x^2 = 25, 3 y = 2x
     given = re.search(r"[0-9a-z)] ([a-z]) ?= ?[-+]?[0-9./]+$", text)
     if given and given[1] in text[:given.start(1)] and re.search("[0-9][a-z]", text[:given.start(1)]):
@@ -650,7 +650,7 @@ def _beside_the_math(page: PageContent, reading: dict) -> bool:
 
     for node in _parts(reading.get("tree")):
         row = [p for p in node.get("c") or () if isinstance(p, dict)] if node.get("t") == "row" else []
-        signs = [k for k, p in enumerate(row) if p.get("t") == "op" and p.get("v") not in RELATIONS and k]
+        signs = [k for k, p in enumerate(row) if p.get("t") == "op" and p.get("v") not in RELATIONS and k and row[k - 1].get("v") not in RELATIONS and p.get("v") != "/"]
         for k, (a, b) in enumerate(zip(row, row[1:])):
             if _new_start(row, k, signs) and None not in (ends(a, 2), ends(b, 0)) and ends(b, 0) - ends(a, 2) > 0.18 * size:
                 return True
@@ -681,21 +681,95 @@ def _beside_the_math(page: PageContent, reading: dict) -> bool:
     return False
 
 
+A_UNIT = r"(?:in|ft|yd|mi|mm|cm|dm|km|m|oz|lbs?|mg|kg|g|mL|kL|L|pts?|qts?|gal|hrs?|h|mins?|secs?|s|days?|weeks?|wks?)"
+APART = re.compile(r"[%\u00b0!] (?:[0-9a-zA-Z(\u221a|$_]|[-+][0-9a-zA-Z(\u221a|$]|/ ?[0-9]|[\u00d7\u00f7][0-9])"      # 180 - 125 55 with degrees, 10% + 35% 45%
+                   r"|[0-9a-zA-Z)_\]] \$|[0-9)_] \|[^|]+\|"      # 5 + 3 = ___ $4 + $2, 5 |-5|
+                   r"|^T ?/? ?F |^_+ [-+][0-9a-zA-Z(\u221a|$]|_ [-]?[0-9a-z(\u221a|$][^_=<>]*_"      # T F -4 + 6 = 2, ___ -4 + 6 = 2, 3x + ___ 2x + ___
+                   r"|^[(\[][0-9]{1,2}(?:\.[0-9]+)?[)\]] (?:[-+][0-9a-zA-Z(\u221a|$]|[0-9a-zA-Z\u221a|$_(\[])"      # [1.5] -3 + 8, (1) |-7|
+                   r"|[^ ] \[[0-9.]+\]$|[\[(][-+0-9. ]*(?:p|ea|each|EC|ec)\.?[\])]| \([A-Z]{2,}\)$| \[[a-z] ?=[^\]]*\]$"      # (0.5 ea), (FOIL), [x = 5]
+                   r"|^[^()=<>]*[0-9], [^()=<>]*[0-9], [^()]*[0-9_] ?(?:[-+\u00d7\u00f7] ?[0-9]|n |mean|median|mode)"      # 3, 6, 9, 12 \u00d7 3
+                   r"|[0-9a-zA-Z)] [-+\u00d7\u00f7*\u2022] [^=]*[0-9a-zA-Z)] [-+][0-9]*[0-9a-z(\u221a|$]"      # -4 \u00d7 5 -20, 5x - 8x -3x
+                   r"|\) [-+][0-9]|\) -[a-z]|^[a-z] ?= ?-?[0-9]+ [-+][0-9]|= ?[0-9]+ [-+][0-9]+/[0-9]"      # -2(3) -6, x = 5 -1, 11 -1/2
+                   r"|(?:^|=.*)[0-9.]+ (?:mean|median|mode|range|sin|cos|tan|log|ln|area|volume|perimeter)\b.*="      # mean = 5 median = 4
+                   r"|[-+\u00d7\u00f7*\u2022=<>] ?_+ -?[0-9]|[_\u25a1\u2610\u25cb] -?[0-9a-z./]+ -[0-9]+ [_\u25a1\u2610\u25cb]"      # 10 = 4 + ___ 6, -5 \u25a1 3 -2 \u25a1 7
+                   r"|[-+\u00d7\u00f7] \([^()]*\) \(|\) \([^()]*\) [-+\u00d7\u00f7]|\)\(.*\) \(|\) \([^()]*,|\) [-+\u00d7\u00f7] [0-9]+ \([^()]*\) [-+\u00d7\u00f7]|[0-9a-z] [-+\u00d7\u00f7*\u2022] [0-9]+ \([^ ()][^()]*\) [-+\u00d7\u00f7*\u2022]"      # 8 - (3 + 2) (8 - 3) + 2
+                   r"|^[-\u221a(][^=<>]*[0-9a-z)] [-+][0-9]|\u221a([a-z]) \1|=.*[0-9] ?" + A_UNIT + r" [A-Za-z] ?="      # -2x -3x -4x, 5 cm \u00d7 3 cm A = 15 cm
+                   r"|=.* ?" + A_UNIT + r" [0-9,.]+ " + A_UNIT + r" ?="      # 1 yd = 3 ft 1 mi = 5,280 ft
+                   r"|=.*" + A_UNIT + r" [0-9,.]+ ?" + A_UNIT + r" ?[-+\u00d7\u00f7=]"      # 5 cm + 3 cm = 8 cm 6 cm + 2 cm = 8 cm
+                   r"|(?<![a-zA-Z])[0-9]*[a-z] [0-9]+[a-z(](?![a-z])|([a-fi-ln-ru-z]) [-+] [0-9]+ \2(?![a-z(])"      # 9m + 4n - 2m 7m + 4n, n + 3 n - 2
+                   r"|=.*[0-9]" + A_UNIT + r"? [a-z] ?=")      # x = 50 y = 130
+
+A_WORD = re.compile(r"(?<![A-Za-z])(?:A(?:dd|ll|sk|nd|ny)|Try|O(?:dd|ff|ut|ne)|Why|How|Who|Put|M(?:ax|in)|Use|Get|Now|So|If|Is|In|On|Do|At|To|(?<![-+] )(?:By|My))(?![A-Za-z(])")
+
+
+def _side_by_side(page: PageContent, reading: dict) -> bool:
+    """Do two things stand beside each other with a space and no sign between them, where the second isn't a unit or a factor? The answer, the
+    next problem, a score. The print can't say which, so I ask. The brackets must pair up in order too: ")(...(" is the end of one and the start of another."""
+    own = _in_order(page, reading)
+    text, deep = _spaced(own), 0
+    for c in text:
+        deep += (c in "([{") - (c in ")]}")
+        if deep < 0:
+            return True
+    if deep or APART.search(text):
+        return True
+    twice = re.search(r"(?:[0-9a-z)]|^)( ?)([a-z]) \2(?= ?[=<>\u2264\u2265]|$)", text) or re.match(r"([a-z]) ?= ?-?[0-9./]+ (?:.*[^a-z])?\1(?![a-z(])", text)
+    if twice:
+        return True      # 5 + n n = 8, 24 \u00f7 k k = 6, x = 5 x + 7
+    given = re.search(r"([0-9a-z)]) ([a-z]) ?= ?(?:[-+]?[0-9./]+|_+)$", text)
+    if given and given[2] in text[:given.start(2)] and not re.search("[0-9] [a-z]", text[:given.start(2) - 2]) and re.search("[-+\u00d7\u00f7/*\u2022=]", text[:given.start(2)]):
+        return True      # x + 3 x = 4
+    if A_WORD.search(text) or any(p.get("t") == "mixed" and _apart_from_its_fraction(own, p, False) for p in _parts(reading.get("tree"))):
+        return True      # -20 + 16 Add -20, 4x = 3 3/4 with the answer beside it
+    where = {g.i: g.bbox for g in own}
+
+    def ends(node, k):
+        at = [where[i][k] for p in _parts(node) for i in p.get("g") or () if i in where] + [p["bar"][k] for p in _parts(node) if p.get("bar")]
+        return (max if k else min)(at) if at else None
+
+    size = max((g.size for g in own), default=0)
+    letter = lambda p: str(p.get("v")) if p.get("t") == "id" and len(str(p.get("v"))) == 1 else None
+    for node in _parts(reading.get("tree")):
+        row = [p for p in node.get("c") or () if isinstance(p, dict)] if node.get("t") == "row" else []
+        for k, (a, b) in enumerate(zip(row, row[1:])):
+            left, right = ends(a, 2), ends(b, 0)
+            if left is None or right is None or right - left < 0.18 * size:
+                continue
+            base = b["b"] if b.get("t") == "sup" and isinstance(b.get("b"), dict) else {}
+            under = a["b"] if a.get("t") == "sup" and isinstance(a.get("b"), dict) else a
+            if letter(base) and letter(base) == letter(under):
+                return True      # x^3 \u00b7 x x^4, n \u00b7 n \u00b7 n n^3
+            if a.get("t") == "sup" and not letter(under) and under.get("t") != "num" and b.get("t") in ("num", "id", "sup"):
+                return True      # (x + 3)^2 x^2 + 6x + 9
+            if a.get("t") == "sup" and letter(under) == letter(b) is not None:
+                return True      # x^2 x = 3
+            if b.get("v") == "(" and a.get("t") in ("num", "id") and re.search("[0-9][a-z]", text) and any(p.get("t") == "op" and p.get("v") not in RELATIONS for p in row[1:k]) and re.search(r"\([a-z] [-+] [0-9]+\)", text):
+                return True      # x^2 + 6x + 9 (x + 3)^2
+            if b.get("t") == "sup" and base.get("t") not in ("num", "id") and a.get("t") in ("num", "id") and any(p.get("t") == "op" and p.get("v") not in RELATIONS for p in row[1:k]):
+                return True
+    return False
+
+
 def _next_number(page: PageContent, reading: dict) -> bool:
     """Is what stands after its last equals sign the number of the next question? In "1. 5 + 6 = 2. 7 + 8 =" nobody says six and five are two."""
     own = _in_order(page, reading)
-    found = re.search(r"= ?([1-9][0-9]?|[b-z])$", _spaced(own))
+    found = re.search(r"= ?([1-9][0-9]?[a-h]?|[b-z])$", _spaced(own))
     if not found:
         return False
     last, first, used = own[-1], own[0], {g.i for g in own}
     line = sorted((g for g in page.marks_near(last.bbox[1], last.bbox[3]) if g.visible and (g.ch or "").strip() and g.i not in used and abs(g.origin[1] - last.origin[1]) < 0.2 * last.size), key=lambda g: g.bbox[0])
-    after = [g for g in line if g.bbox[0] >= last.bbox[2] - 0.1 * last.size]
-    if len(after) < 2 or after[0].ch not in (".", ")") or after[0].bbox[0] - last.bbox[2] > 0.3 * last.size or after[1].bbox[0] - after[0].bbox[2] < 0.1 * last.size:
+    after, reach = [g for g in line if g.bbox[0] >= last.bbox[2] - 0.1 * last.size], 0.3
+    if len(after) > 2 and after[0].ch == "." and after[1].ch == ")":      # 1.) and 2.)
+        after, reach = after[1:], 0.7
+    if len(after) < 2 or after[0].ch not in (".", ")") or after[0].bbox[0] - last.bbox[2] > reach * last.size or after[1].bbox[0] - after[0].bbox[2] < 0.1 * last.size:
         return False
     before = "".join(g.ch for g in line if g.bbox[2] <= first.bbox[0] + 0.1 * first.size)
     if after[0].ch == ")" and before.endswith("("):
         return False      # (2 + 3 = 5) and
-    number = re.search(r"(?:^|[^0-9])([1-9][0-9]?|[a-y])[.)]$", before)
+    number = re.search(r"(?:^|[^0-9])([1-9][0-9]?|[a-y])\.?[.)]$", before)
+    more = "".join(g.ch for g in after[1:4] if len(g.ch) == 1)
+    if not found[1].isalpha() and _holds_true(_spaced(own).replace(" ", "")) is not True and (re.match(r"[-\u2212\u2013]?[0-9(\u221a|$_]|[a-z](?![a-z]{2})", more) or not found[1].isdigit()):
+        return True      # 3 ft = 4. 5 yd =, x = 5. y =: the numbers run down the columns
     if found[1].isalpha():
         return bool(number) and number[1].isalpha() and ord(found[1]) == ord(number[1]) + 1
     return bool(number) and number[1].isdigit() and int(found[1]) == int(number[1]) + 1 or _holds_true(_spaced(own).replace(" ", "").replace("|", "")) is False
@@ -1157,7 +1231,7 @@ class Session:
         readings = [{**r, "status": "cant_tell", "why": "glyph_unused"} if r["status"] == "ok" and (_other_half(page, r, bars) or _cut_short(page, r)) else r for r in readings]
         same = _big_and_small(page, readings) | _numbered(page, readings)
         readings = [{**r, "status": "cant_tell", "why": "low_confidence"}
-                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _own_marks(page, r) or _beside_the_math(page, r) or _next_number(page, r) or _more_facts(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
+                    if r["status"] == "ok" and (INVERSE.search(r["speech"]) or _two_ways(page, r) or _letter_before(page, r) or _two_facts(page, r) or _marks_after(page, r) or _own_marks(page, r) or _beside_the_math(page, r) or _next_number(page, r) or _side_by_side(page, r) or _more_facts(page, r) or _section(page, r) or _named(page, r) or _right_without_its_start(page, r) or r["id"] in same or _point_or_thousand(page, r) or _number_before(page, r)) else r for r in readings]
         return {"readings": readings, "facts": facts}
 
     def facts(self, n: int, readings: list) -> dict:
