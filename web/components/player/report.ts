@@ -71,6 +71,7 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
   const skipped = report?.formulas_skipped ?? [];
   const spoken = new Set(skipped.filter((f) => f.why === "page_already_tagged" && f.tag_why === "already_spoken").map((f) => f.id));
   const hasWords = new Set(skipped.filter((f) => f.tag_why === "already_spoken").map((f) => f.id));
+  const stoodIn = stoodInFor(added, pages.flatMap((p) => p?.readings ?? []));
   pages.forEach((p, i) => {
     if (!p) return;
     const page = i + 1;
@@ -83,7 +84,7 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     if (!p.facts.broken) s.inPdf += read.length; // until the PDF is written; then the report's own count, below
     if (p.facts.tagged && !p.facts.broken && !report && read.length) s.pending = true;
     if (p.facts.tagged && !p.facts.broken && report) {
-      s.openSpoken += p.readings.filter((r) => r.status !== "ok" && !answers[r.id] && hasWords.has(r.id)).length;
+      s.openSpoken += p.readings.filter((r) => r.status !== "ok" && !answers[r.id] && !stoodIn.has(r.id) && hasWords.has(r.id)).length;
       const had = read.filter((r) => !written.has(r.id) && spoken.has(r.id));
       s.kept.push(...had.filter((r) => answers[r.id]).map((r) => r.id));
       s.spoken += had.filter((r) => !answers[r.id]).length;
@@ -93,7 +94,6 @@ export function standing(pages: (PageRead | null)[], answers: Record<string, str
     if (p.facts.drawings.length) s.drawings.push({ page, kinds: p.facts.drawings.map((d) => d.kind) });
     if (p.facts.unread.length) s.unread.push({ page, spots: p.facts.unread.length });
   });
-  const stoodIn = stoodInFor(added, pages.flatMap((p) => p?.readings ?? []));
   s.replaced = [...stoodIn].filter((id) => !answers[id]).length;
   s.left = s.found - s.read - s.replaced;
   // until the PDF is written I count on every piece going in; then the report says which ones did

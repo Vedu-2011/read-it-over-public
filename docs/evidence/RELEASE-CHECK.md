@@ -1,28 +1,35 @@
-# Release check (branch `last-release`, December 25, 2026)
+# Release check (branch `last-release`, December 26, 2026)
 
 After the new way of writing stacked fractions (FRACTION-TAGS.md). The engine still reads math the same way, so the scores stand. The site, the extension
 zip and the New York sample hold the same engine files (commit `913965f`).
 
-One thing the site does by itself now: some PDFs don't say how wide their letters are. The engine counts half an em for each, and then a 3 could be read as
-the top of the 5/8 after it. The site hands the engine the real widths of the standard fonts. Where nobody can say which letters stand at a spot, it says
-"can't tell" and puts nothing there in the PDF. It also asks where the print can mean two things: a big A and a small a on one page, (1,150) with no
-space, a flat 6x2 where x may be a letter, a mark drawn over a letter. I compared 333 pages: 326 read the same as before, and the 7 that changed are all
-test pages made to be hard. The Chrome extension does not do any of this yet.
+The site asks about more than the engine does. Some PDFs don't say how wide their letters are. The engine counts half an em for each, and then a 3 could
+be read as the top of the 5/8 after it. The site hands the engine the real widths of the standard fonts. Where nobody can say which letters stand at a
+spot, it says "can't tell" and puts nothing there in the PDF. It also asks where the print can mean two things:
+
+- a question number, a letter or a card's number that may be part of the math ("2:4 + 6 = 10", "Station 1 - 3x + 5 = 20", "1.2 x + 5 = 9")
+- what the question is worth, or the answer's letter, right after the math ("5 x 6 (1)", "5 + 6 = 11 T")
+- a note, a score, an answer or the next problem printed right beside the math ("3x = 15 (-5)", "2(3 + 4) 14", "√16 √25")
+- a ratio with an empty place at its end ("2:3 = 8:___")
+- two facts on one line, or a line with the next step right under it, which looks like a fraction
+- a big A and a small a on one page, (1,150) with no space, a flat 6x2 where x may be a letter, a mark drawn over a letter
+
+I compared 333 pages with what the engine alone says: 314 read the same. Of the 19 that changed, 9 are test pages I made to be hard. Ten are real
+worksheet pages. "n = 33.", "23 – x = 14" and three lines with a mixed number set with a wide gap are now questions, and so is "(CC BY-NC 4.0)", a license
+note at the foot of five pages, which is not math. The Chrome extension does not do any of this yet.
 
 | Check | Result |
 |---|---|
-| Engine and scoring tests | 2,272 pass, 4 known edge cases are marked xfail |
+| Engine and scoring tests | 2,794 pass, 4 known edge cases are marked xfail |
 | Types and lint | pass |
 | Unit tests of the site | 200 pass |
 | Website build | pass |
-| Browser tests of the site | not finished on the last build: 122 passed and 1 failed, then I stopped with 183 of 306 not run. Full run on an earlier build the same evening (`afd15e5`): 305 of 306 passed |
-| Browser tests of the extension | 55 pass |
+| Browser tests of the site | the full run on this build is still going |
+| Browser tests of the extension | 55 pass on December 25. Nothing in the extension changed since |
 
-- Between `afd15e5` and the last build, one file of the site changed: `web/public/py/session.py`, the rules for when to ask.
-- The 1 on the last build is not explained yet: on a very short window (426 by 240) the page stayed on guess 2 after "Right" was pressed. It passed in
-  the full run on `afd15e5`. It has not been run again on the last build.
-- The 1 on `afd15e5` is the same scroll test as the day before, on a phone. It passed 12 of 12 when the computer was less busy.
-- The count was 2,070 the day before. `bench/test_snap_boxes.py` was left out again: it needs pymupdf, which is not installed here.
+- The test that was not explained on December 25 is explained now. On a very short window, a voice that had already been stopped still moved the page, so
+  the guess was off the screen when "Right" was pressed. A stopped voice no longer moves the page, and the test runs on more window sizes.
+- `bench/test_snap_boxes.py` was left out again: it needs pymupdf, which is not installed here.
 - The final test is not part of this check and was not run again.
 
 # Release check (branch `rc`, December 24, 2026)

@@ -114,6 +114,12 @@ describe("standing", () => {
     const open = standing(pages, {}, { formulas_written: [], formulas_skipped: [had("a"), { id: "u", why: "cant_tell", tag_why: "already_spoken" }] });
     expect(open).toMatchObject({ found: 2, read: 1, left: 1, spoken: 1, openSpoken: 1, kept: [] });
     expect(spokenBefore(2, true, 1)).toBe("This PDF already had words for the math I found, so I left it as it was. I did not check those words. That counts one I can't tell. If you answer it, your words go in the web copy only.");
+    // a box the teacher drew stands in for it: nothing is left to answer, so the note doesn't ask for it
+    const box: [number, number, number, number] = [0, 0, 9, 9];
+    const drawn = { id: "m", page: 1, box, bbox: box, words: "nine tenths", holds: { glyphs: [7], rules: [] } } as unknown as NonNullable<Parameters<typeof standing>[3]>[number];
+    const marked = { ...unsure, glyphs: [{ i: 7 }] } as unknown as typeof unsure;
+    const under = [read({ readings: [sampleReading({ id: "a" }), marked], facts: tagged })];
+    expect(standing(under, {}, { formulas_written: [], formulas_skipped: [had("a"), { id: "u", why: "cant_tell", tag_why: "already_spoken" }] }, [drawn])).toMatchObject({ left: 0, replaced: 1, openSpoken: 0 });
     const all = standing([read({ readings: [unsure], facts: tagged })], { u: "nine tenths" }, { formulas_written: [], formulas_skipped: [had("u")] });
     expect(all).toMatchObject({ inPdf: 0, spoken: 0, kept: ["u"], allTagged: false }); // "the math is not in this PDF" would hide the old words
     const on = { reading: false, fixReady: true, fixError: null, count: 1, check: 0, noPdf: true };

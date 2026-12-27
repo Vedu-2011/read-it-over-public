@@ -779,3 +779,59 @@ def test_a_whole_number_a_space_before_a_fraction_may_be_the_answer_beside_it(ro
 
 def test_by_and_my_in_a_line_with_letters_are_not_words():
     assert not session.A_WORD.search("Ax + By = C") and session.A_WORD.search("5x = 10 By -2") and session.A_WORD.search("x + 5 = 12 Add -5")
+
+
+@pytest.mark.parametrize("line", ["2:3 = 8:___", "2:3 = 8: ____", "2 : 3 = 8 : ___", "1:4 = 3:?", "2:3:5 = 4:6:___", "3:4 = 9:", "___:12 = 2:3", "?:12 = 2:3", "__ : 12 = 2 : 3"])
+def test_a_ratio_with_an_empty_place_is_never_cut_there(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["2:3 = 4:6", "12 : 3 = 4 : 1", "2:3 = 4:6. Why?", "Is it true: 5 + 6 = 11"])
+def test_a_whole_ratio_is_read(line):
+    assert "ok" in _lines(line).values()
+
+
+def _two(above, below, right=0, step=16):
+    return {r["speech"]: r["status"] for r in _all(f"BT /F1 12 Tf 60 700 Td ({above}) Tj ET BT /F1 12 Tf {60 + right} {700 - step} Td ({below}) Tj ET")}
+
+
+@pytest.mark.parametrize("above, below, right", [("3a + 4b - 2a + 7b", "+ 5", 0), ("6. 3a + 4b - 2a + 7b", "+ 5", 13), ("3a + 4b - 2a + 7b", "- 5", 0), ("6. 3a + 4b - 2a + 7b", "-5", 13), ("$12.50 + $3.25", "+ $4.75", 0),
+                                                 ("6. 2x + 7 - 5x", "= 3x - 11", 13), ("6. 3x + 5 = 20 - 4x", "+ 11", 0), ("3a + 4b -", "2a + 7b + 5", 0), ("\\(x + 3\\)\\(x -", "2\\) + 4x - 1", 0)])
+def test_a_problem_too_long_for_its_column_is_never_half_read(above, below, right):
+    assert "ok" not in _two(above, below, right).values()
+
+
+def test_the_line_goes_on_below_even_with_the_next_column_close_by():
+    said = {r["speech"]: r["status"] for r in _all("BT /F1 12 Tf 60 700 Td (6. 3a + 4b - 2a) Tj ET BT /F1 12 Tf 152 700 Td (7. 8 + 9) Tj ET BT /F1 12 Tf 60 684 Td (+ 7b) Tj ET")}
+    assert not [s for s, status in said.items() if status == "ok" and "four b" in s]
+
+
+@pytest.mark.parametrize("above, below", [("-3 + 5", "-4 + 2"), ("1. -3 + 5", "2. -4 + 2"), ("3x + 4", "4 + 5"), ("3x + 4", "5x - 2")])
+def test_two_problems_one_under_the_other_are_read(above, below):
+    assert set(_two(above, below).values()) == {"ok"}
+
+
+@pytest.mark.parametrize("line", ["3x + 5 = 20 - 4x + 11. 2x + 7 - 5x", "-2x + 9 = 4x - 1514. 5x + 3"])
+def test_the_next_columns_number_is_no_part_of_the_line(line):
+    assert not [s for s, status in _lines(line).items() if status == "ok" and "equals" in s]
+
+
+@pytest.mark.parametrize("line", ["5 + 6 x = 11", "3 * 4 n = 12", "180 - 110 y = 70", "-8 + 3 x = -5", "5\\(3\\) + 2 y = 17", "\\(8 - 3\\)/5 m = 1", "$5 + $3 x = $8", "90 - 35 x = 55", "2, 5, 8, 11 d = 3", "24, 36 GCF = 12",
+                                  "45 + 9 total = 54", "8 * 5 A = 40", "54/9 n = 6", "3\\(4\\) - 5 f\\(4\\) = 7", "3, 9, 27, 81 +3"])
+def test_an_answer_with_a_letter_a_space_after_the_problem_is_no_factor(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["5 + 6x = 11", "90 - 35x = 55", "5/8 x = 3", "3x + 5 = 20", "12 = 4n"])
+def test_a_number_at_its_letter_is_a_factor(line):
+    assert set(_lines(line).values()) == {"ok"}
+
+
+@pytest.mark.parametrize("line", ["x/y y/x", "a/b y/x", "1/x x + 3", "x = 5/x x + 3", "y = -x x/y", "-2\\(x + 1\\) x/3", "3x = 12 /3 /3", "{2} 5 + 6", "12 * 7 Area = 84", "9 + 6 x > 14", "30% of 90 n = 27", "2:3 = 4:___ = 6:___"])
+def test_two_things_with_a_stroke_or_a_note_between_are_asked_about(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("line", ["20% of 50 = 10", "What is 20% of 50?", "15% of x = 30", "12/3/2 = 2", "5 cm + 3 cm = 8 cm", "126.5 mm x 2840 km/mm = 359,000 km"])
+def test_percent_of_and_units_are_read(line):
+    assert "ok" in _lines(line).values()
