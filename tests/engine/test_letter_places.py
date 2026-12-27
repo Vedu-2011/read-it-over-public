@@ -932,3 +932,24 @@ def test_a_damaged_page_is_not_called_an_empty_one():
     page.glyphs, page.broken = [], True
     with pytest.raises(ValueError):
         doc.read(1)
+
+
+@pytest.mark.parametrize("above, below", [("7 \\327 12 = 7 \\327 10 + 7", "\\327 2 = 84"), ("60% of 45 = 0.6", "\\327 45 = 27"), ("2 X 10,000 + 6 X", "1,000"), ("12 cm + 8 cm + 15", "cm = 35 cm"), ("5 hundreds + 2", "hundreds = 700"),
+                                          ("240 miles \\367 4", "hours = 60 mph"), ("1.5 L + 0.75 L + 0.5", "L = 2.75 L"), ("8,300 \\367 9 = 922 r", "2"), ("245 \\367 12 = 20", "r 5"), ("\\(-10\\)\\(-5\\)\\(2\\)", "+ 5"), ("90 + 35", "- -6")])
+def test_the_second_line_of_a_sum_or_a_measure_is_never_dropped(above, below):
+    data = _drawn(" ".join(f"BT /F1 12 Tf 60 {y} Td ({t}) Tj ET" for y, t in ((700, above), (685, below))))
+    writer = PdfWriter(io.BytesIO(data))      # with the signs for times and divided by
+    writer.pages[0]["/Resources"]["/Font"]["/F1"][N("/Encoding")] = N("/WinAnsiEncoding")
+    out = io.BytesIO()
+    writer.write(out)
+    assert "ok" not in {r["status"] for r in session.open_pdf(out.getvalue()).read(1)["readings"]}
+
+
+@pytest.mark.parametrize("line", ["yards = 4 feet = 12", "hours = 2 minutes = 120", "Q3, 5 + 4", "3 cm, 5 cm, 7 n = 4"])
+def test_two_units_and_items_of_a_list_are_asked_about(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("above, below", [("f\\) 2g + 5 = 11", "g\\) 3h + 2 = 8"), ("3m + 5 = 20", "m + 4 = 9"), ("\\(-2\\)\\(-3\\)", "\\(-4\\)\\(-5\\)")])
+def test_two_problems_one_under_the_other_are_both_read(above, below):
+    assert set(_two(above, below, 0).values()) == {"ok"}

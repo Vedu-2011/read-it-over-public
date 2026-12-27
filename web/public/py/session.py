@@ -744,12 +744,15 @@ def _side_by_side(page: PageContent, reading: dict) -> bool:
         first = own[0]
         left = [g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and g.ch and g.ch in ",;" and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and -0.1 * first.size < first.bbox[0] - g.bbox[2] < 0.6 * first.size]
         before = "".join(g.ch or "?" for g in sorted((g for g in page.marks_near(first.bbox[1], first.bbox[3]) if g.visible and abs(g.origin[1] - first.origin[1]) < 0.2 * first.size and g.bbox[2] <= first.bbox[0] + 1), key=lambda g: g.bbox[0]))
-        if left and re.search(r"(?:^|[^-+\u00d7\u00f7*/=0-9.a-zA-Z])(?:-?[0-9./]+\u00b0?|_+|\?|[a-zA-Z]|[^0-9a-zA-Z,;)])[,;]$", before):
+        item = re.sub(UNIT_WORD, "", re.split("[,;]", re.sub("[,;]$", "", before))[-1])
+        if left and item and not re.search(r"[-+\u2212\u2013\u00d7\u00f7*=<>]|[A-Za-z]{3}", item[1:] if item[0] in "-\u2212\u2013" else item):      # one thing of a list, not a sum of its own or a word
             return True
     if re.search(r"[0-9], ?[0-9]+, ?[0-9]+ [-+\u00d7\u00f7] ?[0-9]+$", text):
         return True      # 3, 9, 27, 81 \u00d73
-    if re.search(rf"^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? [A-Z][a-zA-Z]{{0,12}} ?=|=.*[0-9a-zA-Z)%\u00b0!] (?!{A_UNIT} ?=)[A-Z][a-zA-Z]{{0,12}} ?=|^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? (?!(?:{A_UNIT}|{UNIT_WORD}) ?=)[a-z]{{2,12}} ?=", text):
+    if re.search(rf"^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? [A-Z][a-zA-Z]{{0,12}} ?=|=.*[0-9a-zA-Z)%\u00b0!] (?!{A_UNIT} ?=)[A-Z][a-zA-Z]{{0,12}} ?=|^[A-Za-z]{{1,12}} ?=.*[0-9)%\u00b0!] ?(?:{A_UNIT})? (?!{A_UNIT} ?=|{UNIT_WORD} ?=.*[0-9] ?(?:{A_UNIT}|{UNIT_WORD})$)[a-z]{{2,12}} ?=", text):
         return True      # A = 8 \u00d7 5 A = 40, Area = 9 \u00d7 2 Perimeter = 22
+    if re.match(rf"({A_UNIT}) ?= ?[0-9.,]+ ?\1$", text):
+        return True      # 12 cm + 8 cm + 15 and then cm = 35 cm on the next line
     if re.match(r"\(-?[0-9.]+\) ?= ?-?[0-9.,]+$", text) and _holds_true(text.replace(" ", "")) is False:
         return True      # (-10)(-5)(2) and then (-3) = -300 on the next line
     if own and re.match(r"\$?[0-9.,]+ ?= ?\$?[0-9.,]+$", text) and _holds_true(text.replace(" ", "")) is False and not re.match(r"(?i)(?:\(?(?:[1-9][0-9]?|[a-z])[.)]|is|are|does|do|if|not|t/f|true|false|_+|)$", _word_before(page, own, 0.6)):
@@ -757,7 +760,7 @@ def _side_by_side(page: PageContent, reading: dict) -> bool:
     given = re.search(r"([0-9a-z)]) ([a-z]) ?= ?(?:[-+]?[0-9./]+|_+)$", text)
     if given and given[2] in text[:given.start(2)] and not re.search("[0-9] [a-z]", text[:given.start(2) - 2]) and re.search("[-+\u00d7\u00f7/*\u2022=]", text[:given.start(2)]):
         return True      # x + 3 x = 4
-    if re.search(r"[0-9)] x$", text) and re.search(r"[0-9)] x [0-9(]", text):
+    if re.search(r"[0-9)] [xX]$", text) and re.search(r"[0-9)] [xX] [0-9(]", text) or re.search(r"[/\u00f7].*= ?[0-9,.]+ ?[rR]$", text):
         return True      # 7 x 6 + 8 x 9 x, and the 2 is on the next line
     if re.search(r"[0-9a-z)] /[0-9]+ /[0-9]+$|^\{[0-9]+\} [-+(]?[0-9a-z]", text):
         return True      # 3x = 12 /3 /3: each side is to be divided; {2} 5 + 6: the points
@@ -842,19 +845,19 @@ def _next_number(page: PageContent, reading: dict) -> bool:
 
 def _hangs(page: PageContent, sign, run: list, top: list) -> bool:
     """Is the line that starts with this sign the end of the line above it (top), not a problem of its own like "-4 + 2" under "-3 + 5"?"""
-    minus = len(run) > 2 and run[1].ch in "-\u2212\u2013" and sign.ch not in "-\u2212\u2013" and run[2].ch.isalnum()      # + -6
+    minus = len(run) > 2 and run[1].ch in "-\u2212\u2013" and run[2].ch.isalnum()      # + -6
     if len(run) < 2 or not (minus or run[1].ch.isalnum() or run[1].ch in "($_\u221a[|") or run[1].bbox[0] - sign.bbox[2] > 1.1 * sign.size:
         return False
     word = "".join(g.ch for g in run[1:5] if len(g.ch) == 1)
     left = "".join(g.ch or "?" for g in sorted((g for g in page.marks_near(sign.bbox[1], sign.bbox[3]) if g.visible and abs(g.origin[1] - sign.origin[1]) < 0.2 * sign.size and 0 < sign.bbox[0] - g.bbox[2] < 3 * sign.size), key=lambda g: g.bbox[0]))
     if re.search(r"(?:^|[^-+\u2212\u2013\u00d7\u00f7*/=0-9a-zA-Z])(?:[0-9]{1,2}|[a-zA-Z])[.)]$", left):
         return False
-    if sign.ch == "x" and not (run[1].ch.isdigit() and run[1].bbox[0] - sign.bbox[2] > 0.12 * sign.size and re.search("[0-9)]x[0-9(]|^[0-9,.]+=[0-9,.]+$", "".join(g.ch or "?" for g in top))):
+    if sign.ch in "xX" and not (run[1].ch.isdigit() and run[1].bbox[0] - sign.bbox[2] > 0.12 * sign.size and re.search("[0-9)][xX][0-9(]|^[0-9,.]+=[0-9,.]+$", "".join(g.ch or "?" for g in top))):
         return False      # a typed x for times: 8 x 12 = 8 x 10 + 8 and then x 2
     if re.match("(?!sin|cos|tan|cot|sec|csc|log|lim|abs|gcd|gcf|lcm)[A-Za-z]{3}", word) or len(top) < 3 or not re.match(r"[0-9a-zA-Z)\]_%|\u00b0!]", top[-1].ch or "?"):
         return False
     said = "".join(g.ch if len(g.ch) == 1 else "?" for g in top)
-    if RELATIONS & set(said) and RELATIONS & {g.ch for g in run} and sign.ch != "x" or not re.search(rf"[0-9a-zA-Z)\]%|_\u00b0!][-+\u2212\u2013x\u00d7\u00f7*/=<>{DOT}]\$?[-\u2212\u2013]?[0-9a-zA-Z(|_\u221a]", said) and not (sign.ch == "(" and ")(" in said) or sign.ch in DOT and said[0] in DOT:
+    if RELATIONS & set(said) and RELATIONS & {g.ch for g in run} and sign.ch not in "xX" and not (sign.ch in "\u00d7\u00f7" and run[1].bbox[0] - sign.bbox[2] > 0.12 * sign.size) or not re.search(rf"[0-9a-zA-Z)\]%|_\u00b0!][-+\u2212\u2013x\u00d7\u00f7*/=<>{DOT}]\$?[-\u2212\u2013]?[0-9a-zA-Z(|_\u221a]", said) and not re.search(r"\([^()]*\)\(", said) or sign.ch in DOT and said[0] in DOT:
         return False
     low, high = sign.origin[1] + 0.8 * sign.size, min(g.origin[1] for g in top) - 0.8 * sign.size
     if min(g.bbox[1] for g in top) - sign.origin[1] > 1.7 * sign.size and (sign.ch != "(" and run[1].bbox[0] - sign.bbox[2] < 0.12 * sign.size
@@ -867,7 +870,7 @@ def _hangs(page: PageContent, sign, run: list, top: list) -> bool:
     if sign.ch == "(":      # under one that ends in a fraction, 1/2(4x - 6) = 1/3, or in brackets side by side, (10)(-5)(2) with (-3) below
         if re.match(r"\((?:[a-zA-Z]|[0-9]{1,2})\)(?=[0-9a-zA-Z$])|\([0-9.]+(?:p|,)", "".join(g.ch or "?" for g in run)):
             return False      # (a) 2, (A) 12, (2 pts), (0, 1)
-        if ")(" in said and said.endswith(")") and (numbered or run[1].ch in "-\u2212\u2013" and re.search(r"\([-\u2212\u2013]?[0-9]+\)$", said)):
+        if re.search(r"\([^()]*\)\(", said) and said.endswith(")") and (numbered or run[1].ch in "-\u2212\u2013" and re.search(r"\([-\u2212\u2013]?[0-9]+\)$", said) and re.match(r"\([^()]*\)(?!\()", "".join(g.ch or "?" for g in run))):
             return True
         line = max({round(g.origin[1], 1) for g in top}, key=[round(g.origin[1], 1) for g in top].count)
         return any(line - g.origin[1] > 0.2 * sign.size and g.ch.isalnum() for g in top[-2:]) or top[-1].origin[1] - line > 0.2 * sign.size and any(
@@ -907,10 +910,13 @@ def _unit_below(page: PageContent, own: list, top: list, low: float, size: float
             break
         line.append(g)
     below = _spaced(line)
-    if re.match("R ?[0-9]", below) and re.search("[/\u00f7]", text) or text.endswith("%") and below.startswith("of "):
+    if re.match("[Rr] ?[0-9]", below) and re.search("[/\u00f7]", text) or text.endswith("%") and below.startswith("of "):
         return True
-    return bool(re.match(rf"(?:{A_UNIT}|(?:{UNIT_WORD}|(?:one|ten|hundred|thousand|million|tenth|hundredth|thousandth|penn(?:y|ie)|nickel|dime|quarter)s?))(?![a-zA-Z(=]| ?=)", below)) \
-        and bool(re.search(rf"[0-9] ?(?:{A_UNIT}|[a-z]{{3,}})(?![a-zA-Z])", text))
+    word = rf"(?:{UNIT_WORD}|(?:one|ten|hundred|thousand|million|tenth|hundredth|thousandth|penn(?:y|ie)|nickel|dime|quarter)s?)"
+    unit = re.match(rf"({A_UNIT}|{word})(?![a-zA-Z(.)])", below)
+    if not unit or not re.search(rf"[0-9] (?:{A_UNIT}|[a-z]{{3,}})(?![a-zA-Z])|[0-9](?:{A_UNIT})(?<=[a-zA-Z][a-zA-Z])(?![a-zA-Z])", text):
+        return False      # "3m + 5 = 20" with "m + 4 = 9" below, "f) 2g + 5" with "g) 3h" below
+    return len(unit[1]) > 1 or not re.match(" ?=", below[unit.end():]) or bool(re.match(rf" ?= ?[0-9.,]+ ?{unit[1]}(?![a-zA-Z])", below[unit.end():]))      # 1.5 L + 0.5 and then L = 2 L
 
 
 def _wraps(page: PageContent, reading: dict) -> bool:
@@ -920,7 +926,7 @@ def _wraps(page: PageContent, reading: dict) -> bool:
         return False
     first, last, used = own[0], own[-1], {g.i for g in own}
     size = max(g.size for g in own)
-    signs = "+-\u2212\u2013\u00d7\u00f7*/=(<>\u2264\u2265\u2260x" + DOT
+    signs = "+-\u2212\u2013\u00d7\u00f7*/=(<>\u2264\u2265\u2260xX" + DOT
     main = max((g for g in own if g.size > 0.9 * size), key=lambda g: g.bbox[2])
     if first.ch in signs:      # the second line, read on its own
         for g in page.marks_near(first.origin[1] + 0.8 * size, first.origin[1] + 3.4 * size):
@@ -931,12 +937,12 @@ def _wraps(page: PageContent, reading: dict) -> bool:
     if {g.i for g in _run(page, first, -1, size)} <= used:      # "2a + 7b + 5" under a line that stops at a sign
         high = max(g.origin[1] for g in own if g.bbox[0] < first.bbox[2] + 0.5 * size)      # it may start with a stacked fraction
         for g in page.marks_near(first.origin[1] + 0.8 * size, high + 3.4 * size):
-            if g.i not in used and g.ch and g.ch in "+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260x" and 0.8 * size < g.origin[1] - first.origin[1] and g.origin[1] - high < 2.7 * size and first.bbox[0] < g.bbox[0]:
+            if g.i not in used and g.ch and g.ch in "+-\u2212\u2013\u00d7\u00f7=<>\u2264\u2265\u2260xX" and 0.8 * size < g.origin[1] - first.origin[1] and g.origin[1] - high < 2.7 * size and first.bbox[0] < g.bbox[0]:
                 if any(h.i != g.i and abs(h.origin[1] - g.origin[1]) < 0.9 * size and -0.1 * size < h.bbox[0] - g.bbox[2] < 0.35 * size for h in page.marks_near(g.origin[1] - size, g.origin[1] + size)):
                     continue      # the line goes on after this sign
                 top, on = _run(page, g, -1, size), "".join(h.ch or "?" for h in _run(page, g, 1, size)[1:])
                 if len(top) > 2 and abs(top[0].bbox[0] - first.bbox[0]) < 2.5 * size and re.match(r"[0-9a-zA-Z)\]]", top[-2].ch or "?") and (not on or re.match(r"\(?(?:[1-9][0-9]?|[a-zA-Z])[.)]", on)) and not (g.ch == "=" and "=" in {h.ch for h in own}) \
-                        and (g.ch != "x" or first.ch.isdigit() and re.match("[0-9)]", top[-2].ch or "?") and g.bbox[0] - top[-2].bbox[2] > 0.12 * size and re.search("[0-9)]x[0-9(]", "".join(h.ch or "?" for h in top))):
+                        and (g.ch not in "xX" or first.ch.isdigit() and re.match("[0-9)]", top[-2].ch or "?") and g.bbox[0] - top[-2].bbox[2] > 0.12 * size and re.search("[0-9)][xX][0-9(]", "".join(h.ch or "?" for h in top))):
                     return True
     alone = lambda g: _run(page, g, -1, size) == [g] and not any(h.i != g.i and abs(h.origin[1] - g.origin[1]) < 0.9 * size and g.bbox[0] - 0.7 * size < h.bbox[2] <= g.bbox[0] + 0.1 * size for h in page.marks_near(g.origin[1] - size, g.origin[1] + size))
     beside = "".join(g.ch or "?" for g in _run(page, main, 1, size) if g.i not in used)
@@ -1400,7 +1406,7 @@ class Session:
             self.contents.pop(n, None)
             raise
         facts = self.facts(n, readings)
-        if facts["blank"] and facts["broken"]:      # damaged: other programs may still show what is on it, so it is not an empty page
+        if facts["broken"] and not readings:      # damaged: other programs may still show what is on it, so it is not an empty page or one without math
             self.skip.add(n)
             self.contents.pop(n, None)
             raise ValueError("this page is damaged")
