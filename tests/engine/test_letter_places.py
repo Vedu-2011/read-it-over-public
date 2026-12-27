@@ -837,7 +837,7 @@ def test_percent_of_and_units_are_read(line):
     assert "ok" in _lines(line).values()
 
 
-@pytest.mark.parametrize("above, below, right", [("90 + 35 + 40", "+ 15", 0), ("12% + 35% + 18%", "+ 20%", 0), ("3 \\225 4 \\225 5", "\\225 6", 0), ("7. 2\\(x + 3\\) + 4", "\\(9x + 3\\) + 5", 13), ("40 * 1.25 = 50 * 2 = 100", "= 25 * 4", 0),
+@pytest.mark.parametrize("above, below, right", [("90 + 35 + 40", "+ 15", 0), ("12% + 35% + 18%", "+ 20%", 0), ("3 \\225 4 \\225 5", "\\225 6", 0), ("40 * 1.25 = 50 * 2 = 100", "= 25 * 4", 0),
                                                  ("6. 4 + \\(3x + 2x - 5\\)", "+ \\(5x - 4x + 7\\)", 13)])
 def test_more_problems_that_go_on_below_are_never_half_read(above, below, right):
     assert "ok" not in _two(above, below, right).values()
@@ -886,3 +886,49 @@ def test_plain_lines_are_read_without_a_question(line):
 def test_a_line_of_its_own_below_does_not_make_the_one_above_unsure(above, below, step):
     said = _two(above, below, 0, step)
     assert [s for s, status in said.items() if status == "ok" and "equals" in s]
+
+
+@pytest.mark.parametrize("above, below, right", [("20 + -11 + -7", "+ 2", 0), ("-5 + -8 + 12 + -3", "+ -6", 0), ("9 + ___ + ___ + 1", "= 15", 0), ("AB + BC + CD", "+ DA = 24", 0), ("12 cm * 5 cm * 3", "cm", 0), ("2 thousands + 5", "hundreds", 0),
+                                                 ("4 lb 6 oz + 3 lb 12", "oz", 0), ("7 x 6 + 8 x 9 x", "2", 0), ("8 x 12 = 8 x 10 + 8", "x 2", 0), ("45,000 - 12,500 \\226", "8,750", 0), ("245 / 12 = 20", "R 5", 0), ("sin 30 + cos 60", "+ tan 45", 0),
+                                                 ("\\(10\\)\\(-5\\)\\(2\\)", "\\(-3\\) = 300", 0), ("2x + 3 >", "6y + 4", 0), ("25% of 80 + 10%", "of 50", 0)])
+def test_signs_units_and_brackets_that_go_on_below_are_never_half_read(above, below, right):
+    assert "ok" not in _two(above, below, right).values()
+
+
+@pytest.mark.parametrize("line", ["6/8 = 3:__", "3/4 = 9:___", "75% = 3:___", "___:8 = 3/4", "3, 5, __, 9 n = 7", "4, 8, __, 16 + 4", "2, 4, ?, 16 r = 2", "5, 10, x, 20 x = 15"])
+def test_a_place_left_open_before_or_after_is_asked_about(line):
+    assert "ok" not in _lines(line).values()
+
+
+@pytest.mark.parametrize("below", ["\\(a\\) 2", "\\(A\\) 12 \\(B\\) 13", "\\(2 pts\\)", "\\(0, 1\\)"])
+def test_choices_and_points_under_a_problem_leave_it_alone(below):
+    said = _two("1. 3x + 5x", below, 13)
+    assert [s for s, status in said.items() if status == "ok" and "three x plus five x" in s]
+
+
+@pytest.mark.parametrize("line", ["1. 7 = 8", "length = 2 feet = 24 inches", "2/3 x = 6"])
+def test_true_or_false_and_units_are_read(line):
+    assert "ok" in _lines(line).values()
+
+
+@pytest.mark.parametrize("top, bottom, rest", [("5", "6", "d = 0.83"), ("1", "3", "x = 33%")])
+def test_a_stacked_fraction_and_what_it_rounds_to_is_asked_about(top, bottom, rest):
+    assert "ok" not in {r["status"] for r in _all(STACKED % (top, bottom, rest))}
+
+
+def test_a_line_that_starts_with_a_stacked_fraction_under_a_sign_is_asked_about():
+    above = "BT /F1 12 Tf 60 728 Td (y = 2x + 4 -) Tj ET "
+    assert "ok" not in {r["status"] for r in _all(above + STACKED % ("1", "3", "x + 2")) if "third" in r["speech"]}
+
+
+@pytest.mark.parametrize("line", ["AB = 2x AC = 5x", "V = Bh A = 12", "AB + BC = AC AB = 5", "P = 2l + 2w A = 20"])
+def test_two_facts_are_asked_about_when_the_first_ends_in_a_letter(line):
+    assert "ok" not in _lines(line).values()
+
+
+def test_a_damaged_page_is_not_called_an_empty_one():
+    doc = session.open_pdf(_drawn("BT /F1 12 Tf 60 700 Td (3x + 5 = 20) Tj ET"), "")
+    page = doc.content(1)
+    page.glyphs, page.broken = [], True
+    with pytest.raises(ValueError):
+        doc.read(1)

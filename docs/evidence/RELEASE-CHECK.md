@@ -20,11 +20,11 @@ note at the foot of five pages, which is not math. The Chrome extension does not
 
 | Check | Result |
 |---|---|
-| Engine and scoring tests | 2,826 pass, 4 known edge cases are marked xfail |
+| Engine and scoring tests | 2,863 pass, 4 known edge cases are marked xfail |
 | Types and lint | pass |
 | Unit tests of the site | 200 pass |
 | Website build | pass |
-| Browser tests of the site | all 315 pass, in one full run on the build just before the last change, which only makes the site ask about more lines |
+| Browser tests of the site | all 315 pass, in one full run on the build just before the last change |
 | Browser tests of the extension | 55 pass on December 25. Nothing in the extension changed since |
 
 - The test that was not explained on December 25 is explained now. On a very short window, a voice that had already been stopped still moved the page, so
